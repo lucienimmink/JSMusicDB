@@ -1,11 +1,50 @@
 import { getJwt } from './auth';
 import { refreshAccessToken } from './token-refresh';
+import type { components } from './generated/schema.js';
 
 export interface SseEvent {
   id?: string;
   event: string;
   data: string;
 }
+
+export type LibraryScanEventData =
+  components['schemas']['LibraryScanEventData'];
+
+export const parseLibraryScanProgressEvent = (
+  event: MessageEvent,
+): LibraryScanEventData | undefined => {
+  if (event.type !== 'library.scan-progress') return undefined;
+
+  const envelope: unknown = JSON.parse(event.data);
+  if (
+    !isRecord(envelope) ||
+    typeof envelope.eventId !== 'string' ||
+    typeof envelope.timestamp !== 'string' ||
+    !isLibraryScanEventData(envelope.data)
+  ) {
+    throw new Error('Malformed library scan progress event');
+  }
+
+  return envelope.data;
+};
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;
+
+const isLibraryScanEventData = (
+  value: unknown,
+): value is LibraryScanEventData =>
+  isRecord(value) &&
+  (value.progress === undefined ||
+    typeof value.progress === 'string' ||
+    (typeof value.progress === 'number' &&
+      Number.isInteger(value.progress) &&
+      value.progress >= 0 &&
+      value.progress <= 100)) &&
+  (value.status === 'ready' ||
+    value.status === 'scanning' ||
+    value.status === 'error');
 
 export class NodeMp3StreamEventSource {
   onmessage: ((event: MessageEvent) => void) | null = null;

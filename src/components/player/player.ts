@@ -339,6 +339,7 @@ export class Album extends LitElement {
       this.track.source.url,
       'browser',
     );
+    // The audio element GETs this capability URL; POST only creates it.
     return resource.url;
   }
   private async _handlePlaybackStart(

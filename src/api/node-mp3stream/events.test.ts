@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { extractSseFrames, parseSseFrame } from './events';
+import {
+  extractSseFrames,
+  parseLibraryScanProgressEvent,
+  parseSseFrame,
+} from './events';
 
 describe('SSE parsing', () => {
   it('parses event id and multiline JSON data', () => {
@@ -25,5 +29,42 @@ describe('SSE parsing', () => {
 
   it('ignores comments', () => {
     expect(parseSseFrame(': keepalive')).toBeUndefined();
+  });
+
+  it('reads scan status from the named event envelope', () => {
+    const event = new MessageEvent('library.scan-progress', {
+      data: JSON.stringify({
+        eventId: '23',
+        timestamp: '2026-12-01T10:00:00.000Z',
+        data: { progress: 42, status: 'scanning' },
+      }),
+    });
+
+    expect(parseLibraryScanProgressEvent(event)).toEqual({
+      progress: 42,
+      status: 'scanning',
+    });
+  });
+
+  it('ignores other named SSE events', () => {
+    const event = new MessageEvent('playback.state', {
+      data: JSON.stringify({ data: { transport: 'playing' } }),
+    });
+
+    expect(parseLibraryScanProgressEvent(event)).toBeUndefined();
+  });
+
+  it('rejects malformed scan event envelopes', () => {
+    const event = new MessageEvent('library.scan-progress', {
+      data: JSON.stringify({
+        eventId: '23',
+        timestamp: '2026-12-01T10:00:00.000Z',
+        data: { progress: 101, status: 'scanning' },
+      }),
+    });
+
+    expect(() => parseLibraryScanProgressEvent(event)).toThrow(
+      'Malformed library scan progress event',
+    );
   });
 });

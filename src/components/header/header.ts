@@ -15,7 +15,10 @@ import { CHANGE_TITLE } from '../../utils/player';
 import { barsIcon } from '../icons/bars';
 import musicdb from '../musicdb';
 import { TOGGLE_MENU } from '../side-nav/side-nav';
-import { NodeMp3StreamEventSource } from '../../api/node-mp3stream/events';
+import {
+  NodeMp3StreamEventSource,
+  parseLibraryScanProgressEvent,
+} from '../../api/node-mp3stream/events';
 import './../app-link/app-link';
 
 type ProgressConnection = {
@@ -157,10 +160,12 @@ export class Header extends LitElement {
     this.progressStream = stream;
     stream.onmessage = (event: MessageEvent) => {
       try {
-        const { progress, status } = JSON.parse(event.data);
-        this._updateProgress(progress, status ?? 'error');
+        const scanEvent = parseLibraryScanProgressEvent(event);
+        if (scanEvent) {
+          this._updateProgress(scanEvent.progress, scanEvent.status);
+        }
       } catch (error) {
-        console.error('Unable to parse progress update:', error);
+        console.error('Unable to parse scan progress event:', error);
       }
     };
     stream.onopen = () => {
