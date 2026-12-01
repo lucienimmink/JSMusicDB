@@ -188,6 +188,7 @@ export default css`
     .now-playing {
       box-sizing: border-box;
       background: var(--background2-seethrough);
+      border-radius: var(--radius-small) var(--radius-small) 0 0;
       margin: 0.75rem 0 0;
       padding: 0.5rem;
       color: var(--text-color);
@@ -245,10 +246,14 @@ export default css`
         display: flex;
         align-items: center;
         justify-content: flex-end;
+        padding-inline-end: var(--radius-small);
         .current {
           color: var(--primary);
         }
       }
+    }
+    .progress {
+      border-radius: 0 0 var(--radius-small) var(--radius-small);
     }
   }
   @media (orientation: landscape) {
@@ -273,7 +278,7 @@ export default css`
       }
       .now-playing {
         margin-top: 0.75rem;
-        grid-template-columns: 40px 1fr 90px;
+        grid-template-columns: 40px 1fr 95px;
 
         .title {
           font-size: 1.5rem;
