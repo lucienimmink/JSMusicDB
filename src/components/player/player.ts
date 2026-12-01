@@ -75,6 +75,8 @@ import { volumeIcon } from '../icons/volume';
 
 const ONEMINUTE = 1 * 60 * 1000;
 const FOURMINUTES = 4 * ONEMINUTE;
+const STREAM_STALL_TIMEOUT_MS = 15000;
+const MAX_STREAM_STALL_RECOVERIES = 2;
 
 const PREGAIN = 11;
 const TARGET_VOLUME = 0.89;
@@ -109,6 +111,10 @@ export class Album extends LitElement {
 
   private darkModeMediaQuery: MediaQueryList;
   private audioContext?: AudioContext;
+  private streamStallTimer?: number;
+  private playbackGeneration = 0;
+  private streamStallRecoveries = 0;
+  private isRecoveringStream = false;
 
   static get styles() {
     return [
@@ -244,6 +250,10 @@ export class Album extends LitElement {
     return Object.keys(this.track.album.discs).length > 1;
   }
   async _play(startPosition = 0, track: any = null) {
+    const generation = ++this.playbackGeneration;
+    this._clearStreamStallTimer();
+    this.streamStallRecoveries = 0;
+    this.isRecoveringStream = false;
     this.track = this._selectTrack(track);
     if (!this.track) return;
 
@@ -269,7 +279,9 @@ export class Album extends LitElement {
     }
 
     player.crossOrigin = 'anonymous';
-    player.src = await this._getTrackURL(server);
+    const url = await this._getTrackURL(server);
+    if (generation !== this.playbackGeneration) return;
+    player.src = url;
     player
       .play()
       .then(() => this._handlePlaybackStart(player, startPosition))
@@ -385,6 +397,8 @@ export class Album extends LitElement {
   _ontimeupdate() {
     const player = this.shadowRoot?.querySelector('audio');
     if (player) {
+      this._clearStreamStallTimer();
+      this.streamStallRecoveries = 0;
       this.track.position = player.currentTime * 1000;
       setCurrentTime(player.currentTime);
       EventBus.emit(UPDATE_PLAYER, this, {
@@ -484,6 +498,7 @@ export class Album extends LitElement {
     animateCSS(this.shadowRoot?.querySelectorAll('h4,h5'), 'slideInUp');
   }
   _onpause() {
+    this._clearStreamStallTimer();
     this.isPlaying = false;
     this.track.isPlaying = false;
     this.track.isPaused = true;
@@ -511,6 +526,108 @@ export class Album extends LitElement {
         this.track.buffered.end =
           buffered.end(buffered.length !== 0 ? buffered.length - 1 : 0) * 1000;
         EventBus.emit(UPDATE_PLAYER, this, { current: this.track });
+      }
+      if (player.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
+        this._clearStreamStallTimer();
+        this.streamStallRecoveries = 0;
+      }
+    }
+  }
+  private _scheduleStreamStallRecovery() {
+    const player = this.shadowRoot?.querySelector('audio');
+    if (
+      !player ||
+      player.paused ||
+      this.isRecoveringStream ||
+      this.streamStallTimer !== undefined ||
+      this.hasErrorWhilePlaying
+    ) {
+      return;
+    }
+
+    const generation = this.playbackGeneration;
+    this.streamStallTimer = window.setTimeout(() => {
+      this.streamStallTimer = undefined;
+      void this._recoverStalledStream(generation);
+    }, STREAM_STALL_TIMEOUT_MS);
+  }
+  private _clearStreamStallTimer() {
+    if (this.streamStallTimer !== undefined) {
+      window.clearTimeout(this.streamStallTimer);
+      this.streamStallTimer = undefined;
+    }
+  }
+  private async _recoverStalledStream(generation: number) {
+    const player = this.shadowRoot?.querySelector('audio');
+    if (
+      !player ||
+      player.paused ||
+      generation !== this.playbackGeneration ||
+      !this.track
+    ) {
+      return;
+    }
+
+    if (this.streamStallRecoveries >= MAX_STREAM_STALL_RECOVERIES) {
+      this._handlePlaybackError(
+        new Error('Audio stream remained stalled after recovery attempts'),
+      );
+      return;
+    }
+
+    this.streamStallRecoveries++;
+    this.isRecoveringStream = true;
+    const position = player.currentTime;
+
+    try {
+      const server = await getServer();
+      if (!server) throw new Error('No node-mp3stream server configured');
+      const url = await this._getTrackURL(server);
+      if (
+        generation !== this.playbackGeneration ||
+        player.paused ||
+        player !== this.shadowRoot?.querySelector('audio')
+      ) {
+        return;
+      }
+
+      const loaded = new Promise<void>((resolve, reject) => {
+        const loadTimeout = window.setTimeout(() => {
+          cleanup();
+          reject(new Error('Timed out reloading stalled audio stream'));
+        }, STREAM_STALL_TIMEOUT_MS);
+        const cleanup = () => {
+          window.clearTimeout(loadTimeout);
+          player.removeEventListener('loadedmetadata', onLoaded);
+          player.removeEventListener('error', onError);
+        };
+        const onLoaded = () => {
+          cleanup();
+          resolve();
+        };
+        const onError = () => {
+          cleanup();
+          reject(new Error('Unable to reload stalled audio stream'));
+        };
+
+        player.addEventListener('loadedmetadata', onLoaded, { once: true });
+        player.addEventListener('error', onError, { once: true });
+      });
+
+      player.src = url;
+      player.load();
+      await loaded;
+
+      if (generation !== this.playbackGeneration || player.paused) return;
+      player.currentTime = position;
+      await player.play();
+    } catch (error) {
+      if (generation === this.playbackGeneration) {
+        this._handlePlaybackError(error);
+      }
+    } finally {
+      if (generation === this.playbackGeneration) {
+        this.isRecoveringStream = false;
       }
     }
   }
@@ -832,6 +949,20 @@ export class Album extends LitElement {
         }}
         @progress=${() => {
           this._onprogress();
+        }}
+        @waiting=${() => {
+          this._scheduleStreamStallRecovery();
+        }}
+        @stalled=${() => {
+          this._scheduleStreamStallRecovery();
+        }}
+        @canplay=${() => {
+          this._clearStreamStallTimer();
+          this.streamStallRecoveries = 0;
+        }}
+        @playing=${() => {
+          this._clearStreamStallTimer();
+          this.streamStallRecoveries = 0;
         }}
         @loadstart=${() => {
           this._onloadstart();
