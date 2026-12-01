@@ -140,7 +140,7 @@ export class AlbumDetails extends LitElement {
     return Math.min(window.innerHeight, window.innerHeight) - 300;
   }
 
-  _updatePlayer = (target: any, { current }: { current: any }) => {
+  _updatePlayer = (_target: any, { current }: { current: any }) => {
     // this._update(current);
     this.track = { ...current };
     this.requestUpdate();

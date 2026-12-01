@@ -7,13 +7,12 @@ import login from '../../styles/login';
 import modals from '../../styles/modals';
 import { animateCSS, animationCSS } from '../../utils/animations';
 import {
-  MINIMALSTREAMVERSION,
   authenticate,
   canLogin,
   getJwt,
   getPublicKey,
   getServer,
-  setJwt,
+  setAuthenticationTokens,
   setServer,
 } from '../../utils/node-mp3stream';
 import { infoIcon } from '../icons/info';
@@ -67,13 +66,27 @@ export class LetterNav extends LitElement {
         { name: this.username, password: this.password },
         key,
       );
-      const { jwt } = await authenticate(this.server, encrypted);
-      if (!jwt) {
+      const authentication = await authenticate(this.server, encrypted);
+      if (
+        !authentication ||
+        typeof authentication !== 'object' ||
+        !('jwt' in authentication) ||
+        typeof authentication.jwt !== 'string' ||
+        authentication.jwt.length === 0
+      ) {
         this.hasError = true;
         return;
       }
-      this.token = jwt;
-      await setJwt(this.token);
+      if (
+        !('refreshToken' in authentication) ||
+        typeof authentication.refreshToken !== 'string' ||
+        authentication.refreshToken.length === 0
+      ) {
+        this.versionError = true;
+        return;
+      }
+      this.token = authentication.jwt;
+      await setAuthenticationTokens(authentication);
       await setServer(this.server);
       // ok, this is quick and dirty; need better solution
       // eslint-disable-next-line no-self-assign
@@ -187,8 +200,8 @@ export class LetterNav extends LitElement {
                     this.versionError
                       ? html`
                           <div class="alert">
-                            Version of node-mp3stream is too low. Please update
-                            to at least version ${MINIMALSTREAMVERSION}
+                            This node-mp3stream version is incompatible or does
+                            not support token refresh. Please update the server.
                           </div>
                         `
                       : nothing

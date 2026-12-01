@@ -33,7 +33,7 @@ import {
   scrobbleListenBrainzTrack,
   setRecordingFeedback,
 } from '../../utils/listenbrainz';
-import { getJwt, getServer } from '../../utils/node-mp3stream';
+import { createMediaResource, getServer } from '../../utils/node-mp3stream';
 import {
   CHANGE_TITLE,
   LOADED_PLAYLIST,
@@ -255,7 +255,12 @@ export class Album extends LitElement {
     }
 
     const server = await getServer();
-    const jwt = await getJwt();
+    if (!server) {
+      this._handlePlaybackError(
+        new Error('No node-mp3stream server configured'),
+      );
+      return;
+    }
     const player = this.shadowRoot?.querySelector('audio');
     await this._setGain();
     if (!player || !this.track) {
@@ -264,7 +269,7 @@ export class Album extends LitElement {
     }
 
     player.crossOrigin = 'anonymous';
-    player.src = this._getTrackURL(server, jwt);
+    player.src = await this._getTrackURL(server);
     player
       .play()
       .then(() => this._handlePlaybackStart(player, startPosition))
@@ -328,10 +333,13 @@ export class Album extends LitElement {
       ]
     );
   }
-  private _getTrackURL(server: string, jwt: string) {
-    return `${server}/listen?path=${encodeURIComponent(
+  private async _getTrackURL(server: string) {
+    const resource = await createMediaResource(
+      server,
       this.track.source.url,
-    )}&jwt=${jwt}`;
+      'browser',
+    );
+    return resource.url;
   }
   private async _handlePlaybackStart(
     player: HTMLAudioElement,

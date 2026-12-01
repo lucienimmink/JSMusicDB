@@ -20,7 +20,6 @@ import {
   HAS_SSE,
   IS_RELOADING,
   RESET_SERVER,
-  canGetRSSFeed,
   getJwt,
   getRescan,
   getServer,
@@ -61,8 +60,6 @@ export class SettingsNav extends LitElement {
   @state()
   isReloading: boolean;
   showVersion: boolean;
-  @state()
-  canGetRSSFeed = false;
 
   static get styles() {
     return [
@@ -98,7 +95,6 @@ export class SettingsNav extends LitElement {
       if (this.mp3stream && this.stats) {
         this.stats.mp3stream = await getVersion(this.mp3stream);
       }
-      this.canGetRSSFeed = await canGetRSSFeed(this.mp3stream);
     });
   }
   connectedCallback() {
@@ -431,23 +427,19 @@ export class SettingsNav extends LitElement {
     `;
   }
   private _renderRSSFeedSettings() {
-    return html`${
-      this.canGetRSSFeed
-        ? html`
-            <div class="container container-block">
-              <h2 class="header">RSS Feed for showing upcoming releases</h2>
-              <p>
-                <input
-                  type="url"
-                  placeholder="RSS feed URL for upcoming releases. Leave empty to disable."
-                  .value=${this.settings?.feed || ''}
-                  @change="${(e: Event) => this._setFeed(e)}"
-                />
-              </p>
-            </div>
-          `
-        : nothing
-    }`;
+    return html`
+      <div class="container container-block">
+        <h2 class="header">RSS Feed for showing upcoming releases</h2>
+        <p>
+          <input
+            type="url"
+            placeholder="RSS feed URL for upcoming releases. Leave empty to disable."
+            .value=${this.settings?.feed || ''}
+            @change="${(e: Event) => this._setFeed(e)}"
+          />
+        </p>
+      </div>
+    `;
   }
   private _renderInformation() {
     return html`<div class="container container-block">

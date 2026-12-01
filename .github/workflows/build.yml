@@ -13,6 +13,8 @@ jobs:
     steps:
       - name: Actions/checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          submodules: recursive
 
       - name: Setup pnpm
         uses: pnpm/setup@v3
@@ -34,6 +36,9 @@ jobs:
           echo VITE_LASTFM_APIKEY=${{ secrets.LASTFM_APIKEY }} >> .env
           echo VITE_LASTFM_SECRET=${{ secrets.LASTFM_SECRET }} >> .env
           echo VITE_FANART_APIKEY=${{ secrets.FANART_APIKEY }} >> .env
+
+      - name: Validate
+        run: pnpm run validate
 
       - name: Build
         run: pnpm build

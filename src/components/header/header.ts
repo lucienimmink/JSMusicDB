@@ -4,20 +4,18 @@ import header from '../../styles/header';
 import responsive from '../../styles/responsive';
 import { global as EventBus } from '../../utils/EventBus';
 import {
-  canUseSSE,
   DONE_RELOADING,
   getJwt,
-  getProgress,
   getServer,
   HAS_SSE,
   IS_RELOADING,
-  POLL_INTERVALL,
   setupStream,
 } from '../../utils/node-mp3stream';
 import { CHANGE_TITLE } from '../../utils/player';
 import { barsIcon } from '../icons/bars';
 import musicdb from '../musicdb';
 import { TOGGLE_MENU } from '../side-nav/side-nav';
+import { NodeMp3StreamEventSource } from '../../api/node-mp3stream/events';
 import './../app-link/app-link';
 
 type ProgressConnection = {
@@ -51,8 +49,7 @@ export class Header extends LitElement {
   progressInt: number;
   @state()
   dynamicTitle: string;
-  private progressStream: EventSource | undefined;
-  private pollTimer: number | undefined;
+  private progressStream: NodeMp3StreamEventSource | undefined;
   private progressGeneration = 0;
 
   static get styles() {
@@ -136,20 +133,8 @@ export class Header extends LitElement {
       const server = await getServer();
       if (!server || !this._isCurrentProgressConnection(generation)) return;
 
-      let supportsSSE = false;
-      try {
-        supportsSSE = await canUseSSE(server);
-      } catch (error) {
-        console.error('Unable to check progress stream support:', error);
-      }
-      if (!this._isCurrentProgressConnection(generation)) return;
-
       const connection = { server, jwt, generation };
-      if (supportsSSE && window.EventSource) {
-        await this._sse(connection);
-      } else {
-        void this._poll(connection);
-      }
+      await this._sse(connection);
     } catch (error) {
       console.error('Unable to start progress updates:', error);
     }
@@ -161,10 +146,6 @@ export class Header extends LitElement {
     this.progressGeneration++;
     this.progressStream?.close();
     this.progressStream = undefined;
-    if (this.pollTimer !== undefined) {
-      window.clearTimeout(this.pollTimer);
-      this.pollTimer = undefined;
-    }
   }
   private async _sse({ server, jwt, generation }: ProgressConnection) {
     const stream = await setupStream(server, jwt);
@@ -177,7 +158,7 @@ export class Header extends LitElement {
     stream.onmessage = (event: MessageEvent) => {
       try {
         const { progress, status } = JSON.parse(event.data);
-        this._updateProgress(progress, status);
+        this._updateProgress(progress, status ?? 'error');
       } catch (error) {
         console.error('Unable to parse progress update:', error);
       }
@@ -189,32 +170,12 @@ export class Header extends LitElement {
       EventBus.emit(HAS_SSE, this, false);
     };
   }
-  private async _poll(connection: ProgressConnection) {
-    const { server, jwt, generation } = connection;
-    try {
-      const { progress, status } = await getProgress(server, jwt);
-      if (!this._isCurrentProgressConnection(generation)) return;
-
-      this._updateProgress(progress, status);
-      if (status !== 'error') this._schedulePoll(connection);
-    } catch (error) {
-      if (!this._isCurrentProgressConnection(generation)) return;
-      console.error('Unable to poll progress:', error);
-    }
-  }
-  private _schedulePoll(connection: ProgressConnection) {
-    if (!this._isCurrentProgressConnection(connection.generation)) return;
-
-    this.pollTimer = window.setTimeout(() => {
-      this.pollTimer = undefined;
-      void this._poll(connection);
-    }, POLL_INTERVALL);
-  }
-  _updateProgress = (progress: string, status: string) => {
+  _updateProgress = (progress: string | number | undefined, status: string) => {
     if (status !== 'ready' && status !== 'error') {
       this.isReloading = true;
       this.progress = progress ? `${progress}%` : 'scan';
-      this.progressInt = parseInt(progress);
+      this.progressInt =
+        progress === undefined ? 0 : parseInt(String(progress));
       this._changeTitle();
       EventBus.emit(IS_RELOADING, this);
     } else if (this.isReloading === true) {
