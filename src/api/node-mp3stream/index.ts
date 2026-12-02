@@ -77,6 +77,7 @@ export const findCachedImage = async (server: string, mbid?: string) => {
 export const proxyImage = async (server: string, remote: string) => {
   const { response } = await clientFor(server).GET('/proxy', {
     params: { query: { remote } },
+    parseAs: 'stream',
   });
   return response;
 };

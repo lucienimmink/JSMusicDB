@@ -311,8 +311,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Proxy a public image or JSON resource
-         * @description Fetches an image or JSON resource from a public remote host.
+         * Proxy a public image, JSON, or XML resource
+         * @description Fetches an image, JSON, or XML resource from a public remote host.
          *
          *     Authentication uses the Bearer Authorization header.
          *
@@ -1400,6 +1400,10 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                    "application/atom+xml": string;
+                    "application/rss+xml": string;
+                    "application/xml": string;
+                    "text/xml": string;
                     "image/jpeg": string;
                     "image/png": string;
                     "image/gif": string;
