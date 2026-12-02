@@ -169,8 +169,12 @@ export class SettingsNav extends LitElement {
     const jwt: any = await getJwt();
     const server: any = await getServer();
     if (jwt && server) {
-      getRescan(server, jwt);
-      this.isReloading = true;
+      try {
+        await getRescan(server, jwt);
+        this.isReloading = true;
+      } catch (error) {
+        console.error('Unable to reload collection:', error);
+      }
     }
   }
   private async _refreshCollection() {

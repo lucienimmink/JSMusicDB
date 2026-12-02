@@ -59,10 +59,11 @@ export const checkLogin = async (server: string) => {
 };
 
 export const startLibraryScan = async (server: string) => {
-  const { response } = await clientFor(server).POST('/rescan');
+  const { response } = await clientFor(server).POST('/rescan', {
+    parseAs: 'text',
+  });
   if (!response.ok)
     throw await normalizeApiError(response, 'Unable to start library scan');
-  return response;
 };
 
 export const findCachedImage = async (server: string, mbid?: string) => {

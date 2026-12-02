@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createNodeMp3StreamClient } from './client';
-import { proxyImage } from './index';
+import { proxyImage, startLibraryScan } from './index';
 
 const authState = vi.hoisted(() => ({
   jwt: 'expired-access-token',
@@ -93,5 +93,16 @@ describe('node-mp3stream token refresh', () => {
     );
 
     expect(await response.text()).toBe(xml);
+  });
+
+  it('accepts a text response from the scan endpoint without rereading it', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('Scan started', { status: 202 })),
+    );
+
+    await expect(
+      startLibraryScan('https://music.example'),
+    ).resolves.toBeUndefined();
   });
 });

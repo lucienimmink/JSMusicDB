@@ -70,8 +70,7 @@ export const authenticate = async (server: string, payload: ArrayBuffer) => {
 
 export const getRescan = async (server: string, jwt: string) => {
   void jwt;
-  const response = await startLibraryScan(server);
-  return response.text();
+  await startLibraryScan(server);
 };
 
 export const setupStream = async (server: string, jwt: string) => {
