@@ -15,8 +15,9 @@ export const setRecentlyPlayed = async (recentlyPlayed: any) => {
   // only store if the incoming data is correct
   if (recentlyPlayed?.length > 0) return set(RECENTLYPLAYED, recentlyPlayed);
 };
-export const getRecentlyPlayed = async () => {
-  return get(RECENTLYPLAYED);
+export const getRecentlyPlayed = async (): Promise<any[]> => {
+  const recentlyPlayed = await get(RECENTLYPLAYED);
+  return Array.isArray(recentlyPlayed) ? recentlyPlayed : [];
 };
 
 export const DUMMY_TRACK = {

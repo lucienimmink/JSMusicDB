@@ -1,9 +1,6 @@
-import timespan from '@addasoft/timespan';
-import '@lit-labs/virtualizer';
-import { LitElement, html, nothing } from 'lit';
+import { LitElement } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import { styleMap } from 'lit/directives/style-map.js';
-import AudioMotionAnalyzer from 'audiomotion-analyzer';
+import type AudioMotionAnalyzer from 'audiomotion-analyzer';
 import buttons from '../../styles/buttons';
 import container from '../../styles/container';
 import controls from '../../styles/controls';
@@ -31,19 +28,7 @@ import {
   setCurrentPlaylist,
 } from '../../utils/player';
 import { TOGGLE_SETTING, getSettingByName } from '../../utils/settings';
-import { albumsIcon } from '../icons/albums';
-import { artistsIcon } from '../icons/artists';
-import { chevronDownIcon } from '../icons/chevron-down';
-import { chevronUpIcon } from '../icons/chevron-up';
-import { heartIcon } from '../icons/heart';
-import { nextIcon } from '../icons/next';
-import { pauseIcon } from '../icons/pause';
-import { playIcon } from '../icons/play';
-import { playlistsIcon } from '../icons/playlists';
-import { previousIcon } from '../icons/previous';
-import { randomIcon } from '../icons/random';
-import { volumeIcon } from '../icons/volume';
-import('./../track/track.js');
+import { renderNowPlaying } from './now-playing-view';
 
 @customElement('now-playing')
 export class NowPlaying extends LitElement {
@@ -75,6 +60,7 @@ export class NowPlaying extends LitElement {
   touchstartY: number;
   visualizer: AudioMotionAnalyzer | undefined;
   private visualizeTimer: number | undefined;
+  private visualizeGeneration = 0;
 
   static get styles() {
     return [
@@ -134,6 +120,7 @@ export class NowPlaying extends LitElement {
       window.clearTimeout(this.visualizeTimer);
       this.visualizeTimer = undefined;
     }
+    this.visualizeGeneration++;
     this.visualizer?.destroy();
     this.visualizer = undefined;
     EventBus.off(UPDATE_PLAYER, this._doUpdate, this);
@@ -194,7 +181,8 @@ export class NowPlaying extends LitElement {
   _doHasError(target: any, error: any) {
     this.hasError = error;
   }
-  _visualize() {
+  async _visualize() {
+    const generation = ++this.visualizeGeneration;
     this.visualizer?.destroy();
     this.visualizer = undefined;
     if (!this.hasCanvas) return;
@@ -204,13 +192,29 @@ export class NowPlaying extends LitElement {
     const source = this._getAudioSource();
     if (!source) return;
 
+    await this._createVisualizer(canvas, source, generation);
+  }
+  private async _createVisualizer(
+    canvas: HTMLCanvasElement,
+    source: MediaElementAudioSourceNode,
+    generation: number,
+  ) {
+    const { default: AudioMotionAnalyzer } =
+      await import('audiomotion-analyzer');
+    if (
+      generation !== this.visualizeGeneration ||
+      !this.isConnected ||
+      !this.hasCanvas ||
+      canvas !== this.shadowRoot?.querySelector('#visualisation')
+    ) {
+      return;
+    }
+
     this.visualizer = new AudioMotionAnalyzer(canvas, {
       source,
       ...this._getVisualizerOptions(),
     });
-    if (!this.classicVis) {
-      this._doApplyAccentColorToVisualizer();
-    }
+    if (!this.classicVis) this._doApplyAccentColorToVisualizer();
   }
   private async _visualizeWhenReady() {
     await this.updateComplete;
@@ -221,6 +225,7 @@ export class NowPlaying extends LitElement {
       this.visualizeTimer = undefined;
     }
     if (!this.hasCanvas) {
+      this.visualizeGeneration++;
       this.visualizer?.destroy();
       this.visualizer = undefined;
       return;
@@ -228,7 +233,11 @@ export class NowPlaying extends LitElement {
 
     this.visualizeTimer = window.setTimeout(() => {
       this.visualizeTimer = undefined;
-      if (this.isConnected) this._visualize();
+      if (this.isConnected) {
+        this._visualize().catch(error => {
+          console.error('Unable to initialize audio visualizer:', error);
+        });
+      }
     }, 100);
   }
   private _getAudioSource(): MediaElementAudioSourceNode | null {
@@ -362,21 +371,24 @@ export class NowPlaying extends LitElement {
   _toggleView() {
     this.isBottomShown = !this.isBottomShown;
   }
-  _hasMoreDiscs() {
-    return Object.keys(this.track.album.discs).length > 1;
-  }
   _handleTouchStart = (e: any) => {
     this.touchstartX = e.changedTouches[0].screenX;
     this.touchstartY = e.changedTouches[0].screenY;
   };
-  _handleTouchEnd = (e: any) => {
+  private _getTouchMovement(e: any) {
     const x = e.changedTouches[0].screenX;
     const y = e.changedTouches[0].screenY;
-
-    const ratio = {
-      x: Math.abs(x - this.touchstartX) / Math.abs(y - this.touchstartY),
-      y: Math.abs(y - this.touchstartY) / Math.abs(x - this.touchstartX),
+    return {
+      x,
+      y,
+      ratio: {
+        x: Math.abs(x - this.touchstartX) / Math.abs(y - this.touchstartY),
+        y: Math.abs(y - this.touchstartY) / Math.abs(x - this.touchstartX),
+      },
     };
+  }
+  _handleTouchEnd = (e: any) => {
+    const { x, y, ratio } = this._getTouchMovement(e);
 
     if (ratio.y > 6) {
       // swipe up or down
@@ -392,13 +404,7 @@ export class NowPlaying extends LitElement {
     return true;
   };
   _handleTouchEndControls = (e: any) => {
-    const x = e.changedTouches[0].screenX;
-    const y = e.changedTouches[0].screenY;
-
-    const ratio = {
-      x: Math.abs(x - this.touchstartX) / Math.abs(y - this.touchstartY),
-      y: Math.abs(y - this.touchstartY) / Math.abs(x - this.touchstartX),
-    };
+    const { y, ratio } = this._getTouchMovement(e);
 
     if (ratio.y > 6) {
       // swipe up or down
@@ -415,9 +421,6 @@ export class NowPlaying extends LitElement {
   _closeModal() {
     this.shadowRoot?.querySelector('dialog')?.close();
   }
-  _getModalDimension() {
-    return Math.min(window.innerHeight, window.innerWidth) - 200;
-  }
   async updated() {
     const albumArtElements = this.shadowRoot?.querySelectorAll('album-art');
     albumArtElements?.forEach(albumArt => {
@@ -428,264 +431,32 @@ export class NowPlaying extends LitElement {
       }
     });
   }
-  private _renderBackdrop() {
-    return html`<div class="backdrop">
-      <album-art
-        objectFit="cover"
-        transparent
-        no-lazy
-        static
-        .album=${this.track.album.name}
-        .artist=${
-          this.track.album.artist.albumArtist || this.track.album.artist.name
-        }
-      ></album-art>
-    </div>`;
-  }
-  private _renderArt(track: any, position: string = 'current') {
-    return html`<div class="${position}-album-art album-art">
-      <album-art
-        objectFit="contain"
-        transparent
-        static
-        .album=${track.album.name}
-        .artist=${track.album.artist.albumArtist || track.album.artist.name}
-        .mbid=${track.album.mbid}
-        @click=${this._openModal}
-      ></album-art>
-      ${
-        position === 'current'
-          ? html`<dialog>
-              <album-art
-                .album=${this.track.album.name}
-                .artist=${
-                  this.track.album.artist.albumArtist ||
-                  this.track.album.artist.name
-                }
-                .mbid=${this.track.album.mbid}
-                dimension="${this._getModalDimension()}"
-                visible="true"
-                ?static=${true}
-                @click=${this._closeModal}
-              ></album-art>
-            </dialog>`
-          : nothing
-      }
-    </div>`;
-  }
-  private _renderFloatingText() {
-    return html`<div class="floating-text-details">
-      <h4>${this.track.title}</h4>
-      <h5>
-        <app-link
-          inline
-          href="/letter/${
-            this.track.album.artist.letter.escapedLetter
-          }/artist/${this.track.album.artist.escapedName}"
-        >
-          ${this.track.trackArtist}
-        </app-link>
-        <span class="muted">&bull;</span>
-        <app-link
-          inline
-          href="/letter/${
-            this.track.album.artist.letter.escapedLetter
-          }/artist/${
-            this.track.album.artist.escapedName
-          }/album/${this.track.album.escapedName}"
-        >
-          ${this.track.album.name}
-        </app-link>
-        ${
-          this._hasMoreDiscs()
-            ? html`<span class="small muted">(${this.track.disc})</span>`
-            : nothing
-        }
-      </h5>
-    </div>`;
-  }
-  private _renderErrorState() {
-    return html`<div class="error">Error loading music data</div>`;
-  }
-  private _renderTimeControls() {
-    return html`<div class="time-controls">
-      <span class="time start">${timespan(this.track.position)}</span>
-      <div class="progress" @click=${(e: Event) => this._setPosition(e)}>
-        <div
-          class="progress-bar progress-buffered-bar"
-          style=${styleMap({
-            '--progress-perc':
-              (this.track.buffered.end / this.track.duration) * 100 + '%',
-          })}
-        ></div>
-        <div
-          class="progress-bar ${this.track.isPlaying ? '' : 'paused'}"
-          style=${styleMap({
-            '--progress-perc':
-              (this.track.position / this.track.duration) * 100 + '%',
-          })}
-        ></div>
-      </div>
-      <span class="time stop">${timespan(this.track.duration)}</span>
-    </div>`;
-  }
-  private _renderTextDetails() {
-    return html`<div class="text-details">
-      <h4>${this.track.title}</h4>
-      <h5>
-        <app-link
-          inline
-          href="/letter/${
-            this.track.album.artist.letter.escapedLetter
-          }/artist/${this.track.album.artist.escapedName}"
-        >
-          ${this.track.trackArtist}
-        </app-link>
-        &bull;
-        <app-link
-          inline
-          href="/letter/${
-            this.track.album.artist.letter.escapedLetter
-          }/artist/${
-            this.track.album.artist.escapedName
-          }/album/${this.track.album.escapedName}"
-        >
-          ${this.track.album.name}
-        </app-link>
-      </h5>
-    </div>`;
-  }
-  private _renderMainControls() {
-    return html`<div class="controls">
-      <button
-        class="btn"
-        @click=${() => this._previous()}
-        aria-label="previous track"
-      >
-        ${previousIcon}
-      </button>
-      <button
-        class="btn"
-        @click=${() => this._togglePlayPause()}
-        aria-label="play or pause"
-      >
-        ${this.track.isPlaying ? pauseIcon : playIcon}
-      </button>
-      <button class="btn" @click=${() => this._next()} aria-label="next track">
-        ${nextIcon}
-      </button>
-      <button
-        class="btn btn-toggle"
-        @click=${() => this._toggleView()}
-        aria-label="show or hide playlist"
-      >
-        ${this.isBottomShown ? chevronDownIcon : chevronUpIcon}
-      </button>
-    </div>`;
-  }
-  private _renderMetaControls() {
-    return html`<div class="controls controls-meta">
-      <button class="btn" style="display:none">${volumeIcon}</button>
-      <button
-        class="btn ${this.track.isLoved ? 'active' : ''}"
-        @click=${() => this._toggleLoved()}
-        aria-label="love or unlove track"
-      >
-        ${heartIcon}
-      </button>
-      <button
-        class="btn ${this.isShuffled ? 'active' : ''}"
-        @click=${() => this._toggleShuffle()}
-        aria-label="shuffle or unshuffle playlist"
-      >
-        ${randomIcon}
-      </button>
-    </div>`;
-  }
-  private _renderTop() {
-    return html`<div class="top ${this.classicVis ? 'classic-vis' : ''}">
-      <div
-        class="image-wrapper"
-        @touchstart=${this._handleTouchStart}
-        @touchend=${this._handleTouchEnd}
-      >
-        <div id="visualisation" class="${this.hasCanvas ? 'active' : ''}"></div>
-        ${this._renderArt(this._getPreviousTrack(), 'previous')}
-        ${this._renderArt(this.track)} ${this._renderFloatingText()}
-        ${this._renderArt(this._getNextTrack(), 'next')}
-      </div>
-      ${
-        this.hasError
-          ? this._renderErrorState()
-          : html`<div class="controls-wrapper ${
-              this.classicVis ? 'classic-vis' : ''
-            }" @touchstart=${this._handleTouchStart}
-            @touchend=${this._handleTouchEndControls}>
-                            ${this._renderTimeControls()}
-                            <div class="details-wrapper">
-                              ${this._renderTextDetails()}
-                              ${this._renderMainControls()}
-                              ${this._renderMetaControls()}
-                            </div>
-                          </div>
-                    </div>`
-      }
-    </div>`;
-  }
-  private _renderTrack(track: any) {
-    return html`<track-in-list
-      .track=${track}
-      type=${this.playlist.type}
-      ?showAlbum=${true}
-      @click=${() => {
-        this._setPlaylist(track);
-      }}
-    ></track-in-list>`;
-  }
-  private _renderBottom() {
-    return html`<div class="bottom">
-      <div class="playlist">
-        ${this.playlist?.tracks.map((track: any) => this._renderTrack(track))}
-      </div>
-    </div>`;
-  }
-  private _renderNothingPlaying() {
-    return html`
-      <div class="container p-1">
-        <h3>Nothing is playing</h3>
-        <p>
-          This is where you can see what's currently playing and what is coming
-          up next.
-        </p>
-        <p>
-          Find an
-          <app-link href="/artists" inline
-            ><span class="icon">${artistsIcon}</span>artist</app-link
-          >
-          or
-          <app-link href="/albums" inline
-            ><span class="icon">${albumsIcon}</span>album</app-link
-          >that you want to play. Or explore a
-          <app-link href="/playlists/current" inline
-            ><span class="icon">${playlistsIcon}</span>playlist</app-link
-          >
-        </p>
-      </div>
-    `;
-  }
   render() {
-    if (this.track) {
-      return html`
-        <div
-          class="wrapper ${this.smallArt ? 'smallArt ' : ''} ${
-            this.isBottomShown ? 'bottomShown ' : ''
-          }"
-        >
-          ${this._renderBackdrop()} ${this._renderTop()} ${this._renderBottom()}
-        </div>
-      `;
-    } else {
-      return this._renderNothingPlaying();
-    }
+    return renderNowPlaying({
+      track: this.track,
+      previousTrack: this.track ? this._getPreviousTrack() : null,
+      nextTrack: this.track ? this._getNextTrack() : null,
+      hasCanvas: this.hasCanvas,
+      smallArt: this.smallArt,
+      classicVis: this.classicVis,
+      isBottomShown: this.isBottomShown,
+      hasError: this.hasError,
+      playlist: this.playlist,
+      isShuffled: this.isShuffled,
+      onTouchStart: event => this._handleTouchStart(event),
+      onTouchEnd: event => this._handleTouchEnd(event),
+      onTouchEndControls: event => this._handleTouchEndControls(event),
+      onSeek: event => this._setPosition(event),
+      onOpenModal: () => this._openModal(),
+      onCloseModal: () => this._closeModal(),
+      modalDimension: Math.min(window.innerHeight, window.innerWidth) - 200,
+      onPrevious: () => this._previous(),
+      onTogglePlayPause: () => this._togglePlayPause(),
+      onNext: () => this._next(),
+      onToggleView: () => this._toggleView(),
+      onToggleLoved: () => this._toggleLoved(),
+      onToggleShuffle: () => this._toggleShuffle(),
+      onSetPlaylist: track => this._setPlaylist(track),
+    });
   }
 }

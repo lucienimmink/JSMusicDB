@@ -28,6 +28,7 @@ import {
   STOP_PLAYER,
 } from './utils/player';
 import { CHANGE_URL } from './utils/router';
+import { startViewTransition } from './utils/view-transitions';
 import { TOGGLE_SETTING, getSettingByName } from './utils/settings';
 import Track from '@addasoft/musicdbcore/dist/models/Track';
 import {
@@ -197,10 +198,10 @@ export class LitMusicdb extends LitElement {
     const outlet = this.shadowRoot?.querySelector<HTMLElement>('#outlet');
     if (outlet) outlet.style.viewTransitionName = 'outlet';
 
-    const navigate = () => this.appRouter.goto(url);
-    if (!document.startViewTransition) return navigate();
-    // @ts-ignore
-    document.startViewTransition(navigate);
+    const navigate = async () => {
+      await this.appRouter.goto(url);
+    };
+    return startViewTransition(navigate);
   }
   private _navigateToAlbum(_target: object, current: { current: Track }) {
     const track = current.current;

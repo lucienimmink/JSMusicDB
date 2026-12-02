@@ -56,19 +56,6 @@ export default class Link extends LitElement {
     event.preventDefault();
     window.history.pushState({ path: this.href }, '', this.href);
     window.scrollTo(0, 0);
-    // @ts-ignore
-    if (!document?.startViewTransition) {
-      EventBus.emit(CHANGE_URL, this, this.href);
-      return;
-    }
-    // @ts-ignore
-    document.startViewTransition(() => {
-      EventBus.emit(CHANGE_URL, this, this.href);
-      if (event.target) {
-        const target = event.target as HTMLElement;
-        // @ts-ignore
-        target.style.viewTransitionName = '';
-      }
-    });
+    EventBus.emit(CHANGE_URL, this, this.href);
   }
 }

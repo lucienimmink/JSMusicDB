@@ -1,5 +1,5 @@
 import '@lit-labs/virtualizer';
-import { LitElement, PropertyValueMap, html, nothing } from 'lit';
+import { LitElement, PropertyValueMap } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import buttons from '../../styles/buttons';
 import container from '../../styles/container';
@@ -26,18 +26,11 @@ import {
   startPlaylist,
 } from '../../utils/player';
 import { CHANGE_URL } from '../../utils/router';
-import { nowPlayingIcon } from '../icons/now-playing';
-import { redoIcon } from '../icons/redo';
 import musicdb from '../musicdb';
 import '../loading-indicator/loading-indicator';
 import './../track/track.js';
 import forms from '../../styles/forms';
-
-type PlaylistOption = {
-  id: string;
-  label: string;
-  refreshable?: boolean;
-};
+import { renderPlaylists } from './playlists-view';
 
 @customElement('playlists-nav')
 export class LetterNav extends LitElement {
@@ -379,245 +372,25 @@ export class LetterNav extends LitElement {
     this.currentPlaylistId = '';
     this.newPlaylistLength = 0;
   }
-  private _getPlaylistOptions(): PlaylistOption[] {
-    const options: PlaylistOption[] = [];
-    if (this.current?.tracks?.length) {
-      options.push({ id: 'current', label: 'Current playlist' });
-    }
-
-    if (this.lastFMUserName) {
-      options.push(
-        { id: 'loved', label: 'Loved tracks on last.fm', refreshable: true },
-        {
-          id: 'top',
-          label: `Most played tracks by ${this.lastFMUserName}`,
-          refreshable: true,
-        },
-      );
-    }
-
-    options.push({
-      id: 'random',
-      label: `${this.max} random tracks`,
-      refreshable: true,
-    });
-
-    if (this.lastFMUserName) {
-      options.push(
-        {
-          id: 'random-pref',
-          label: `${this.max} tracks by preference`,
-          refreshable: true,
-        },
-        {
-          id: 'pref-radio',
-          label: 'Radio by preference',
-          refreshable: true,
-        },
-      );
-    }
-
-    options.push(
-      { id: 'radio', label: 'Artist radio' },
-      { id: 'paste', label: 'Paste playlist' },
-    );
-    return options;
-  }
-
-  private _renderPlaylistOption({ id, label, refreshable }: PlaylistOption) {
-    return html`
-      <li class="${this.playlistId === id ? 'active' : ''}">
-        <app-link href="/playlists/${id}" flex>
-          ${label}
-          <span class="icon-note">${nowPlayingIcon}</span>
-          ${
-            refreshable && this.currentPlaylistId === id
-              ? html`<button
-                  class="btn btn-small btn-primary btn-refresh"
-                  @click="${() => this._reloadPlaylist(id)}"
-                >
-                  <span class="icon">${redoIcon}</span>
-                </button>`
-              : ''
-          }
-        </app-link>
-      </li>
-    `;
-  }
-
-  private _renderPlaylistDropdown(options: PlaylistOption[]) {
-    return html`
-      <select
-        class="sm-only"
-        @change=${(event: Event) => this._switchPlaylist(event)}
-        id="playlist-selector"
-      >
-        <option disabled selected>Choose playlist</option>
-        ${options.map(
-          ({ id, label }) => html`<option value="${id}">${label}</option>`,
-        )}
-      </select>
-    `;
-  }
-
-  private _renderPlaylistSelector() {
-    const options = this._getPlaylistOptions();
-    return html`
-      <div class="playlists">
-        <ul class="md-up">
-          <li class="header">Playlists</li>
-          ${options.map(option => this._renderPlaylistOption(option))}
-        </ul>
-        ${this._renderPlaylistDropdown(options)}
-      </div>
-    `;
-  }
-  private _renderTrack(track: any) {
-    return html`<track-in-list
-      .track=${track}
-      type=${this.playlist.type}
-      ?showAlbum=${true}
-      @click=${() => {
-        this.setPlaylist(track);
-      }}
-    ></track-in-list>`;
-  }
-  private _renderArtistSelector() {
-    return html`
-      <div class="playlist">
-        <ul>
-          <li class="header">Create artist radio</li>
-          <li class="no-hover artist-selector">
-            <label for="selectArtist" class="md-up"
-              >Start with this artist:
-            </label>
-            <select
-              id="selectArtist"
-              @change="${(e: Event) => this._generateArtistRadio(e)}"
-            >
-              <option disabled selected>Select an artist from the list</option>
-              ${this.artists.map(
-                (artist: any) =>
-                  html` <option value="${artist.escapedName}">
-                    ${artist.name}
-                  </option>`,
-              )}
-            </select>
-          </li>
-        </ul>
-      </div>
-    `;
-  }
-  private _renderPastePlaylistError() {
-    if (!this.pasteError) return nothing;
-    return html`<div
-      class="alert"
-      role="alert"
-      aria-live="assertive"
-      aria-atomic="true"
-    >
-      <p>
-        Give your playlist a name and paste the tracks in JSON format. <br />
-        The JSON should be an array of objects with track IDs, like this:
-      </p>
-      <pre>
-[
-  {
-    "id": "track-id-1"
-  },
-  {
-    "id": "track-id-2",
-  }
-]</pre>
-    </div>`;
-  }
-  private _renderPastePlaylistSelector() {
-    return html`
-      <div class="playlist">
-        <ul>
-          <li class="header">Paste playlist</li>
-          <li class="no-hover paste-playlist-selector">
-            <form @submit="${this._importPlaylist}">
-              ${this._renderPastePlaylistError()}
-              <div>
-                <label for="playlist-name" class="md-up"
-                  >Name your playlist:
-                </label>
-                <input
-                  type="text"
-                  id="playlist-name"
-                  placeholder="playlist name"
-                />
-              </div>
-              <div>
-                <label for="playlist-paste" class="md-up"
-                  >Paste your playlist:
-                </label>
-                <textarea
-                  id="playlist-paste"
-                  rows="10"
-                  placeholder="paste your JSON playlist"
-                ></textarea>
-              </div>
-              <div>
-                <button class="btn btn-primary">Import playlist</button>
-              </div>
-            </form>
-          </li>
-        </ul>
-      </div>
-    `;
-  }
   render() {
-    return html` <div class="container">
-      ${this._renderPlaylistSelector()}
-      ${
-        this.playlist
-          ? html`
-              <div class="playlist">
-                <ul>
-                  <li class="header">
-                    ${this.playlist.name}
-                    <span class="small muted"
-                      >(${this.playlist.tracks.length})</span
-                    >
-                  </li>
-                  <lit-virtualizer
-                    .scrollTarget=${window}
-                    .items=${this.playlist.tracks}
-                    .renderItem=${(track: any) => this._renderTrack(track)}
-                  >
-                  </lit-virtualizer>
-                </ul>
-              </div>
-            `
-          : nothing
-      }
-      ${this.showStartArtistSelection ? this._renderArtistSelector() : nothing}
-      ${
-        this.showPastePlaylistSelection
-          ? this._renderPastePlaylistSelector()
-          : nothing
-      }
-      ${
-        this.loading
-          ? html`
-              <loading-indicator
-                ><div slot="text">
-                  Loading...
-                  ${
-                    this.newPlaylistLength
-                      ? html`${(
-                          (this.newPlaylistLength / this.max) *
-                          100
-                        ).toFixed()}%`
-                      : nothing
-                  }
-                </div></loading-indicator
-              >
-            `
-          : nothing
-      }
-    </div>`;
+    return renderPlaylists({
+      current: this.current,
+      lastFMUserName: this.lastFMUserName,
+      max: this.max,
+      playlistId: this.playlistId,
+      currentPlaylistId: this.currentPlaylistId,
+      playlist: this.playlist,
+      showStartArtistSelection: this.showStartArtistSelection,
+      showPastePlaylistSelection: this.showPastePlaylistSelection,
+      pasteError: this.pasteError,
+      artists: this.artists,
+      loading: this.loading,
+      newPlaylistLength: this.newPlaylistLength,
+      onSwitchPlaylist: event => this._switchPlaylist(event),
+      onReloadPlaylist: id => this._reloadPlaylist(id),
+      onSetPlaylist: track => this.setPlaylist(track),
+      onGenerateArtistRadio: event => this._generateArtistRadio(event),
+      onImportPlaylist: event => this._importPlaylist(event),
+    });
   }
 }

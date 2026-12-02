@@ -29,7 +29,10 @@ export default defineConfig(({ mode }) => {
           },
         },
       },
-      preload(),
+      preload({
+        shouldPreload: bundle =>
+          bundle.type !== 'chunk' || bundle.name !== 'audioMotion-analyzer',
+      }),
       version(),
       VitePWA({
         devOptions: {

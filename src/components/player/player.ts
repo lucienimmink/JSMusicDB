@@ -1,9 +1,7 @@
 declare const MediaMetadata: any;
 
-import { LitElement, html, nothing } from 'lit';
+import { LitElement } from 'lit';
 import { customElement, state, property } from 'lit/decorators.js';
-import { keyed } from 'lit/directives/keyed.js';
-import { styleMap } from 'lit/directives/style-map.js';
 import buttons from '../../styles/buttons';
 import controls from '../../styles/controls';
 import player from '../../styles/player';
@@ -69,13 +67,7 @@ import {
   shuffle,
 } from '../../utils/player';
 import { TOGGLE_SETTING, getSettingByName } from '../../utils/settings';
-import { heartIcon } from '../icons/heart';
-import { nextIcon } from '../icons/next';
-import { pauseIcon } from '../icons/pause';
-import { playIcon } from '../icons/play';
-import { previousIcon } from '../icons/previous';
-import { randomIcon } from '../icons/random';
-import { volumeIcon } from '../icons/volume';
+import { renderPlayer } from './player-view';
 
 const ONEMINUTE = 1 * 60 * 1000;
 const FOURMINUTES = 4 * ONEMINUTE;
@@ -252,13 +244,9 @@ export class Album extends LitElement {
   _doToggleSetting(target: any, setting: any) {
     this._toggleSetting(setting);
   }
-  _hasMoreDiscs() {
-    return Object.keys(this.track.album.discs).length > 1;
-  }
   async _play(startPosition = 0, track: any = null) {
     const generation = ++this.playbackGeneration;
-    this._clearStreamStallTimer();
-    this.streamStallRecoveries = 0;
+    this._resetStreamStallRecovery();
     this.isRecoveringStream = false;
     this.track = this._selectTrack(track);
     if (!this.track) return;
@@ -413,8 +401,7 @@ export class Album extends LitElement {
   _ontimeupdate() {
     const player = this.shadowRoot?.querySelector('audio');
     if (player) {
-      this._clearStreamStallTimer();
-      this.streamStallRecoveries = 0;
+      this._resetStreamStallRecovery();
       this.track.position = player.currentTime * 1000;
       this.lastKnownPlaybackPosition = player.currentTime;
       setCurrentTime(player.currentTime);
@@ -545,8 +532,7 @@ export class Album extends LitElement {
         EventBus.emit(UPDATE_PLAYER, this, { current: this.track });
       }
       if (player.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
-        this._clearStreamStallTimer();
-        this.streamStallRecoveries = 0;
+        this._resetStreamStallRecovery();
       }
     }
   }
@@ -573,6 +559,10 @@ export class Album extends LitElement {
       window.clearTimeout(this.streamStallTimer);
       this.streamStallTimer = undefined;
     }
+  }
+  private _resetStreamStallRecovery() {
+    this._clearStreamStallTimer();
+    this.streamStallRecoveries = 0;
   }
   private async _recoverStalledStream(generation: number, force = false) {
     const player = this.shadowRoot?.querySelector('audio');
@@ -688,14 +678,7 @@ export class Album extends LitElement {
       newIndex = 0;
     }
     this.playlist.index = newIndex;
-    track = this.playlist.tracks[this.playlist.index];
-    if (this.isShuffled) {
-      this._shuffleCollection();
-      track =
-        this.playlist.tracks[
-          this.playlist.shuffledIndices[this.playlist.index]
-        ];
-    }
+    track = this._getTrackAtCurrentIndex();
     animateCSS(this.shadowRoot?.querySelectorAll('h4, h5'), 'slideInDown');
     track.isPlaying = false;
     this._play(0, track);
@@ -726,19 +709,21 @@ export class Album extends LitElement {
       return;
     }
     this.playlist.index = newIndex;
-    track = this.playlist.tracks[this.playlist.index];
-    if (this.isShuffled) {
-      this._shuffleCollection();
-      track =
-        this.playlist.tracks[
-          this.playlist.shuffledIndices[this.playlist.index]
-        ];
-    }
+    track = this._getTrackAtCurrentIndex();
     if (track) {
       track.isPlaying = false;
     }
     animateCSS(this.shadowRoot?.querySelectorAll('h4, h5'), 'slideInUp');
     this._play(0, track);
+  }
+  private _getTrackAtCurrentIndex() {
+    if (!this.isShuffled) {
+      return this.playlist.tracks[this.playlist.index];
+    }
+    this._shuffleCollection();
+    return this.playlist.tracks[
+      this.playlist.shuffledIndices[this.playlist.index]
+    ];
   }
   _stop() {
     const player = this.shadowRoot?.querySelector('audio');
@@ -858,179 +843,39 @@ export class Album extends LitElement {
       }
     }
   };
-  private _renderControls() {
-    return html`<div class="controls">
-      <button
-        class="btn"
-        @click=${() => this._previous()}
-        aria-label="previous track"
-        title="previous track"
-      >
-        ${previousIcon}
-      </button>
-      <button
-        class="btn"
-        @click=${() => this._togglePlayPause()}
-        aria-label="${this.isPlaying ? 'pause' : 'play'} track"
-        title="${this.isPlaying ? 'pause' : 'play'} track"
-      >
-        ${this.isPlaying ? pauseIcon : playIcon}
-      </button>
-      <button
-        class="btn"
-        @click=${() => this._next()}
-        aria-label="next track"
-        title="next track"
-      >
-        ${nextIcon}
-      </button>
-      <button class="btn" style="display:none">${volumeIcon}</button>
-      <button
-        class="btn md-up ${this.isLoved ? 'active' : ''}"
-        @click=${() => this._toggleLoved()}
-        aria-label="${this.isLoved ? 'un' : ''}love track"
-        title="${this.isLoved ? 'un' : ''}love track"
-      >
-        ${heartIcon}
-      </button>
-      <button
-        class="btn md-up ${this.isShuffled ? 'active' : ''}"
-        @click=${() => this._toggleShuffled()}
-        aria-label="${this.isShuffled ? 'un' : ''}shuffle playlist"
-        title="${this.isShuffled ? 'un' : ''}shuffle playlist"
-      >
-        ${randomIcon}
-      </button>
-    </div>`;
-  }
-  private _renderDetails() {
-    return html`<div class="details">
-      <h4><span>${this.track.title}</span></h4>
-      <h5>
-        <app-link
-          inline
-          href="/letter/${
-            this.track.album.artist.letter.escapedLetter
-          }/artist/${this.track.album.artist.escapedName}"
-        >
-          ${this.track.trackArtist}
-        </app-link>
-        <span class="album-details">
-          <span class="muted">&bull;</span>
-          <app-link
-            inline
-            href="/letter/${
-              this.track.album.artist.letter.escapedLetter
-            }/artist/${
-              this.track.album.artist.escapedName
-            }/album/${this.track.album.escapedName}"
-          >
-            ${this.track.album.name}
-          </app-link>
-          ${
-            this._hasMoreDiscs()
-              ? html`<span class="small muted">(${this.track.disc})</span>`
-              : nothing
-          }
-        </span>
-      </h5>
-    </div>`;
-  }
-  private _renderArt() {
-    return html`<app-link href="/playing" class="art">
-      <album-art
-        @art=${this._setArt}
-        artist=${
-          this.track.album.artist.albumArtist || this.track.album.artist.name
-        }
-        album=${this.track.album.name}
-        mbid="${this.track.album.mbid}"
-        dimension="75"
-        static
-      ></album-art>
-    </app-link>`;
-  }
-  private _renderErrorState() {
-    return html`<div class="error">Error loading music data</div>`;
-  }
-  private _renderProgressBar() {
-    return html`<div
-      class="progress"
-      @click=${(e: Event) => this._setPosition(e)}
-    >
-      <div
-        class="progress-bar ${this.isPlaying ? '' : 'paused'}"
-        style=${styleMap({
-          '--progress-perc':
-            (this.track.position / this.track.duration) * 100 + '%',
-        })}
-      ></div>
-    </div>`;
-  }
-  private _renderAudioTag() {
-    return keyed(
-      this.audioGeneration,
-      html`<audio
-        @ended=${() => {
-          this._onended();
-        }}
-        @timeupdate=${() => {
-          this._ontimeupdate();
-        }}
-        @play=${() => {
-          this._onplay();
-        }}
-        @pause=${() => {
-          this._onpause();
-        }}
-        @progress=${() => {
-          this._onprogress();
-        }}
-        @waiting=${() => {
-          this._scheduleStreamStallRecovery();
-        }}
-        @stalled=${() => {
-          this._scheduleStreamStallRecovery();
-        }}
-        @error=${() => {
-          if (this.shouldResumePlayback) {
-            void this._recoverStalledStream(this.playbackGeneration, true);
-          }
-        }}
-        @canplay=${() => {
-          this._clearStreamStallTimer();
-          this.streamStallRecoveries = 0;
-        }}
-        @playing=${() => {
-          this._clearStreamStallTimer();
-          this.streamStallRecoveries = 0;
-        }}
-        @loadstart=${() => {
-          this._onloadstart();
-        }}
-      ></audio>`,
-    );
-  }
   render() {
-    return html`
-      ${this._renderAudioTag()}
-      ${
-        this.track
-          ? html`
-              <div class="player">
-                ${this._renderProgressBar()}
-                <div class="row">
-                  ${this._renderArt()}
-                  ${
-                    this.hasErrorWhilePlaying
-                      ? this._renderErrorState()
-                      : html` ${this._renderDetails()} ${this._renderControls()}`
-                  }
-                </div>
-              </div>
-            `
-          : nothing
-      }
-    `;
+    return renderPlayer({
+      audioGeneration: this.audioGeneration,
+      track: this.track,
+      isPlaying: this.isPlaying,
+      isLoved: this.isLoved,
+      isShuffled: this.isShuffled,
+      hasErrorWhilePlaying: this.hasErrorWhilePlaying,
+      onEnded: () => this._onended(),
+      onTimeUpdate: () => this._ontimeupdate(),
+      onPlay: () => this._onplay(),
+      onPause: () => this._onpause(),
+      onProgress: () => this._onprogress(),
+      onWaiting: () => this._scheduleStreamStallRecovery(),
+      onError: () => {
+        if (this.shouldResumePlayback) {
+          void this._recoverStalledStream(this.playbackGeneration, true);
+        }
+      },
+      onCanPlay: () => {
+        this._resetStreamStallRecovery();
+      },
+      onPlaying: () => {
+        this._resetStreamStallRecovery();
+      },
+      onLoadStart: () => this._onloadstart(),
+      onSeek: event => this._setPosition(event),
+      onPrevious: () => this._previous(),
+      onTogglePlayPause: () => this._togglePlayPause(),
+      onNext: () => this._next(),
+      onToggleLoved: () => this._toggleLoved(),
+      onToggleShuffled: () => this._toggleShuffled(),
+      onArt: event => this._setArt(event),
+    });
   }
 }
