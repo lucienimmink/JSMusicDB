@@ -63,7 +63,7 @@ export default css`
       background-color 0.2s ease-in-out;
     div {
       height: 100%;
-      padding-top: 0;
+      padding: 0 1rem;
       line-height: 1.4;
     }
     &.customWindowControls div {
