@@ -179,7 +179,7 @@ export default css`
       margin-left: 1rem;
       height: 45px;
       width: 45px;
-      border-radius: 50%;
+      border-radius: var(--radius-small);
       svg {
         width: 20px;
         margin-top: 5px;

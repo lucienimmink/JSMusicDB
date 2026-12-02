@@ -93,7 +93,7 @@ export default css`
     }
     .heart {
       display: inline-block;
-      border-radius: 50%;
+      border-radius: var(--radius-small);
       width: 17px;
       height: 17px;
       padding: 5px;
