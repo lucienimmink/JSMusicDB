@@ -94,6 +94,7 @@ export class SettingsNav extends LitElement {
       this.mp3stream = await getServer();
       if (this.mp3stream && this.stats) {
         this.stats.mp3stream = await getVersion(this.mp3stream);
+        this.requestUpdate();
       }
     });
   }
