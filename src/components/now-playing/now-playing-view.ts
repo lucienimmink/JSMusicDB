@@ -6,7 +6,7 @@ import { albumsIcon } from '../icons/albums';
 import { artistsIcon } from '../icons/artists';
 import { chevronDownIcon } from '../icons/chevron-down';
 import { chevronUpIcon } from '../icons/chevron-up';
-import { heartIcon } from '../icons/heart';
+import { heartIcon, lovedHeartIcon } from '../icons/heart';
 import { nextIcon } from '../icons/next';
 import { pauseIcon } from '../icons/pause';
 import { playIcon } from '../icons/play';
@@ -194,7 +194,7 @@ const renderMetaControls = (player: NowPlayingViewModel) => html`
       @click=${player.onToggleLoved}
       aria-label="love or unlove track"
     >
-      ${heartIcon}
+      ${player.track.isLoved ? lovedHeartIcon : heartIcon}
     </button>
     <button
       class="btn ${player.isShuffled ? 'active' : ''}"

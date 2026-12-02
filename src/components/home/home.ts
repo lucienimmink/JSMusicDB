@@ -17,7 +17,7 @@ import { getJwt, getRSSFeed, getServer } from '../../utils/node-mp3stream';
 import { UPDATE_TRACK } from '../../utils/player';
 import { TOGGLE_SETTING, getSettingByName } from '../../utils/settings';
 import { cdSVG } from '../icons/cd';
-import { heartIcon } from '../icons/heart';
+import { lovedHeartIcon } from '../icons/heart';
 import { hqIcon } from '../icons/hq';
 import musicdb from '../musicdb';
 
@@ -235,7 +235,7 @@ export class HomeNav extends LitElement {
         />
         ${
           track.loved === '1'
-            ? html`<span class="heart">${heartIcon}</span>`
+            ? html`<span class="heart">${lovedHeartIcon}</span>`
             : nothing
         }
       </div>

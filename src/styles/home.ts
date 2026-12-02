@@ -97,8 +97,8 @@ export default css`
       width: 17px;
       height: 17px;
       padding: 5px;
-      color: var(--letter-color, #fff);
-      background: var(--primary);
+      background: var(--primary-subtle);
+      color: var(--loved-track-color);
       position: absolute;
       top: -8px;
       right: -1px;

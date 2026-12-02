@@ -15,6 +15,7 @@ export const light = css`
     --background3: #e8e7e6;
 
     --primary-hover: var(--darken);
+    --loved-track-color: oklab(from #e01b24 min(l, 0.5) a b);
   }
 `;
 
@@ -33,6 +34,7 @@ export const dark = css`
     --background3: #3a3a3a;
 
     --primary-hover: var(--lighten);
+    --loved-track-color: oklab(from #c01c28 max(l, 0.85) a b);
   }
 `;
 

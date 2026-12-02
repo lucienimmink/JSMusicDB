@@ -1,7 +1,7 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
 import { styleMap } from 'lit/directives/style-map.js';
-import { heartIcon } from '../icons/heart';
+import { heartIcon, lovedHeartIcon } from '../icons/heart';
 import { nextIcon } from '../icons/next';
 import { pauseIcon } from '../icons/pause';
 import { playIcon } from '../icons/play';
@@ -66,7 +66,7 @@ const renderControls = (player: PlayerViewModel) => html`
       aria-label="${player.isLoved ? 'un' : ''}love track"
       title="${player.isLoved ? 'un' : ''}love track"
     >
-      ${heartIcon}
+      ${player.isLoved ? lovedHeartIcon : heartIcon}
     </button>
     <button
       class="btn md-up ${player.isShuffled ? 'active' : ''}"
