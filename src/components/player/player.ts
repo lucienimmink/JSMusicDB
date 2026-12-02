@@ -119,6 +119,8 @@ export class Album extends LitElement {
   private playbackGeneration = 0;
   private streamStallRecoveries = 0;
   private isRecoveringStream = false;
+  private shouldResumePlayback = false;
+  private lastKnownPlaybackPosition = 0;
 
   static get styles() {
     return [
@@ -260,6 +262,8 @@ export class Album extends LitElement {
     this.isRecoveringStream = false;
     this.track = this._selectTrack(track);
     if (!this.track) return;
+    this.shouldResumePlayback = true;
+    this.lastKnownPlaybackPosition = startPosition;
 
     try {
       await this._prepareAudioContext(Number(this.track.samplerate));
@@ -289,7 +293,13 @@ export class Album extends LitElement {
     player
       .play()
       .then(() => this._handlePlaybackStart(player, startPosition))
-      .catch(error => this._handlePlaybackError(error));
+      .catch(error => {
+        if (player.error) {
+          void this._recoverStalledStream(generation, true);
+          return;
+        }
+        this._handlePlaybackError(error);
+      });
 
     // @ts-ignore
     window._player = player;
@@ -365,6 +375,7 @@ export class Album extends LitElement {
     this.hasErrorWhilePlaying = false;
     EventBus.emit(PLAYER_ERROR, this, false);
     player.currentTime = startPosition;
+    this.lastKnownPlaybackPosition = startPosition;
     await setCurrentPlaylist(this.playlist);
 
     const username = await getLastFMUserName();
@@ -374,6 +385,7 @@ export class Album extends LitElement {
   }
   private _handlePlaybackError(error: unknown) {
     console.error(error);
+    this.shouldResumePlayback = false;
     this.hasErrorWhilePlaying = true;
     EventBus.emit(PLAYER_ERROR, this, true);
   }
@@ -404,6 +416,7 @@ export class Album extends LitElement {
       this._clearStreamStallTimer();
       this.streamStallRecoveries = 0;
       this.track.position = player.currentTime * 1000;
+      this.lastKnownPlaybackPosition = player.currentTime;
       setCurrentTime(player.currentTime);
       EventBus.emit(UPDATE_PLAYER, this, {
         current: this.track,
@@ -561,11 +574,12 @@ export class Album extends LitElement {
       this.streamStallTimer = undefined;
     }
   }
-  private async _recoverStalledStream(generation: number) {
+  private async _recoverStalledStream(generation: number, force = false) {
     const player = this.shadowRoot?.querySelector('audio');
     if (
       !player ||
-      player.paused ||
+      (!force && player.paused) ||
+      !this.shouldResumePlayback ||
       generation !== this.playbackGeneration ||
       !this.track
     ) {
@@ -581,7 +595,10 @@ export class Album extends LitElement {
 
     this.streamStallRecoveries++;
     this.isRecoveringStream = true;
-    const position = player.currentTime;
+    const position = Math.max(
+      player.currentTime,
+      this.lastKnownPlaybackPosition,
+    );
 
     try {
       const server = await getServer();
@@ -589,7 +606,7 @@ export class Album extends LitElement {
       const url = await this._getTrackURL(server);
       if (
         generation !== this.playbackGeneration ||
-        player.paused ||
+        !this.shouldResumePlayback ||
         player !== this.shadowRoot?.querySelector('audio')
       ) {
         return;
@@ -622,9 +639,11 @@ export class Album extends LitElement {
       player.load();
       await loaded;
 
-      if (generation !== this.playbackGeneration || player.paused) return;
+      if (generation !== this.playbackGeneration) return;
       player.currentTime = position;
-      await player.play();
+      if (this.shouldResumePlayback) {
+        await player.play();
+      }
     } catch (error) {
       if (generation === this.playbackGeneration) {
         this._handlePlaybackError(error);
@@ -639,10 +658,22 @@ export class Album extends LitElement {
     const player = this.shadowRoot?.querySelector('audio');
     if (player) {
       if (this.isPlaying) {
+        this.shouldResumePlayback = false;
         player.pause();
         return;
       }
-      player.play();
+      this.shouldResumePlayback = true;
+      if (player.error) {
+        void this._recoverStalledStream(this.playbackGeneration, true);
+        return;
+      }
+      player.play().catch(error => {
+        if (player.error) {
+          void this._recoverStalledStream(this.playbackGeneration, true);
+          return;
+        }
+        this._handlePlaybackError(error);
+      });
     }
   }
   async _previous() {
@@ -713,6 +744,7 @@ export class Album extends LitElement {
     const player = this.shadowRoot?.querySelector('audio');
     const track = this.playlist.tracks[this.playlist.index];
     track.isPlaying = false;
+    this.shouldResumePlayback = false;
     if (player) {
       player.pause();
     }
@@ -959,6 +991,11 @@ export class Album extends LitElement {
         }}
         @stalled=${() => {
           this._scheduleStreamStallRecovery();
+        }}
+        @error=${() => {
+          if (this.shouldResumePlayback) {
+            void this._recoverStalledStream(this.playbackGeneration, true);
+          }
         }}
         @canplay=${() => {
           this._clearStreamStallTimer();
