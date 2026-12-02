@@ -29,9 +29,8 @@ export default css`
     justify-content: center;
     flex-grow: 1;
     flex-shrink: 0;
-    width: calc(100% - 75px - 145px);
+    width: calc(100% - 240px);
     margin-top: -8px;
-    max-width: calc(100% - 75px - 145px);
     overflow: hidden;
     transition: color 0.5s ease-in-out;
     app-link {
@@ -40,7 +39,7 @@ export default css`
     }
     @media (min-width: 576px) {
       padding-inline: 0.25rem;
-      width: calc(100% - 400px);
+      width: calc(100% - 450px);
     }
   }
   .art {

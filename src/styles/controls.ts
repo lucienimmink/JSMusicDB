@@ -6,6 +6,8 @@ export default css`
     flex-direction: row;
     justify-content: space-between;
     align-items: center;
+    gap: 0.5rem;
+    padding-inline-end: 0.5rem;
 
     .btn {
       display: flex;
