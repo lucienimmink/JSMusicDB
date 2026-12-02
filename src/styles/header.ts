@@ -9,8 +9,7 @@ export default css`
     background-color: var(--primary);
     color: var(--letter-color);
   }
-  a,
-  button {
+  a {
     color: var(--primary);
     text-decoration: none;
     transition: color 0.2s ease-in-out;
@@ -20,6 +19,7 @@ export default css`
     align-items: center;
   }
   button {
+    color: var(--primary);
     font-family: inherit;
     cursor: pointer;
     background: none;
@@ -71,7 +71,6 @@ export default css`
       app-region: drag;
     }
     .album {
-      color: var(--primary);
       display: inline-block;
     }
     @media (min-width: 576px) {
