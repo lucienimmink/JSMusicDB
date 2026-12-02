@@ -33,7 +33,11 @@ import {
   scrobbleListenBrainzTrack,
   setRecordingFeedback,
 } from '../../utils/listenbrainz';
-import { createMediaResource, getServer } from '../../utils/node-mp3stream';
+import {
+  createMediaResource,
+  getServer,
+  resolveMediaResourceUrl,
+} from '../../utils/node-mp3stream';
 import {
   CHANGE_TITLE,
   LOADED_PLAYLIST,
@@ -352,7 +356,7 @@ export class Album extends LitElement {
       'browser',
     );
     // The audio element GETs this capability URL; POST only creates it.
-    return resource.url;
+    return resolveMediaResourceUrl(resource.url, server);
   }
   private async _handlePlaybackStart(
     player: HTMLAudioElement,

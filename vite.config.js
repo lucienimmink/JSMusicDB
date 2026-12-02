@@ -16,6 +16,19 @@ export default defineConfig(({ mode }) => {
       entry: 'index.html',
     },
     plugins: [
+      {
+        name: 'upgrade-insecure-requests',
+        transformIndexHtml: {
+          order: 'pre',
+          handler(html) {
+            if (mode === 'development') return html;
+            return html.replace(
+              '<head>',
+              '<head>\n    <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests" />',
+            );
+          },
+        },
+      },
       preload(),
       version(),
       VitePWA({

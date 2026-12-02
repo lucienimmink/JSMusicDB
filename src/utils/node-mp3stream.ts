@@ -44,6 +44,9 @@ export const getRSSFeed = async (
 ) => {
   void jwt;
   const response = await proxyImage(server, remote);
+  if (!response.ok) {
+    throw new Error(`Unable to fetch RSS feed: HTTP ${response.status}`);
+  }
   return response.text();
 };
 
@@ -74,6 +77,19 @@ export const getRescan = async (server: string, jwt: string) => {
 export const setupStream = async (server: string, jwt: string) => {
   void jwt;
   return new NodeMp3StreamEventSource(server);
+};
+
+export const resolveMediaResourceUrl = (mediaUrl: string, server: string) => {
+  const serverUrl = new URL(server);
+  const resolvedUrl = new URL(mediaUrl, `${serverUrl.origin}/`);
+  if (
+    serverUrl.protocol === 'https:' &&
+    resolvedUrl.protocol === 'http:' &&
+    resolvedUrl.host === serverUrl.host
+  ) {
+    resolvedUrl.protocol = 'https:';
+  }
+  return resolvedUrl.href;
 };
 
 export {

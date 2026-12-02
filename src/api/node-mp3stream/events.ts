@@ -2,6 +2,8 @@ import { getJwt } from './auth';
 import { refreshAccessToken } from './token-refresh';
 import type { components } from './generated/schema.js';
 
+const RECONNECT_DELAY_MS = 3000;
+
 export interface SseEvent {
   id?: string;
   event: string;
@@ -64,40 +66,49 @@ export class NodeMp3StreamEventSource {
   }
 
   private async open() {
-    try {
-      const jwt = await getJwt();
-      if (!jwt) {
-        this.onerror?.(new Event('error'));
-        return;
-      }
-
-      const headers = new Headers({
-        Accept: 'text/event-stream',
-        Authorization: `Bearer ${jwt}`,
-      });
-      let response = await fetch(`${this.server}/stream`, {
-        headers,
-        signal: this.abortController.signal,
-      });
-      if (response.status === 401) {
-        const refreshedJwt = await refreshAccessToken(this.server, jwt);
-        if (refreshedJwt) {
-          headers.set('Authorization', `Bearer ${refreshedJwt}`);
-          response = await fetch(`${this.server}/stream`, {
-            headers,
-            signal: this.abortController.signal,
-          });
+    while (!this.closed) {
+      try {
+        const jwt = await getJwt();
+        if (!jwt) {
+          this.onerror?.(new Event('error'));
+          return;
         }
-      }
-      if (!response.ok || !response.body) {
+
+        const headers = new Headers({
+          Accept: 'text/event-stream',
+          Authorization: `Bearer ${jwt}`,
+        });
+        let response = await fetch(`${this.server}/stream`, {
+          headers,
+          signal: this.abortController.signal,
+        });
+        if (response.status === 401) {
+          const refreshedJwt = await refreshAccessToken(this.server, jwt);
+          if (refreshedJwt) {
+            headers.set('Authorization', `Bearer ${refreshedJwt}`);
+            response = await fetch(`${this.server}/stream`, {
+              headers,
+              signal: this.abortController.signal,
+            });
+          }
+        }
+        if (!response.ok || !response.body) {
+          this.onerror?.(new Event('error'));
+          return;
+        }
+
+        this.onopen?.(new Event('open'));
+        await this.consume(response.body);
+        if (this.closed) return;
         this.onerror?.(new Event('error'));
-        return;
+      } catch {
+        if (this.closed) return;
+        this.onerror?.(new Event('error'));
       }
 
-      this.onopen?.(new Event('open'));
-      await this.consume(response.body);
-    } catch {
-      if (!this.closed) this.onerror?.(new Event('error'));
+      if (!this.closed) {
+        await new Promise(resolve => setTimeout(resolve, RECONNECT_DELAY_MS));
+      }
     }
   }
 
@@ -106,16 +117,18 @@ export class NodeMp3StreamEventSource {
     const decoder = new TextDecoder();
     let buffer = '';
 
-    while (!this.closed) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true });
-      const result = extractSseFrames(buffer);
-      buffer = result.buffer;
-      for (const frame of result.frames) this.dispatch(frame);
+    try {
+      while (!this.closed) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const result = extractSseFrames(buffer);
+        buffer = result.buffer;
+        for (const frame of result.frames) this.dispatch(frame);
+      }
+    } finally {
+      reader.releaseLock();
     }
-
-    reader.releaseLock();
   }
 
   private dispatch(frame: string) {

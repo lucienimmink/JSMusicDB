@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createNodeMp3StreamClient } from './client';
+import { proxyImage } from './index';
 
 const authState = vi.hoisted(() => ({
   jwt: 'expired-access-token',
@@ -72,5 +73,25 @@ describe('node-mp3stream token refresh', () => {
       jwt: 'access-token-2',
       refreshToken: 'refresh-token-2',
     });
+  });
+
+  it('preserves XML proxy responses without attempting JSON parsing', async () => {
+    const xml = '<?xml version="1.0"?><rss><channel/></rss>';
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(xml, {
+            headers: { 'Content-Type': 'application/rss+xml' },
+          }),
+      ),
+    );
+
+    const response = await proxyImage(
+      'https://music.example',
+      'https://feed.example/rss',
+    );
+
+    expect(await response.text()).toBe(xml);
   });
 });
