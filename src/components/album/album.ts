@@ -6,11 +6,13 @@ import headers from '../../styles/headers';
 import { global as EventBus } from '../../utils/EventBus';
 import { REFRESH } from '../../utils/musicdb';
 import {
+  UPDATE_PLAYER,
   getCurrentPlaylist,
   setCurrentPlaylist,
   setCurrentTime,
   startPlaylist,
 } from '../../utils/player';
+import { TOGGLE_SETTING, getSettingByName } from '../../utils/settings';
 import musicdb from '../musicdb';
 import '../track/track';
 import './album-details';
@@ -28,6 +30,8 @@ export class Album extends LitElement {
   sortedDiscs: Array<any>;
 
   private trackIdToScroll: string | null = null;
+  private currentTrackId: string | null = null;
+  private followTrack = false;
 
   static get styles() {
     return [container, headers, album];
@@ -49,10 +53,58 @@ export class Album extends LitElement {
   connectedCallback() {
     super.connectedCallback();
     EventBus.on(REFRESH, this._getTracks, this);
+    EventBus.on(UPDATE_PLAYER, this._updatePlayer, this);
+    EventBus.on(TOGGLE_SETTING, this._toggleSetting, this);
+    this.currentTrackId =
+      (window as Window & { _track?: { id?: string } })._track?.id ?? null;
+    void getSettingByName('followTrack').then(followTrack => {
+      this.followTrack = !!followTrack;
+      if (this.followTrack) this._scrollToCurrentTrack();
+    });
   }
   disconnectedCallback() {
     super.disconnectedCallback();
     EventBus.off(REFRESH, this._getTracks, this);
+    EventBus.off(UPDATE_PLAYER, this._updatePlayer, this);
+    EventBus.off(TOGGLE_SETTING, this._toggleSetting, this);
+  }
+  private _updatePlayer = (
+    _target: object,
+    {
+      current,
+    }: { current?: { id?: string; isPlaying?: boolean; isPaused?: boolean } },
+  ) => {
+    if (!current?.id) return;
+    this.currentTrackId = current.id;
+    if (this.followTrack && (current.isPlaying || current.isPaused)) {
+      this._scrollToCurrentTrack();
+    }
+  };
+  private _toggleSetting = (
+    _target: object,
+    { setting, value }: { setting: string; value: boolean },
+  ) => {
+    if (setting !== 'followTrack') return;
+    this.followTrack = value;
+    if (this.followTrack) this._scrollToCurrentTrack();
+  };
+  private _scrollToCurrentTrack() {
+    if (!this.currentTrackId) return;
+
+    this._scrollTrackIntoView(this.currentTrackId, true);
+  }
+  private _scrollTrackIntoView(trackId: string, onlyIfOutside = false) {
+    requestAnimationFrame(() => {
+      const track = this.shadowRoot?.querySelector<HTMLElement>(
+        `[data-id="${CSS.escape(trackId)}"]`,
+      );
+      if (!track?.isConnected) return;
+
+      const { top, bottom } = track.getBoundingClientRect();
+      if (onlyIfOutside && top >= 0 && bottom <= window.innerHeight) return;
+
+      track.scrollIntoView({ block: 'center' });
+    });
   }
   async _getTracks(artist: any = this.artist, album = this.album) {
     const trackId = new URLSearchParams(window.location.search).get('id');
@@ -82,15 +134,12 @@ export class Album extends LitElement {
     this.trackIdToScroll = trackId;
   }
   protected updated() {
-    if (!this.trackIdToScroll) return;
-
-    const trackId = this.trackIdToScroll;
-    this.trackIdToScroll = null;
-
-    const track = this.shadowRoot?.querySelector(
-      `[data-id="${CSS.escape(trackId)}"]`,
-    );
-    track?.scrollIntoView({ block: 'center' });
+    if (this.trackIdToScroll) {
+      const trackId = this.trackIdToScroll;
+      this.trackIdToScroll = null;
+      this._scrollTrackIntoView(trackId);
+    }
+    if (this.followTrack) this._scrollToCurrentTrack();
   }
   // @ts-ignore
   async _setPlaylist(e: Event, track = { id: undefined }) {
