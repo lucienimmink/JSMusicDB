@@ -11,6 +11,8 @@ import {
 } from './defaultart';
 import { fetchArtForAlbum, fetchArtForArtist } from './fetchArt';
 import sharedCache from './shared-cache';
+import { getServer } from '../../utils/node-mp3stream';
+import { isNodeMp3StreamCachedImageUrl } from './provider/mp3stream';
 import { TOGGLE_SETTING, getSettingByName } from './../../utils/settings';
 import { global as EventBus } from './../../utils/EventBus';
 
@@ -229,18 +231,22 @@ export class AlbumArt extends LitElement {
   }
   private async updateCache(cacheKey: string, request: ArtRequest) {
     if (sharedCache[cacheKey]) {
-      if (!this._isCurrentArtRequest(request)) return;
-      this.isDefault = false;
-      this.art = this.replaceDimensions(
-        sharedCache[cacheKey],
-        request.dimension,
-      );
-      this.dispatch();
-      return;
+      if (this.isStaleCachedMp3StreamArt(sharedCache[cacheKey])) {
+        delete sharedCache[cacheKey];
+      } else {
+        if (!this._isCurrentArtRequest(request)) return;
+        this.isDefault = false;
+        this.art = this.replaceDimensions(
+          sharedCache[cacheKey],
+          request.dimension,
+        );
+        this.dispatch();
+        return;
+      }
     }
     const cache = await this.getArt(request);
     if (!this._isCurrentArtRequest(request)) return;
-    if (cache) {
+    if (cache && !this.isStaleCachedMp3StreamArt(cache)) {
       sharedCache[cacheKey] = cache;
       this.isDefault = false;
       this.art = this.replaceDimensions(cache, request.dimension);
@@ -255,8 +261,30 @@ export class AlbumArt extends LitElement {
       cacheKey = `${this.artist}`;
     }
     if (sharedCache[cacheKey]) {
+      if (this.isStaleCachedMp3StreamArt(sharedCache[cacheKey])) return;
       return this.replaceDimensions(sharedCache[cacheKey], this.dimension);
     }
+    const cachedArt = await this.getArt({
+      artist: this.artist,
+      album: this.album,
+      dimension: this.dimension,
+    });
+    if (cachedArt && this.isStaleCachedMp3StreamArt(cachedArt)) return;
+    return cachedArt
+      ? this.replaceDimensions(cachedArt, this.dimension)
+      : undefined;
+  }
+  private isStaleCachedMp3StreamArt(art: string) {
+    if (!art.startsWith(this.ARTBASE)) return false;
+    try {
+      return decodeURIComponent(art).includes('/data/cache/');
+    } catch {
+      return art.includes('/data/cache/');
+    }
+  }
+  private async isDirectMp3StreamCacheUrl(url: string) {
+    const server = await getServer();
+    return !!server && isNodeMp3StreamCachedImageUrl(url, server);
   }
   isEmptyArt(art: string) {
     const base = this.ARTBASE;
@@ -296,7 +324,9 @@ export class AlbumArt extends LitElement {
           }
         }
         if (remoteURL) {
-          art += remoteURL;
+          art = (await this.isDirectMp3StreamCacheUrl(remoteURL))
+            ? remoteURL
+            : art + remoteURL;
         }
         if (!remoteURL || this.isEmptyArt(art)) {
           art = '';
@@ -338,7 +368,9 @@ export class AlbumArt extends LitElement {
           }
         }
         if (remoteURL) {
-          art += remoteURL;
+          art = (await this.isDirectMp3StreamCacheUrl(remoteURL))
+            ? remoteURL
+            : art + remoteURL;
         }
         if (!remoteURL || this.isEmptyArt(art)) {
           art = '';
