@@ -227,8 +227,27 @@ export default defineConfig(({ mode }) => {
               },
             },
             {
+              urlPattern: /https:\/\/coverartarchive\.org\/.*$/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'XHR',
+                expiration: {
+                  maxAgeSeconds: 60 * 60 * 24 * 7,
+                },
+                cacheableResponse: {
+                  statuses: [200],
+                },
+                plugins: [
+                  {
+                    handlerDidError: async () =>
+                      new globalThis.Response(null, { status: 503 }),
+                  },
+                ],
+              },
+            },
+            {
               urlPattern:
-                /https:\/\/webservice\.fanart\.tv\/$|.*image\?mbid.*$|https:\/\/ws\.audioscrobbler\.com\/2\.0\/.*$|https:\/\/coverartarchive\.org\/.*$/i,
+                /https:\/\/webservice\.fanart\.tv\/$|.*image\?mbid.*$|https:\/\/ws\.audioscrobbler\.com\/2\.0\/.*$/i,
               handler: 'CacheFirst',
               options: {
                 cacheName: 'XHR',
