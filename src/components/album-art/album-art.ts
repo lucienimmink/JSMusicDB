@@ -1,6 +1,7 @@
-import { createStore, del, get, set } from 'idb-keyval';
+import { createStore, del, get, set, type UseStore } from 'idb-keyval';
 import { LitElement, PropertyValues, html } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import { styleMap } from 'lit/directives/style-map.js';
 import albumArt from '../../styles/album-art';
 import {
   defaultAlbumLight,
@@ -22,7 +23,7 @@ import { getSettingByName } from './../../utils/settings';
 
 type ArtKey = {
   artist: string;
-  album: string;
+  album?: string;
   dimension: number;
 };
 
@@ -31,7 +32,7 @@ type ArtRequest = ArtKey & {
   generation: number;
 };
 
-const resizeObserver = new ResizeObserver((entries: any) => {
+const resizeObserver = new ResizeObserver(entries => {
   for (const entry of entries) {
     const element = entry.target as HTMLElement;
     const dimension = Math.round(Number(entry.contentRect.width)).toString();
@@ -57,15 +58,15 @@ const intersectionObserver = new IntersectionObserver(
 @customElement('album-art')
 export class AlbumArt extends LitElement {
   @property()
-  art: any;
+  art: string;
   @property({ type: Object })
-  customStore: any;
+  customStore: UseStore;
   @property()
   objectFit: string;
   @property()
-  album: any;
+  album?: string;
   @property()
-  artist: any;
+  artist?: string;
   @property({ type: Boolean })
   static: boolean;
   @property({ type: Boolean })
@@ -142,14 +143,13 @@ export class AlbumArt extends LitElement {
       <img
         src="${this.art}"
         alt="${this.artist}${this.album ? ` - ${this.album}` : ''}"
-        style="object-fit: ${this.objectFit}"
+        style=${styleMap({ objectFit: this.objectFit })}
         @load=${() => {
           this.loading = false;
         }}
         @error=${(e: Event) => {
           this.loading = false;
-          // @ts-ignore
-          e.target.src = this.defaultArt();
+          (e.currentTarget as HTMLImageElement).src = this.defaultArt();
         }}
         class="${this.transparent ? 'transparent ' : ''} ${
           this.isDefault ? 'default' : ''
@@ -169,12 +169,11 @@ export class AlbumArt extends LitElement {
         ? 'dark'
         : 'light';
     } else {
-      this.theme = theme;
+      this.theme = theme ?? 'light';
     }
   }
   disconnectedCallback() {
     super.disconnectedCallback();
-    // @ts-ignore
     resizeObserver.unobserve(this);
     intersectionObserver.unobserve(this);
   }
@@ -211,10 +210,12 @@ export class AlbumArt extends LitElement {
     this.dispatchEvent(evt);
   }
   async initArt() {
+    const artist = this.artist;
+    if (!artist) return;
     if (!this.noLazy) this.loading = true;
     this.getDimensions();
     const request: ArtRequest = {
-      artist: this.artist,
+      artist,
       album: this.album,
       dimension: this.dimension,
       mbid: this.mbid,
@@ -272,10 +273,9 @@ export class AlbumArt extends LitElement {
     }
   }
   async getCachedUrl() {
-    let cacheKey = `${this.artist}-${this.album}`;
-    if (!this.album) {
-      cacheKey = `${this.artist}`;
-    }
+    const artist = this.artist;
+    if (!artist) return;
+    const cacheKey = this.artKey({ artist, album: this.album });
     if (sharedCache[cacheKey]) {
       if (this.isUnusableCachedArt(sharedCache[cacheKey])) return;
       return cloudinaryImageUrl(
@@ -286,7 +286,7 @@ export class AlbumArt extends LitElement {
       );
     }
     const cachedArt = await this.getArt({
-      artist: this.artist,
+      artist,
       album: this.album,
       dimension: this.dimension,
     });

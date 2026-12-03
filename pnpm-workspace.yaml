@@ -1,3 +1,5 @@
 allowBuilds:
   esbuild: true
   rs-module-lexer: true
+minimumReleaseAgeExclude:
+  - '@addasoft/musicdbcore@2.0.0 || 2.0.1'

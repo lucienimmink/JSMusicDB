@@ -1,5 +1,10 @@
 import { get, set } from 'idb-keyval';
-import musicdb from '../components/musicdb';
+import musicdb, {
+  type Album,
+  type Artist,
+  type MusicDB,
+  type Track,
+} from '../components/musicdb';
 import { playerService } from '../services/player-service';
 import {
   getLovedTracks,
@@ -18,11 +23,43 @@ const CURRENT_PLAYLIST = 'current-playlist';
 const CURRENT_TIME = 'current-time';
 const IS_SHUFFLED = 'is-shuffled';
 
-export const getCurrentPlaylist = () => get(CURRENT_PLAYLIST);
-export const setCurrentPlaylist = (playlist: any) =>
+export type PlaylistType =
+  | 'album'
+  | 'random'
+  | 'random-pref'
+  | 'radio-pref'
+  | 'radio'
+  | 'loved'
+  | 'top'
+  | 'pasted'
+  /** Albums queued after each other. */
+  | 'playlist';
+
+export interface Playlist {
+  name: string;
+  tracks: Track[];
+  type: PlaylistType;
+  /** Position of the current track in `tracks` (or `shuffledIndices`). */
+  index?: number;
+  shuffledIndices?: number[];
+  max?: number;
+  username?: string;
+  /** Escaped artist name the radio started from. */
+  artist?: string;
+  album?: Album;
+}
+
+/** What a playlist generator needs to build (or continue) a playlist. */
+export type PlaylistRequest = Partial<
+  Pick<Playlist, 'max' | 'username' | 'artist' | 'album'>
+>;
+
+export const getCurrentPlaylist = () =>
+  get<Playlist | undefined>(CURRENT_PLAYLIST);
+export const setCurrentPlaylist = (playlist: Playlist) =>
   set(CURRENT_PLAYLIST, playlist);
 
-export const getNextPlaylist = (playlist: any) => {
+export const getNextPlaylist = (playlist: Playlist): Promise<Playlist> => {
   switch (playlist.type) {
     case 'album':
       return _getNewPlaylistForAlbum(playlist);
@@ -48,24 +85,27 @@ export const setCurrentTime = (time: number) => {
   return set(CURRENT_TIME, time);
 };
 export const getCurrentTime = () => {
-  return get(CURRENT_TIME);
+  return get<number | undefined>(CURRENT_TIME);
 };
 export const setIsShuffled = (state: boolean) => {
   return set(IS_SHUFFLED, state);
 };
 export const getIsShuffled = () => {
-  return get(IS_SHUFFLED);
+  return get<boolean | undefined>(IS_SHUFFLED);
 };
 export const getTrackById = async (id: string) => {
-  const mdb: any = await musicdb;
-  const track = mdb.trackList().find((item: any) => item.id === id);
-  if (!track) {
+  const mdb = await musicdb;
+  // The core returns an empty Track when the id is unknown.
+  const track = mdb.getTrackById(id);
+  if (!track.id) {
     throw new Error(`Track with id ${id} not found`);
   }
   return track;
 };
-export const getNewPlaylistForRandom = async (playlist: any) => {
-  const mdb: any = await musicdb;
+export const getNewPlaylistForRandom = async (
+  playlist: PlaylistRequest,
+): Promise<Playlist> => {
+  const mdb = await musicdb;
   playerService.setPlaylistLength(0);
   const tracks = _shuffle(Object.keys(mdb.tracks))
     .slice(0, playlist.max)
@@ -81,28 +121,34 @@ export const getNewPlaylistForRandom = async (playlist: any) => {
 };
 const _getArtistRotations = async (
   username: string,
-  mdb: any,
+  mdb: MusicDB,
   highRotationLimit: number,
 ) => {
   const { topartists } = await getTopArtists(username);
-  const highRotation: any[] = [];
-  const mediumRotation: any[] = [];
+  const highRotation: Artist[] = [];
+  const mediumRotation: Artist[] = [];
 
-  (topartists?.artist || []).forEach((artist: any, index: number) => {
-    const coreArtist = mdb.artists[_getSortName(artist.name)];
-    if (!coreArtist) return;
-    (index < highRotationLimit ? highRotation : mediumRotation).push(
-      coreArtist,
-    );
-  });
+  (topartists?.artist || []).forEach(
+    (artist: { name: string }, index: number) => {
+      const coreArtist = mdb.artists[_getSortName(artist.name)];
+      if (!coreArtist) return;
+      (index < highRotationLimit ? highRotation : mediumRotation).push(
+        coreArtist,
+      );
+    },
+  );
 
   return { highRotation, mediumRotation };
 };
 
-const _createPreferencePlaylist = (playlist: any, name: string) => ({
+const _createPreferencePlaylist = (
+  playlist: PlaylistRequest,
+  name: string,
+  type: 'random-pref' | 'radio-pref',
+): Playlist => ({
   name,
-  tracks: [] as any[],
-  type: 'random-pref',
+  tracks: [],
+  type,
   max: playlist.max,
   username: playlist.username,
 });
@@ -111,21 +157,24 @@ const _isHighRotationIndex = (index: number) =>
 const _isMediumRotationIndex = (index: number) =>
   index % 4 === 0 || index % 7 === 0;
 
-export const getNewPlaylistForRandomPref = async (playlist: any) => {
-  const mdb: any = await musicdb;
+export const getNewPlaylistForRandomPref = async (
+  playlist: PlaylistRequest,
+): Promise<Playlist> => {
+  const mdb = await musicdb;
   playerService.setPlaylistLength(0);
   const { highRotation, mediumRotation } = await _getArtistRotations(
-    playlist.username,
+    playlist.username ?? '',
     mdb,
     10,
   );
   const newPlaylist = _createPreferencePlaylist(
     playlist,
     `Random tracks based on ${playlist.username} recently listened tracks`,
+    'random-pref',
   );
   const allArtists = mdb.artistsList();
 
-  for (let index = 0; index < playlist.max; index++) {
+  for (let index = 0; index < (playlist.max ?? 0); index++) {
     let artists = allArtists;
     if (_isHighRotationIndex(index)) {
       artists = highRotation;
@@ -139,20 +188,23 @@ export const getNewPlaylistForRandomPref = async (playlist: any) => {
   return newPlaylist;
 };
 
-export const getNewPlaylistForRadioPref = async (playlist: any) => {
-  const mdb: any = await musicdb;
+export const getNewPlaylistForRadioPref = async (
+  playlist: PlaylistRequest,
+): Promise<Playlist> => {
+  const mdb = await musicdb;
   playerService.setPlaylistLength(0);
   const { highRotation, mediumRotation } = await _getArtistRotations(
-    playlist.username,
+    playlist.username ?? '',
     mdb,
     15,
   );
   const newPlaylist = _createPreferencePlaylist(
     playlist,
     `Radio based on ${playlist.username} recently listened tracks`,
+    'radio-pref',
   );
 
-  for (let index = 0; index < playlist.max; index++) {
+  for (let index = 0; index < (playlist.max ?? 0); index++) {
     if (_isHighRotationIndex(index)) {
       newPlaylist.tracks.push(
         _getRandomTrackFromArtists(highRotation, newPlaylist),
@@ -181,15 +233,17 @@ export const getNewPlaylistForRadioPref = async (playlist: any) => {
 
   return newPlaylist;
 };
-export const getNewPlaylistForRadio = async (playlist: any) => {
-  const mdb: any = await musicdb;
-  const startArtist = mdb.artists[playlist.artist];
+export const getNewPlaylistForRadio = async (
+  playlist: PlaylistRequest,
+): Promise<Playlist> => {
+  const mdb = await musicdb;
+  const startArtist = mdb.artists[playlist.artist ?? ''];
   if (!startArtist) {
     throw new Error(`Artist not found: ${playlist.artist}`);
   }
 
   playerService.setPlaylistLength(0);
-  const newPlaylist = {
+  const newPlaylist: Playlist = {
     name: `Artist radio for ${startArtist.name}`,
     tracks: [_getRandomTrackFromArtists([startArtist], null)],
     type: 'radio',
@@ -199,89 +253,78 @@ export const getNewPlaylistForRadio = async (playlist: any) => {
   await _getNextTrack(startArtist, mdb, newPlaylist);
   return newPlaylist;
 };
-export const getNewPlaylistForLovedTracks = (playlist: any) =>
-  new Promise((resolve, reject) =>
-    musicdb
-      .then((mdb: any) => {
-        playerService.setPlaylistLength(0);
-        getLovedTracks(playlist.username).then(
-          ({ lovedtracks }: { lovedtracks: any }) => {
-            const newPlaylist = {
-              name: `${playlist.username} loved tracks on Last.FM`,
-              tracks: [],
-              type: 'loved',
-              username: playlist.username,
-            };
-            lovedtracks?.track.forEach((track: any) => {
-              const artist = track?.artist?.name;
-              const title = track?.name;
-              const coretrack = mdb.getTrackByArtistAndName(artist, title);
-              if (coretrack && coretrack.id !== '') {
-                // @ts-ignore
-                newPlaylist.tracks.push(coretrack);
-                playerService.setPlaylistLength(newPlaylist.tracks.length);
-              }
-            });
-            resolve(newPlaylist);
-          },
-        );
-      })
-      .catch(() => reject()),
+const _addLastFmTracks = (
+  mdb: MusicDB,
+  lastFmTracks: { name?: string; artist?: { name?: string } }[] | undefined,
+  isPlayable: (track: Track) => boolean,
+) => {
+  const tracks: Track[] = [];
+  for (const track of lastFmTracks ?? []) {
+    const coretrack = mdb.getTrackByArtistAndName(
+      track?.artist?.name ?? '',
+      track?.name ?? '',
+    );
+    if (coretrack && isPlayable(coretrack)) {
+      tracks.push(coretrack);
+      playerService.setPlaylistLength(tracks.length);
+    }
+  }
+  return tracks;
+};
+export const getNewPlaylistForLovedTracks = async (
+  playlist: PlaylistRequest,
+): Promise<Playlist> => {
+  const mdb = await musicdb;
+  playerService.setPlaylistLength(0);
+  const { lovedtracks } = await getLovedTracks(playlist.username ?? '');
+  return {
+    name: `${playlist.username} loved tracks on Last.FM`,
+    tracks: _addLastFmTracks(mdb, lovedtracks?.track, track => track.id !== ''),
+    type: 'loved',
+    username: playlist.username,
+  };
+};
+export const getTopTracksForUser = async (
+  playlist: PlaylistRequest,
+): Promise<Playlist> => {
+  const mdb = await musicdb;
+  playerService.setPlaylistLength(0);
+  const { toptracks } = await getTopTracks(
+    playlist.username ?? '',
+    playlist.max,
   );
-export const getTopTracksForUser = (playlist: any) =>
-  new Promise((resolve, reject) =>
-    musicdb
-      .then((mdb: any) => {
-        playerService.setPlaylistLength(0);
-        getTopTracks(playlist.username, playlist.max).then(
-          ({ toptracks }: { toptracks: any }) => {
-            const newPlaylist = {
-              name: `Most played tracks by ${playlist.username} in the last 3 months`,
-              tracks: [],
-              type: 'top',
-              username: playlist.username,
-            };
-            toptracks?.track.forEach((track: any) => {
-              const artist = track?.artist?.name;
-              const title = track?.name;
-              const coretrack = mdb.getTrackByArtistAndName(artist, title);
-              if (
-                coretrack &&
-                coretrack.artist &&
-                coretrack.album &&
-                coretrack.title
-              ) {
-                // @ts-ignore
-                newPlaylist.tracks.push(coretrack);
-                playerService.setPlaylistLength(newPlaylist.tracks.length);
-              }
-            });
-            resolve(newPlaylist);
-          },
-        );
-      })
-      .catch(() => reject()),
-  );
-const _getNewPlaylistForAlbum = (playlist: any) =>
-  new Promise((resolve, reject) =>
-    musicdb
-      .then((mdb: any) => {
-        const nextAlbum = mdb.getNextAlbum(playlist.album);
-        const nextPlaylist = {
-          name: `${nextAlbum.artist.albumArtist || nextAlbum.artist.name} • ${
-            nextAlbum.name
-          }`,
-          tracks: nextAlbum.tracks,
-          index: 0,
-          type: 'album',
-          album: nextAlbum,
-        };
-        return resolve(nextPlaylist);
-      })
-      .catch(() => reject()),
-  );
+  return {
+    name: `Most played tracks by ${playlist.username} in the last 3 months`,
+    tracks: _addLastFmTracks(
+      mdb,
+      toptracks?.track,
+      track => !!(track.artist && track.album && track.title),
+    ),
+    type: 'top',
+    username: playlist.username,
+  };
+};
+const _getNewPlaylistForAlbum = async (
+  playlist: PlaylistRequest,
+): Promise<Playlist> => {
+  const mdb = await musicdb;
+  if (!playlist.album) throw new Error('Album playlist without an album');
+  const nextAlbum = mdb.getNextAlbum(playlist.album);
+  return {
+    name: `${nextAlbum.artist?.albumArtist || nextAlbum.artist?.name} • ${
+      nextAlbum.name
+    }`,
+    tracks: nextAlbum.tracks,
+    index: 0,
+    type: 'album',
+    album: nextAlbum,
+  };
+};
 const MAX_TRACK_SELECTION_ATTEMPTS = 100;
-const _getRandomTrackFromArtists = (artists: any[], playlist: any): any => {
+const _getRandomTrackFromArtists = (
+  artists: Artist[],
+  playlist: Playlist | null,
+): Track => {
   for (let attempt = 0; attempt < MAX_TRACK_SELECTION_ATTEMPTS; attempt++) {
     const artist = _sample(artists);
     const album = _sample(artist?.albums || []);
@@ -292,7 +335,7 @@ const _getRandomTrackFromArtists = (artists: any[], playlist: any): any => {
   for (const artist of _shuffle(artists)) {
     for (const album of _shuffle(artist?.albums || [])) {
       const tracks = _shuffle(
-        (album?.tracks || []).filter((track: any) =>
+        (album?.tracks || []).filter((track: Track) =>
           _isEligibleTrack(track, playlist),
         ),
       );
@@ -302,11 +345,16 @@ const _getRandomTrackFromArtists = (artists: any[], playlist: any): any => {
 
   throw new Error('No eligible tracks found for playlist.');
 };
-const _isEligibleTrack = (track: any, playlist: any) =>
-  track?.duration <= 1000 * 60 * 10 && !playlist?.tracks.includes(track);
-const _sample = (items: any[]) =>
+const _isEligibleTrack = (
+  track: Track | undefined,
+  playlist: Playlist | null,
+): track is Track =>
+  !!track &&
+  track.duration <= 1000 * 60 * 10 &&
+  !playlist?.tracks.includes(track);
+const _sample = <T>(items: T[]): T | undefined =>
   items[Math.floor(Math.random() * items.length)];
-const _shuffle = (list: any[]): any[] => {
+const _shuffle = <T>(list: T[]): T[] => {
   const shuffled = [...list];
   for (let i = shuffled.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -330,18 +378,27 @@ const _stripFromName = (name: string, strip: string[]) => {
   });
   return f;
 };
-const _getNextTrack = async (artist: any, mdb: any, playlist: any) => {
-  while (playlist.tracks.length < playlist.max) {
+const _getNextTrack = async (
+  artist: Artist,
+  mdb: MusicDB,
+  playlist: Playlist,
+) => {
+  while (playlist.tracks.length < (playlist.max ?? 0)) {
     const similarArtists = await _getNextSimilarArtist(artist, mdb);
     if (!similarArtists.length) return;
 
     const track = _getRandomTrackFromArtists(similarArtists, playlist);
     playlist.tracks.push(track);
     playerService.setPlaylistLength(playlist.tracks.length);
-    artist = track.album.artist;
+    const nextArtist = track.album?.artist;
+    if (!nextArtist) return;
+    artist = nextArtist;
   }
 };
-const _getNextSimilarArtist = async (artist: any, mdb: any): Promise<any[]> => {
+const _getNextSimilarArtist = async (
+  artist: Artist,
+  mdb: MusicDB,
+): Promise<Artist[]> => {
   const { similarartists } = await getSimilairArtists(artist.name);
   const foundSimilar = (similarartists?.artist || [])
     .map(({ name }: { name: string }) => mdb.getArtistByName(name))

@@ -3,10 +3,17 @@ import { ContextProvider } from '@lit/context';
 import { LitElement, html } from 'lit';
 import { afterEach, describe, expect, it } from 'vitest';
 import { playerContext } from './contexts';
-import { PlayerService, type PlayerTrackUpdate } from './player-service';
+import {
+  PlayerService,
+  type PlayerTrack,
+  type PlayerTrackUpdate,
+} from './player-service';
 import { ServiceConsumer } from './service-consumer';
 import { OpenTrackInfoEvent } from '../components/track/track-info';
 import '../components/track/track';
+
+/** Test tracks only need the fields a test looks at. */
+const fakeTrack = (fields: Partial<PlayerTrack>) => fields as PlayerTrack;
 
 class TrackStatus extends LitElement {
   track: any = null;
@@ -56,7 +63,7 @@ describe('ServiceConsumer', () => {
   it('re-renders a Lit consumer when the provided service publishes state', async () => {
     const { element, player } = await mount<TrackStatus>('track-status-test');
 
-    player.publishTrackUpdate({ track: { title: 'Come Together' } });
+    player.publishTrackUpdate({ track: fakeTrack({ title: 'Come Together' }) });
     await element.updateComplete;
 
     expect(element.shadowRoot?.textContent).toContain('Come Together');
@@ -67,11 +74,11 @@ describe('ServiceConsumer', () => {
       await mount<TrackStatus>('track-status-test');
 
     element.remove();
-    player.publishTrackUpdate({ track: { title: 'Something' } });
+    player.publishTrackUpdate({ track: fakeTrack({ title: 'Something' }) });
     expect(element.track).toBeNull();
 
     root.shadowRoot!.append(element);
-    player.publishTrackUpdate({ track: { title: 'Octopus' } });
+    player.publishTrackUpdate({ track: fakeTrack({ title: 'Octopus' }) });
     expect(element.track?.title).toBe('Octopus');
   });
 
@@ -81,10 +88,10 @@ describe('ServiceConsumer', () => {
     const replacement = new PlayerService();
 
     root.provider.setValue(replacement);
-    player.publishTrackUpdate({ track: { title: 'Old' } });
+    player.publishTrackUpdate({ track: fakeTrack({ title: 'Old' }) });
     expect(element.track).toBeNull();
 
-    replacement.publishTrackUpdate({ track: { title: 'New' } });
+    replacement.publishTrackUpdate({ track: fakeTrack({ title: 'New' }) });
     expect(element.track?.title).toBe('New');
     expect(element.playback.value).toBe(replacement);
   });
@@ -107,7 +114,7 @@ describe('ServiceConsumer', () => {
 describe('OpenTrackInfoEvent', () => {
   it('crosses shadow DOM boundaries up to the app root', async () => {
     const { root, element } = await mount<any>('track-in-list');
-    const track = { id: 'a', title: 'Because', duration: 1000 };
+    const track = fakeTrack({ id: 'a', title: 'Because', duration: 1000 });
     element.track = track;
     await element.updateComplete;
     const received: unknown[] = [];

@@ -1,12 +1,15 @@
-import { setSetting } from '../utils/settings';
+import { setSetting, type SettingName, type Settings } from '../utils/settings';
 import { TypedEventTarget } from './typed-event-target';
 
-export interface SettingChange {
-  setting: string;
-  value: any;
-  /** The object that caused the change, so it can ignore its own changes. */
-  source?: object;
-}
+/** A changed setting; narrowing on `setting` types its `value`. */
+export type SettingChange = {
+  [K in SettingName]: {
+    setting: K;
+    value: Settings[K];
+    /** The object that caused the change, so it can ignore its own changes. */
+    source?: object;
+  };
+}[SettingName];
 
 export interface SettingsEvents {
   change: SettingChange;
@@ -14,9 +17,13 @@ export interface SettingsEvents {
 
 export class SettingsService extends TypedEventTarget<SettingsEvents> {
   /** Persists a setting and notifies listeners. */
-  async set(setting: string, value: unknown, source?: object) {
+  async set<K extends SettingName>(
+    setting: K,
+    value: Settings[K],
+    source?: object,
+  ) {
     await setSetting(setting, value);
-    this.notifyChange({ setting, value, source });
+    this.notifyChange({ setting, value, source } as SettingChange);
   }
 
   /** Notifies listeners about a setting whose effect changed. */

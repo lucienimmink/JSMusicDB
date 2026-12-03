@@ -17,7 +17,14 @@
     "importHelpers": true,
     "noEmitOnError": true,
     "types": ["vite/client"],
-    "resolveJsonModule": true
+    "resolveJsonModule": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "paths": {
+      "@thebespokepixel/es-tinycolor": [
+        "./node_modules/@thebespokepixel/es-tinycolor/types/index.d.ts"
+      ]
+    }
   },
   "include": ["**/*.ts"]
 }

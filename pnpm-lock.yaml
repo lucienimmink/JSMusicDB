@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@addasoft/musicdbcore':
-        specifier: ^1.13.0
-        version: 1.13.0(diacritics-normalizr@1.0.3)(fuse.js@7.5.0)
+        specifier: 2.0.1
+        version: 2.0.1(diacritics-normalizr@1.0.3)(fuse.js@7.5.0)
       '@addasoft/timespan':
         specifier: ^1.1.6
         version: 1.1.6(@types/node@26.6.11)(lightningcss@1.33.0)(terser@5.51.4)(yaml@2.9.1)
@@ -144,8 +144,8 @@ importers:
 
 packages:
 
-  '@addasoft/musicdbcore@1.13.0':
-    resolution: {integrity: sha512-RIVf8YeO6huERzkLHvYfh9cYwHsAN/XiN5u7B4CcWPYu72Np0+ri5onfPmh8pGfBGL4JQ0IW5J7ppNLFCxbT7Q==}
+  '@addasoft/musicdbcore@2.0.1':
+    resolution: {integrity: sha512-atDivf8+xZADI2Y9gQtMJ0ysYyoR22Ii8cITzRsjhLOSmc8fDRrjxu9SVUwIFAjYYYj8ne15j0qthmJ+x4AGbw==}
     peerDependencies:
       diacritics-normalizr: ^1.0.3
       fuse.js: ^7.0.0
@@ -3706,7 +3706,7 @@ packages:
 
 snapshots:
 
-  '@addasoft/musicdbcore@1.13.0(diacritics-normalizr@1.0.3)(fuse.js@7.5.0)':
+  '@addasoft/musicdbcore@2.0.1(diacritics-normalizr@1.0.3)(fuse.js@7.5.0)':
     dependencies:
       diacritics-normalizr: 1.0.3
       fuse.js: 7.5.0

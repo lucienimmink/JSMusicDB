@@ -11,11 +11,12 @@ import { playIcon } from '../icons/play';
 import { infoIcon } from '../icons/info';
 import buttons from '../../styles/buttons';
 import { OpenTrackInfoEvent } from './track-info';
+import type { Track } from '../musicdb';
 
 @customElement('track-in-list')
-export class Track extends LitElement {
+export class TrackInList extends LitElement {
   @property()
-  track: any;
+  track: Track | null;
   @property({ type: String })
   type: string;
   @property({ type: String })
@@ -46,7 +47,7 @@ export class Track extends LitElement {
   _updatePlayer = ({ track }: PlayerTrackUpdate) => {
     this._update(track);
   };
-  _update(track: any) {
+  _update(track: Track) {
     if (track?.id === this.track?.id) {
       this.track = { ...track };
       return;
@@ -70,15 +71,12 @@ export class Track extends LitElement {
   }
   protected updated(_changedProperties: PropertyValues): void {
     if (_changedProperties.has('track')) {
-      this.isActive = this.track?.isPlaying || this.track?.isPaused;
-      if (!this.track?.isPlaying && !this.track?.isPaused) {
-        this.isActive = false;
-      }
+      this.isActive = !!(this.track?.isPlaying || this.track?.isPaused);
     }
   }
 
   private _renderTime() {
-    return html`${timespan(this.track?.duration)} <br />
+    return html`${timespan(this.track?.duration ?? 0)} <br />
       ${
         this.track?.isPlaying || this.track?.isPaused
           ? html`
@@ -97,7 +95,7 @@ export class Track extends LitElement {
   private _showInfo(e: Event) {
     e.stopPropagation();
     e.stopImmediatePropagation();
-    this.dispatchEvent(new OpenTrackInfoEvent(this.track));
+    if (this.track) this.dispatchEvent(new OpenTrackInfoEvent(this.track));
   }
   render() {
     return html`
@@ -133,7 +131,7 @@ export class Track extends LitElement {
                     this.isActive
                       ? html`
                           ${
-                            this.track.isPlaying
+                            this.track?.isPlaying
                               ? html`${playIcon}`
                               : html`${pauseIcon}`
                           }

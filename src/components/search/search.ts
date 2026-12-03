@@ -1,5 +1,5 @@
 import timespan from '@addasoft/timespan';
-import { LitElement, PropertyValueMap, html, nothing } from 'lit';
+import { LitElement, PropertyValues, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import container from '../../styles/container';
 import headers from '../../styles/headers';
@@ -10,8 +10,15 @@ import { libraryContext, navigationContext } from '../../services/contexts';
 import { ServiceConsumer } from '../../services/service-consumer';
 import musicdb from '../musicdb';
 import './../app-link/app-link';
+import type { Album, Artist, Track } from '../musicdb';
 
 const MAX = 100;
+
+interface SearchResults<T> {
+  list: T[];
+  /** More results exist than are shown. */
+  overflow: boolean;
+}
 
 @customElement('search-nav')
 export class SearchNav extends LitElement {
@@ -30,11 +37,11 @@ export class SearchNav extends LitElement {
     return this._query;
   }
   @state()
-  artists: any;
+  artists?: SearchResults<Artist>;
   @state()
-  albums: any;
+  albums?: SearchResults<Album>;
   @state()
-  tracks: any;
+  tracks?: SearchResults<Track>;
 
   static get styles() {
     return [container, headers, smallMuted, warn, search];
@@ -53,22 +60,20 @@ export class SearchNav extends LitElement {
     this._query = '';
     this._doSearch();
   }
-  protected willUpdate(
-    _changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>,
-  ): void {
+  protected willUpdate(_changedProperties: PropertyValues<this>): void {
     if (_changedProperties.has('query')) {
       this._doSearch();
     }
   }
   async _doSearch() {
-    const mdb: any = await musicdb;
+    const mdb = await musicdb;
     if (this.query) {
       this.artists = this._spliceList(mdb.searchArtist(this.query), MAX);
       this.albums = this._spliceList(mdb.searchAlbum(this.query), MAX);
       this.tracks = this._spliceList(mdb.searchTrack(this.query), MAX);
     }
   }
-  _spliceList(results: any[], count: number) {
+  _spliceList<T>(results: T[], count: number): SearchResults<T> {
     let ret = false;
     let view = results;
     if (results.length > count) {
@@ -80,7 +85,7 @@ export class SearchNav extends LitElement {
       overflow: ret,
     };
   }
-  _handleTrackClick(e: Event, track: any) {
+  _handleTrackClick(e: Event, track: Track) {
     e.preventDefault();
     const path = `/letter/${track.album.artist.letter.escapedLetter}/artist/${track.album.artist.escapedName}/album/${track.album.escapedName}`;
     window.history.pushState({ path }, '', path);
@@ -104,7 +109,7 @@ export class SearchNav extends LitElement {
             <span class="small muted">(${this.artists?.list.length})</span>
           </li>
           ${this.artists?.list.map(
-            (artist: any) => html`
+            (artist: Artist) => html`
               <li>
                 <app-link
                   flex
@@ -143,7 +148,7 @@ export class SearchNav extends LitElement {
             <span class="small muted">(${this.albums?.list.length})</span>
           </li>
           ${this.albums?.list.map(
-            (album: any) => html`
+            (album: Album) => html`
               <li>
                 <app-link
                   flex
@@ -185,7 +190,7 @@ export class SearchNav extends LitElement {
             <span class="small muted">(${this.tracks?.list.length})</span>
           </li>
           ${this.tracks?.list.map(
-            (track: any) => html`
+            (track: Track) => html`
               <li
                 class="track"
                 @click=${(e: Event) => this._handleTrackClick(e, track)}
@@ -217,9 +222,9 @@ export class SearchNav extends LitElement {
   }
   render() {
     return html`
-      ${this.artists?.list.length > 0 ? this._renderArtists() : nothing}
-      ${this.albums?.list.length > 0 ? this._renderAlbums() : nothing}
-      ${this.tracks?.list.length > 0 ? this._renderTracks() : nothing}
+      ${this.artists?.list.length ? this._renderArtists() : nothing}
+      ${this.albums?.list.length ? this._renderAlbums() : nothing}
+      ${this.tracks?.list.length ? this._renderTracks() : nothing}
     `;
   }
 }

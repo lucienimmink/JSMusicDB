@@ -1,6 +1,6 @@
-// @ts-ignore
 import { tinycolor } from '@thebespokepixel/es-tinycolor';
 import { FastAverageColor } from 'fast-average-color';
+import { setDocumentStyles } from './document-styles';
 import { getSettingByName } from './settings';
 
 export const LIGHT = '#e9ecef';
@@ -42,12 +42,6 @@ const getReadableColor = (rgba: RGBColor, bgcolor = LIGHT): RGBColor => {
   return convertToStrict(readableColor.toRgb());
 };
 
-export function getDominantColor(
-  img: HTMLImageElement,
-  cb: ColorCallback,
-): void {
-  getDominantColorByURL(img.src, cb);
-}
 export function getDominantColorByURL(url: string, cb: ColorCallback): void {
   const clone = new Image();
   clone.crossOrigin = 'Anonymous';
@@ -85,27 +79,18 @@ export function getColorsFromRGBWithBGColor(
     text,
   };
 }
-export function convertRGBtoString(rgba: RGBColor): string {
-  return tinycolor(rgba, {}).toRgbString();
-}
 export function addCustomCss(colors: { text: RGBColor; rgba: RGBColor }): void {
-  const accentCSSOverrideNode: HTMLElement = document.createElement('style');
   const { text, rgba } = colors;
-  accentCSSOverrideNode.setAttribute('type', 'text/css');
-  accentCSSOverrideNode.id = 'custom-css-node';
-  accentCSSOverrideNode.textContent = `
-      @charset "UTF-8";
-      :root {
-        --primary: rgb(${text.r} ${text.g} ${text.b});
-      }`;
-  removeCustomCss();
-  document.querySelector('body')?.appendChild(accentCSSOverrideNode);
+  setDocumentStyles(
+    'accent',
+    `:root { --primary: rgb(${text.r} ${text.g} ${text.b}); }`,
+  );
   document
     .querySelector('[name="theme-color"]')
     ?.setAttribute('content', tinycolor(rgba, {}).toRgbString());
 }
 export function removeCustomCss(): void {
-  document.querySelector('#custom-css-node')?.remove();
+  setDocumentStyles('accent', undefined);
 }
 
 export const currentBgColor = async () => {

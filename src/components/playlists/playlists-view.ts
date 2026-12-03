@@ -2,6 +2,8 @@ import { html, nothing, type TemplateResult } from 'lit';
 import { nowPlayingIcon } from '../icons/now-playing';
 import { redoIcon } from '../icons/redo';
 import { renderTrackInList } from '../track/track-in-list-view';
+import type { Artist, Track } from '../musicdb';
+import type { Playlist } from '../../utils/player';
 
 type PlaylistOption = {
   id: string;
@@ -10,21 +12,21 @@ type PlaylistOption = {
 };
 
 interface PlaylistsViewModel {
-  current: any;
+  current: Playlist | null;
   lastFMUserName: string;
   max: number;
   playlistId: string;
   currentPlaylistId: string;
-  playlist: any;
+  playlist: Playlist | null;
   showStartArtistSelection: boolean;
   showPastePlaylistSelection: boolean;
   pasteError: boolean;
-  artists: any[];
+  artists: Artist[];
   loading: boolean;
   newPlaylistLength: number;
   onSwitchPlaylist: (event: Event) => void;
   onReloadPlaylist: (id: string) => void;
-  onSetPlaylist: (track: any) => void;
+  onSetPlaylist: (track: Track) => void;
   onGenerateArtistRadio: (event: Event) => void;
   onImportPlaylist: (event: Event) => void;
 }
@@ -127,7 +129,7 @@ const renderArtistSelector = (view: PlaylistsViewModel) => html`
         <select id="selectArtist" @change=${view.onGenerateArtistRadio}>
           <option disabled selected>Select an artist from the list</option>
           ${view.artists.map(
-            (artist: any) =>
+            (artist: Artist) =>
               html`<option value="${artist.escapedName}">
                 ${artist.name}
               </option>`,
@@ -211,10 +213,10 @@ export const renderPlaylists = (view: PlaylistsViewModel): TemplateResult => {
                   <lit-virtualizer
                     .scrollTarget=${window}
                     .items=${view.playlist.tracks}
-                    .renderItem=${(track: any) =>
+                    .renderItem=${(track: Track) =>
                       renderTrackInList(
                         track,
-                        view.playlist.type,
+                        view.playlist?.type ?? '',
                         view.onSetPlaylist,
                       )}
                   >

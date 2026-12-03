@@ -1,17 +1,18 @@
-import { LitElement, PropertyValueMap, html } from 'lit';
+import { LitElement, PropertyValues, html } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import musicdb from '../../components/musicdb';
 import grid from '../../styles/grid';
 import { libraryContext } from '../../services/contexts';
 import { ServiceConsumer } from '../../services/service-consumer';
 import '../album/album-in-grid';
+import type { Album } from '../musicdb';
 
 @customElement('albums-in-artist')
 export class Artist extends LitElement {
   @property()
   artist: string;
   @state()
-  albums: Array<any>;
+  albums: Album[];
   @state()
   active = false;
   static get styles() {
@@ -29,15 +30,13 @@ export class Artist extends LitElement {
     this.artist = '';
     this.albums = [];
   }
-  protected willUpdate(
-    _changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>,
-  ): void {
+  protected willUpdate(_changedProperties: PropertyValues<this>): void {
     if (_changedProperties.has('artist')) {
       this._getAlbums(this.artist);
     }
   }
   async _getAlbums(artist = this.artist) {
-    const mdb: any = await musicdb;
+    const mdb = await musicdb;
     this.albums =
       mdb.artists[artist]?.sortAndReturnAlbumsBy('year', 'asc') || [];
   }
@@ -45,7 +44,7 @@ export class Artist extends LitElement {
     const { target } = e;
     target.style.viewTransitionName = 'album-art';
   }
-  private _renderAlbum(album: any) {
+  private _renderAlbum(album: Album) {
     return html`
       <album-in-grid
         .album=${album}
@@ -55,6 +54,6 @@ export class Artist extends LitElement {
   }
 
   render() {
-    return html` ${this.albums.map((album: any) => this._renderAlbum(album))}`;
+    return html` ${this.albums.map((album: Album) => this._renderAlbum(album))}`;
   }
 }

@@ -22,18 +22,22 @@ import {
   getVersion,
   resetServer,
 } from '../../utils/node-mp3stream';
-import { getLastParsed, getSettings } from '../../utils/settings';
+import {
+  getLastParsed,
+  getSettings,
+  type SettingName,
+  type Settings,
+} from '../../utils/settings';
 import { cloudDownloadIcon } from '../icons/cloudDownload';
 import { disconnectIcon } from '../icons/disconnect';
 import { syncIcon } from '../icons/sync';
 import { trashIcon } from '../icons/trash';
 import { unlinkIcon } from '../icons/unlink';
-import musicdb, { updateAndRefresh } from '../musicdb';
+import musicdb, { type MusicDB, updateAndRefresh } from '../musicdb';
 import { LOCALE } from '../../utils/date';
 import forms from '../../styles/forms';
 
 const PARSED_DATE_FORMATTER = new Intl.DateTimeFormat(LOCALE, {
-  // @ts-ignore
   dateStyle: 'full',
   timeStyle: 'medium',
 });
@@ -41,13 +45,13 @@ const PARSED_DATE_FORMATTER = new Intl.DateTimeFormat(LOCALE, {
 @customElement('settings-nav')
 export class SettingsNav extends LitElement {
   @state()
-  settings: any;
+  settings: Partial<Settings>;
   stats: any;
   @state()
   lastFMUsername: any;
   @state()
   mp3stream: any;
-  mdb: any;
+  mdb: MusicDB | null;
   @state()
   isReloading: boolean;
   showVersion: boolean;
@@ -91,12 +95,9 @@ export class SettingsNav extends LitElement {
     this.isReloading = false;
     this.showVersion = true;
     this._init();
-    getSettings().then(async (setting: any) => {
-      this.settings = setting;
-      if (!this.settings) {
-        this.settings = {};
-      }
-      if (!this.settings?.theme) {
+    getSettings().then(async setting => {
+      this.settings = setting ?? {};
+      if (!this.settings.theme) {
         this.settings.theme = 'light';
       }
       this.lastFMUsername = await getLastFMUserName();
@@ -108,7 +109,7 @@ export class SettingsNav extends LitElement {
     });
   }
   private async _init() {
-    const mdb: any = await musicdb;
+    const mdb = await musicdb;
     this.mdb = mdb;
     this._populateStats();
   }
@@ -123,36 +124,39 @@ export class SettingsNav extends LitElement {
     this.stats.isUsingSSE = value;
   }
   private async _populateStats() {
-    this.stats.albums = this.mdb.totals.albums;
-    this.stats.artists = this.mdb.totals.artists;
-    this.stats.tracks = this.mdb.totals.tracks;
-    this.stats.time = timespan(this.mdb.totals.playingTime, true, LOCALE);
-    this.stats.parsingTime = this.mdb.totals.parsingTime;
+    if (!this.mdb) return;
+    const { totals } = this.mdb;
+    this.stats.albums = totals.albums;
+    this.stats.artists = totals.artists;
+    this.stats.tracks = totals.tracks;
+    this.stats.time = timespan(totals.playingTime, true, LOCALE);
+    this.stats.parsingTime = totals.parsingTime;
     const date = await getLastParsed();
     this.stats.parsed = PARSED_DATE_FORMATTER.format(date);
     this.requestUpdate();
   }
-  // @ts-ignore
-  private async _toggle(prop: string, e: Event, value: any = null) {
-    const current = this.settings ? this.settings[prop] : false;
-    if (!value) {
-      value = !current;
-    }
-    if (prop === 'visual' && value === false) {
+  /** Sets `prop` to `value`, or toggles it when no value is given. */
+  private async _toggle<K extends SettingName>(
+    prop: K,
+    _event: Event,
+    value: Settings[K] | null = null,
+  ) {
+    const current = this.settings?.[prop];
+    const next = (value ?? !current) as Settings[K];
+    if (prop === 'visual' && next === false) {
       await this.settingsService.value?.set('smallArt', false, this);
     }
-    await this.settingsService.value?.set(prop, value, this);
-    this.settings = await getSettings();
+    await this.settingsService.value?.set(prop, next, this);
+    this.settings = (await getSettings()) ?? {};
   }
   private async _setFeed(e: Event) {
-    // @ts-ignore
-    const value = e?.target?.value;
+    const value = (e.target as HTMLInputElement).value;
     await this.settingsService.value?.set('feed', value, this);
-    this.settings = await getSettings();
+    this.settings = (await getSettings()) ?? {};
   }
   private async _reloadCollection() {
-    const jwt: any = await getJwt();
-    const server: any = await getServer();
+    const jwt = await getJwt();
+    const server = await getServer();
     if (jwt && server) {
       try {
         await getRescan(server, jwt);
@@ -182,11 +186,10 @@ export class SettingsNav extends LitElement {
     clear(createStore('album-art-db', 'album-art-store'));
   }
   private async _setRecentlyListenedLimit(e: Event) {
-    // @ts-ignore
-    const value = e?.target?.value;
+    const value = (e.target as HTMLInputElement).value;
     this.settings.recentlyListenedLimit = value;
     await this.settingsService.value?.set('recentlyListenedLimit', value, this);
-    this.settings = await getSettings();
+    this.settings = (await getSettings()) ?? {};
   }
   private _preventDragging(e: Event) {
     e.stopImmediatePropagation();
@@ -273,7 +276,7 @@ export class SettingsNav extends LitElement {
       </p>
     </div>`;
   }
-  private _renderPlayerSetting(setting: string, label: string) {
+  private _renderPlayerSetting(setting: SettingName, label: string) {
     return html`<p>
       <label>
         <input
@@ -286,7 +289,7 @@ export class SettingsNav extends LitElement {
     </p>`;
   }
   private _renderPlayerSettings() {
-    const toggles = [
+    const toggles: [SettingName, string][] = [
       ['playliststate', 'Save playlist state'],
       ['manualScrobble', 'Manual scrobbling'],
       ['continues', 'Continues play mode'],

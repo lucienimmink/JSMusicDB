@@ -1,5 +1,5 @@
 import { LitElement, html, nothing } from 'lit';
-import { customElement, state } from 'lit/decorators.js';
+import { customElement, query, state } from 'lit/decorators.js';
 import buttons from '../../styles/buttons';
 import container from '../../styles/container';
 import headers from '../../styles/headers';
@@ -21,6 +21,16 @@ import forms from '../../styles/forms';
 
 @customElement('mp3stream-login')
 export class LetterNav extends LitElement {
+  @query('#username')
+  private usernameInput!: HTMLInputElement | null;
+  @query('#password')
+  private passwordInput!: HTMLInputElement | null;
+  @query('#server')
+  private serverInput!: HTMLInputElement | null;
+  @query('.modal')
+  private modal!: HTMLElement | null;
+  @query('.modal-backdrop')
+  private modalBackdrop!: HTMLElement | null;
   username: string;
   password: string;
   @state()
@@ -54,12 +64,9 @@ export class LetterNav extends LitElement {
   async _onSubmit(e: Event) {
     e.preventDefault();
     this.hasError = false;
-    // @ts-ignore
-    this.username = this.shadowRoot?.querySelector('#username')?.value || '';
-    // @ts-ignore
-    this.password = this.shadowRoot?.querySelector('#password')?.value || '';
-    // @ts-ignore
-    this.server = this.shadowRoot?.querySelector('#server')?.value || '';
+    this.username = this.usernameInput?.value || '';
+    this.password = this.passwordInput?.value || '';
+    this.server = this.serverInput?.value || '';
     if (await canLogin(this.server)) {
       const key = await getPublicKey(this.server);
       const encrypted = await this._encrypt(
@@ -117,11 +124,8 @@ export class LetterNav extends LitElement {
   }
   async _toggleInfo() {
     if (this.showInfoModal) {
-      animateCSS(this.shadowRoot?.querySelector('.modal'), 'fadeOut');
-      await animateCSS(
-        this.shadowRoot?.querySelector('.modal-backdrop'),
-        'fadeOut',
-      );
+      animateCSS(this.modal, 'fadeOut');
+      await animateCSS(this.modalBackdrop, 'fadeOut');
     }
     this.showInfoModal = !this.showInfoModal;
   }

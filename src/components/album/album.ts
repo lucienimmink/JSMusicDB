@@ -1,4 +1,4 @@
-import { LitElement, PropertyValueMap, html, nothing } from 'lit';
+import { LitElement, PropertyValues, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import album from '../../styles/album';
 import container from '../../styles/container';
@@ -20,9 +20,10 @@ import { getSettingByName } from '../../utils/settings';
 import musicdb from '../musicdb';
 import '../track/track';
 import './album-details';
+import type { Album, Track } from '../musicdb';
 
 @customElement('tracks-in-album')
-export class Album extends LitElement {
+export class TracksInAlbum extends LitElement {
   @property()
   artist: string;
   @property()
@@ -68,17 +69,14 @@ export class Album extends LitElement {
     this.albumDetails = {};
     this.sortedDiscs = [];
   }
-  protected willUpdate(
-    _changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>,
-  ): void {
+  protected willUpdate(_changedProperties: PropertyValues<this>): void {
     if (_changedProperties.has('album')) {
       this._getTracks();
     }
   }
   connectedCallback() {
     super.connectedCallback();
-    this.currentTrackId =
-      (window as Window & { _track?: { id?: string } })._track?.id ?? null;
+    this.currentTrackId = this.playback.value?.currentTrack?.id ?? null;
     void getSettingByName('followTrack').then(followTrack => {
       this.followTrack = !!followTrack;
       if (this.followTrack) this._scrollToCurrentTrack();
@@ -124,7 +122,7 @@ export class Album extends LitElement {
     if (artist instanceof Object) {
       artist = this.artist;
     }
-    const mdb: any = await musicdb;
+    const mdb = await musicdb;
     this.albumDetails = mdb.albums[`${artist}|${album}`];
     const namedDiscs = Object.keys(this.albumDetails?.discs || {});
     let discnrs: any[] = [];
@@ -152,12 +150,11 @@ export class Album extends LitElement {
     }
     if (this.followTrack) this._scrollToCurrentTrack();
   }
-  // @ts-ignore
-  async _setPlaylist(e: Event, track = { id: undefined }) {
+  async _setPlaylist(_event: Event, track?: Track) {
     let startIndex = 0;
     if (track?.id) {
       const trackIndex = this.albumDetails.tracks.findIndex(
-        (albumTrack: any) => albumTrack.id === track.id,
+        (albumTrack: Track) => albumTrack.id === track.id,
       );
       if (trackIndex !== -1) startIndex = trackIndex;
     }
@@ -177,19 +174,18 @@ export class Album extends LitElement {
   }
   async _appendPlaylist(e: Event) {
     e.preventDefault();
-    const currentPlaylist = (await getCurrentPlaylist()) || {};
-    currentPlaylist.name = 'Queued albums';
-    currentPlaylist.tracks = [
-      ...currentPlaylist.tracks,
-      ...this.albumDetails.tracks,
-    ];
-    currentPlaylist.index = currentPlaylist.index || 0;
-    currentPlaylist.type = 'playlist';
-    delete currentPlaylist.album;
-    await setCurrentPlaylist(currentPlaylist);
+    const currentPlaylist = await getCurrentPlaylist();
+    await setCurrentPlaylist({
+      ...currentPlaylist,
+      name: 'Queued albums',
+      tracks: [...(currentPlaylist?.tracks ?? []), ...this.albumDetails.tracks],
+      index: currentPlaylist?.index || 0,
+      type: 'playlist',
+      album: undefined,
+    });
   }
-  private _sort(album: any) {
-    album.tracks.sort((a: any, b: any): number => {
+  private _sort(album: Album) {
+    album.tracks.sort((a: Track, b: Track): number => {
       if (a.disc < b.disc) {
         return -1;
       }
@@ -203,7 +199,7 @@ export class Album extends LitElement {
       return 1;
     });
   }
-  private _renderTrack(track: any) {
+  private _renderTrack(track: Track) {
     return html`<track-in-list
       @click=${(e: Event) => {
         this._setPlaylist(e, track);
@@ -223,7 +219,7 @@ export class Album extends LitElement {
             ? html` <div class="header">Disc ${disc[0].disc}</div>`
             : nothing
         }
-        ${disc.map((track: any) => this._renderTrack(track))}
+        ${disc.map((track: Track) => this._renderTrack(track))}
       </div>
     `;
   }

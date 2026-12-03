@@ -24,13 +24,12 @@ import { getSettingByName } from '../../utils/settings';
 import { cdSVG } from '../icons/cd';
 import { lovedHeartIcon } from '../icons/heart';
 import { hqIcon } from '../icons/hq';
-import musicdb from '../musicdb';
+import musicdb, { type MusicDB } from '../musicdb';
 
 import '../album/album-in-grid';
 import { LOCALE, getRelativeTime } from '../../utils/date';
 
 const DATE_TIME_FORMATTER = new Intl.DateTimeFormat(LOCALE, {
-  // @ts-ignore
   dateStyle: 'medium',
   timeStyle: 'short',
 });
@@ -44,8 +43,7 @@ export class HomeNav extends LitElement {
   newReleases: Array<any>;
   private pollTimer: number | undefined;
   @state()
-  // @ts-ignore
-  currentTrack: any = window._track || null;
+  currentTrack: any = null;
   @state()
   recentlyListenedLimit = '6';
 
@@ -81,6 +79,7 @@ export class HomeNav extends LitElement {
     this,
     playerContext,
     (playback, signal) => {
+      this.currentTrack = playback.currentTrack ?? null;
       playback.on('track-change', update => this._updatePlayer(update), {
         signal,
       });
@@ -100,7 +99,7 @@ export class HomeNav extends LitElement {
     }
   }
   async _init() {
-    const mdb: any = await musicdb;
+    const mdb = await musicdb;
     if (!this.isConnected) return;
     this.recentAdded = mdb.getLatestAdditions(this.LATEST_ADDITIONS);
     this.recentlyListenedLimit =
@@ -140,7 +139,7 @@ export class HomeNav extends LitElement {
     this.newReleases = [];
     const feed = await getRSSFeed(server, jwt, feedURL);
     const document = new DOMParser().parseFromString(feed, 'application/xml');
-    const mdb: any = await musicdb;
+    const mdb = await musicdb;
     const releases: any[] = [];
     document.querySelectorAll('item').forEach(item => {
       const release = this._parseReleaseItem(item, mdb);
@@ -148,7 +147,7 @@ export class HomeNav extends LitElement {
     });
     this.newReleases = releases;
   }
-  private _parseReleaseItem(item: Element, mdb: any) {
+  private _parseReleaseItem(item: Element, mdb: MusicDB) {
     const title = item.querySelector('title')?.textContent;
     if (!title) return null;
 
@@ -218,8 +217,8 @@ export class HomeNav extends LitElement {
     `;
   }
   _onError(e: Event) {
-    // @ts-ignore
-    e.target.src = `data:image/svg+xml;base64,${btoa(cdSVG)}`;
+    (e.currentTarget as HTMLImageElement).src =
+      `data:image/svg+xml;base64,${btoa(cdSVG)}`;
   }
   private _renderCurrentTrack() {
     return html`<li>

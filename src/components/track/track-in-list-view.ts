@@ -1,9 +1,10 @@
 import { html } from 'lit';
+import type { Track } from '../musicdb';
 
 export const renderTrackInList = (
-  track: any,
+  track: Track,
   type: string,
-  onClick: (track: any) => void,
+  onClick: (track: Track) => void,
 ) =>
   html`<track-in-list
     .track=${track}

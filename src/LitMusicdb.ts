@@ -1,5 +1,5 @@
 import { LitElement, html, nothing } from 'lit';
-import { customElement, state } from 'lit/decorators.js';
+import { customElement, query, state } from 'lit/decorators.js';
 import { provide } from '@lit/context';
 import './components/album-art/album-art';
 import './components/alerts/release-alert';
@@ -22,11 +22,12 @@ import { animateCSS, animationCSS } from './utils/animations';
 import { getSK } from './utils/lastfm';
 import { launchQueue } from './utils/launch-queue';
 import { getJwt } from './utils/node-mp3stream';
+import { setDocumentStyles } from './utils/document-styles';
 import { startViewTransition } from './utils/view-transitions';
 import { getSettingByName } from './utils/settings';
 import {
   OpenTrackInfoEvent,
-  type Track as TrackInfoModal,
+  type TrackInfoModal,
 } from './components/track/track-info';
 import {
   libraryContext,
@@ -47,9 +48,16 @@ import {
   settingsService,
   type SettingChange,
 } from './services/settings-service';
+import type { Routes } from '@lit-labs/router';
 
 @customElement('lit-musicdb')
 export class LitMusicdb extends LitElement {
+  @query('track-info-modal')
+  private trackInfoModal!: TrackInfoModal | null;
+  @query('.loading-wrapper')
+  private loadingWrapper!: HTMLElement | null;
+  @query('#outlet')
+  private outlet!: HTMLElement | null;
   @provide({ context: playerContext })
   player: PlayerService = playerService;
   @provide({ context: settingsContext })
@@ -76,14 +84,13 @@ export class LitMusicdb extends LitElement {
   route: string;
 
   @state()
-  letter: any;
+  letter: string;
   @state()
-  artist: any;
+  artist: string;
   @state()
-  album: any;
+  album: string;
 
-  appRouter: any;
-  _player: any;
+  appRouter: Routes;
 
   touchstartX: number = 0;
   touchstartY: number = 0;
@@ -105,8 +112,6 @@ export class LitMusicdb extends LitElement {
     this.letter = '';
     this.artist = '';
     this.album = '';
-
-    this._player = null;
 
     this.appRouter = router(this);
   }
@@ -148,9 +153,7 @@ export class LitMusicdb extends LitElement {
     });
   }
   private _openTrackInfo = (event: OpenTrackInfoEvent) => {
-    this.shadowRoot
-      ?.querySelector<TrackInfoModal>('track-info-modal')
-      ?.open(event.track);
+    this.trackInfoModal?.open(event.track);
   };
   private _handlePopState = (event: PopStateEvent) => {
     this._changeUrl(event.state?.path);
@@ -193,10 +196,7 @@ export class LitMusicdb extends LitElement {
     const sk = await getSK();
     this.hasSK = !!sk;
     if (!this.hasSK) {
-      animateCSS(
-        this.shadowRoot?.querySelector('.loading-wrapper'),
-        'fadeOut',
-      ).then(() => {
+      animateCSS(this.loadingWrapper, 'fadeOut').then(() => {
         this.loading = false;
       });
     }
@@ -205,10 +205,7 @@ export class LitMusicdb extends LitElement {
     const jwt = await getJwt();
     this.hasToken = !!jwt;
     if (!this.hasToken) {
-      animateCSS(
-        this.shadowRoot?.querySelector('.loading-wrapper'),
-        'fadeOut',
-      ).then(() => {
+      animateCSS(this.loadingWrapper, 'fadeOut').then(() => {
         this.loading = false;
       });
     }
@@ -222,10 +219,7 @@ export class LitMusicdb extends LitElement {
     launchQueue();
     this._changeUrl(window.location.pathname);
     this.loading = false;
-    await animateCSS(
-      this.shadowRoot?.querySelector('.loading-wrapper'),
-      'fadeOut',
-    );
+    await animateCSS(this.loadingWrapper, 'fadeOut');
   }
   protected _changeUrl(url = '/') {
     if (this.route === url) return;
@@ -234,7 +228,7 @@ export class LitMusicdb extends LitElement {
     this.artist = url.split('/artist/')?.[1]?.split('/')[0];
     this.album = url.split('/album/')?.[1]?.split('/')[0];
     window.scrollTo(0, 0);
-    const outlet = this.shadowRoot?.querySelector<HTMLElement>('#outlet');
+    const outlet = this.outlet;
     if (outlet) outlet.style.viewTransitionName = 'outlet';
 
     const navigate = async () => {
@@ -252,11 +246,9 @@ export class LitMusicdb extends LitElement {
   async _getTheme() {
     const theme = await getSettingByName('theme');
     const css = theme === 'dark' ? dark : theme === 'system' ? system : light;
-    this.settings.notifyChange({ setting: 'theme', value: css, source: this });
-    const themeElement = document.getElementById('themed');
-    if (themeElement) themeElement.innerHTML = css.cssText;
+    setDocumentStyles('theme', css.styleSheet ?? css.cssText);
   }
-  _toggleSetting({ setting }: { setting: string }) {
+  _toggleSetting({ setting }: SettingChange) {
     if (setting === 'theme') {
       this._getTheme();
     }
@@ -267,11 +259,11 @@ export class LitMusicdb extends LitElement {
   _resetLastFM() {
     this.hasSK = false;
   }
-  _handleTouchStart = (e: any) => {
+  _handleTouchStart = (e: TouchEvent) => {
     this.touchstartX = e.changedTouches[0].screenX;
     this.touchstartY = e.changedTouches[0].screenY;
   };
-  _handleTouchEnd = (e: any) => {
+  _handleTouchEnd = (e: TouchEvent) => {
     const x = e.changedTouches[0].screenX;
     const y = e.changedTouches[0].screenY;
 

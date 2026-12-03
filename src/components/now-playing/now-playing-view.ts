@@ -15,22 +15,24 @@ import { previousIcon } from '../icons/previous';
 import { randomIcon } from '../icons/random';
 import { renderTrackInList } from '../track/track-in-list-view';
 import './../track/track.js';
+import type { Track } from '../musicdb';
+import type { Playlist } from '../../utils/player';
 
 interface NowPlayingViewModel {
-  track: any;
-  previousTrack: any;
-  nextTrack: any;
+  track: Track | null;
+  previousTrack: Track | null;
+  nextTrack: Track | null;
   hasCanvas: boolean;
   smallArt: boolean;
   classicVis: boolean;
   isBottomShown: boolean;
   hasError: boolean;
-  playlist: any;
+  playlist: Playlist | null;
   isShuffled: boolean;
-  onTouchStart: (event: Event) => void;
-  onTouchEnd: (event: Event) => void;
-  onTouchEndControls: (event: Event) => void;
-  onSeek: (event: Event) => void;
+  onTouchStart: (event: TouchEvent) => void;
+  onTouchEnd: (event: TouchEvent) => void;
+  onTouchEndControls: (event: TouchEvent) => void;
+  onSeek: (event: MouseEvent) => void;
   onOpenModal: () => void;
   onCloseModal: () => void;
   modalDimension: number;
@@ -40,12 +42,13 @@ interface NowPlayingViewModel {
   onToggleView: () => void;
   onToggleLoved: () => void;
   onToggleShuffle: () => void;
-  onSetPlaylist: (track: any) => void;
+  onSetPlaylist: (track: Track) => void;
 }
 
-const hasMoreDiscs = (track: any) => Object.keys(track.album.discs).length > 1;
+const hasMoreDiscs = (track: Track) =>
+  Object.keys(track.album.discs).length > 1;
 
-const renderBackdrop = (track: any) =>
+const renderBackdrop = (track: Track) =>
   html`<div class="backdrop">
     <album-art
       objectFit="cover"
@@ -58,8 +61,8 @@ const renderBackdrop = (track: any) =>
   </div>`;
 
 const renderArt = (
-  player: NowPlayingViewModel,
-  track: any,
+  player: PlayingViewModel,
+  track: Track,
   position = 'current',
 ) =>
   html`<div class="${position}-album-art album-art">
@@ -92,7 +95,7 @@ const renderArt = (
     }
   </div>`;
 
-const renderFloatingText = (track: any) => html`
+const renderFloatingText = (track: Track) => html`
   <div class="floating-text-details">
     <h4>${track.title}</h4>
     <h5>
@@ -118,7 +121,7 @@ const renderFloatingText = (track: any) => html`
   </div>
 `;
 
-const renderTimeControls = (player: NowPlayingViewModel) => html`
+const renderTimeControls = (player: PlayingViewModel) => html`
   <div class="time-controls">
     <span class="time start">${timespan(player.track.position)}</span>
     <div class="progress" @click=${player.onSeek}>
@@ -141,7 +144,7 @@ const renderTimeControls = (player: NowPlayingViewModel) => html`
   </div>
 `;
 
-const renderTextDetails = (track: any) => html`
+const renderTextDetails = (track: Track) => html`
   <div class="text-details">
     <h4>${track.title}</h4>
     <h5>
@@ -162,7 +165,7 @@ const renderTextDetails = (track: any) => html`
   </div>
 `;
 
-const renderMainControls = (player: NowPlayingViewModel) => html`
+const renderMainControls = (player: PlayingViewModel) => html`
   <div class="controls">
     <button class="btn" @click=${player.onPrevious} aria-label="previous track">
       ${previousIcon}
@@ -187,7 +190,7 @@ const renderMainControls = (player: NowPlayingViewModel) => html`
   </div>
 `;
 
-const renderMetaControls = (player: NowPlayingViewModel) => html`
+const renderMetaControls = (player: PlayingViewModel) => html`
   <div class="controls controls-meta">
     <button
       class="btn ${player.track.isLoved ? 'active' : ''}"
@@ -206,7 +209,7 @@ const renderMetaControls = (player: NowPlayingViewModel) => html`
   </div>
 `;
 
-const renderTop = (player: NowPlayingViewModel) => html`
+const renderTop = (player: PlayingViewModel) => html`
   <div class="top ${player.classicVis ? 'classic-vis' : ''}">
     <div
       class="image-wrapper"
@@ -236,11 +239,11 @@ const renderTop = (player: NowPlayingViewModel) => html`
   </div>
 `;
 
-const renderBottom = (player: NowPlayingViewModel) => html`
+const renderBottom = ({ playlist, onSetPlaylist }: PlayingViewModel) => html`
   <div class="bottom">
     <div class="playlist">
-      ${player.playlist?.tracks.map((track: any) =>
-        renderTrackInList(track, player.playlist.type, player.onSetPlaylist),
+      ${playlist?.tracks.map(track =>
+        renderTrackInList(track, playlist.type, onSetPlaylist),
       )}
     </div>
   </div>
@@ -269,10 +272,19 @@ const renderNothingPlaying = () => html`
   </div>
 `;
 
+/** The view model once a track is loaded. */
+interface PlayingViewModel extends NowPlayingViewModel {
+  track: Track;
+  previousTrack: Track;
+  nextTrack: Track;
+}
+const hasTrack = (player: NowPlayingViewModel): player is PlayingViewModel =>
+  !!player.track && !!player.previousTrack && !!player.nextTrack;
+
 export const renderNowPlaying = (
   player: NowPlayingViewModel,
 ): TemplateResult => {
-  if (!player.track) return renderNothingPlaying();
+  if (!hasTrack(player)) return renderNothingPlaying();
 
   return html`
     <div

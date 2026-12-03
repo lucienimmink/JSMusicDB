@@ -1,4 +1,4 @@
-import { LitElement, PropertyValueMap, html } from 'lit';
+import { LitElement, PropertyValues, html } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import musicdb from '../../components/musicdb';
 import grid from '../../styles/grid';
@@ -7,13 +7,14 @@ import smallMuted from '../../styles/small-muted';
 import { libraryContext } from '../../services/contexts';
 import { ServiceConsumer } from '../../services/service-consumer';
 import './../artist/artist-in-grid';
+import type { Artist } from '../musicdb';
 
 @customElement('artists-in-letter')
 export class Letter extends LitElement {
   @property()
   letter: string;
   @state()
-  artists: Array<any>;
+  artists: Artist[];
 
   static get styles() {
     return [smallMuted, panel, grid];
@@ -22,7 +23,7 @@ export class Letter extends LitElement {
     this,
     libraryContext,
     (library, signal) => {
-      library.on('refresh', () => void this.getArtists(null), { signal });
+      library.on('refresh', () => void this.getArtists(), { signal });
     },
   );
   constructor() {
@@ -30,26 +31,22 @@ export class Letter extends LitElement {
     this.letter = '';
     this.artists = [];
   }
-  // @ts-ignore
-  async getArtists(event: any, l = this.letter) {
+  async getArtists(l = this.letter) {
     l = decodeURIComponent(l);
-    const mdb: any = await musicdb;
-    const activeLetter: any = mdb.letters[l];
+    const mdb = await musicdb;
+    const activeLetter = mdb.letters[l];
     this.artists =
       activeLetter?.sortAndReturnArtistsBy('sortName', 'asc') || [];
   }
-  protected willUpdate(
-    _changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>,
-  ): void {
+  protected willUpdate(_changedProperties: PropertyValues<this>): void {
     if (_changedProperties.has('letter')) {
-      this.getArtists(null, this.letter);
+      this.getArtists(this.letter);
     }
   }
-  _handleClick(e: any) {
-    const { target } = e;
-    target.style.viewTransitionName = 'album-art';
+  _handleClick(e: Event) {
+    (e.currentTarget as HTMLElement).style.viewTransitionName = 'album-art';
   }
-  private _renderArtist(artist: any) {
+  private _renderArtist(artist: Artist) {
     return html`
       <artist-in-grid
         .artist=${artist}
@@ -58,7 +55,7 @@ export class Letter extends LitElement {
     `;
   }
   render() {
-    return html` ${this.artists.map((artist: any) =>
+    return html` ${this.artists.map((artist: Artist) =>
       this._renderArtist(artist),
     )}`;
   }

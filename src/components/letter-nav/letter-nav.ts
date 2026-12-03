@@ -5,13 +5,14 @@ import { libraryContext } from '../../services/contexts';
 import { ServiceConsumer } from '../../services/service-consumer';
 import musicdb from '../musicdb';
 import './../app-link/app-link';
+import type { Letter } from '../musicdb';
 
 @customElement('letter-nav')
 export class LetterNav extends LitElement {
   @property()
   letter: string;
   @property({ type: Array })
-  letters: Array<any>;
+  letters: Letter[];
   static get styles() {
     return [letterNav];
   }
@@ -29,11 +30,11 @@ export class LetterNav extends LitElement {
     this._init();
   }
   private async _init() {
-    const mdb: any = await musicdb;
+    const mdb = await musicdb;
     this.letters = mdb.sortedLetters;
   }
 
-  private _renderLetter(letter: any) {
+  private _renderLetter(letter: Letter) {
     return html`
       <li class="${letter.escapedLetter === this.letter ? 'active' : ''}">
         <app-link href="/letter/${letter.escapedLetter}" letter
@@ -46,7 +47,7 @@ export class LetterNav extends LitElement {
   render() {
     return html`
       <ul>
-        ${this.letters.map((letter: any) => this._renderLetter(letter))}
+        ${this.letters.map((letter: Letter) => this._renderLetter(letter))}
       </ul>
     `;
   }

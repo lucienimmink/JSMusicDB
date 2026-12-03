@@ -35,9 +35,9 @@ interface ListenBrainzPayloadItem {
 }
 
 interface Track {
-  artist: { name: string };
+  artist: { name: string } | null;
   title: string;
-  album?: { name: string };
+  album?: { name: string } | null;
   trackMbid?: string;
 }
 
@@ -142,7 +142,7 @@ async function lookupTrackMbid(
   token: string,
 ): Promise<string | undefined> {
   const params = new URLSearchParams({
-    artist_name: track.artist.name,
+    artist_name: track.artist?.name ?? '',
     recording_name: track.title,
   });
 
@@ -184,7 +184,7 @@ async function ensureTrackMbid(track: Track, token: string): Promise<string> {
   if (!trackMbid) {
     throw new Error(
       `Could not resolve MusicBrainz recording for ` +
-        `"${track.artist} - ${track.title}"`,
+        `"${track.artist?.name} - ${track.title}"`,
     );
   }
 

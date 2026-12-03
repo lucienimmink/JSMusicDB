@@ -1,5 +1,6 @@
 import { html, LitElement } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import { styleMap } from 'lit/directives/style-map.js';
 import { progressBar } from '../../styles/loading-indicator';
 
 @customElement('progress-bar')
@@ -17,7 +18,7 @@ export class Loading extends LitElement {
     return html`<div class="progress">
       <div class="text"><slot></slot></div>
       <div class="progress-bar">
-        <div style="width: ${this.progress}%"></div>
+        <div style=${styleMap({ width: `${this.progress}%` })}></div>
       </div>
     </div>`;
   }

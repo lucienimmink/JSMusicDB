@@ -13,11 +13,20 @@ import { handleScroll } from '../../utils/virtual-scroll';
 import '../app-link/app-link';
 import '../album/album-in-list';
 import musicdb from '../musicdb';
+import type { Album, Year } from '../musicdb';
+
+/** A row in the virtual list: a year header or one of its albums. */
+interface YearHeader {
+  header: number;
+  albums: number;
+}
+type YearListItem = Album | YearHeader;
+const isHeader = (item: YearListItem): item is YearHeader => 'header' in item;
 
 @customElement('years-nav')
 export class LetterNav extends LitElement {
-  years: Array<any>;
-  albums: Array<any>;
+  years: Year[];
+  albums: YearListItem[];
   @state()
   showJumpList: boolean;
   @property()
@@ -28,15 +37,17 @@ export class LetterNav extends LitElement {
   static get styles() {
     return [headers, container, jumplist, smallMuted, virtualScroll, years];
   }
-  _handleJump = (e: any, y: string) => {
+  _handleJump = (e: Event, y: number) => {
     e.preventDefault();
     const scroller = this.shadowRoot?.querySelector('lit-virtualizer');
-    const index = this.albums.findIndex(letter => letter.header === y);
+    const index = this.albums.findIndex(
+      item => isHeader(item) && item.header === y,
+    );
     this.showJumpList = false;
     handleScroll(scroller, index);
   };
   _getAlbums = () => {
-    musicdb.then((mdb: any) => {
+    musicdb.then(mdb => {
       this.years = [];
       this.albums = [];
       const sortedYears = Object.keys(mdb.years)
@@ -47,12 +58,12 @@ export class LetterNav extends LitElement {
       sortedYears.forEach((year: string) => {
         const mdbYear = mdb.years[year];
         this.years.push(mdbYear);
-        const header = {
+        const header: YearHeader = {
           header: mdbYear.year,
-          albums: mdbYear?.albums?.length,
+          albums: mdbYear.albums?.length ?? 0,
         };
         this.albums.push(header);
-        mdbYear.albums?.forEach((album: any) => {
+        mdbYear.albums?.forEach((album: Album) => {
           this.albums.push(album);
         });
       });
@@ -82,11 +93,11 @@ export class LetterNav extends LitElement {
       }"
     >
       ${this.years.map(
-        (year: any) => html`
+        (year: Year) => html`
           <li>
             <a
               href="#"
-              @click="${(e: any) => {
+              @click="${(e: Event) => {
                 this._handleJump(e, year.year);
               }}"
               >${year.year}</a
@@ -100,9 +111,9 @@ export class LetterNav extends LitElement {
     return html`<lit-virtualizer
       .scrollTarget=${window}
       .items=${this.albums}
-      .renderItem=${(album: any) => html`
+      .renderItem=${(album: YearListItem) => html`
         ${
-          album?.header
+          isHeader(album)
             ? html`
                 <li class="header" @click="${() => (this.showJumpList = true)}">
                   ${album.header}
@@ -115,7 +126,7 @@ export class LetterNav extends LitElement {
     >
     </lit-virtualizer>`;
   }
-  private _renderAlbum(album: any) {
+  private _renderAlbum(album: Album) {
     return html`
       <li>
         <album-in-list
@@ -126,9 +137,8 @@ export class LetterNav extends LitElement {
     `;
   }
 
-  private _handleClick(e: any) {
-    const { target } = e;
-    target.style.viewTransitionName = 'album-art';
+  private _handleClick(e: Event) {
+    (e.currentTarget as HTMLElement).style.viewTransitionName = 'album-art';
   }
 
   render() {

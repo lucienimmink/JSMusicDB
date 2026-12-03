@@ -12,6 +12,16 @@ import { handleScroll } from '../../utils/virtual-scroll';
 import musicdb from '../musicdb';
 import './../app-link/app-link';
 import './../artist/artist-in-list';
+import type { Artist, Letter } from '../musicdb';
+
+/** A row in the virtual list: a letter header or an artist. */
+interface LetterHeader {
+  header: string;
+  artists: number;
+}
+type ArtistListItem = Artist | LetterHeader;
+const isHeader = (item: ArtistListItem): item is LetterHeader =>
+  'header' in item;
 
 @customElement('artists-nav')
 export class LetterNav extends LitElement {
@@ -23,35 +33,37 @@ export class LetterNav extends LitElement {
   hasVisiblePlayer: boolean;
 
   @state()
-  artists: Array<any>;
+  artists: ArtistListItem[];
   @state()
-  letters: Array<any>;
+  letters: Letter[];
   @state()
   active = false;
   static get styles() {
     return [container, headers, jumplist, smallMuted, virtualScroll];
   }
-  _handleJump = (e: any, l: string) => {
+  _handleJump = (e: Event, l: string) => {
     e.preventDefault();
     const scroller = this.shadowRoot?.querySelector('lit-virtualizer');
-    const index = this.artists.findIndex(letter => letter.header === l);
+    const index = this.artists.findIndex(
+      item => isHeader(item) && item.header === l,
+    );
     this.showJumpList = false;
     handleScroll(scroller, index);
   };
 
   _getArtists = async () => {
-    const mdb: any = await musicdb;
+    const mdb = await musicdb;
     this.artists = [];
     this.letters = mdb.sortedLetters;
-    this.letters.forEach((letter: any) => {
-      const header = {
+    this.letters.forEach((letter: Letter) => {
+      const header: LetterHeader = {
         header: letter.letter,
         artists: letter.artists.length,
       };
       this.artists.push(header);
       letter
         .sortAndReturnArtistsBy('sortName', 'asc')
-        .forEach((artist: any) => {
+        .forEach((artist: Artist) => {
           this.artists.push(artist);
         });
     });
@@ -79,11 +91,11 @@ export class LetterNav extends LitElement {
       }"
     >
       ${this.letters.map(
-        (letter: any) => html`
+        (letter: Letter) => html`
           <li>
             <a
               href="#"
-              @click="${(e: any) => {
+              @click="${(e: Event) => {
                 this._handleJump(e, letter.letter);
               }}"
               >${letter.letter}</a
@@ -94,7 +106,7 @@ export class LetterNav extends LitElement {
     </ul>`;
   }
 
-  private _renderArtist(artist: any) {
+  private _renderArtist(artist: Artist) {
     return html`<li>
       <artist-in-list
         .artist=${artist}
@@ -102,10 +114,10 @@ export class LetterNav extends LitElement {
       ></artist-in-list>
     </li>`;
   }
-  private _renderArtists(artist: any) {
+  private _renderArtists(artist: ArtistListItem) {
     return html`
       ${
-        artist.header
+        isHeader(artist)
           ? html`
               <li
                 class="header"
@@ -126,14 +138,13 @@ export class LetterNav extends LitElement {
     return html` <lit-virtualizer
       .scrollTarget=${window}
       .items=${this.artists}
-      .renderItem=${(artist: any) => this._renderArtists(artist)}
+      .renderItem=${(artist: ArtistListItem) => this._renderArtists(artist)}
     >
     </lit-virtualizer>`;
   }
 
-  private _handleClick(e: any) {
-    const { target } = e;
-    target.style.viewTransitionName = 'album-art';
+  private _handleClick(e: Event) {
+    (e.currentTarget as HTMLElement).style.viewTransitionName = 'album-art';
   }
 
   render() {

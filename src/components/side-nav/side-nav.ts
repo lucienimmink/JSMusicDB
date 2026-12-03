@@ -62,8 +62,8 @@ export class SideNav extends LitElement {
     this.removeEventListener('click', this._handleDocumentClick);
   }
   _getScrobbleCache = () => {
-    getScrobbleCache().then((cachedTracks: any) => {
-      this.hasScrobbleCache = cachedTracks?.length > 0 || false;
+    getScrobbleCache().then((cachedTracks?: unknown[]) => {
+      this.hasScrobbleCache = (cachedTracks?.length ?? 0) > 0;
     });
   };
   _handleEvent = (state: MenuAction) => {
@@ -83,19 +83,19 @@ export class SideNav extends LitElement {
       }
     }
   };
-  _handleDocumentClick = (e: any) => {
+  _handleDocumentClick = (e: Event) => {
     const target = e.target as HTMLElement;
     if (target && !this.hasFocus) {
       this.navigation.value?.setScrollLocked(false);
       this.open = false;
     }
   };
-  _handleClick = (e: any) => {
+  _handleClick = (e: Event) => {
     e.preventDefault();
     this.navigation.value?.setScrollLocked(false);
     this.open = false;
   };
-  _search = (e: any) => {
+  _search = (e: Event) => {
     e.preventDefault();
     this.query = this.shadowRoot?.querySelector('input')?.value || '';
     const path = `/search/${this.query}`;
@@ -104,10 +104,10 @@ export class SideNav extends LitElement {
     this.navigation.value?.setScrollLocked(false);
     this.navigation.value?.navigate(path);
   };
-  _handleTouchStart = (e: any) => {
+  _handleTouchStart = (e: TouchEvent) => {
     this.touchstartX = e.changedTouches[0].screenX;
   };
-  _handleTouchEnd = (e: any) => {
+  _handleTouchEnd = (e: TouchEvent) => {
     const x = e.changedTouches[0].screenX;
 
     if (x < this.touchstartX) {

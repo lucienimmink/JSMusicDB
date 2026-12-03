@@ -1,14 +1,17 @@
 import { Routes } from '@lit-labs/router';
-import { html } from 'lit';
+import { html, type TemplateResult } from 'lit';
 import { LitMusicdb } from './LitMusicdb.js';
 import { navigationService } from './services/navigation-service';
 
-// @ts-ignore: Property 'UrlPattern' does not exist
 if (!globalThis.URLPattern) {
   await import('urlpattern-polyfill');
 }
 
-const renderCallback = (html: any, url: string, controller: LitMusicdb) => {
+const renderCallback = (
+  html: TemplateResult,
+  url: string,
+  controller: LitMusicdb,
+) => {
   const pattern = new URLPattern({ pathname: url });
   if (!pattern.test(controller?.route, location.origin)) return; // only do the lifting if needed
   navigationService.requestMenu('close');
@@ -19,18 +22,16 @@ const renderCallback = (html: any, url: string, controller: LitMusicdb) => {
     htmlElement?.classList.remove('np');
   }
   // remove the transtion for now-playing and playlists routes
-  const outletElement = controller.shadowRoot?.querySelector('#outlet');
-  if (url.includes('/playing') || url.includes('/playlists/')) {
-    // @ts-ignore
-    outletElement.style.viewTransitionName = '';
-  } else {
-    // @ts-ignore
-    outletElement.style.viewTransitionName = 'outlet';
+  const outletElement =
+    controller.shadowRoot?.querySelector<HTMLElement>('#outlet');
+  if (outletElement) {
+    outletElement.style.viewTransitionName =
+      url.includes('/playing') || url.includes('/playlists/') ? '' : 'outlet';
   }
   return html;
 };
 
-export default (controller: any) =>
+export default (controller: LitMusicdb) =>
   new Routes(controller, [
     {
       name: 'home',
@@ -62,7 +63,6 @@ export default (controller: any) =>
     },
     {
       name: 'artist',
-      // @ts-ignore
       pattern: new URLPattern({
         pathname: '/letter/:letter/artist/:artist',
       }),
@@ -202,7 +202,6 @@ export default (controller: any) =>
     },
     {
       name: 'playlist',
-      // @ts-ignore
       pattern: new URLPattern({
         pathname: '/playlists/:playlist',
       }),
@@ -222,7 +221,6 @@ export default (controller: any) =>
     },
     {
       name: 'search',
-      // @ts-ignore
       pattern: new URLPattern({
         pathname: '/search/:query',
       }),
@@ -242,10 +240,6 @@ export default (controller: any) =>
       name: 'playing',
       path: '/playing',
       render: () => {
-        const nowPlaying = controller.shadowRoot?.querySelector('now-playing');
-        nowPlaying?.dispatchEvent(
-          new CustomEvent('_player', { detail: controller._player }),
-        );
         return renderCallback(
           html`<now-playing></now-playing>`,
           '/playing',

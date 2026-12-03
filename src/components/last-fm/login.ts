@@ -1,5 +1,5 @@
 import { LitElement, html, nothing } from 'lit';
-import { customElement, state } from 'lit/decorators.js';
+import { customElement, query, state } from 'lit/decorators.js';
 import buttons from '../../styles/buttons';
 import container from '../../styles/container';
 import headers from '../../styles/headers';
@@ -18,6 +18,14 @@ import forms from '../../styles/forms';
 
 @customElement('lastfm-login')
 export class LetterNav extends LitElement {
+  @query('#username')
+  private usernameInput!: HTMLInputElement | null;
+  @query('#password')
+  private passwordInput!: HTMLInputElement | null;
+  @query('.modal')
+  private modal!: HTMLElement | null;
+  @query('.modal-backdrop')
+  private modalBackdrop!: HTMLElement | null;
   username: string;
   password: string;
   @state()
@@ -47,10 +55,8 @@ export class LetterNav extends LitElement {
   _onSubmit(e: Event) {
     e.preventDefault();
     this.hasError = false;
-    // @ts-ignore
-    this.username = this.shadowRoot?.querySelector('#username')?.value || '';
-    // @ts-ignore
-    this.password = this.shadowRoot?.querySelector('#password')?.value || '';
+    this.username = this.usernameInput?.value || '';
+    this.password = this.passwordInput?.value || '';
     authenticate({ username: this.username, password: this.password })
       .then(({ session }: { session: any }) => {
         setSk(session.key).then(() => {
@@ -78,11 +84,8 @@ export class LetterNav extends LitElement {
   }
   async _toggleInfo() {
     if (this.showInfoModal) {
-      animateCSS(this.shadowRoot?.querySelector('.modal'), 'fadeOut');
-      await animateCSS(
-        this.shadowRoot?.querySelector('.modal-backdrop'),
-        'fadeOut',
-      );
+      animateCSS(this.modal, 'fadeOut');
+      await animateCSS(this.modalBackdrop, 'fadeOut');
     }
     this.showInfoModal = !this.showInfoModal;
   }

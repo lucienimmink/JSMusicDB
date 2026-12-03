@@ -3,9 +3,7 @@ import { Encryption } from './encryption';
 import { fetchWithTimeout } from './fetch';
 import { getScrobbleCache, getSettings, setScrobbleCache } from './settings';
 
-// @ts-ignore
 export const LASTFMAPIKEY = import.meta.env.VITE_LASTFM_APIKEY;
-// @ts-ignore
 export const LASTFMSECRET = import.meta.env.VITE_LASTFM_SECRET;
 const SK = 'sk';
 const USERNAME = 'lastfm-username';

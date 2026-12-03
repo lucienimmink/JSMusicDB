@@ -5,6 +5,7 @@ import { libraryContext } from '../../services/contexts';
 import { ServiceConsumer } from '../../services/service-consumer';
 import musicdb from '../musicdb';
 import './../app-link/app-link';
+import type { Letter } from '../musicdb';
 
 @customElement('letters-nav')
 export class LetterNav extends LitElement {
@@ -13,7 +14,7 @@ export class LetterNav extends LitElement {
   @property({ type: Boolean })
   hasVisiblePlayer: boolean;
   @property({ type: Array })
-  letters: Array<any>;
+  letters: Letter[];
 
   static get styles() {
     return [jumplist];
@@ -33,7 +34,7 @@ export class LetterNav extends LitElement {
     this._init();
   }
   private async _init() {
-    const mdb: any = await musicdb;
+    const mdb = await musicdb;
     this.letters = mdb.sortedLetters;
   }
   render() {
@@ -41,7 +42,7 @@ export class LetterNav extends LitElement {
       class="jumplist show ${this.hasVisiblePlayer ? 'player' : ''}"
     >
       ${this.letters.map(
-        (letter: any) => html`
+        (letter: Letter) => html`
           <li class="${letter.escapedLetter === this.route ? 'active' : ''}">
             <app-link href="/letter/${letter.escapedLetter}"
               >${letter.letter}</app-link

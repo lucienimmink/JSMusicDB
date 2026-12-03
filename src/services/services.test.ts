@@ -5,6 +5,7 @@ import {
   PLAY_PLAYER,
   PlayerService,
   type PlayerController,
+  type PlayerTrack,
 } from './player-service';
 import { SettingsService } from './settings-service';
 
@@ -14,6 +15,9 @@ vi.mock('../utils/settings', () => ({
     settingsStore.set(setting, value);
   }),
 }));
+
+/** Test tracks only need the fields a test looks at. */
+const fakeTrack = (fields: Partial<PlayerTrack>) => fields as PlayerTrack;
 
 const createController = (): PlayerController => ({
   startCurrentPlaylist: vi.fn(),
@@ -91,7 +95,7 @@ describe('PlayerService', () => {
     player.on('track-update', update => updates.push(update));
     player.on('shuffle-change', ({ isShuffled }) => shuffles.push(isShuffled));
 
-    const track = { id: 't1' };
+    const track = fakeTrack({ id: 't1' });
     player.publishTrackUpdate({ track, type: PLAY_PLAYER });
     player.setShuffled(true);
     player.setError(true);
@@ -102,6 +106,20 @@ describe('PlayerService', () => {
     expect(player.hasError).toBe(true);
   });
 
+  it('remembers the current track and audio source for late consumers', () => {
+    const player = new PlayerService();
+    const track = fakeTrack({ id: 't2' });
+    const source = {} as MediaElementAudioSourceNode;
+
+    player.publishTrackChange({ track });
+    player.setAudioSource(source);
+    player.setAccentColor({ r: 1, g: 2, b: 3 });
+
+    expect(player.currentTrack).toBe(track);
+    expect(player.audioSource).toBe(source);
+    expect(player.accentColor).toEqual({ r: 1, g: 2, b: 3 });
+  });
+
   it('removes listeners registered with an aborted signal', () => {
     const player = new PlayerService();
     const listener = vi.fn();
@@ -109,7 +127,7 @@ describe('PlayerService', () => {
     player.on('track-update', listener, { signal: abort.signal });
 
     abort.abort();
-    player.publishTrackUpdate({ track: { id: 't1' } });
+    player.publishTrackUpdate({ track: fakeTrack({ id: 't1' }) });
 
     expect(listener).not.toHaveBeenCalled();
   });

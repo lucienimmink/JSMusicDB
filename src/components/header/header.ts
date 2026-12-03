@@ -1,4 +1,4 @@
-import { html, LitElement, nothing } from 'lit';
+import { html, LitElement, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import header from '../../styles/header';
 import responsive from '../../styles/responsive';
@@ -13,6 +13,7 @@ import {
   parseLibraryScanProgressEvent,
 } from '../../api/node-mp3stream/events';
 import './../app-link/app-link';
+import type { Album, Artist } from '../musicdb';
 
 type ProgressConnection = {
   server: string;
@@ -30,15 +31,15 @@ export class Header extends LitElement {
   route: string;
 
   @state()
-  art: any;
+  art: Artist | null;
   @state()
-  alb: any;
+  alb: Album | null;
   @state()
   isReloading: boolean;
   @state()
   progress: string;
   @state()
-  titleData: any;
+  titleData: NowPlayingTitle | undefined;
   @state()
   customWindowsControl: boolean;
   @state()
@@ -73,7 +74,6 @@ export class Header extends LitElement {
     this.progressInt = 0;
     this.dynamicTitle = '';
     this.customWindowsControl =
-      // @ts-ignore
       navigator?.windowControlsOverlay?.visible || false;
   }
   _toggleMenu = (e: Event) => {
@@ -82,9 +82,7 @@ export class Header extends LitElement {
   };
   connectedCallback() {
     super.connectedCallback();
-    // @ts-ignore
     if (navigator.windowControlsOverlay) {
-      // @ts-ignore
       navigator.windowControlsOverlay.addEventListener(
         'geometrychange',
         this._changeCustomWindowControls,
@@ -95,9 +93,7 @@ export class Header extends LitElement {
   disconnectedCallback() {
     super.disconnectedCallback();
     this._stopProgressUpdates();
-    // @ts-ignore
     if (navigator.windowControlsOverlay) {
-      // @ts-ignore
       navigator.windowControlsOverlay.removeEventListener(
         'geometrychange',
         this._changeCustomWindowControls,
@@ -108,7 +104,7 @@ export class Header extends LitElement {
     this._changeTitle(data);
     this.setDocumentTitle();
   }
-  _changeTitle = (data: any = {}) => {
+  _changeTitle = (data?: NowPlayingTitle) => {
     let dynamicTitle = '';
     if (this.isReloading) {
       dynamicTitle = this.progress;
@@ -123,7 +119,6 @@ export class Header extends LitElement {
   };
   _changeCustomWindowControls = () => {
     this.customWindowsControl =
-      // @ts-ignore
       navigator?.windowControlsOverlay?.visible || false;
     this.setDocumentTitle();
   };
@@ -195,27 +190,23 @@ export class Header extends LitElement {
       : 'JSMusicDB';
   }
 
-  async attributeChangedCallback(name: any, oldval: any, newval: any) {
-    super.attributeChangedCallback(name, oldval, newval);
-    const mdb: any = await musicdb;
-    switch (name) {
-      case 'album':
-        if (newval !== 'undefined') {
-          const albumDetails = mdb.albums[`${this.artist}|${this.album}`];
-          this.alb = albumDetails;
-        } else {
-          this.alb = null;
-        }
-        break;
-      case 'artist':
-        if (newval !== 'undefined') {
-          const artistDetails = mdb.artists[this.artist];
-          this.art = artistDetails;
-        } else {
-          this.art = null;
-        }
-        break;
+  protected willUpdate(changed: PropertyValues<this>) {
+    if (changed.has('artist') || changed.has('album')) {
+      void this._loadDetails(this.artist, this.album);
     }
+  }
+  private async _loadDetails(artist: string, album: string) {
+    // Attributes rendered from an undefined value arrive as "undefined".
+    const isSet = (value: string) => !!value && value !== 'undefined';
+    let mdb;
+    try {
+      mdb = await musicdb;
+    } catch {
+      return;
+    }
+    if (artist !== this.artist || album !== this.album) return;
+    this.art = isSet(artist) ? mdb.artists[artist] : null;
+    this.alb = isSet(album) ? mdb.albums[`${artist}|${album}`] : null;
   }
   private _renderReloading() {
     return html`${

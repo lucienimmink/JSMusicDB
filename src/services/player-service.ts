@@ -1,3 +1,4 @@
+import type { Track } from '../components/musicdb';
 import { TypedEventTarget } from './typed-event-target';
 
 export const PLAY_PLAYER = 'play-player';
@@ -8,8 +9,11 @@ export const PAUSE_PLAYER = 'pause-player';
 export type PlayerUpdateType =
   typeof PLAY_PLAYER | typeof PLAY_PLAYER_START | typeof PAUSE_PLAYER;
 
-/** A musicdbcore track, decorated with runtime playback state. */
-export type PlayerTrack = any;
+/**
+ * A musicdbcore track. The player keeps its runtime state (`isPlaying`,
+ * `position`, `buffered`, …) on the track itself.
+ */
+export type PlayerTrack = Track;
 
 export interface PlayerTrackUpdate {
   track: PlayerTrack;
@@ -58,6 +62,8 @@ export class PlayerService extends TypedEventTarget<PlayerEvents> {
   private _isShuffled = false;
   private _hasError = false;
   private _accentColor: AccentColor | undefined;
+  private _currentTrack: PlayerTrack | undefined;
+  private _audioSource: MediaElementAudioSourceNode | undefined;
 
   get active() {
     return this._active;
@@ -70,6 +76,14 @@ export class PlayerService extends TypedEventTarget<PlayerEvents> {
   }
   get accentColor() {
     return this._accentColor;
+  }
+  /** The track that was last published by the player. */
+  get currentTrack() {
+    return this._currentTrack;
+  }
+  /** Web Audio source of the playing `<audio>` element, for visualizers. */
+  get audioSource() {
+    return this._audioSource;
   }
 
   /**
@@ -119,10 +133,15 @@ export class PlayerService extends TypedEventTarget<PlayerEvents> {
   // State published by the player ----------------------------------------------
 
   publishTrackUpdate(update: PlayerTrackUpdate) {
+    this._currentTrack = update.track;
     this.emit('track-update', update);
   }
   publishTrackChange(update: PlayerTrackUpdate) {
+    this._currentTrack = update.track;
     this.emit('track-change', update);
+  }
+  setAudioSource(source: MediaElementAudioSourceNode | undefined) {
+    this._audioSource = source;
   }
   setShuffled(isShuffled: boolean) {
     this._isShuffled = isShuffled;

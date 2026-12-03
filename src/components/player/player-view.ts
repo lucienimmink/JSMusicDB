@@ -7,10 +7,11 @@ import { pauseIcon } from '../icons/pause';
 import { playIcon } from '../icons/play';
 import { previousIcon } from '../icons/previous';
 import { randomIcon } from '../icons/random';
+import type { Track } from '../musicdb';
 
 interface PlayerViewModel {
   audioGeneration: number;
-  track: any;
+  track: Track | null;
   isPlaying: boolean;
   isLoved: boolean;
   isShuffled: boolean;
@@ -79,7 +80,7 @@ const renderControls = (player: PlayerViewModel) => html`
   </div>
 `;
 
-const renderDetails = (track: any) => html`
+const renderDetails = (track: Track) => html`
   <div class="details">
     <h4><span>${track.title}</span></h4>
     <h5>
@@ -107,28 +108,25 @@ const renderDetails = (track: any) => html`
   </div>
 `;
 
-const renderArt = (player: PlayerViewModel) => html`
+const renderArt = (player: PlayerViewModel, track: Track) => html`
   <app-link href="/playing" class="art">
     <album-art
       @art=${player.onArt}
-      artist=${
-        player.track.album.artist.albumArtist || player.track.album.artist.name
-      }
-      album=${player.track.album.name}
-      mbid="${player.track.album.mbid}"
+      artist=${track.album.artist.albumArtist || track.album.artist.name}
+      album=${track.album.name}
+      mbid="${track.album.mbid}"
       dimension="75"
       static
     ></album-art>
   </app-link>
 `;
 
-const renderProgressBar = (player: PlayerViewModel) => html`
+const renderProgressBar = (player: PlayerViewModel, track: Track) => html`
   <div class="progress" @click=${player.onSeek}>
     <div
       class="progress-bar ${player.isPlaying ? '' : 'paused'}"
       style=${styleMap({
-        '--progress-perc':
-          (player.track.position / player.track.duration) * 100 + '%',
+        '--progress-perc': (track.position / track.duration) * 100 + '%',
       })}
     ></div>
   </div>
@@ -158,9 +156,9 @@ export const renderPlayer = (player: PlayerViewModel): TemplateResult => html`
     player.track
       ? html`
           <div class="player">
-            ${renderProgressBar(player)}
+            ${renderProgressBar(player, player.track)}
             <div class="row">
-              ${renderArt(player)}
+              ${renderArt(player, player.track)}
               ${
                 player.hasErrorWhilePlaying
                   ? html`<div class="error">Error loading music data</div>`

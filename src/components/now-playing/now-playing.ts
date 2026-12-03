@@ -1,5 +1,11 @@
 import { LitElement } from 'lit';
-import { customElement, property, state } from 'lit/decorators.js';
+import {
+  customElement,
+  property,
+  query,
+  queryAll,
+  state,
+} from 'lit/decorators.js';
 import type AudioMotionAnalyzer from 'audiomotion-analyzer';
 import buttons from '../../styles/buttons';
 import container from '../../styles/container';
@@ -20,18 +26,39 @@ import {
   PLAY_PLAYER_START,
   getCurrentPlaylist,
   setCurrentPlaylist,
+  type Playlist,
 } from '../../utils/player';
 import { getSettingByName } from '../../utils/settings';
+import type { AlbumArt } from '../album-art/album-art';
 import { renderNowPlaying } from './now-playing-view';
+import type { Track } from '../musicdb';
 
 @customElement('now-playing')
 export class NowPlaying extends LitElement {
+  @query('#visualisation')
+  private visualisationCanvas!: HTMLCanvasElement | null;
+  @query('.time')
+  private timeElement!: HTMLElement | null;
+  @query('.progress')
+  private progressElement!: HTMLElement | null;
+  @queryAll('h4, h5')
+  private titleElements!: NodeListOf<HTMLElement>;
+  @queryAll('.previous-album-art')
+  private previousArtElements!: NodeListOf<HTMLElement>;
+  @queryAll('.current-album-art')
+  private currentArtElements!: NodeListOf<HTMLElement>;
+  @queryAll('.next-album-art')
+  private nextArtElements!: NodeListOf<HTMLElement>;
+  @query('dialog')
+  private dialog!: HTMLDialogElement | null;
+  @queryAll('album-art')
+  private albumArtElements!: NodeListOf<AlbumArt>;
   @property()
   route: string;
   @property({ type: Boolean })
   hasError: boolean;
   @state()
-  track: any;
+  track: Track | null;
   @state()
   isShuffled: boolean;
   @state()
@@ -40,16 +67,11 @@ export class NowPlaying extends LitElement {
   smallArt: boolean;
   @state()
   classicVis: boolean;
-  analyzer: any;
-  accentColor: any;
+  accentColor: AccentColor | undefined;
   @state()
   isBottomShown: boolean;
   @state()
-  playlist: any;
-  _analyzer: any;
-  _dataArray: any;
-  _hearableBars: any;
-  _player: any;
+  playlist: Playlist | null;
   touchstartX: number;
   touchstartY: number;
   visualizer: AudioMotionAnalyzer | undefined;
@@ -59,6 +81,10 @@ export class NowPlaying extends LitElement {
     this,
     playerContext,
     (playback, signal) => {
+      this.track = playback.currentTrack ?? this.track;
+      this.isShuffled = playback.isShuffled;
+      this.hasError = playback.hasError;
+      this.accentColor = playback.accentColor ?? this.accentColor;
       playback.on(
         'shuffle-change',
         ({ isShuffled }) => (this.isShuffled = isShuffled),
@@ -111,13 +137,8 @@ export class NowPlaying extends LitElement {
     this.classicVis = false;
     this.isBottomShown = false;
     this.playlist = null;
+    this.track = null;
     this.hasError = false;
-    // @ts-ignore
-    this.track = window._track;
-    // @ts-ignore
-    this._player = window._player;
-    // @ts-ignore
-    this.accentColor = window._accentColour;
     this.touchstartX = 0;
     this.touchstartY = 0;
     Promise.all([
@@ -132,10 +153,8 @@ export class NowPlaying extends LitElement {
     });
     this._updatePlaylist();
   }
-  async connectedCallback() {
+  connectedCallback() {
     super.connectedCallback();
-    // @ts-ignore
-    this.track = window._track;
     void this._visualizeWhenReady();
   }
   disconnectedCallback() {
@@ -190,10 +209,9 @@ export class NowPlaying extends LitElement {
     this.visualizer?.destroy();
     this.visualizer = undefined;
     if (!this.hasCanvas) return;
-    const canvas =
-      this.shadowRoot?.querySelector<HTMLCanvasElement>('#visualisation');
+    const canvas = this.visualisationCanvas;
     if (!canvas) return;
-    const source = this._getAudioSource();
+    const source = this.playback.value?.audioSource;
     if (!source) return;
 
     await this._createVisualizer(canvas, source, generation);
@@ -209,7 +227,7 @@ export class NowPlaying extends LitElement {
       generation !== this.visualizeGeneration ||
       !this.isConnected ||
       !this.hasCanvas ||
-      canvas !== this.shadowRoot?.querySelector('#visualisation')
+      canvas !== this.visualisationCanvas
     ) {
       return;
     }
@@ -244,16 +262,6 @@ export class NowPlaying extends LitElement {
       }
     }, 100);
   }
-  private _getAudioSource(): MediaElementAudioSourceNode | null {
-    const appWindow = window as Window & {
-      _source?: MediaElementAudioSourceNode;
-      _player?: HTMLAudioElement;
-    };
-    if (appWindow._source) return appWindow._source;
-    if (!appWindow._player) return null;
-
-    return null;
-  }
   private _getVisualizerOptions() {
     return {
       alphaBars: !this.classicVis,
@@ -275,8 +283,8 @@ export class NowPlaying extends LitElement {
     } as const;
   }
   async _updatePlaylist() {
-    const playlist: any = await getCurrentPlaylist();
-    playlist?.tracks?.forEach((track: any, index: number) => {
+    const playlist = (await getCurrentPlaylist()) ?? null;
+    playlist?.tracks?.forEach((track, index) => {
       if (track.id === this.track?.id) {
         playlist.tracks[index] = this.track;
       } else {
@@ -285,15 +293,11 @@ export class NowPlaying extends LitElement {
     });
     this.playlist = playlist;
   }
-  private _getPreviousTrack() {
-    const currentIndex = this.playlist?.tracks.lastIndexOf(this.track) || 0;
-    if (currentIndex > 0) {
-      return this.playlist?.tracks[currentIndex - 1];
-    }
-    return this.track;
-  }
-  private _getNextTrack() {
-    return this.track;
+  private _getPreviousTrack(track: Track) {
+    const currentIndex = this.playlist?.tracks.lastIndexOf(track) ?? -1;
+    return (
+      (currentIndex > 0 && this.playlist?.tracks[currentIndex - 1]) || track
+    );
   }
   async _update({ track, type }: PlayerTrackUpdate) {
     this.track = track;
@@ -305,55 +309,44 @@ export class NowPlaying extends LitElement {
       void this._visualizeWhenReady();
     }
   }
-  _resetTrack(track: any) {
+  _resetTrack(track: Track) {
     const tmp = track;
     tmp.isPlaying = false;
     tmp.isPaused = false;
     return tmp;
   }
-  _setPosition(e: any) {
-    const clientX = e.clientX || e.changedTouches[0].clientX;
-    const left = clientX;
-    let time = 20; // padding
-    // @ts-ignore
-    time = time + this.shadowRoot?.querySelector('.time')?.clientWidth;
-    const perc =
-      (left - time) /
-        // @ts-ignore
-        this.shadowRoot?.querySelector('.progress')?.clientWidth || 0;
+  _setPosition(e: MouseEvent | TouchEvent) {
+    if (!this.track) return;
+    const left =
+      'changedTouches' in e ? e.changedTouches[0].clientX : e.clientX;
+    const time = 20 + (this.timeElement?.clientWidth ?? 0); // padding
+    const width = this.progressElement?.clientWidth;
+    const perc = width ? (left - time) / width : 0;
     const pos = Math.abs((this.track.duration / 1000) * perc);
     this.playback.value?.setPosition(pos);
-    // TODO: check if pos works
   }
   _previous() {
-    animateCSS(this.shadowRoot?.querySelectorAll('h4, h5'), 'slideInDown');
-    animateCSS(
-      this.shadowRoot?.querySelectorAll('.previous-album-art'),
-      'slideInLeft',
-    );
-    animateCSS(
-      this.shadowRoot?.querySelectorAll('.current-album-art'),
-      'fadeIn',
-    );
+    animateCSS(this.titleElements, 'slideInDown');
+    animateCSS(this.previousArtElements, 'slideInLeft');
+    animateCSS(this.currentArtElements, 'fadeIn');
     this.playback.value?.previous();
   }
   _togglePlayPause() {
-    if (this.track.isPaused) {
-      animateCSS(this.shadowRoot?.querySelectorAll('h4, h5'), 'slideInUp');
+    if (this.track?.isPaused) {
+      animateCSS(this.titleElements, 'slideInUp');
     }
     this.playback.value?.togglePlayPause();
   }
   _next() {
-    animateCSS(this.shadowRoot?.querySelectorAll('h4, h5'), 'slideInUp');
-    animateCSS(
-      this.shadowRoot?.querySelectorAll('.next-album-art'),
-      'slideInRight',
-    );
+    animateCSS(this.titleElements, 'slideInUp');
+    animateCSS(this.nextArtElements, 'slideInRight');
     this.playback.value?.next();
   }
-  async _setPlaylist(track: any) {
+  async _setPlaylist(track: Track) {
+    const playlist = this.playlist;
+    if (!playlist) return;
     let startIndex = 0;
-    this.playlist.tracks.forEach((t: any, index: number) => {
+    playlist.tracks.forEach((t, index) => {
       if (t.id === track.id) {
         startIndex = index;
       } else {
@@ -361,8 +354,8 @@ export class NowPlaying extends LitElement {
         t.isPaused = false;
       }
     });
-    this.playlist.index = startIndex;
-    await setCurrentPlaylist(this.playlist);
+    playlist.index = startIndex;
+    await setCurrentPlaylist(playlist);
     this.playback.value?.startCurrentPlaylist();
     this.requestUpdate();
   }
@@ -375,11 +368,11 @@ export class NowPlaying extends LitElement {
   _toggleView() {
     this.isBottomShown = !this.isBottomShown;
   }
-  _handleTouchStart = (e: any) => {
+  _handleTouchStart = (e: TouchEvent) => {
     this.touchstartX = e.changedTouches[0].screenX;
     this.touchstartY = e.changedTouches[0].screenY;
   };
-  private _getTouchMovement(e: any) {
+  private _getTouchMovement(e: TouchEvent) {
     const x = e.changedTouches[0].screenX;
     const y = e.changedTouches[0].screenY;
     return {
@@ -391,7 +384,7 @@ export class NowPlaying extends LitElement {
       },
     };
   }
-  _handleTouchEnd = (e: any) => {
+  _handleTouchEnd = (e: TouchEvent) => {
     const { x, y, ratio } = this._getTouchMovement(e);
 
     if (ratio.y > 6) {
@@ -407,7 +400,7 @@ export class NowPlaying extends LitElement {
     }
     return true;
   };
-  _handleTouchEndControls = (e: any) => {
+  _handleTouchEndControls = (e: TouchEvent) => {
     const { y, ratio } = this._getTouchMovement(e);
 
     if (ratio.y > 6) {
@@ -420,26 +413,24 @@ export class NowPlaying extends LitElement {
     return true;
   };
   _openModal() {
-    this.shadowRoot?.querySelector('dialog')?.showModal();
+    this.dialog?.showModal();
   }
   _closeModal() {
-    this.shadowRoot?.querySelector('dialog')?.close();
+    this.dialog?.close();
   }
   async updated() {
-    const albumArtElements = this.shadowRoot?.querySelectorAll('album-art');
+    const albumArtElements = this.albumArtElements;
     albumArtElements?.forEach(albumArt => {
-      // @ts-ignore
       if (albumArt.offsetWidth && albumArt.dimension !== albumArt.offsetWidth) {
-        // @ts-ignore
-        albumArt.setAttribute('dimension', albumArt.offsetWidth);
+        albumArt.setAttribute('dimension', String(albumArt.offsetWidth));
       }
     });
   }
   render() {
     return renderNowPlaying({
       track: this.track,
-      previousTrack: this.track ? this._getPreviousTrack() : null,
-      nextTrack: this.track ? this._getNextTrack() : null,
+      previousTrack: this.track ? this._getPreviousTrack(this.track) : null,
+      nextTrack: this.track,
       hasCanvas: this.hasCanvas,
       smallArt: this.smallArt,
       classicVis: this.classicVis,

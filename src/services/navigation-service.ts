@@ -16,8 +16,11 @@ export interface NavigationEvents {
 
 interface TrackLocation {
   id?: string;
-  artist?: { letter?: { escapedLetter?: string }; escapedName?: string };
-  album?: { escapedName?: string };
+  artist?: {
+    letter?: { escapedLetter?: string } | null;
+    escapedName?: string;
+  } | null;
+  album?: { escapedName?: string } | null;
 }
 
 export class NavigationService extends TypedEventTarget<NavigationEvents> {

@@ -1,4 +1,4 @@
-import Artist from '@addasoft/musicdbcore/dist/models/Artist';
+import Artist from '@addasoft/musicdbcore/models/Artist';
 import { html, LitElement, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 

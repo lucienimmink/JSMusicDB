@@ -2,11 +2,9 @@ import { playerService } from '../services/player-service';
 
 export const launchQueue = () => {
   if (
-    'launchQueue' in window &&
-    // @ts-ignore
-    'targetURL' in window.LaunchParams.prototype
+    window.launchQueue &&
+    'targetURL' in (window.LaunchParams?.prototype ?? {})
   ) {
-    // @ts-ignore
     window.launchQueue.setConsumer(launchParams => {
       if (launchParams.targetURL) {
         const query = new URL(launchParams.targetURL).searchParams;

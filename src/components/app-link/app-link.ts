@@ -1,4 +1,4 @@
-import { html, LitElement } from 'lit';
+import { html, LitElement, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { customElement, property } from 'lit/decorators.js';
 import appLink from '../../styles/app-link';
@@ -8,7 +8,7 @@ import { ServiceConsumer } from '../../services/service-consumer';
 @customElement('app-link')
 export default class Link extends LitElement {
   @property()
-  href: string;
+  href?: string;
   @property()
   title: string;
   @property({ type: Boolean })
@@ -27,10 +27,7 @@ export default class Link extends LitElement {
   private readonly navigation = new ServiceConsumer(this, navigationContext);
   constructor() {
     super();
-    // @ts-ignore
-    this.href = undefined;
-    // @ts-ignore
-    this.title = undefined;
+    this.title = '';
     this.inline = false;
     this.flex = false;
     this.letter = false;
@@ -40,7 +37,7 @@ export default class Link extends LitElement {
   render() {
     return html`
       <a
-        title="${ifDefined(this.title)}"
+        title="${this.title || nothing}"
         href="${ifDefined(this.href)}"
         @click="${this.linkClick}"
         class="${this.inline ? 'inline ' : ''}${this.flex ? 'flex ' : ''}${

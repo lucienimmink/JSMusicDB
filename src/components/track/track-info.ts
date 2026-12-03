@@ -1,6 +1,6 @@
 import timespan from '@addasoft/timespan';
 import { html, LitElement, nothing } from 'lit';
-import { customElement, state } from 'lit/decorators.js';
+import { customElement, query, state } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import smallMuted from '../../styles/small-muted';
 import trackModal from '../../styles/track-modal';
@@ -8,6 +8,7 @@ import { navigationContext } from '../../services/contexts';
 import { ServiceConsumer } from '../../services/service-consumer';
 import { timesIcon } from '../icons/times';
 import buttons from '../../styles/buttons';
+import type { Track } from '../musicdb';
 
 /**
  * Asks the app to show the track info modal. Bubbles out of shadow roots so
@@ -15,7 +16,7 @@ import buttons from '../../styles/buttons';
  */
 export class OpenTrackInfoEvent extends Event {
   static readonly eventName = 'open-track-info';
-  constructor(readonly track: any) {
+  constructor(readonly track: Track) {
     super(OpenTrackInfoEvent.eventName, { bubbles: true, composed: true });
   }
 }
@@ -27,9 +28,11 @@ declare global {
 }
 
 @customElement('track-info-modal')
-export class Track extends LitElement {
+export class TrackInfoModal extends LitElement {
+  @query('dialog')
+  private dialog!: HTMLDialogElement | null;
   @state()
-  track: any;
+  track: Track | null;
 
   static get styles() {
     return [smallMuted, buttons, trackModal];
@@ -40,16 +43,15 @@ export class Track extends LitElement {
   }
   private readonly navigation = new ServiceConsumer(this, navigationContext);
 
-  open(track: any) {
+  open(track: Track) {
     this.track = track;
-    this.shadowRoot?.querySelector('dialog')?.showModal();
+    this.dialog?.showModal();
     this.navigation.value?.setScrollLocked(true);
   }
   _closeModal(e: Event) {
     e.stopPropagation();
     e.stopImmediatePropagation();
-    // @ts-ignore
-    this.shadowRoot?.querySelector('dialog')?.requestClose();
+    this.dialog?.requestClose();
     this.navigation.value?.setScrollLocked(false);
   }
   _calculateRowSpan() {
@@ -195,7 +197,7 @@ export class Track extends LitElement {
                   <td class="small muted" colspan="2">Relative location</td>
                 </tr>
                 <tr>
-                  <td colspan="3">${this.track.source.url}</td>
+                  <td colspan="3">${this.track?.source?.url}</td>
                 </tr>
               </table>
               <footer>

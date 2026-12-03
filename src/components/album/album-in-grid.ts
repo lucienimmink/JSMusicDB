@@ -1,4 +1,4 @@
-import Album from '@addasoft/musicdbcore/dist/models/Album';
+import Album from '@addasoft/musicdbcore/models/Album';
 import { html, LitElement, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';

@@ -1,45 +1,137 @@
-import { musicdbcore } from '@addasoft/musicdbcore';
+import { musicdbcore, type Totals } from '@addasoft/musicdbcore';
+import type CoreAlbum from '@addasoft/musicdbcore/models/Album';
+import type CoreArtist from '@addasoft/musicdbcore/models/Artist';
+import type CoreLetter from '@addasoft/musicdbcore/models/Letter';
+import type CoreTrack from '@addasoft/musicdbcore/models/Track';
+import type {
+  SourceJson,
+  SourceTree,
+} from '@addasoft/musicdbcore/models/SourceJson';
+import type CoreYear from '@addasoft/musicdbcore/models/Year';
 import { fetchWithTimeout } from '../../utils/fetch';
 import { getServer } from '../../utils/node-mp3stream';
 import { setLastParsed } from '../../utils/settings';
 
-const mdb = new musicdbcore();
+/*
+ * musicdbcore declares the links between its models as nullable, because a
+ * model exists before it is linked. In a parsed
+ * collection every track has an album and artist, every album an artist and
+ * every artist a letter, so the app works with these linked model types.
+ */
+export interface Letter extends Omit<
+  CoreLetter,
+  'artists' | 'sortAndReturnArtistsBy'
+> {
+  artists: Artist[];
+  sortAndReturnArtistsBy(sortkey?: string, direction?: string): Artist[];
+}
+export interface Artist extends Omit<
+  CoreArtist,
+  'letter' | 'albums' | 'sortAndReturnAlbumsBy'
+> {
+  letter: Letter;
+  albums: Album[];
+  sortAndReturnAlbumsBy(sortkey?: string, direction?: string): Album[];
+}
+export interface Album extends Omit<CoreAlbum, 'artist' | 'tracks'> {
+  artist: Artist;
+  tracks: Track[];
+}
+export interface Track extends Omit<CoreTrack, 'artist' | 'album'> {
+  artist: Artist;
+  album: Album;
+}
+export interface Year extends Omit<CoreYear, 'albums'> {
+  albums: Album[];
+}
 
-const musicdb = new Promise((resolve, reject) => {
-  getServer().then((server: any) => {
-    if (server) {
-      fetchWithTimeout(`${server}/data/node-music.json`)
-        .then((response: Response) => response.json())
-        .then((data: unknown) => {
-          if (data) {
-            mdb.parseSourceJson(data, true);
-            setLastParsed(new Date());
-            resolve(mdb);
-          }
-          reject('music data file is empty');
-        })
-        .catch(() => {
-          reject('music data file not found');
-        });
-    } else {
-      reject('server not set');
-    }
-  });
-});
+type CoreLookups =
+  | 'artists'
+  | 'albums'
+  | 'tracks'
+  | 'letters'
+  | 'years'
+  | 'sortedLetters'
+  | 'sortedAlbums'
+  | 'getTrackByArtistAndName'
+  | 'getTrackById'
+  | 'getArtistByName'
+  | 'getAlbumByArtistAndName'
+  | 'getTrackByAlbumAndName'
+  | 'artistsList'
+  | 'trackList'
+  | 'getLatestAdditions'
+  | 'getNextAlbum'
+  | 'getNextArtist'
+  | 'getNextLetter'
+  | 'searchArtist'
+  | 'searchAlbum'
+  | 'searchTrack';
+
+/** musicdbcore, typed with the linked models. */
+export interface MusicDB extends Omit<musicdbcore, CoreLookups> {
+  /** Keyed by escaped artist name. */
+  artists: Record<string, Artist>;
+  /** Keyed by `${artist}|${album}` escaped names. */
+  albums: Record<string, Album>;
+  tracks: Record<string, Track>;
+  letters: Record<string, Letter>;
+  years: Record<string, Year>;
+  totals: Totals;
+  sortedLetters: Letter[];
+  sortedAlbums: Album[];
+  getTrackByArtistAndName(artistName: string, trackName: string): Track;
+  getTrackById(id: string): Track;
+  getArtistByName(artistName: string): Artist | undefined;
+  getAlbumByArtistAndName(artist: Artist, albumName: string): Album;
+  getTrackByAlbumAndName(album: Album, trackName: string): Track;
+  artistsList(): Artist[];
+  trackList(): Track[];
+  getLatestAdditions(amount?: number): Album[];
+  getNextAlbum(album: Album): Album;
+  getNextArtist(artist: Artist): Artist;
+  getNextLetter(letter: Letter): Letter;
+  searchArtist(query: string): Artist[];
+  searchAlbum(query: string): Album[];
+  searchTrack(query: string): Track[];
+}
+
+/** The collection file node-mp3stream serves: flat rows or a tree. */
+type SourceCollection = SourceJson[] | { tree: SourceTree };
+
+const mdb = new musicdbcore() as unknown as MusicDB;
+
+const loadMusicDB = async (): Promise<MusicDB> => {
+  const server = await getServer();
+  if (!server) throw new Error('server not set');
+  let data: SourceCollection | null;
+  try {
+    const response = await fetchWithTimeout(`${server}/data/node-music.json`);
+    data = await response.json();
+  } catch {
+    throw new Error('music data file not found');
+  }
+  if (!data) throw new Error('music data file is empty');
+  mdb.parseSourceJson(data, true);
+  void setLastParsed(new Date());
+  return mdb;
+};
+
+const musicdb = loadMusicDB();
 
 export const refresh = async () => {
-  const server: any = await getServer();
+  const server = await getServer();
   if (server) {
     await fetchWithTimeout(`${server}/data/node-music.json`);
   }
 };
 
 export const updateAndRefresh = async () => {
-  const server: any = await getServer();
+  const server = await getServer();
   if (server) {
     await fetchWithTimeout(`${server}/data/node-music.json`)
       .then((response: Response) => response.json())
-      .then((data: unknown) => {
+      .then((data: SourceCollection | null) => {
         if (data) {
           mdb.parseSourceJson(data, true);
           setLastParsed(new Date());

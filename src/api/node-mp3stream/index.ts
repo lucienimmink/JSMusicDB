@@ -58,13 +58,6 @@ export const authenticate = async (
   return data;
 };
 
-export const checkLogin = async (server: string) => {
-  const { data, error, response } = await clientFor(server).GET('/login');
-  if (!response.ok)
-    throw await normalizeApiError(response, 'Login validation failed', error);
-  return data;
-};
-
 export const startLibraryScan = async (server: string) => {
   const { error, response } = await clientFor(server).POST('/rescan', {
     parseAs: 'text',

@@ -1,5 +1,5 @@
 import '@lit-labs/virtualizer';
-import { LitElement, PropertyValueMap } from 'lit';
+import { LitElement, PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import buttons from '../../styles/buttons';
 import container from '../../styles/container';
@@ -27,6 +27,8 @@ import '../loading-indicator/loading-indicator';
 import './../track/track.js';
 import forms from '../../styles/forms';
 import { renderPlaylists } from './playlists-view';
+import type { Artist, Letter, Track } from '../musicdb';
+import type { Playlist } from '../../utils/player';
 
 @customElement('playlists-nav')
 export class LetterNav extends LitElement {
@@ -34,7 +36,7 @@ export class LetterNav extends LitElement {
   activeroute: string;
   max: number;
   @property()
-  current: any;
+  current: Playlist | null;
   @property()
   lastFMUserName: string;
   @property()
@@ -46,9 +48,9 @@ export class LetterNav extends LitElement {
   @state()
   pasteError: boolean;
   @state()
-  playlist: any;
+  playlist: Playlist | null;
   @state()
-  artists: Array<any>;
+  artists: Artist[];
   @state()
   loading: boolean;
   @state()
@@ -86,7 +88,7 @@ export class LetterNav extends LitElement {
     ];
   }
   protected async willUpdate(
-    _changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>,
+    _changedProperties: PropertyValues<this>,
   ): Promise<void> {
     if (_changedProperties.has('playlistId')) {
       await this._getPlaylists();
@@ -108,14 +110,15 @@ export class LetterNav extends LitElement {
       this.lastFMUserName = username;
     }
   };
-  setPlaylist = async (track: any) => {
-    const trackIndex = this.playlist.tracks.findIndex(
-      (playlistTrack: any) => playlistTrack.id === track.id,
+  setPlaylist = async (track: Track) => {
+    const playlist = this.playlist;
+    if (!playlist) return;
+    const trackIndex = playlist.tracks.findIndex(
+      (playlistTrack: Track) => playlistTrack.id === track.id,
     );
-    this.playlist.index = trackIndex === -1 ? 0 : trackIndex;
-    await setCurrentPlaylist(this.playlist).then(() => {
-      this.current = this.playlist;
-    });
+    playlist.index = trackIndex === -1 ? 0 : trackIndex;
+    await setCurrentPlaylist(playlist);
+    this.current = playlist;
     this.playback.value?.startCurrentPlaylist();
   };
   _setActivePlaylist = (name = 'current') => {
@@ -126,7 +129,7 @@ export class LetterNav extends LitElement {
       this.playlist = this.current;
     }
   };
-  private async _generatePlaylist(createPlaylist: () => Promise<any>) {
+  private async _generatePlaylist(createPlaylist: () => Promise<Playlist>) {
     this.loading = true;
     this.playlist = null;
     this.showStartArtistSelection = false;
@@ -165,7 +168,7 @@ export class LetterNav extends LitElement {
         max: this.max,
       }),
     );
-  _updatePlaylist = (playlist: any) => {
+  _updatePlaylist = (playlist: Playlist) => {
     this.playlist = playlist;
     this.loading = false;
   };
@@ -182,12 +185,12 @@ export class LetterNav extends LitElement {
     this.playlist = null;
   };
   _populateArtists = () => {
-    musicdb.then((mdb: any) => {
+    musicdb.then(mdb => {
       const letters = mdb.sortedLetters;
-      letters.forEach((letter: any) => {
+      letters.forEach((letter: Letter) => {
         letter
           .sortAndReturnArtistsBy('sortName', 'asc')
-          .forEach((artist: any) => {
+          .forEach((artist: Artist) => {
             this.artists.push(artist);
           });
       });
@@ -207,7 +210,7 @@ export class LetterNav extends LitElement {
     }
 
     return Promise.all(
-      pastedTracks.map(async (track: any) => {
+      pastedTracks.map(async (track: Track) => {
         if (!track?.id) {
           throw new Error('Track ID is missing from pasted playlist.');
         }
@@ -220,10 +223,10 @@ export class LetterNav extends LitElement {
   }
   private _createPastedPlaylist(
     name: string,
-    resolvedTracks: { id: string; track: any }[],
+    resolvedTracks: { id: string; track: Track }[],
     max: number,
-  ) {
-    const tracks = [];
+  ): Playlist {
+    const tracks: Track[] = [];
     for (const result of resolvedTracks) {
       if (!result.track) {
         console.warn('Track not found in database:', result.id);
@@ -286,7 +289,7 @@ export class LetterNav extends LitElement {
     this.syncedPlaylist = this.playlist;
     this.syncedTrackState = syncedState;
     if (this.playlist) {
-      const updatedTracks = this.playlist?.tracks.map((track: any) => {
+      const updatedTracks = this.playlist?.tracks.map((track: Track) => {
         if (current?.id === track.id) {
           return { ...current };
         }
@@ -300,8 +303,7 @@ export class LetterNav extends LitElement {
   }
   _switchPlaylist(e: Event) {
     e.preventDefault();
-    // @ts-ignore
-    const switchTo = e?.target?.value;
+    const switchTo = (e.target as HTMLSelectElement).value;
     const path = `/playlists/${switchTo}`;
     window.history.pushState({ path }, '', path);
     this.navigation.value?.navigate(path);
@@ -360,7 +362,7 @@ export class LetterNav extends LitElement {
     if (target) {
       target.value = 'current';
     }
-    this.playlist = await getCurrentPlaylist();
+    this.playlist = (await getCurrentPlaylist()) ?? null;
   }
   connectedCallback() {
     super.connectedCallback();

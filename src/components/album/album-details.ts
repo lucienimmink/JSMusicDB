@@ -1,10 +1,11 @@
 import timespan from '@addasoft/timespan';
-import { LitElement, html, nothing } from 'lit';
+import { LitElement, html, nothing, type PropertyValues } from 'lit';
 import {
   customElement,
-  property,
-  state,
   eventOptions,
+  property,
+  query,
+  state,
 } from 'lit/decorators.js';
 import albumDetails from '../../styles/album-details';
 import buttons from '../../styles/buttons';
@@ -28,9 +29,12 @@ import { styleMap } from 'lit/directives/style-map.js';
 import { playIcon } from '../icons/play';
 import { pauseIcon } from '../icons/pause';
 import { timesIcon } from '../icons/times';
+import type { Track } from '../musicdb';
 
 @customElement('album-details')
 export class AlbumDetails extends LitElement {
+  @query('dialog')
+  private dialog!: HTMLDialogElement | null;
   @property()
   artist: string;
   @property()
@@ -82,38 +86,26 @@ export class AlbumDetails extends LitElement {
     this.track = null;
     this.replayGainApplied = false;
     this.showNowPlayingInAlbumOverlay = false;
-    getSettingByName('replaygain').then(async (replaygain: any) => {
-      this.replayGainApplied = replaygain;
-    });
-    getSettingByName('showNowPlayingInAlbumOverlay').then(
-      async (showNowPlayingInAlbumOverlay: any) => {
-        this.showNowPlayingInAlbumOverlay = showNowPlayingInAlbumOverlay;
-      },
-    );
+    void this._doToggleSettings();
   }
 
-  _doToggleSettings() {
-    getSettingByName('replaygain').then(async (replaygain: any) => {
-      this.replayGainApplied = replaygain;
-    });
-    getSettingByName('showNowPlayingInAlbumOverlay').then(
-      async (showNowPlayingInAlbumOverlay: any) => {
-        this.showNowPlayingInAlbumOverlay = showNowPlayingInAlbumOverlay;
-      },
-    );
+  async _doToggleSettings() {
+    const [replaygain, showNowPlaying] = await Promise.all([
+      getSettingByName('replaygain'),
+      getSettingByName('showNowPlayingInAlbumOverlay'),
+    ]);
+    this.replayGainApplied = !!replaygain;
+    this.showNowPlayingInAlbumOverlay = !!showNowPlaying;
   }
 
-  async attributeChangedCallback(name: any, oldval: any, newval: any) {
-    if (name === 'album') {
-      await this.getDetails(this.artist, newval);
-    }
-    super.attributeChangedCallback(name, oldval, newval);
+  protected willUpdate(changed: PropertyValues<this>) {
+    if (changed.has('artist') || changed.has('album')) void this.getDetails();
   }
   async getDetails(artist = this.artist, album = this.album) {
-    const mdb: any = await musicdb;
+    const mdb = await musicdb;
     this.albumDetails = mdb.albums[`${artist}|${album}`];
   }
-  calculateLength(tracks: Array<any>) {
+  calculateLength(tracks: Track[]) {
     let duration = 0;
     if (tracks) {
       tracks.forEach(track => {
@@ -134,20 +126,19 @@ export class AlbumDetails extends LitElement {
   @eventOptions({ passive: true })
   _openModal() {
     if (this.latestTrack) this.track = { ...this.latestTrack };
-    this.shadowRoot?.querySelector('dialog')?.showModal();
+    this.dialog?.showModal();
     this.navigation.value?.setScrollLocked(true);
   }
   @eventOptions({ passive: true })
   _closeModal() {
-    // @ts-ignore
-    this.shadowRoot?.querySelector('dialog')?.requestClose();
+    this.dialog?.requestClose();
     this.navigation.value?.setScrollLocked(false);
   }
   _getModalDimension() {
     return Math.min(window.innerHeight, window.innerHeight) - 300;
   }
 
-  private latestTrack: PlayerTrackUpdate['track'] = null;
+  private latestTrack: PlayerTrackUpdate['track'] | null = null;
   _updatePlayer = ({ track }: PlayerTrackUpdate) => {
     this.latestTrack = track;
     // The progress is only rendered inside the open album art modal.
@@ -155,7 +146,7 @@ export class AlbumDetails extends LitElement {
     this.track = { ...track };
   };
   private _isModalOpen() {
-    return !!this.shadowRoot?.querySelector('dialog')?.open;
+    return !!this.dialog?.open;
   }
 
   _setPosition(e: any) {
@@ -300,7 +291,7 @@ export class AlbumDetails extends LitElement {
           >
             <div
               class="wrapper"
-              style="max-width: ${this._getModalDimension()}px"
+              style=${styleMap({ maxWidth: `${this._getModalDimension()}px` })}
             >
               <album-art
                 artist="${
