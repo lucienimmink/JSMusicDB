@@ -90,6 +90,10 @@ export class LetterNav extends LitElement {
   protected async willUpdate(
     _changedProperties: PropertyValues<this>,
   ): Promise<void> {
+    // a playlist from storage (or a fresh one) can carry stale play flags
+    if (_changedProperties.has('playlist')) {
+      this._markCurrentTrack(this.playback.value?.currentTrack);
+    }
     if (_changedProperties.has('playlistId')) {
       await this._getPlaylists();
       if (this.playlistId === 'radio') {
@@ -286,20 +290,27 @@ export class LetterNav extends LitElement {
     ) {
       return;
     }
-    this.syncedPlaylist = this.playlist;
-    this.syncedTrackState = syncedState;
     if (this.playlist) {
-      const updatedTracks = this.playlist?.tracks.map((track: Track) => {
-        if (current?.id === track.id) {
-          return { ...current };
-        }
-        track.isPlaying = false;
-        track.isPaused = false;
-        return track;
-      });
-      this.playlist.tracks = updatedTracks;
+      this._markCurrentTrack(current);
       this.requestUpdate();
     }
+  }
+  /**
+   * Marks `current` as the only playing (or paused) track of the shown
+   * playlist. Tracks whose state changes become new objects, so recycled rows
+   * of the virtualizer pick the change up.
+   */
+  private _markCurrentTrack(current: Track | undefined) {
+    const playlist = this.playlist;
+    this.syncedPlaylist = playlist;
+    this.syncedTrackState = `${current?.id}|${current?.isPlaying}|${current?.isPaused}`;
+    if (!playlist) return;
+    playlist.tracks = playlist.tracks.map((track: Track) => {
+      const isCurrent = !!current && track.id === current.id;
+      if (isCurrent) return { ...current };
+      if (!track.isPlaying && !track.isPaused) return track;
+      return { ...track, isPlaying: false, isPaused: false };
+    });
   }
   _switchPlaylist(e: Event) {
     e.preventDefault();

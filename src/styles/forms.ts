@@ -36,6 +36,23 @@ export default css`
       outline-offset: -2px;
     }
   }
+  select {
+    /* opaque: the native option list doesn't show what's behind a
+       see-through select, and would fall back to a white background */
+    background-color: color-mix(
+      in srgb,
+      var(--text-color) 10%,
+      var(--background)
+    );
+
+    option {
+      background-color: var(--background3);
+      color: var(--text-color);
+    }
+    option:disabled:is(:selected, :active){
+      color: red;
+    }
+  }
   input[type='checkbox'],
   input[type='radio'] {
     width: 1.125rem;
