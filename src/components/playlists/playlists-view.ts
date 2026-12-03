@@ -88,6 +88,8 @@ const renderPlaylistOption = (
         refreshable && view.currentPlaylistId === id
           ? html`<button
               class="btn btn-small btn-primary btn-refresh"
+              aria-label="reload playlist"
+              title="reload playlist"
               @click="${() => view.onReloadPlaylist(id)}"
             >
               <span class="icon">${redoIcon}</span>
@@ -111,6 +113,7 @@ const renderPlaylistSelector = (
       class="sm-only"
       @change=${view.onSwitchPlaylist}
       id="playlist-selector"
+      aria-label="Choose playlist"
     >
       <option disabled selected>Choose playlist</option>
       ${options.map(

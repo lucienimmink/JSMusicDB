@@ -29,7 +29,7 @@ export default css`
       outline-color 0.2s ease-in-out;
     &::placeholder {
       color: var(--text-color);
-      opacity: 0.5;
+      opacity: 0.75;
     }
     &:focus-visible {
       outline: 2px solid var(--focus-ring);
@@ -48,9 +48,6 @@ export default css`
     option {
       background-color: var(--background3);
       color: var(--text-color);
-    }
-    option:disabled:is(:selected, :active){
-      color: red;
     }
   }
   input[type='checkbox'],

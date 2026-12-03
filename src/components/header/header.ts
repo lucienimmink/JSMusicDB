@@ -237,7 +237,13 @@ export class Header extends LitElement {
         this.route === '/playing' ? 'playing' : ''
       }"
     >
-      <button @click=${this._toggleMenu} title="open menu">${barsIcon}</button>
+      <button
+        @click=${this._toggleMenu}
+        title="open menu"
+        aria-label="open menu"
+      >
+        ${barsIcon}
+      </button>
       <div>
         ${
           this.alb

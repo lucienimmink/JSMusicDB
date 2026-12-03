@@ -10,11 +10,11 @@
   --button-bg: color-mix(in srgb, currentColor 10%, transparent);
   --button-hover-bg: color-mix(in srgb, currentColor 15%, transparent);
   --button-active-bg: color-mix(in srgb, currentColor 30%, transparent);
-  --focus-ring: rgb(from var(--primary) r g b / 50%);
-  --dim-opacity: 0.55;
+  --focus-ring: var(--primary);
+  --dim-opacity: 0.7;
 
   --primary-seethrough: rgb(from var(--primary) r g b / 90%);
-  --primary-subtle: color-mix(in srgb, var(--primary) 12%, var(--background2));
+  --primary-subtle: color-mix(in srgb, var(--primary) 10%, var(--background2));
   --darken: oklch(from var(--primary) calc(l - 0.1) c h);
   --lighten: oklch(from var(--primary) calc(l + 0.1) c h);
   --darken30: oklch(from var(--primary) calc(l - 0.3) c h);

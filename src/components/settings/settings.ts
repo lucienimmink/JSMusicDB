@@ -230,6 +230,7 @@ export class SettingsNav extends LitElement {
         ListenBrainz token:
         <input
           type="password"
+          aria-label="ListenBrainz token"
           placeholder="ListenBrainz token for scrobbling. Leave empty to disable."
           .value=${this.settings?.listenbrainzToken || ''}
           @change="${(e: Event) => this._toggle('listenbrainzToken', e, (e?.target as HTMLInputElement)?.value)}"

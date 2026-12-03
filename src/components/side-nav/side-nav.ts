@@ -176,6 +176,7 @@ export class SideNav extends LitElement {
                       <div>JSMusicDB</div>
                       <button
                         title="Close menu"
+                        aria-label="Close menu"
                         @click=${(e: Event) => {
                           this._handleClick(e);
                         }}

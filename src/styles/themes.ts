@@ -4,6 +4,9 @@ export const light = css`
   :root {
     color-scheme: light;
 
+    /* libadwaita blue 4: AA contrast (4.5:1) as text on every light background */
+    --primary: #1a5fb4;
+
     --progress: var(--lighten);
     --progress-background: rgb(0 0 6 / 15%);
     --letter-background-hover: var(--darken);
