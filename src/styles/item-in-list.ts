@@ -8,8 +8,10 @@ export default css`
     transition: background-color 0.2s ease-in-out;
 
     &:hover {
-      border-top-color: var(--border-colour);
-      background: var(--background2);
+      background: var(--hover-bg);
+    }
+    &:active {
+      background: var(--active-bg);
     }
   }
   album-art {

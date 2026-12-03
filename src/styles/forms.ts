@@ -18,9 +18,9 @@ export default css`
     font-size: 1rem;
     line-height: 1.5;
     color: var(--text-color);
-    background-color: var(--background2);
+    background-color: var(--button-bg);
     background-clip: padding-box;
-    border: 1px solid var(--border-colour);
+    border: 1px solid transparent;
     border-radius: var(--radius-small);
     transition:
       color 0.2s ease-in-out,
@@ -32,9 +32,8 @@ export default css`
       opacity: 0.5;
     }
     &:focus-visible {
-      border-color: var(--primary);
-      outline: 2px solid var(--primary);
-      outline-offset: 2px;
+      outline: 2px solid var(--focus-ring);
+      outline-offset: -2px;
     }
   }
   input[type='checkbox'],
@@ -53,8 +52,8 @@ export default css`
 
     + output {
       accent-color: var(--primary);
-      background: var(--background2);
-      border: 1px solid var(--background3);
+      background: var(--button-bg);
+      border: 1px solid transparent;
       border-radius: var(--radius-small);
       color: var(--text-color);
       padding: 0.1em 0.5em;
@@ -68,7 +67,7 @@ export default css`
   input[type='checkbox']:focus-visible,
   input[type='radio']:focus-visible,
   input[type='range']:focus-visible {
-    outline: 2px solid var(--primary);
+    outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
   }
 `;

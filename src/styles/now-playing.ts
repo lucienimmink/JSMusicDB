@@ -24,8 +24,10 @@ export default css`
     }
   }
   dialog {
-    border: 1px solid var(--background2);
-    box-shadow: 0px 0px 1px var(--primary);
+    border: 0;
+    border-radius: var(--radius-large);
+    box-shadow: var(--dialog-shadow);
+    overflow: hidden;
     padding: 0;
     &::backdrop {
       backdrop-filter: blur(5px);
@@ -98,7 +100,7 @@ export default css`
     position: absolute;
     pointer-events: none;
     > album-art {
-      border-radius: var(--radius-small);
+      border-radius: var(--radius-large);
     }
   }
   .previous-album-art {
@@ -162,7 +164,7 @@ export default css`
     margin: 0 0.5rem;
   }
   h4 {
-    font-weight: 400;
+    font-weight: 700;
     font-size: 1.25rem;
     margin: 0;
     white-space: nowrap;
@@ -362,10 +364,9 @@ export default css`
         position: absolute;
         padding: 0;
         border: 1px solid var(--background2);
-        border-radius: var(--radius-small);
+        border-radius: var(--radius-large);
         overflow: hidden;
-        background: rgba(255, 255, 255, 0.85);
-        box-shadow: 0px 0px 1px var(--primary);
+        box-shadow: var(--card-shadow);
         cursor: pointer;
         pointer-events: all;
       }

@@ -10,14 +10,17 @@ export default css`
     color: var(--letter-color);
   }
   dialog {
-    border: 1px solid var(--border-colour);
+    border: 0;
+    box-shadow: var(--dialog-shadow);
     background: var(--background);
+    border: 1px solid var(--border-colour);
     color: var(--text-color);
     padding: 0;
     opacity: 0;
     transition: all 0.2s ease-in-out;
     border-radius: var(--radius-large);
     max-width: 95vw;
+    outline: none;
 
     @media (min-width: 768px) {
       min-width: 50vw;
@@ -28,17 +31,11 @@ export default css`
     }
     h1 {
       font-size: 1.25rem;
-      font-weight: 400;
-      border-bottom: 1px solid var(--border-colour);
+      font-weight: 700;
       padding: 1.25rem 1rem 1rem;
       margin: 0;
-      background: var(--background2);
-
-      button {
-        position: absolute;
-        right: 1rem;
-        top: 0.75rem;
-      }
+      background-color: var(--background2);
+      border-bottom: 1px solid var(--border-colour);
     }
     table {
       margin: 1rem;
@@ -60,14 +57,15 @@ export default css`
             aspect-ratio: 1 / 1;
             display: block;
             height: 280px;
+            border-radius: var(--radius-large);
           }
         }
       }
     }
     footer {
-      background: var(--background2);
-      border-top: 1px solid var(--border-colour);
       padding: 1rem;
+      background-color: var(--background2);
+      border-top: 1px solid var(--border-colour);
     }
     &[open] {
       opacity: 1;

@@ -121,9 +121,11 @@ export class TrackInfoModal extends LitElement {
               <h1>
                 Properties
                 <button
-                  @click=${this._closeModal}
+                  class="btn btn-close"
                   autofocus
-                  class="btn btn-transparent btn-icon"
+                  @click=${this._closeModal}
+                  aria-label="close track details modal"
+                  title="close track details modal"
                 >
                   ${timesIcon}
                 </button>

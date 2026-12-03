@@ -25,8 +25,7 @@ export default css`
     max-height: 125px;
     margin-right: 1rem;
     border: 1px solid var(--background);
-    border-radius: var(--radius-small);
-    box-shadow: 0px 0px 1px var(--primary);
+    border-radius: var(--radius-large);
     transition: all 0.1s ease-in-out;
     view-transition-name: album-art;
     cursor: pointer;
@@ -59,6 +58,7 @@ export default css`
     font-weight: 400;
   }
   h2 {
+    font-weight: 800;
     margin-top: -5px;
     font-size: 1.5rem;
     span {
@@ -106,8 +106,11 @@ export default css`
     }
   }
   dialog {
-    border: 1px solid var(--background2);
-    box-shadow: 0px 0px 1px var(--primary);
+    border: 0;
+    border-radius: var(--radius-large);
+    background: var(--background);
+    color: var(--text-color);
+    box-shadow: var(--dialog-shadow);
     padding: 0;
     opacity: 0;
     transition: all 0.2s ease-in-out;
@@ -137,39 +140,6 @@ export default css`
         backdrop-filter: blur(0px) grayscale(0);
       }
     }
-    .close {
-      position: absolute;
-      top: 0.5rem;
-      right: 0.5rem;
-      box-sizing: border-box;
-      width: 3rem;
-      height: 3rem;
-      padding: 0;
-      border-radius: 50%;
-      background-color: var(--background2-seethrough);
-      color: var(--primary);
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      cursor: pointer;
-      border: 2px solid transparent;
-      outline: none;
-      svg {
-        display: block;
-        flex: none;
-        width: 2rem;
-        height: 2rem;
-      }
-      &:hover {
-        background-color: var(--background3);
-      }
-      &:focus {
-        border: 2px solid var(--primary);
-      }
-      &:active {
-        background-color: var(--background2);
-      }
-    }
     album-art {
       margin-right: 0;
       margin-left: 0;
@@ -183,8 +153,7 @@ export default css`
       cursor: pointer;
     }
     &.album-art-modal album-art {
-      border: 1px solid var(--background2);
-      box-shadow: 0px 0px 1px var(--primary);
+      box-shadow: var(--dialog-shadow);
     }
     .now-playing {
       box-sizing: border-box;

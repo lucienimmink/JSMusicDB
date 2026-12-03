@@ -44,7 +44,7 @@ export default css`
         padding-left: 1rem;
 
         &:hover {
-          background: var(--background2);
+          background: var(--hover-bg);
           .btn-refresh {
             opacity: 1;
             pointer-events: all;
@@ -70,7 +70,7 @@ export default css`
       }
       &.active {
         app-link {
-          background: var(--background2);
+          background: var(--button-bg);
           .icon-note svg {
             opacity: 1;
           }
@@ -122,8 +122,9 @@ export default css`
       padding: 1rem;
 
       .alert {
-        border: 1px solid red;
-        background: rgba(255, 0, 0, 0.2);
+        color: var(--error-color);
+        background: rgb(from var(--error-bg) r g b / 15%);
+        border-radius: var(--radius-large);
         padding: 0.5rem 1rem;
       }
       label {

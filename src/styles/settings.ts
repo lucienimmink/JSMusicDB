@@ -26,7 +26,6 @@ export default css`
   textarea {
     accent-color: var(--primary);
     color: var(--text-color);
-    background: var(--background2);
     transition:
       color 0.2s ease-in-out,
       background-color 0.2s ease-in-out;
@@ -47,7 +46,7 @@ export default css`
     margin-inline: 1em;
 
     + output {
-      border: 1px solid var(--background3);
+      border: 1px solid transparent;
       padding: 0.1em 0.5em;
       font-size: 1em;
       transition: all 0.1s linear;
@@ -58,9 +57,6 @@ export default css`
   select {
     padding: 0.3rem 0.5rem;
     margin-inline-start: 0.5em;
-    &:focus {
-      border-color: var(--primary);
-    }
   }
   table {
     margin: 0.25rem 1rem 1rem;

@@ -34,15 +34,16 @@ export default css`
         margin: 0;
       }
       &:hover {
-        color: var(--primary);
-        background-color: var(--background3);
+        background-color: var(--hover-bg);
         outline: none;
       }
       &:focus-visible {
-        outline: 2px solid var(--primary);
+        outline: 2px solid var(--focus-ring);
         outline-offset: 2px;
       }
-      &:active,
+      &:active {
+        background-color: var(--active-bg);
+      }
       &.active {
         background-color: var(--primary-subtle);
         color: var(--primary);

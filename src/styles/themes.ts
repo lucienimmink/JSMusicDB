@@ -5,14 +5,25 @@ export const light = css`
     color-scheme: light;
 
     --progress: var(--lighten);
-    --progress-background: var(--lighten30);
+    --progress-background: rgb(0 0 6 / 15%);
     --letter-background-hover: var(--darken);
     --letter-background-active: var(--darken30);
 
-    --background: #faf9f8;
-    --background2: #f1f0ef;
-    --border-colour: #d5d3d1;
-    --background3: #e8e7e6;
+    /* window_bg, sidebar_bg / headerbar_bg, popover_bg */
+    --background: #fafafb;
+    --background2: #ebebed;
+    --background3: #ffffff;
+    --text-color: rgb(0 0 6 / 80%);
+    --border-colour: rgb(0 0 6 / 15%);
+
+    --card-shadow:
+      0 0 0 1px rgb(0 0 6 / 3%), 0 1px 3px 1px rgb(0 0 6 / 7%),
+      0 2px 6px 2px rgb(0 0 6 / 3%);
+    --dialog-shadow:
+      0 1px 3px 1px rgb(0 0 6 / 9%), 0 2px 14px 5px rgb(0 0 6 / 15%);
+
+    --error-bg: #e01b24;
+    --error-color: #c30000;
 
     --primary-hover: var(--darken);
     --loved-track-color: oklab(from #e01b24 min(l, 0.5) a b);
@@ -24,14 +35,25 @@ export const dark = css`
     color-scheme: dark;
 
     --progress: var(--darken);
-    --progress-background: var(--darken30);
+    --progress-background: rgb(255 255 255 / 15%);
     --letter-background-hover: var(--lighten);
     --letter-background-active: var(--lighten30);
 
-    --background: #242424;
-    --background2: #303030;
-    --border-colour: #484848;
-    --background3: #3a3a3a;
+    /* window_bg, sidebar_bg / headerbar_bg, popover_bg */
+    --background: #222226;
+    --background2: #2e2e32;
+    --background3: #36363a;
+    --text-color: #ffffff;
+    --border-colour: rgb(255 255 255 / 15%);
+
+    --card-shadow:
+      0 0 0 1px rgb(0 0 6 / 9%), 0 1px 3px 1px rgb(0 0 6 / 18%),
+      0 2px 6px 2px rgb(0 0 6 / 9%);
+    --dialog-shadow:
+      0 1px 3px 1px rgb(0 0 6 / 36%), 0 2px 14px 5px rgb(0 0 6 / 40%);
+
+    --error-bg: #c01c28;
+    --error-color: #ff938c;
 
     --primary-hover: var(--lighten);
     --loved-track-color: oklab(from #c01c28 max(l, 0.85) a b);

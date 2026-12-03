@@ -22,12 +22,12 @@ export default css`
     border-bottom: 1px solid var(--border-colour);
 
     &:not(.album-track):hover {
-      background-color: var(--background2);
+      background-color: var(--hover-bg);
     }
     &.active {
-      background-color: var(--primary-seethrough) !important;
-      border-bottom-color: var(--primary);
-      color: var(--letter-color);
+      background-color: var(--primary-subtle) !important;
+      color: var(--primary);
+      font-weight: 700;
 
       .num svg {
         width: 15px;

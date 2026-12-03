@@ -4,7 +4,7 @@ export default css`
   :host {
     background: var(--background2-extreme-seethrough);
     backdrop-filter: blur(5px);
-    box-shadow: 0 7px 11px var(--text-color);
+    border-top: 1px solid var(--border-colour);
     transition: all 0.5s ease-in-out;
   }
   ::-moz-selection {
@@ -49,7 +49,7 @@ export default css`
     background: rgba(255, 255, 255, 0.85);
   }
   h4 {
-    font-weight: 400;
+    font-weight: 700;
     font-size: 1.25rem;
     margin: 0px;
     white-space: nowrap;

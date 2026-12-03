@@ -30,7 +30,7 @@ export default css`
     z-index: 1;
     transition: background-color 0.5s ease-in-out;
     &:hover {
-      background-color: var(--background2);
+      background-color: var(--hover-bg);
     }
   }
   .header {

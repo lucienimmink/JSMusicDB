@@ -23,8 +23,9 @@ export default css`
     box-sizing: border-box;
     width: 90vw;
     background: var(--background);
-    border: 1px solid var(--border-colour);
+    border: 0;
     border-radius: var(--radius-large);
+    box-shadow: var(--dialog-shadow);
     color: var(--text-color);
     margin: 5vh auto 0;
     position: relative;

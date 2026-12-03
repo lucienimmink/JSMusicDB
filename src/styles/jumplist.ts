@@ -39,8 +39,10 @@ export default css`
       display: block;
       cursor: pointer;
 
+      border-radius: var(--radius-small);
+
       &:hover {
-        background-color: var(--background2);
+        background-color: var(--hover-bg);
       }
     }
   }

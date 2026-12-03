@@ -50,17 +50,20 @@ export default css`
     display: block;
     color: var(--text-color);
     margin: 2px 6px;
-    border-radius: var(--radius-medium);
+    border-radius: var(--radius-small);
     position: relative;
     transition:
       color 0.2s ease-in-out,
       background-color 0.2s ease-in-out;
 
     &:hover {
-      background-color: var(--background3);
+      background-color: var(--hover-bg);
+    }
+    &:active {
+      background-color: var(--active-bg);
     }
     &:focus-within {
-      outline: 2px solid var(--primary);
+      outline: 2px solid var(--focus-ring);
       outline-offset: -2px;
     }
   }
@@ -69,17 +72,11 @@ export default css`
   }
   .active {
     app-link {
-      --text-color: var(--primary);
-
-      color: var(--primary);
-      background-color: var(--primary-subtle);
+      font-weight: 700;
+      background-color: var(--button-bg);
 
       &:hover {
-        background-color: color-mix(
-          in srgb,
-          var(--primary) 18%,
-          var(--background2)
-        );
+        background-color: var(--button-hover-bg);
       }
     }
   }
@@ -138,7 +135,7 @@ export default css`
   h1 {
     margin: 0 0 0 1rem;
     display: flex;
-    font-weight: 600;
+    font-weight: 700;
     height: 50px;
     align-items: center;
     color: var(--text-color);
@@ -151,7 +148,7 @@ export default css`
     a,
     button {
       text-decoration: none;
-      color: var(--primary);
+      color: var(--text-color);
       margin-right: 1rem;
       display: flex;
       align-items: center;
@@ -163,15 +160,18 @@ export default css`
     button {
       width: 36px;
       height: 36px;
-      border-radius: 50%;
+      border-radius: var(--radius-small);
       justify-content: center;
       transition: background-color 0.2s ease-in-out;
 
       &:hover {
-        background: var(--background3);
+        background: var(--hover-bg);
+      }
+      &:active {
+        background: var(--active-bg);
       }
       &:focus-visible {
-        outline: 2px solid var(--primary);
+        outline: 2px solid var(--focus-ring);
         outline-offset: 2px;
       }
     }

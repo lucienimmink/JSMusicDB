@@ -16,8 +16,9 @@ export default css`
       overflow: hidden;
       transition: all 0.2s ease-in-out;
     }
-    &:hover .panel {
-      border-color: var(--primary);
+    &:focus-within .panel {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
     }
   }
 `;

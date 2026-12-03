@@ -17,8 +17,9 @@ export default css`
     z-index: 100;
   }
   .alert {
-    border: 1px solid red;
-    background: rgba(255, 0, 0, 0.2);
+    color: var(--error-color);
+    background: rgb(from var(--error-bg) r g b / 15%);
+    border-radius: var(--radius-large);
     padding: 0.5rem 1rem;
     margin: 50px 1rem -50px;
   }

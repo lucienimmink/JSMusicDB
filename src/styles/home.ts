@@ -28,8 +28,7 @@ export default css`
         justify-content: center;
       }
       &:hover {
-        color: var(--primary);
-        background: var(--background2);
+        background: var(--hover-bg);
       }
     }
   }
@@ -52,8 +51,7 @@ export default css`
       justify-content: center;
     }
     > a:hover {
-      color: var(--primary);
-      background: var(--background2);
+      background: var(--hover-bg);
     }
   }
   ol {
@@ -65,8 +63,7 @@ export default css`
       aspect-ratio: 1 / 1;
       height: 70px;
       border: 1px solid var(--background2);
-      box-shadow: 0px 0px 1px var(--primary);
-      background: rgba(255, 255, 255, 0.85);
+      border-radius: var(--radius-small);
     }
     .details {
       flex-grow: 1;

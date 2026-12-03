@@ -200,7 +200,7 @@ export class AlbumDetails extends LitElement {
 
   private _renderCloseButton() {
     return html`<button
-      class="btn close"
+      class="btn btn-close"
       @click=${this._closeModal}
       aria-label="close album art modal"
       title="close album art modal"

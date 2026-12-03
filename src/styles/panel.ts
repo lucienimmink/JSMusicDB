@@ -7,8 +7,9 @@ export default css`
     cursor: pointer;
     background-size: contain;
     position: relative;
-    border: 1px solid var(--border-colour);
-    border-radius: var(--radius-medium);
+    border: 0;
+    border-radius: var(--radius-large);
+    box-shadow: var(--card-shadow);
     box-sizing: border-box;
     transition: transform 0.15s ease-in-out;
 

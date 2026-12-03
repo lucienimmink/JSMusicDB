@@ -16,13 +16,13 @@ export default css`
     margin-bottom: -1px;
     top: 49px;
     font-size: 1.25rem;
-    font-weight: 600;
+    font-weight: 700;
   }
   .virtual-scroll {
     .header {
       top: 0;
       color: var(--text-color);
-      font-weight: 600;
+      font-weight: 700;
       transition: none;
       height: auto !important;
       cursor: pointer;

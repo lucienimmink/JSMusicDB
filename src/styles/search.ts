@@ -23,7 +23,10 @@ export default css`
       transition: background-color 0.2s ease-in-out;
 
       &:hover {
-        background: rgba(0, 0, 0, 0.1);
+        background: var(--hover-bg);
+      }
+      &:active {
+        background: var(--active-bg);
       }
     }
   }
@@ -36,8 +39,7 @@ export default css`
     margin-right: 10px;
     flex-grow: 0;
     border: 1px solid var(--background2);
-    background: rgba(255, 255, 255, 0.85);
-    box-shadow: 0px 0px 1px var(--primary);
+    border-radius: var(--radius-small);
   }
   .details {
     flex-grow: 1;
@@ -65,7 +67,10 @@ export default css`
     cursor: pointer;
 
     &:hover {
-      background: rgba(0, 0, 0, 0.1);
+      background: var(--hover-bg);
+    }
+    &:active {
+      background: var(--active-bg);
     }
     .title {
       flex-grow: 1;

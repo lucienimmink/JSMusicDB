@@ -1,8 +1,17 @@
 :root {
   --primary: #3584e4;
   --radius-small: 6px;
-  --radius-medium: 10px;
+  --radius-medium: 9px;
   --radius-large: 12px;
+
+  /* libadwaita-style state layers, mixed from the element's own text colour */
+  --hover-bg: color-mix(in srgb, currentColor 7%, transparent);
+  --active-bg: color-mix(in srgb, currentColor 16%, transparent);
+  --button-bg: color-mix(in srgb, currentColor 10%, transparent);
+  --button-hover-bg: color-mix(in srgb, currentColor 15%, transparent);
+  --button-active-bg: color-mix(in srgb, currentColor 30%, transparent);
+  --focus-ring: rgb(from var(--primary) r g b / 50%);
+  --dim-opacity: 0.55;
 
   --primary-seethrough: rgb(from var(--primary) r g b / 90%);
   --primary-subtle: color-mix(in srgb, var(--primary) 12%, var(--background2));
@@ -18,7 +27,6 @@
   --background-album-art: var(--background);
 
   --letter-color: contrast-color(var(--primary));
-  --text-color: contrast-color(var(--background));
 }
 html,
 body {

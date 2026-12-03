@@ -5,6 +5,6 @@ export default css`
     font-size: 0.875rem;
   }
   .muted {
-    opacity: 0.6;
+    opacity: var(--dim-opacity);
   }
 `;

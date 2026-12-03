@@ -19,22 +19,26 @@ export default css`
     align-items: center;
   }
   button {
-    color: var(--primary);
+    color: var(--text-color);
     font-family: inherit;
     cursor: pointer;
     background: none;
     border: 0;
     padding: 0;
-    border-radius: 50%;
+    border-radius: var(--radius-small);
     justify-content: center;
     width: 36px;
     height: 36px;
+    transition: background-color 0.2s ease-in-out;
 
     &:hover {
-      background: var(--background3);
+      background: var(--hover-bg);
+    }
+    &:active {
+      background: var(--active-bg);
     }
     &:focus-visible {
-      outline: 2px solid var(--primary);
+      outline: 2px solid var(--focus-ring);
       outline-offset: 2px;
     }
     @media (min-width: 576px) {
@@ -56,7 +60,7 @@ export default css`
     display: flex;
     align-items: center;
     height: 50px;
-    font-weight: 600;
+    font-weight: 700;
     padding-left: 1rem;
     transition:
       color 0.2s ease-in-out,
