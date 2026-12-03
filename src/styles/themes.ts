@@ -34,6 +34,8 @@ export const dark = css`
   :root {
     color-scheme: dark;
 
+    --primary: #78aeed;
+
     --progress: var(--darken);
     --progress-background: rgb(255 255 255 / 15%);
     --letter-background-hover: var(--lighten);
