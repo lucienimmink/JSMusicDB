@@ -275,7 +275,15 @@ export class Album extends LitElement {
     }
 
     player.crossOrigin = 'anonymous';
-    const url = await this._getTrackURL(server);
+    let url: string;
+    try {
+      url = await this._getTrackURL(server);
+    } catch (error) {
+      if (generation === this.playbackGeneration) {
+        this._handlePlaybackError(error);
+      }
+      return;
+    }
     if (generation !== this.playbackGeneration) return;
     player.src = url;
     player

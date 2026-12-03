@@ -1,4 +1,4 @@
-import { del, get, set } from 'idb-keyval';
+import { delMany, get, set, setMany } from 'idb-keyval';
 import type { components } from './generated/schema.js';
 
 const JWT = 'jwt';
@@ -22,7 +22,12 @@ export const setAuthenticationTokens = async ({
   jwt,
   refreshToken,
 }: AuthenticationTokens) => {
-  await Promise.all([set(JWT, jwt), set(REFRESH_TOKEN, refreshToken)]);
+  // Write both tokens in one transaction so a rotated refresh token is never
+  // stored without its matching JWT (or vice versa).
+  await setMany([
+    [JWT, jwt],
+    [REFRESH_TOKEN, refreshToken],
+  ]);
 };
 
 export const getServer = async (): Promise<string | undefined> => {
@@ -32,5 +37,4 @@ export const getServer = async (): Promise<string | undefined> => {
 
 export const setServer = async (server: string) => set(SERVER, server);
 
-export const resetServer = async () =>
-  Promise.all([del(JWT), del(REFRESH_TOKEN)]);
+export const resetServer = async () => delMany([JWT, REFRESH_TOKEN]);

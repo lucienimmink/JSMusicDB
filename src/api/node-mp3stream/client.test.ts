@@ -1,22 +1,28 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createNodeMp3StreamClient } from './client';
-import { proxyImage, startLibraryScan } from './index';
+import { createMediaResource, proxyImage, startLibraryScan } from './index';
+import { onSessionExpired } from './token-refresh';
 
 const authState = vi.hoisted(() => ({
-  jwt: 'expired-access-token',
-  refreshToken: 'refresh-token-1',
+  jwt: 'expired-access-token' as string | undefined,
+  refreshToken: 'refresh-token-1' as string | undefined,
   setAuthenticationTokens: vi.fn(
     async (tokens: { jwt: string; refreshToken: string }) => {
       authState.jwt = tokens.jwt;
       authState.refreshToken = tokens.refreshToken;
     },
   ),
+  resetServer: vi.fn(async () => {
+    authState.jwt = undefined;
+    authState.refreshToken = undefined;
+  }),
 }));
 
 vi.mock('./auth', () => ({
   getJwt: async () => authState.jwt,
   getRefreshToken: async () => authState.refreshToken,
   setAuthenticationTokens: authState.setAuthenticationTokens,
+  resetServer: authState.resetServer,
 }));
 
 describe('node-mp3stream token refresh', () => {
@@ -24,6 +30,77 @@ describe('node-mp3stream token refresh', () => {
     authState.jwt = 'expired-access-token';
     authState.refreshToken = 'refresh-token-1';
     authState.setAuthenticationTokens.mockClear();
+    authState.resetServer.mockClear();
+  });
+
+  it('retries a POST with its original body after refreshing the token', async () => {
+    const requests: Request[] = [];
+    const bodies: unknown[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const request = new Request(input, init);
+        requests.push(request);
+        const path = new URL(request.url).pathname;
+        if (path === '/refresh-token') {
+          return Response.json({
+            jwt: 'access-token-2',
+            refreshToken: 'refresh-token-2',
+          });
+        }
+        bodies.push(await request.json());
+        if (request.headers.get('Authorization') !== 'Bearer access-token-2') {
+          return Response.json({ code: 'UNAUTHORIZED' }, { status: 401 });
+        }
+        return Response.json({ url: '/media/abc' }, { status: 201 });
+      }),
+    );
+
+    const result = await createMediaResource(
+      'https://music.example',
+      'artist/album/track.mp3',
+    );
+
+    expect(result).toEqual({ url: '/media/abc' });
+    expect(requests.map(request => new URL(request.url).pathname)).toEqual([
+      '/api/media',
+      '/refresh-token',
+      '/api/media',
+    ]);
+    expect(bodies).toEqual([
+      { path: 'artist/album/track.mp3', purpose: 'browser' },
+      { path: 'artist/album/track.mp3', purpose: 'browser' },
+    ]);
+  });
+
+  it('expires the session when the refresh token is rejected', async () => {
+    const expired = vi.fn();
+    const unsubscribe = onSessionExpired(expired);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const request = new Request(input, init);
+        if (new URL(request.url).pathname === '/refresh-token') {
+          return Response.json({ code: 'INVALID_TOKEN' }, { status: 401 });
+        }
+        return Response.json({ code: 'UNAUTHORIZED' }, { status: 401 });
+      }),
+    );
+
+    try {
+      await expect(
+        createMediaResource('https://music.example', 'track.mp3'),
+      ).rejects.toMatchObject({
+        name: 'NodeMp3StreamApiError',
+        status: 401,
+        code: 'UNAUTHORIZED',
+      });
+      expect(authState.resetServer).toHaveBeenCalledOnce();
+      expect(expired).toHaveBeenCalledOnce();
+      expect(authState.setAuthenticationTokens).not.toHaveBeenCalled();
+    } finally {
+      unsubscribe();
+    }
   });
 
   it('rotates tokens and retries a 401 with the new Bearer token', async () => {

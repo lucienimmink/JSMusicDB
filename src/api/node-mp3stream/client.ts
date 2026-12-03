@@ -18,11 +18,16 @@ export const createNodeMp3StreamClient = ({
     baseUrl,
   });
 
+  // fetch() consumes the request body, so keep an unread copy of every
+  // request around in case it has to be retried after a token refresh.
+  const retryableRequests = new WeakMap<Request, Request>();
+
   const authMiddleware: Middleware = {
     async onRequest({ request }) {
       const jwt = await tokenProvider();
       if (jwt) {
         request.headers.set('Authorization', `Bearer ${jwt}`);
+        retryableRequests.set(request, request.clone());
       }
       return request;
     },
@@ -35,8 +40,11 @@ export const createNodeMp3StreamClient = ({
       const refreshedJwt = await refreshAccessToken(baseUrl, rejectedJwt);
       if (!refreshedJwt || refreshedJwt === rejectedJwt) return;
 
-      const retryRequest = new Request(request, {
-        headers: new Headers(request.headers),
+      const unreadRequest = retryableRequests.get(request);
+      retryableRequests.delete(request);
+      if (!unreadRequest) return;
+      const retryRequest = new Request(unreadRequest, {
+        headers: new Headers(unreadRequest.headers),
       });
       retryRequest.headers.set('Authorization', `Bearer ${refreshedJwt}`);
       return fetch(retryRequest);

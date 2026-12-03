@@ -135,7 +135,7 @@ export {
   resetServer,
 } from './auth';
 export { createNodeMp3StreamClient } from './client';
-export { refreshAccessToken } from './token-refresh';
+export { onSessionExpired, refreshAccessToken } from './token-refresh';
 export {
   NodeMp3StreamApiError,
   NodeMp3StreamNetworkError,
