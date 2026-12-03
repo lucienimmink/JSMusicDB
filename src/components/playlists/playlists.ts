@@ -287,7 +287,6 @@ export class LetterNav extends LitElement {
     this.currentPlaylistId = switchTo;
     this.showStartArtistSelection = false;
     this.showPastePlaylistSelection = false;
-    console.log(`Switching to playlist: ${switchTo}`);
     switch (switchTo) {
       case 'current':
         this._setActivePlaylist('current');
