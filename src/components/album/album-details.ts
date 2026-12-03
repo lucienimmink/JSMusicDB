@@ -133,6 +133,7 @@ export class AlbumDetails extends LitElement {
   }
   @eventOptions({ passive: true })
   _openModal() {
+    if (this.latestTrack) this.track = { ...this.latestTrack };
     this.shadowRoot?.querySelector('dialog')?.showModal();
     this.navigation.value?.setScrollLocked(true);
   }
@@ -146,10 +147,16 @@ export class AlbumDetails extends LitElement {
     return Math.min(window.innerHeight, window.innerHeight) - 300;
   }
 
+  private latestTrack: PlayerTrackUpdate['track'] = null;
   _updatePlayer = ({ track }: PlayerTrackUpdate) => {
+    this.latestTrack = track;
+    // The progress is only rendered inside the open album art modal.
+    if (!this.showNowPlayingInAlbumOverlay || !this._isModalOpen()) return;
     this.track = { ...track };
-    this.requestUpdate();
   };
+  private _isModalOpen() {
+    return !!this.shadowRoot?.querySelector('dialog')?.open;
+  }
 
   _setPosition(e: any) {
     const perc = e.offsetX / e.currentTarget.offsetWidth;

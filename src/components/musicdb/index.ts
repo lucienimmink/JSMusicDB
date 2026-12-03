@@ -1,6 +1,5 @@
 import { musicdbcore } from '@addasoft/musicdbcore';
 import { fetchWithTimeout } from '../../utils/fetch';
-import { getMusicDB } from '../../utils/musicdb';
 import { getServer } from '../../utils/node-mp3stream';
 import { setLastParsed } from '../../utils/settings';
 
@@ -32,14 +31,6 @@ export const refresh = async () => {
   const server: any = await getServer();
   if (server) {
     await fetchWithTimeout(`${server}/data/node-music.json`);
-  }
-};
-
-export const update = async () => {
-  const musicdb = await getMusicDB();
-  if (musicdb) {
-    mdb.parseSourceJson(musicdb, true);
-    await setLastParsed(new Date());
   }
 };
 

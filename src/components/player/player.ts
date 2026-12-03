@@ -62,6 +62,10 @@ const FOURMINUTES = 4 * ONEMINUTE;
 const STREAM_STALL_TIMEOUT_MS = 15000;
 const MAX_STREAM_STALL_RECOVERIES = 2;
 
+// How often (in seconds of playback) the resume position is written to
+// IndexedDB. Pausing and leaving the page always write it.
+const POSITION_PERSIST_INTERVAL = 5;
+
 const PREGAIN = 11;
 const TARGET_VOLUME = 0.89;
 
@@ -101,6 +105,7 @@ export class Album extends LitElement {
   private isRecoveringStream = false;
   private shouldResumePlayback = false;
   private lastKnownPlaybackPosition = 0;
+  private lastPersistedPosition: number | undefined;
   private readonly playback = new ServiceConsumer(
     this,
     playerContext,
@@ -220,6 +225,8 @@ export class Album extends LitElement {
       'change',
       this._updateBgColorIfSystemTheme,
     );
+    window.addEventListener('pagehide', this._flushPosition);
+    document.addEventListener('visibilitychange', this._flushPosition);
   }
   disconnectedCallback() {
     super.disconnectedCallback();
@@ -227,7 +234,26 @@ export class Album extends LitElement {
       'change',
       this._updateBgColorIfSystemTheme,
     );
+    window.removeEventListener('pagehide', this._flushPosition);
+    document.removeEventListener('visibilitychange', this._flushPosition);
+    this._flushPosition();
   }
+  private _persistPosition(position: number, force = false) {
+    if (
+      !force &&
+      this.lastPersistedPosition !== undefined &&
+      Math.abs(position - this.lastPersistedPosition) <
+        POSITION_PERSIST_INTERVAL
+    ) {
+      return;
+    }
+    this.lastPersistedPosition = position;
+    void setCurrentTime(position);
+  }
+  private _flushPosition = () => {
+    const player = this.shadowRoot?.querySelector('audio');
+    if (player && this.track) this._persistPosition(player.currentTime, true);
+  };
   _startCurrentPlaylist() {
     getCurrentPlaylist().then((playlist: any) => {
       this.playlist = playlist;
@@ -362,6 +388,7 @@ export class Album extends LitElement {
     this.playback.value?.setError(false);
     player.currentTime = startPosition;
     this.lastKnownPlaybackPosition = startPosition;
+    this._persistPosition(startPosition, true);
     await setCurrentPlaylist(this.playlist);
 
     const username = await getLastFMUserName();
@@ -402,7 +429,7 @@ export class Album extends LitElement {
       this._resetStreamStallRecovery();
       this.track.position = player.currentTime * 1000;
       this.lastKnownPlaybackPosition = player.currentTime;
-      setCurrentTime(player.currentTime);
+      this._persistPosition(player.currentTime);
       this.playback.value?.publishTrackUpdate({
         track: this.track,
         type: PLAY_PLAYER,
@@ -501,6 +528,7 @@ export class Album extends LitElement {
   }
   _onpause() {
     this._clearStreamStallTimer();
+    this._flushPosition();
     this.isPlaying = false;
     this.track.isPlaying = false;
     this.track.isPaused = true;

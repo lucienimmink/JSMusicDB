@@ -51,12 +51,18 @@ export class Track extends LitElement {
       this.track = { ...track };
       return;
     }
-    if (this.track) {
+    // Rows for other tracks only need to render when they stop being the
+    // active row; skipping the rest avoids re-rendering every row on every
+    // playback tick.
+    if (
+      this.track &&
+      (this.isActive || this.track.isPlaying || this.track.isPaused)
+    ) {
       this.track.isPlaying = false;
       this.track.isPaused = false;
       this.isActive = false;
+      this.requestUpdate();
     }
-    this.requestUpdate();
   }
   disconnectedCallback() {
     super.disconnectedCallback();

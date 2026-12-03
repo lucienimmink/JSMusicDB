@@ -54,6 +54,8 @@ export class LetterNav extends LitElement {
   @state()
   newPlaylistLength: number;
   currentPlaylistId: string;
+  private syncedPlaylist: unknown = null;
+  private syncedTrackState = '';
   private readonly playback = new ServiceConsumer(
     this,
     playerContext,
@@ -271,6 +273,18 @@ export class LetterNav extends LitElement {
     }
   };
   _update({ track: current }: PlayerTrackUpdate) {
+    // Playback progress reaches the playing row through its own listener, so
+    // only rebuild the list (and re-layout the virtualizer) when the current
+    // track or its play state changes.
+    const syncedState = `${current?.id}|${current?.isPlaying}|${current?.isPaused}`;
+    if (
+      this.playlist === this.syncedPlaylist &&
+      syncedState === this.syncedTrackState
+    ) {
+      return;
+    }
+    this.syncedPlaylist = this.playlist;
+    this.syncedTrackState = syncedState;
     if (this.playlist) {
       const updatedTracks = this.playlist?.tracks.map((track: any) => {
         if (current?.id === track.id) {

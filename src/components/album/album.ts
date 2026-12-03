@@ -86,8 +86,11 @@ export class Album extends LitElement {
   }
   private _updatePlayer = ({ track }: PlayerTrackUpdate) => {
     if (!track?.id) return;
+    const isNewTrack = track.id !== this.currentTrackId;
     this.currentTrackId = track.id;
-    if (this.followTrack && (track.isPlaying || track.isPaused)) {
+    // Measuring layout on every playback tick is costly; follow the track
+    // when playback moves to another one.
+    if (this.followTrack && isNewTrack && (track.isPlaying || track.isPaused)) {
       this._scrollToCurrentTrack();
     }
   };
