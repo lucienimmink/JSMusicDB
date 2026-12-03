@@ -152,9 +152,6 @@ export default css`
       overflow: hidden;
       cursor: pointer;
     }
-    &.album-art-modal album-art {
-      box-shadow: var(--dialog-shadow);
-    }
     .now-playing {
       box-sizing: border-box;
       background: var(--background2-seethrough);
