@@ -14,6 +14,9 @@ export default defineConfig(({ mode }) => {
     build: {
       target: 'esnext',
       entry: 'index.html',
+      // Emit .map files referenced by a sourceMappingURL comment. Browsers only
+      // download them when DevTools is open, so regular visitors never do.
+      sourcemap: true,
     },
     plugins: [
       {
