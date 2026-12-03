@@ -16,5 +16,24 @@ export default css`
       width: 100%;
       content-visibility: auto;
     }
+
+    /* One header pinned above the virtualized rows (see findStickyHeader):
+       the rows themselves are absolutely positioned, so they can't stick. */
+    li.pinned-header {
+      position: sticky;
+      top: 49px;
+      z-index: 1;
+      height: 0 !important;
+      border: 0;
+      content-visibility: visible;
+
+      .header {
+        position: relative;
+        top: 0;
+      }
+      @media (min-width: 992px) {
+        top: 100px;
+      }
+    }
   }
 `;

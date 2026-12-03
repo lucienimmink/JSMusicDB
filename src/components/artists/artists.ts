@@ -8,7 +8,10 @@ import smallMuted from '../../styles/small-muted';
 import virtualScroll from '../../styles/virtual-scroll';
 import { libraryContext } from '../../services/contexts';
 import { ServiceConsumer } from '../../services/service-consumer';
-import { handleScroll } from '../../utils/virtual-scroll';
+import {
+  StickyHeaderController,
+  handleScroll,
+} from '../../utils/virtual-scroll';
 import musicdb from '../musicdb';
 import './../app-link/app-link';
 import './../artist/artist-in-list';
@@ -38,6 +41,11 @@ export class LetterNav extends LitElement {
   letters: Letter[];
   @state()
   active = false;
+  private readonly stickyHeader = new StickyHeaderController(
+    this,
+    () => this.artists,
+    isHeader,
+  );
   static get styles() {
     return [container, headers, jumplist, smallMuted, virtualScroll];
   }
@@ -106,21 +114,33 @@ export class LetterNav extends LitElement {
     </ul>`;
   }
 
-  private _renderArtist(artist: Artist) {
-    return html`<li>
+  private _renderStickyHeader() {
+    return this.stickyHeader.renderPinned(
+      header =>
+        html`${header.header}
+          <span class="small muted">(${header.artists})</span>`,
+      () => {
+        this.showJumpList = true;
+      },
+    );
+  }
+
+  private _renderArtist(artist: Artist, index: number) {
+    return html`<li data-index=${index}>
       <artist-in-list
         .artist=${artist}
         @click=${this._handleClick}
       ></artist-in-list>
     </li>`;
   }
-  private _renderArtists(artist: ArtistListItem) {
+  private _renderArtists(artist: ArtistListItem, index: number) {
     return html`
       ${
         isHeader(artist)
           ? html`
               <li
                 class="header"
+                data-index=${index}
                 @click="${() => {
                   this.showJumpList = true;
                 }}"
@@ -129,7 +149,7 @@ export class LetterNav extends LitElement {
                 <span class="small muted">(${artist.artists})</span>
               </li>
             `
-          : this._renderArtist(artist)
+          : this._renderArtist(artist, index)
       }
     `;
   }
@@ -138,7 +158,10 @@ export class LetterNav extends LitElement {
     return html` <lit-virtualizer
       .scrollTarget=${window}
       .items=${this.artists}
-      .renderItem=${(artist: ArtistListItem) => this._renderArtists(artist)}
+      .renderItem=${(artist: ArtistListItem, index: number) =>
+        this._renderArtists(artist, index)}
+      @visibilityChanged=${this.stickyHeader.update}
+      @rangeChanged=${this.stickyHeader.update}
     >
     </lit-virtualizer>`;
   }
@@ -152,6 +175,7 @@ export class LetterNav extends LitElement {
       ${this._renderJumplist()}
       <div class="container">
         <ol class="virtual-scroll">
+          ${this.artists.length > 0 ? this._renderStickyHeader() : nothing}
           ${this.artists.length > 0 ? this._renderList() : nothing}
         </ol>
       </div>

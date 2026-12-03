@@ -8,7 +8,10 @@ import smallMuted from '../../styles/small-muted';
 import virtualScroll from '../../styles/virtual-scroll';
 import { libraryContext } from '../../services/contexts';
 import { ServiceConsumer } from '../../services/service-consumer';
-import { handleScroll } from '../../utils/virtual-scroll';
+import {
+  StickyHeaderController,
+  handleScroll,
+} from '../../utils/virtual-scroll';
 import '../app-link/app-link';
 import '../album/album-in-list';
 import musicdb from '../musicdb';
@@ -35,6 +38,11 @@ export class LetterNav extends LitElement {
   hasVisiblePlayer: boolean;
   @state()
   letters: Letter[];
+  private readonly stickyHeader = new StickyHeaderController(
+    this,
+    () => this.albums,
+    isHeader,
+  );
   static get styles() {
     return [container, headers, jumplist, smallMuted, virtualScroll];
   }
@@ -104,20 +112,31 @@ export class LetterNav extends LitElement {
       )}
     </ul>`;
   }
-  private _renderAlbum(album: Album) {
-    return html`<li>
+  private _renderStickyHeader() {
+    return this.stickyHeader.renderPinned(
+      header =>
+        html`${header.header}
+          <span class="small muted">(${header.albums})</span>`,
+      () => {
+        this.showJumpList = true;
+      },
+    );
+  }
+  private _renderAlbum(album: Album, index: number) {
+    return html`<li data-index=${index}>
       <album-in-list
         @click=${this._handleClick}
         .album=${album}
       ></album-in-list>
     </li>`;
   }
-  private _renderAlbumListItem(album: AlbumListItem) {
+  private _renderAlbumListItem(album: AlbumListItem, index: number) {
     return html`${
       isHeader(album)
         ? html`
             <li
               class="header"
+              data-index=${index}
               @click="${() => {
                 this.showJumpList = true;
               }}"
@@ -126,14 +145,17 @@ export class LetterNav extends LitElement {
               <span class="small muted">(${album.albums})</span>
             </li>
           `
-        : this._renderAlbum(album)
+        : this._renderAlbum(album, index)
     }`;
   }
   private _renderList() {
     return html`<lit-virtualizer
       .scrollTarget=${window}
       .items=${this.albums}
-      .renderItem=${(album: AlbumListItem) => this._renderAlbumListItem(album)}
+      .renderItem=${(album: AlbumListItem, index: number) =>
+        this._renderAlbumListItem(album, index)}
+      @visibilityChanged=${this.stickyHeader.update}
+      @rangeChanged=${this.stickyHeader.update}
     >
     </lit-virtualizer>`;
   }
@@ -147,6 +169,7 @@ export class LetterNav extends LitElement {
     return html` ${this._renderJumplist()}
       <div class="container">
         <ol class="virtual-scroll">
+          ${this.albums.length > 0 ? this._renderStickyHeader() : nothing}
           ${this.albums.length > 0 ? this._renderList() : nothing}
         </ol>
       </div>`;

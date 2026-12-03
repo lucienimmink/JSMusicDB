@@ -9,7 +9,10 @@ import virtualScroll from '../../styles/virtual-scroll';
 import years from '../../styles/years';
 import { libraryContext } from '../../services/contexts';
 import { ServiceConsumer } from '../../services/service-consumer';
-import { handleScroll } from '../../utils/virtual-scroll';
+import {
+  StickyHeaderController,
+  handleScroll,
+} from '../../utils/virtual-scroll';
 import '../app-link/app-link';
 import '../album/album-in-list';
 import musicdb from '../musicdb';
@@ -33,6 +36,12 @@ export class LetterNav extends LitElement {
   activeroute: string;
   @property({ type: Boolean })
   hasVisiblePlayer: boolean;
+
+  private readonly stickyHeader = new StickyHeaderController(
+    this,
+    () => this.albums,
+    isHeader,
+  );
 
   static get styles() {
     return [headers, container, jumplist, smallMuted, virtualScroll, years];
@@ -111,24 +120,40 @@ export class LetterNav extends LitElement {
     return html`<lit-virtualizer
       .scrollTarget=${window}
       .items=${this.albums}
-      .renderItem=${(album: YearListItem) => html`
+      .renderItem=${(album: YearListItem, index: number) => html`
         ${
           isHeader(album)
             ? html`
-                <li class="header" @click="${() => (this.showJumpList = true)}">
+                <li
+                  class="header"
+                  data-index=${index}
+                  @click="${() => (this.showJumpList = true)}"
+                >
                   ${album.header}
                   <span class="small muted">(${album.albums})</span>
                 </li>
               `
-            : html` ${album ? this._renderAlbum(album) : nothing}`
+            : html` ${album ? this._renderAlbum(album, index) : nothing}`
         }
       `}
+      @visibilityChanged=${this.stickyHeader.update}
+      @rangeChanged=${this.stickyHeader.update}
     >
     </lit-virtualizer>`;
   }
-  private _renderAlbum(album: Album) {
+  private _renderStickyHeader() {
+    return this.stickyHeader.renderPinned(
+      header =>
+        html`${header.header}
+          <span class="small muted">(${header.albums})</span>`,
+      () => {
+        this.showJumpList = true;
+      },
+    );
+  }
+  private _renderAlbum(album: Album, index: number) {
     return html`
-      <li>
+      <li data-index=${index}>
         <album-in-list
           @click=${this._handleClick}
           .album=${album}
@@ -145,6 +170,7 @@ export class LetterNav extends LitElement {
     return html` ${this._renderJumplist()}
       <div class="container">
         <ol class="virtual-scroll">
+          ${this.albums.length > 0 ? this._renderStickyHeader() : nothing}
           ${this.albums.length > 0 ? this._renderList() : nothing}
         </ol>
       </div>`;
