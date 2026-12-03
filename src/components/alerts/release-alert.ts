@@ -1,9 +1,10 @@
 import { LitElement, PropertyValueMap, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import alert from '../../styles/alert';
-import { global as EventBus } from '../../utils/EventBus';
+import { settingsContext } from '../../services/contexts';
+import { ServiceConsumer } from '../../services/service-consumer';
 import { getJwt, getRSSFeed, getServer } from '../../utils/node-mp3stream';
-import { TOGGLE_SETTING, getSettingByName } from '../../utils/settings';
+import { getSettingByName } from '../../utils/settings';
 import musicdb from '../musicdb';
 
 @customElement('release-alert')
@@ -15,6 +16,13 @@ export default class ReleaseAlert extends LitElement {
   static get styles() {
     return [alert];
   }
+  protected readonly settingsService = new ServiceConsumer(
+    this,
+    settingsContext,
+    (settings, signal) => {
+      settings.on('change', () => void this._updateFeed(), { signal });
+    },
+  );
   constructor() {
     super();
     // @ts-ignore
@@ -24,11 +32,6 @@ export default class ReleaseAlert extends LitElement {
   connectedCallback() {
     super.connectedCallback();
     this._updateFeed();
-    EventBus.on(TOGGLE_SETTING, this._updateFeed, this);
-  }
-  disconnectedCallback() {
-    super.disconnectedCallback();
-    EventBus.off(TOGGLE_SETTING, this._updateFeed, this);
   }
   async _updateFeed() {
     const feedURL = await getSettingByName('feed');

@@ -6,9 +6,8 @@ import headers from '../../styles/headers';
 import search from '../../styles/search';
 import smallMuted from '../../styles/small-muted';
 import warn from '../../styles/warn';
-import { global as EventBus } from '../../utils/EventBus';
-import { REFRESH } from '../../utils/musicdb';
-import { CHANGE_URL } from '../../utils/router';
+import { libraryContext, navigationContext } from '../../services/contexts';
+import { ServiceConsumer } from '../../services/service-consumer';
 import musicdb from '../musicdb';
 import './../app-link/app-link';
 
@@ -40,6 +39,14 @@ export class SearchNav extends LitElement {
   static get styles() {
     return [container, headers, smallMuted, warn, search];
   }
+  protected readonly library = new ServiceConsumer(
+    this,
+    libraryContext,
+    (library, signal) => {
+      library.on('refresh', () => void this._doSearch(), { signal });
+    },
+  );
+  private readonly navigation = new ServiceConsumer(this, navigationContext);
   constructor() {
     super();
     this.activeroute = '';
@@ -52,14 +59,6 @@ export class SearchNav extends LitElement {
     if (_changedProperties.has('query')) {
       this._doSearch();
     }
-  }
-  connectedCallback() {
-    super.connectedCallback();
-    EventBus.on(REFRESH, this._doSearch, this);
-  }
-  disconnectedCallback() {
-    super.disconnectedCallback();
-    EventBus.off(REFRESH, this._doSearch, this);
   }
   async _doSearch() {
     const mdb: any = await musicdb;
@@ -85,7 +84,7 @@ export class SearchNav extends LitElement {
     e.preventDefault();
     const path = `/letter/${track.album.artist.letter.escapedLetter}/artist/${track.album.artist.escapedName}/album/${track.album.escapedName}`;
     window.history.pushState({ path }, '', path);
-    EventBus.emit(CHANGE_URL, this, path);
+    this.navigation.value?.navigate(path);
   }
   private _renderOverflow() {
     return html`

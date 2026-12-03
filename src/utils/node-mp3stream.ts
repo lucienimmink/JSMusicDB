@@ -16,18 +16,13 @@ import {
   onSessionExpired,
 } from '../api/node-mp3stream';
 import { NodeMp3StreamEventSource } from '../api/node-mp3stream/events';
-import { global as EventBus } from './EventBus';
+import { sessionService } from '../services/session-service';
 
 export const MINIMALSTREAMVERSION = '6.0.0';
 
-export const IS_RELOADING = 'is-reloading';
-export const DONE_RELOADING = 'done-reloading';
-export const RESET_SERVER = 'reset-server';
-export const HAS_SSE = 'has-sse';
-
 // The refresh token was rejected: tokens are already cleared, so send the
 // user back to the login screen just like a manual reset does.
-onSessionExpired(() => EventBus.emit(RESET_SERVER, globalThis));
+onSessionExpired(() => sessionService.serverReset());
 
 export const canLogin = async (server: string) => {
   const serverVersion = await _versionCheck(server);

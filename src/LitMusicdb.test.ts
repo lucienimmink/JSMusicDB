@@ -1,0 +1,80 @@
+// @vitest-environment happy-dom
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+
+const store = vi.hoisted(
+  () =>
+    new Map<string, unknown>([
+      ['jwt', 'access-token'],
+      ['server', 'https://music.example'],
+      ['sk', 'lastfm-session'],
+    ]),
+);
+vi.mock('idb-keyval', () => ({
+  get: async (key: string) => store.get(key),
+  set: async (key: string, value: unknown) => void store.set(key, value),
+  del: async () => {},
+  delMany: async () => {},
+  setMany: async () => {},
+  clear: async () => {},
+  createStore: () => ({}),
+}));
+
+const waitFor = async (condition: () => boolean, timeout = 5000) => {
+  const start = Date.now();
+  while (!condition()) {
+    if (Date.now() - start > timeout) throw new Error('Timed out');
+    await new Promise(resolve => setTimeout(resolve, 10));
+  }
+};
+
+describe('<lit-musicdb>', () => {
+  let app: any;
+
+  beforeAll(async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('{}', { status: 404 })),
+    );
+    await import('./LitMusicdb');
+    app = document.createElement('lit-musicdb');
+    document.body.append(app);
+    await waitFor(
+      () => app.shadowRoot?.querySelectorAll('side-nav').length === 2,
+    );
+  }, 20000);
+
+  afterAll(() => {
+    app.remove();
+    vi.unstubAllGlobals();
+  });
+
+  const sideNavs = () => [...app.shadowRoot.querySelectorAll('side-nav')];
+
+  it('renders and upgrades both side menus', async () => {
+    const navs = sideNavs();
+    await Promise.all(navs.map(nav => nav.updateComplete));
+
+    expect(navs.map(nav => nav.full)).toEqual([false, true]);
+    for (const nav of navs) {
+      expect(nav.shadowRoot?.querySelector('ul')).toBeTruthy();
+    }
+  });
+
+  it('opens the slide-out menu from the header menu button', async () => {
+    const header = app.shadowRoot.querySelector('main-header');
+    await header.updateComplete;
+
+    header.shadowRoot.querySelector('button').click();
+
+    const [, slideOut] = sideNavs();
+    expect(slideOut.open).toBe(true);
+  });
+
+  it('shows the login when the session is reset', async () => {
+    app.session.serverReset();
+    await app.updateComplete;
+
+    expect(app.shadowRoot.querySelector('mp3stream-login')).toBeTruthy();
+    expect(sideNavs()).toHaveLength(0);
+  });
+});

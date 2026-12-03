@@ -4,13 +4,27 @@ import { customElement, state } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import smallMuted from '../../styles/small-muted';
 import trackModal from '../../styles/track-modal';
-import { global as EventBus } from '../../utils/EventBus';
+import { navigationContext } from '../../services/contexts';
+import { ServiceConsumer } from '../../services/service-consumer';
 import { timesIcon } from '../icons/times';
-import { TOGGLE_OVERFLOW_HIDDEN } from '../side-nav/side-nav';
 import buttons from '../../styles/buttons';
 
-export const OPEN_TRACK_MODAL = 'open-track-modal';
-export const CLOSE_TRACK_MODAL = 'close-track-modal';
+/**
+ * Asks the app to show the track info modal. Bubbles out of shadow roots so
+ * any track row can request it.
+ */
+export class OpenTrackInfoEvent extends Event {
+  static readonly eventName = 'open-track-info';
+  constructor(readonly track: any) {
+    super(OpenTrackInfoEvent.eventName, { bubbles: true, composed: true });
+  }
+}
+
+declare global {
+  interface HTMLElementEventMap {
+    [OpenTrackInfoEvent.eventName]: OpenTrackInfoEvent;
+  }
+}
 
 @customElement('track-info-modal')
 export class Track extends LitElement {
@@ -24,26 +38,19 @@ export class Track extends LitElement {
     super();
     this.track = null;
   }
-  connectedCallback() {
-    super.connectedCallback();
-    EventBus.on(OPEN_TRACK_MODAL, this._openModal, this);
-  }
-  disconnectedCallback() {
-    super.disconnectedCallback();
-    EventBus.off(OPEN_TRACK_MODAL, this._openModal, this);
-  }
-  // @ts-ignore
-  _openModal(target: any, track: any) {
+  private readonly navigation = new ServiceConsumer(this, navigationContext);
+
+  open(track: any) {
     this.track = track;
     this.shadowRoot?.querySelector('dialog')?.showModal();
-    EventBus.emit(TOGGLE_OVERFLOW_HIDDEN, this, true);
+    this.navigation.value?.setScrollLocked(true);
   }
   _closeModal(e: Event) {
     e.stopPropagation();
     e.stopImmediatePropagation();
     // @ts-ignore
     this.shadowRoot?.querySelector('dialog')?.requestClose();
-    EventBus.emit(TOGGLE_OVERFLOW_HIDDEN, this, false);
+    this.navigation.value?.setScrollLocked(false);
   }
   _calculateRowSpan() {
     let rowspan = 10;

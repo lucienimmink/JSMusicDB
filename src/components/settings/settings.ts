@@ -8,30 +8,21 @@ import headers from '../../styles/headers';
 import responsive from '../../styles/responsive';
 import settings from '../../styles/settings';
 import smallMuted from '../../styles/small-muted';
-import { global as EventBus } from '../../utils/EventBus';
 import {
-  RESET_LASTFM,
-  getLastFMUserName,
-  removeLastFMLink,
-} from '../../utils/lastfm';
-import { REFRESH } from '../../utils/musicdb';
+  libraryContext,
+  sessionContext,
+  settingsContext,
+} from '../../services/contexts';
+import { ServiceConsumer } from '../../services/service-consumer';
+import { getLastFMUserName, removeLastFMLink } from '../../utils/lastfm';
 import {
-  DONE_RELOADING,
-  HAS_SSE,
-  IS_RELOADING,
-  RESET_SERVER,
   getJwt,
   getRescan,
   getServer,
   getVersion,
   resetServer,
 } from '../../utils/node-mp3stream';
-import {
-  TOGGLE_SETTING,
-  getLastParsed,
-  getSettings,
-  setSetting,
-} from '../../utils/settings';
+import { getLastParsed, getSettings } from '../../utils/settings';
 import { cloudDownloadIcon } from '../icons/cloudDownload';
 import { disconnectIcon } from '../icons/disconnect';
 import { syncIcon } from '../icons/sync';
@@ -72,6 +63,24 @@ export class SettingsNav extends LitElement {
       forms,
     ];
   }
+  private readonly settingsService = new ServiceConsumer(this, settingsContext);
+  private readonly session = new ServiceConsumer(this, sessionContext);
+  protected readonly library = new ServiceConsumer(
+    this,
+    libraryContext,
+    (library, signal) => {
+      library.on('refresh', () => void this._init(), { signal });
+      library.on('scan-progress', () => this._setIsReloadingTrue(), {
+        signal,
+      });
+      library.on('scan-finished', () => void this._setIsReloadingFalse(), {
+        signal,
+      });
+      library.on('sse-change', ({ connected }) => this._updateSEE(connected), {
+        signal,
+      });
+    },
+  );
   constructor() {
     super();
     this.settings = {};
@@ -98,20 +107,6 @@ export class SettingsNav extends LitElement {
       }
     });
   }
-  connectedCallback() {
-    super.connectedCallback();
-    EventBus.on(REFRESH, this._init, this);
-    EventBus.on(IS_RELOADING, this._setIsReloadingTrue, this);
-    EventBus.on(DONE_RELOADING, this._setIsReloadingFalse, this);
-    EventBus.on(HAS_SSE, this._updateSEE, this);
-  }
-  disconnectedCallback() {
-    super.disconnectedCallback();
-    EventBus.off(REFRESH, this._init, this);
-    EventBus.off(IS_RELOADING, this._setIsReloadingTrue, this);
-    EventBus.off(DONE_RELOADING, this._setIsReloadingFalse, this);
-    EventBus.off(HAS_SSE, this._updateSEE, this);
-  }
   private async _init() {
     const mdb: any = await musicdb;
     this.mdb = mdb;
@@ -124,8 +119,7 @@ export class SettingsNav extends LitElement {
     this.isReloading = false;
     await this._refreshCollection();
   }
-  // @ts-ignore
-  private _updateSEE(event: Event, value: boolean) {
+  private _updateSEE(value: boolean) {
     this.stats.isUsingSSE = value;
   }
   private async _populateStats() {
@@ -145,24 +139,15 @@ export class SettingsNav extends LitElement {
       value = !current;
     }
     if (prop === 'visual' && value === false) {
-      await setSetting('smallArt', false);
-      EventBus.emit(TOGGLE_SETTING, this, {
-        setting: 'smallArt',
-        value: false,
-      });
+      await this.settingsService.value?.set('smallArt', false, this);
     }
-    await setSetting(prop, value);
-    EventBus.emit(TOGGLE_SETTING, this, { setting: prop, value });
+    await this.settingsService.value?.set(prop, value, this);
     this.settings = await getSettings();
   }
   private async _setFeed(e: Event) {
     // @ts-ignore
     const value = e?.target?.value;
-    await setSetting('feed', value);
-    EventBus.emit(TOGGLE_SETTING, this, {
-      setting: 'feed',
-      value,
-    });
+    await this.settingsService.value?.set('feed', value, this);
     this.settings = await getSettings();
   }
   private async _reloadCollection() {
@@ -186,12 +171,12 @@ export class SettingsNav extends LitElement {
   private async _resetmp3Stream() {
     await resetServer();
     this.mp3stream = null;
-    EventBus.emit(RESET_SERVER, this);
+    this.session.value?.serverReset();
   }
   private async _resetLastfM() {
     await removeLastFMLink();
     this.lastFMUsername = null;
-    EventBus.emit(RESET_LASTFM, this);
+    this.session.value?.lastFmReset();
   }
   private _clearImageCache() {
     clear(createStore('album-art-db', 'album-art-store'));
@@ -200,11 +185,7 @@ export class SettingsNav extends LitElement {
     // @ts-ignore
     const value = e?.target?.value;
     this.settings.recentlyListenedLimit = value;
-    await setSetting('recentlyListenedLimit', value);
-    EventBus.emit(TOGGLE_SETTING, this, {
-      setting: 'recentlyListenedLimit',
-      value,
-    });
+    await this.settingsService.value?.set('recentlyListenedLimit', value, this);
     this.settings = await getSettings();
   }
   private _preventDragging(e: Event) {

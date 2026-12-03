@@ -1,0 +1,210 @@
+import { describe, expect, it, vi } from 'vitest';
+import { LibraryService } from './library-service';
+import { NavigationService } from './navigation-service';
+import {
+  PLAY_PLAYER,
+  PlayerService,
+  type PlayerController,
+} from './player-service';
+import { SettingsService } from './settings-service';
+
+const settingsStore = vi.hoisted(() => new Map<string, unknown>());
+vi.mock('../utils/settings', () => ({
+  setSetting: vi.fn(async (setting: string, value: unknown) => {
+    settingsStore.set(setting, value);
+  }),
+}));
+
+const createController = (): PlayerController => ({
+  startCurrentPlaylist: vi.fn(),
+  togglePlayPause: vi.fn(),
+  toggleLoved: vi.fn(),
+  previous: vi.fn(),
+  next: vi.fn(),
+  setPosition: vi.fn(),
+  toggleShuffle: vi.fn(),
+});
+
+describe('PlayerService', () => {
+  it('routes playback commands to the attached controller', () => {
+    const player = new PlayerService();
+    const controller = createController();
+    player.attachController(controller, new AbortController().signal);
+
+    player.togglePlayPause();
+    player.previous();
+    player.next();
+    player.setPosition(42);
+    player.toggleLoved();
+    player.toggleShuffle();
+
+    expect(controller.togglePlayPause).toHaveBeenCalledOnce();
+    expect(controller.previous).toHaveBeenCalledOnce();
+    expect(controller.next).toHaveBeenCalledOnce();
+    expect(controller.setPosition).toHaveBeenCalledWith(42);
+    expect(controller.toggleLoved).toHaveBeenCalledOnce();
+    expect(controller.toggleShuffle).toHaveBeenCalledOnce();
+  });
+
+  it('detaches the controller when its signal aborts', () => {
+    const player = new PlayerService();
+    const controller = createController();
+    const abort = new AbortController();
+    player.attachController(controller, abort.signal);
+
+    abort.abort();
+    player.next();
+
+    expect(controller.next).not.toHaveBeenCalled();
+  });
+
+  it('keeps a newer controller when an older one detaches', () => {
+    const player = new PlayerService();
+    const first = createController();
+    const second = createController();
+    const firstAbort = new AbortController();
+    player.attachController(first, firstAbort.signal);
+    player.attachController(second, new AbortController().signal);
+
+    firstAbort.abort();
+    player.next();
+
+    expect(second.next).toHaveBeenCalledOnce();
+  });
+
+  it('activates the player when a playlist starts, even without a controller', () => {
+    const player = new PlayerService();
+    const activity: boolean[] = [];
+    player.on('active-change', ({ active }) => activity.push(active));
+
+    player.startCurrentPlaylist();
+    player.stopped();
+
+    expect(activity).toEqual([true, false]);
+    expect(player.active).toBe(false);
+  });
+
+  it('publishes typed state notifications and keeps the latest state', () => {
+    const player = new PlayerService();
+    const updates: unknown[] = [];
+    const shuffles: boolean[] = [];
+    player.on('track-update', update => updates.push(update));
+    player.on('shuffle-change', ({ isShuffled }) => shuffles.push(isShuffled));
+
+    const track = { id: 't1' };
+    player.publishTrackUpdate({ track, type: PLAY_PLAYER });
+    player.setShuffled(true);
+    player.setError(true);
+
+    expect(updates).toEqual([{ track, type: PLAY_PLAYER }]);
+    expect(shuffles).toEqual([true]);
+    expect(player.isShuffled).toBe(true);
+    expect(player.hasError).toBe(true);
+  });
+
+  it('removes listeners registered with an aborted signal', () => {
+    const player = new PlayerService();
+    const listener = vi.fn();
+    const abort = new AbortController();
+    player.on('track-update', listener, { signal: abort.signal });
+
+    abort.abort();
+    player.publishTrackUpdate({ track: { id: 't1' } });
+
+    expect(listener).not.toHaveBeenCalled();
+  });
+});
+
+describe('SettingsService', () => {
+  it('persists a setting before notifying listeners about it', async () => {
+    const settings = new SettingsService();
+    const source = {};
+    const seen: unknown[] = [];
+    settings.on('change', change =>
+      seen.push({ ...change, stored: settingsStore.get(change.setting) }),
+    );
+
+    await settings.set('visual', true, source);
+
+    expect(seen).toEqual([
+      { setting: 'visual', value: true, source, stored: true },
+    ]);
+  });
+});
+
+describe('NavigationService', () => {
+  const createRoot = () => {
+    const classes = new Set<string>();
+    return {
+      classList: {
+        contains: (name: string) => classes.has(name),
+        toggle: (name: string, force: boolean) =>
+          force ? classes.add(name) : classes.delete(name),
+      },
+      classes,
+    };
+  };
+
+  it('locks scrolling except on the now playing view', () => {
+    const root = createRoot();
+    const navigation = new NavigationService(() => root as any);
+
+    navigation.setScrollLocked(true);
+    expect(root.classes.has('noscroll')).toBe(true);
+    navigation.setScrollLocked(false);
+    expect(root.classes.has('noscroll')).toBe(false);
+
+    root.classes.add('np');
+    navigation.setScrollLocked(true);
+    expect(root.classes.has('noscroll')).toBe(false);
+  });
+
+  it('routes to the album of a track and replaces the history entry', () => {
+    const replaceState = vi.fn();
+    vi.stubGlobal('history', { replaceState });
+    const navigation = new NavigationService(() => undefined);
+    const paths: string[] = [];
+    navigation.on('navigate', ({ path }) => paths.push(path));
+
+    navigation.showTrackAlbum({
+      id: 'track-1',
+      artist: { letter: { escapedLetter: 'B' }, escapedName: 'Beatles' },
+      album: { escapedName: 'Abbey%20Road' },
+    });
+
+    const path = '/letter/B/artist/Beatles/album/Abbey%20Road';
+    expect(replaceState).toHaveBeenCalledWith({}, '', `${path}?id=track-1`);
+    expect(paths).toEqual([path]);
+    vi.unstubAllGlobals();
+  });
+
+  it('defaults menu requests to a toggle', () => {
+    const navigation = new NavigationService(() => undefined);
+    const actions: string[] = [];
+    navigation.on('menu-request', ({ action }) => actions.push(action));
+
+    navigation.requestMenu();
+    navigation.requestMenu('close');
+
+    expect(actions).toEqual(['toggle', 'close']);
+  });
+});
+
+describe('LibraryService', () => {
+  it('reports every scan completion, not only state changes', () => {
+    const library = new LibraryService();
+    const finished = vi.fn();
+    library.on('scan-finished', finished);
+
+    library.scanFinished();
+    library.scanFinished();
+
+    expect(finished).toHaveBeenCalledTimes(2);
+  });
+
+  it('tracks the SSE connection state', () => {
+    const library = new LibraryService();
+    library.setSseConnected(true);
+    expect(library.sseConnected).toBe(true);
+  });
+});

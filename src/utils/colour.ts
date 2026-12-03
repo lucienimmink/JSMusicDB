@@ -3,7 +3,6 @@ import { tinycolor } from '@thebespokepixel/es-tinycolor';
 import { FastAverageColor } from 'fast-average-color';
 import { getSettingByName } from './settings';
 
-export const ACCENT_COLOR = 'accent-color';
 export const LIGHT = '#e9ecef';
 export const DARK = '#3c3c3c';
 

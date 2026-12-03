@@ -9,7 +9,6 @@ export const LASTFMAPIKEY = import.meta.env.VITE_LASTFM_APIKEY;
 export const LASTFMSECRET = import.meta.env.VITE_LASTFM_SECRET;
 const SK = 'sk';
 const USERNAME = 'lastfm-username';
-export const RESET_LASTFM = 'reset-lastfm';
 
 const encryption = new Encryption();
 

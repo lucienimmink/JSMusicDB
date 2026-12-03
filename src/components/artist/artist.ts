@@ -2,8 +2,8 @@ import { LitElement, PropertyValueMap, html } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import musicdb from '../../components/musicdb';
 import grid from '../../styles/grid';
-import { global as EventBus } from '../../utils/EventBus';
-import { REFRESH } from '../../utils/musicdb';
+import { libraryContext } from '../../services/contexts';
+import { ServiceConsumer } from '../../services/service-consumer';
 import '../album/album-in-grid';
 
 @customElement('albums-in-artist')
@@ -17,18 +17,17 @@ export class Artist extends LitElement {
   static get styles() {
     return [grid];
   }
+  protected readonly library = new ServiceConsumer(
+    this,
+    libraryContext,
+    (library, signal) => {
+      library.on('refresh', () => void this._getAlbums(), { signal });
+    },
+  );
   constructor() {
     super();
     this.artist = '';
     this.albums = [];
-  }
-  connectedCallback() {
-    super.connectedCallback();
-    EventBus.on(REFRESH, this._getAlbums, this);
-  }
-  disconnectedCallback() {
-    super.disconnectedCallback();
-    EventBus.off(REFRESH, this._getAlbums, this);
   }
   protected willUpdate(
     _changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>,

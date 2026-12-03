@@ -1,0 +1,22 @@
+import { createContext } from '@lit/context';
+import type { LibraryService } from './library-service';
+import type { NavigationService } from './navigation-service';
+import type { PlayerService } from './player-service';
+import type { SessionService } from './session-service';
+import type { SettingsService } from './settings-service';
+
+export const playerContext = createContext<PlayerService>(
+  Symbol('player-service'),
+);
+export const settingsContext = createContext<SettingsService>(
+  Symbol('settings-service'),
+);
+export const navigationContext = createContext<NavigationService>(
+  Symbol('navigation-service'),
+);
+export const libraryContext = createContext<LibraryService>(
+  Symbol('library-service'),
+);
+export const sessionContext = createContext<SessionService>(
+  Symbol('session-service'),
+);

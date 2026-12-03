@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cloudinaryImageUrl } from './cloudinary';
+import { cloudinaryImageUrl, isEmptyCloudinaryUrl } from './cloudinary';
 
 describe('Cloudinary artwork URLs', () => {
   const base =
@@ -28,6 +28,41 @@ describe('Cloudinary artwork URLs', () => {
       ),
     ).toBe(
       `${base},w_300,h_300,c_fill/https://www.arielext.org/data/cache/album.jpg`,
+    );
+  });
+
+  it('returns no URL when there is no source image', () => {
+    expect(cloudinaryImageUrl('', base, 236, false)).toBe('');
+    expect(
+      cloudinaryImageUrl(
+        `${base},w_300,h_300,c_thumb,g_faces/`,
+        base,
+        236,
+        false,
+      ),
+    ).toBe('');
+    expect(
+      cloudinaryImageUrl(`${base},w_300,h_300,c_fill/`, base, 236, true),
+    ).toBe('');
+  });
+
+  it('detects Cloudinary URLs without a source image', () => {
+    expect(isEmptyCloudinaryUrl(base, base)).toBe(true);
+    expect(isEmptyCloudinaryUrl(`${base}/`, base)).toBe(true);
+    expect(
+      isEmptyCloudinaryUrl(`${base},w_236,h_236,c_thumb,g_faces/`, base),
+    ).toBe(true);
+    expect(isEmptyCloudinaryUrl(`${base},w_236,h_236,c_fill/ `, base)).toBe(
+      true,
+    );
+    expect(
+      isEmptyCloudinaryUrl(
+        `${base},w_236,h_236,c_fill/https://images.example/a.jpg`,
+        base,
+      ),
+    ).toBe(false);
+    expect(isEmptyCloudinaryUrl('https://images.example/a.jpg', base)).toBe(
+      false,
     );
   });
 

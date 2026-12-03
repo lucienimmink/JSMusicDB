@@ -1,5 +1,4 @@
-import { global as EventBus } from './EventBus';
-import { NEXT_TRACK, PREVIOUS_TRACK, TOGGLE_PLAY_PAUSE_PLAYER } from './player';
+import { playerService } from '../services/player-service';
 
 export const launchQueue = () => {
   if (
@@ -14,13 +13,13 @@ export const launchQueue = () => {
         const nav = query.get('nav');
         switch (nav) {
           case 'next':
-            EventBus.emit(NEXT_TRACK, {});
+            playerService.next();
             break;
           case 'prev':
-            EventBus.emit(PREVIOUS_TRACK, {});
+            playerService.previous();
             break;
           case 'playpause':
-            EventBus.emit(TOGGLE_PLAY_PAUSE_PLAYER, {});
+            playerService.togglePlayPause();
             break;
           case null:
             break;

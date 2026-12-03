@@ -1,6 +1,6 @@
 import { get, set } from 'idb-keyval';
 import musicdb from '../components/musicdb';
-import { global as EventBus } from './EventBus';
+import { playerService } from '../services/player-service';
 import {
   getLovedTracks,
   getSimilairArtists,
@@ -8,38 +8,20 @@ import {
   getTopTracks,
 } from './lastfm';
 
+export {
+  PAUSE_PLAYER,
+  PLAY_PLAYER,
+  PLAY_PLAYER_START,
+} from '../services/player-service';
+
 const CURRENT_PLAYLIST = 'current-playlist';
 const CURRENT_TIME = 'current-time';
-export const START_CURRENT_PLAYLIST = 'start-current-playlist';
-export const STOP_PLAYER = 'stop-player';
-export const PLAY_PLAYER = 'play-player';
-export const PLAY_PLAYER_START = 'play-player-start';
-export const PAUSE_PLAYER = 'pause-player';
-export const TOGGLE_PLAY_PAUSE_PLAYER = 'toggle-play-pause-player';
-export const UPDATE_PLAYER = 'update-player';
-export const LOAD_PLAYLIST = 'load-playlist';
-export const LOADED_PLAYLIST = 'loaded-playlist';
-export const TOGGLE_LOVED = 'toggle-loved';
-export const TOGGLE_SHUFFLE = 'toggle-shuffle';
-export const TOGGLE_LOVED_UPDATED = 'toggle-loved-updated';
-export const TOGGLE_SHUFFLE_UPDATED = 'toggle-shuffle-updated';
-export const PREVIOUS_TRACK = 'previous-track';
-export const NEXT_TRACK = 'next-track';
-export const SET_POSITION = 'set-position';
-export const IS_SHUFFLED = 'is-shuffled';
-export const CHANGE_TITLE = 'change-title';
-export const PLAYER_ERROR = 'player-error';
-export const UPDATE_TRACK = 'update-track';
-export const NAVIGATE_TO_ALBUM = 'navigate-to-album';
-export const NEW_PLAYLIST_LENGTH = 'new-playlist-length';
+const IS_SHUFFLED = 'is-shuffled';
 
 export const getCurrentPlaylist = () => get(CURRENT_PLAYLIST);
 export const setCurrentPlaylist = (playlist: any) =>
   set(CURRENT_PLAYLIST, playlist);
 
-export const startPlaylist = (target: any) => {
-  EventBus.emit(START_CURRENT_PLAYLIST, target);
-};
 export const getNextPlaylist = (playlist: any) => {
   switch (playlist.type) {
     case 'album':
@@ -84,14 +66,12 @@ export const getTrackById = async (id: string) => {
 };
 export const getNewPlaylistForRandom = async (playlist: any) => {
   const mdb: any = await musicdb;
-  EventBus.emit(NEW_PLAYLIST_LENGTH, {}, 0);
+  playerService.setPlaylistLength(0);
   const tracks = _shuffle(Object.keys(mdb.tracks))
     .slice(0, playlist.max)
     .map(id => mdb.tracks[id]);
 
-  tracks.forEach((_, index) =>
-    EventBus.emit(NEW_PLAYLIST_LENGTH, {}, index + 1),
-  );
+  tracks.forEach((_, index) => playerService.setPlaylistLength(index + 1));
   return {
     name: `${playlist.max} random tracks`,
     tracks,
@@ -133,7 +113,7 @@ const _isMediumRotationIndex = (index: number) =>
 
 export const getNewPlaylistForRandomPref = async (playlist: any) => {
   const mdb: any = await musicdb;
-  EventBus.emit(NEW_PLAYLIST_LENGTH, {}, 0);
+  playerService.setPlaylistLength(0);
   const { highRotation, mediumRotation } = await _getArtistRotations(
     playlist.username,
     mdb,
@@ -153,7 +133,7 @@ export const getNewPlaylistForRandomPref = async (playlist: any) => {
       artists = mediumRotation;
     }
     newPlaylist.tracks.push(_getRandomTrackFromArtists(artists, newPlaylist));
-    EventBus.emit(NEW_PLAYLIST_LENGTH, {}, newPlaylist.tracks.length);
+    playerService.setPlaylistLength(newPlaylist.tracks.length);
   }
 
   return newPlaylist;
@@ -161,7 +141,7 @@ export const getNewPlaylistForRandomPref = async (playlist: any) => {
 
 export const getNewPlaylistForRadioPref = async (playlist: any) => {
   const mdb: any = await musicdb;
-  EventBus.emit(NEW_PLAYLIST_LENGTH, {}, 0);
+  playerService.setPlaylistLength(0);
   const { highRotation, mediumRotation } = await _getArtistRotations(
     playlist.username,
     mdb,
@@ -196,7 +176,7 @@ export const getNewPlaylistForRadioPref = async (playlist: any) => {
       }
     }
 
-    EventBus.emit(NEW_PLAYLIST_LENGTH, {}, newPlaylist.tracks.length);
+    playerService.setPlaylistLength(newPlaylist.tracks.length);
   }
 
   return newPlaylist;
@@ -208,7 +188,7 @@ export const getNewPlaylistForRadio = async (playlist: any) => {
     throw new Error(`Artist not found: ${playlist.artist}`);
   }
 
-  EventBus.emit(NEW_PLAYLIST_LENGTH, {}, 0);
+  playerService.setPlaylistLength(0);
   const newPlaylist = {
     name: `Artist radio for ${startArtist.name}`,
     tracks: [_getRandomTrackFromArtists([startArtist], null)],
@@ -223,7 +203,7 @@ export const getNewPlaylistForLovedTracks = (playlist: any) =>
   new Promise((resolve, reject) =>
     musicdb
       .then((mdb: any) => {
-        EventBus.emit(NEW_PLAYLIST_LENGTH, {}, 0);
+        playerService.setPlaylistLength(0);
         getLovedTracks(playlist.username).then(
           ({ lovedtracks }: { lovedtracks: any }) => {
             const newPlaylist = {
@@ -239,11 +219,7 @@ export const getNewPlaylistForLovedTracks = (playlist: any) =>
               if (coretrack && coretrack.id !== '') {
                 // @ts-ignore
                 newPlaylist.tracks.push(coretrack);
-                EventBus.emit(
-                  NEW_PLAYLIST_LENGTH,
-                  {},
-                  newPlaylist.tracks.length,
-                );
+                playerService.setPlaylistLength(newPlaylist.tracks.length);
               }
             });
             resolve(newPlaylist);
@@ -256,7 +232,7 @@ export const getTopTracksForUser = (playlist: any) =>
   new Promise((resolve, reject) =>
     musicdb
       .then((mdb: any) => {
-        EventBus.emit(NEW_PLAYLIST_LENGTH, {}, 0);
+        playerService.setPlaylistLength(0);
         getTopTracks(playlist.username, playlist.max).then(
           ({ toptracks }: { toptracks: any }) => {
             const newPlaylist = {
@@ -277,11 +253,7 @@ export const getTopTracksForUser = (playlist: any) =>
               ) {
                 // @ts-ignore
                 newPlaylist.tracks.push(coretrack);
-                EventBus.emit(
-                  NEW_PLAYLIST_LENGTH,
-                  {},
-                  newPlaylist.tracks.length,
-                );
+                playerService.setPlaylistLength(newPlaylist.tracks.length);
               }
             });
             resolve(newPlaylist);
@@ -365,7 +337,7 @@ const _getNextTrack = async (artist: any, mdb: any, playlist: any) => {
 
     const track = _getRandomTrackFromArtists(similarArtists, playlist);
     playlist.tracks.push(track);
-    EventBus.emit(NEW_PLAYLIST_LENGTH, {}, playlist.tracks.length);
+    playerService.setPlaylistLength(playlist.tracks.length);
     artist = track.album.artist;
   }
 };

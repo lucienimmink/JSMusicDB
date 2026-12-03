@@ -2,7 +2,6 @@ import { get, set } from 'idb-keyval';
 
 export const MUSICDB = 'musicdb';
 export const RECENTLYPLAYED = 'recentlyplayed';
-export const REFRESH = 'refresh';
 
 export const setMusicDB = async (musicdb: any) => {
   return set(MUSICDB, musicdb);

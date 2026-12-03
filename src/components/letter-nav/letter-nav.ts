@@ -1,8 +1,8 @@
 import { html, LitElement } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import letterNav from '../../styles/letter-nav';
-import { global as EventBus } from '../../utils/EventBus';
-import { REFRESH } from '../../utils/musicdb';
+import { libraryContext } from '../../services/contexts';
+import { ServiceConsumer } from '../../services/service-consumer';
 import musicdb from '../musicdb';
 import './../app-link/app-link';
 
@@ -15,19 +15,18 @@ export class LetterNav extends LitElement {
   static get styles() {
     return [letterNav];
   }
+  protected readonly library = new ServiceConsumer(
+    this,
+    libraryContext,
+    (library, signal) => {
+      library.on('refresh', () => void this._init(), { signal });
+    },
+  );
   constructor() {
     super();
     this.letter = '';
     this.letters = [];
     this._init();
-  }
-  connectedCallback() {
-    super.connectedCallback();
-    EventBus.on(REFRESH, this._init, this);
-  }
-  disconnectedCallback() {
-    super.disconnectedCallback();
-    EventBus.off(REFRESH, this._init, this);
   }
   private async _init() {
     const mdb: any = await musicdb;

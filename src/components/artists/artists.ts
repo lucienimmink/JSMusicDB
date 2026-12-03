@@ -6,8 +6,8 @@ import headers from '../../styles/headers';
 import jumplist from '../../styles/jumplist';
 import smallMuted from '../../styles/small-muted';
 import virtualScroll from '../../styles/virtual-scroll';
-import { global as EventBus } from '../../utils/EventBus';
-import { REFRESH } from '../../utils/musicdb';
+import { libraryContext } from '../../services/contexts';
+import { ServiceConsumer } from '../../services/service-consumer';
 import { handleScroll } from '../../utils/virtual-scroll';
 import musicdb from '../musicdb';
 import './../app-link/app-link';
@@ -56,14 +56,13 @@ export class LetterNav extends LitElement {
         });
     });
   };
-  connectedCallback() {
-    super.connectedCallback();
-    EventBus.on(REFRESH, this._getArtists, this);
-  }
-  disconnectedCallback() {
-    super.disconnectedCallback();
-    EventBus.off(REFRESH, this._getArtists, this);
-  }
+  protected readonly library = new ServiceConsumer(
+    this,
+    libraryContext,
+    (library, signal) => {
+      library.on('refresh', () => void this._getArtists(), { signal });
+    },
+  );
   constructor() {
     super();
     this.letters = [];

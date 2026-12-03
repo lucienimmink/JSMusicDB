@@ -2,12 +2,15 @@ const populate = (
   id: { [x: string]: any; mbid?: any; artist?: any; album?: any },
   config: any[],
 ) => {
-  return config.map((p: { provider: any; key: any }) => {
+  return config.map(async (p: { provider: any; key: any }) => {
     const { provider, key } = p;
-    if (key) {
-      return provider(id[key]);
+    const url = await (key ? provider(id[key]) : provider(id));
+    // Reject empty results so Promise.any keeps waiting for a provider that
+    // actually found an image.
+    if (typeof url !== 'string' || !url.trim()) {
+      throw new Error('Provider returned no image');
     }
-    return provider(id);
+    return url;
   });
 };
 

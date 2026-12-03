@@ -1,4 +1,4 @@
-import { createStore, get, set } from 'idb-keyval';
+import { createStore, del, get, set } from 'idb-keyval';
 import { LitElement, PropertyValues, html } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import albumArt from '../../styles/album-art';
@@ -11,9 +11,14 @@ import {
 } from './defaultart';
 import { fetchArtForAlbum, fetchArtForArtist } from './fetchArt';
 import sharedCache from './shared-cache';
-import { cloudinaryImageUrl } from './provider/cloudinary';
-import { TOGGLE_SETTING, getSettingByName } from './../../utils/settings';
-import { global as EventBus } from './../../utils/EventBus';
+import {
+  cloudinaryImageUrl,
+  isEmptyCloudinaryUrl,
+} from './provider/cloudinary';
+import { settingsContext } from '../../services/contexts';
+import { ServiceConsumer } from '../../services/service-consumer';
+import type { SettingChange } from '../../services/settings-service';
+import { getSettingByName } from './../../utils/settings';
 
 type ArtKey = {
   artist: string;
@@ -172,7 +177,6 @@ export class AlbumArt extends LitElement {
     // @ts-ignore
     resizeObserver.unobserve(this);
     intersectionObserver.unobserve(this);
-    EventBus.off(TOGGLE_SETTING, this._doToggleSetting, this);
   }
   async connectedCallback() {
     super.connectedCallback();
@@ -183,10 +187,17 @@ export class AlbumArt extends LitElement {
       resizeObserver.observe(this);
     }
     intersectionObserver.observe(this);
-    EventBus.on(TOGGLE_SETTING, this._doToggleSetting, this);
   }
-  // @ts-ignore
-  async _doToggleSetting(target: any, setting: any) {
+  protected readonly settingsService = new ServiceConsumer(
+    this,
+    settingsContext,
+    (settings, signal) => {
+      settings.on('change', change => void this._doToggleSetting(change), {
+        signal,
+      });
+    },
+  );
+  async _doToggleSetting(setting: SettingChange) {
     if (setting.setting === 'theme') {
       this.setTheme(setting.value);
     }
@@ -225,7 +236,7 @@ export class AlbumArt extends LitElement {
   }
   private async updateCache(cacheKey: string, request: ArtRequest) {
     if (sharedCache[cacheKey]) {
-      if (this.isStaleCachedMp3StreamArt(sharedCache[cacheKey])) {
+      if (this.isUnusableCachedArt(sharedCache[cacheKey])) {
         delete sharedCache[cacheKey];
       } else {
         if (!this._isCurrentArtRequest(request)) return;
@@ -240,9 +251,13 @@ export class AlbumArt extends LitElement {
         return;
       }
     }
-    const cache = await this.getArt(request);
+    let cache = await this.getArt(request);
+    if (cache && this.isUnusableCachedArt(cache)) {
+      await this.forgetArt(request);
+      cache = undefined;
+    }
     if (!this._isCurrentArtRequest(request)) return;
-    if (cache && !this.isStaleCachedMp3StreamArt(cache)) {
+    if (cache) {
       sharedCache[cacheKey] = cache;
       this.isDefault = false;
       this.art = cloudinaryImageUrl(
@@ -262,7 +277,7 @@ export class AlbumArt extends LitElement {
       cacheKey = `${this.artist}`;
     }
     if (sharedCache[cacheKey]) {
-      if (this.isStaleCachedMp3StreamArt(sharedCache[cacheKey])) return;
+      if (this.isUnusableCachedArt(sharedCache[cacheKey])) return;
       return cloudinaryImageUrl(
         sharedCache[cacheKey],
         this.ARTBASE,
@@ -275,7 +290,7 @@ export class AlbumArt extends LitElement {
       album: this.album,
       dimension: this.dimension,
     });
-    if (cachedArt && this.isStaleCachedMp3StreamArt(cachedArt)) return;
+    if (cachedArt && this.isUnusableCachedArt(cachedArt)) return;
     return cachedArt
       ? cloudinaryImageUrl(
           cachedArt,
@@ -293,23 +308,35 @@ export class AlbumArt extends LitElement {
       return art.includes('/data/cache/');
     }
   }
-  isEmptyArt(art: string) {
-    const base = this.ARTBASE;
-    if (
-      art === base ||
-      art === `${base}/` ||
-      art.includes(`null`) ||
-      art.endsWith(',c_fill/')
-    ) {
-      return true;
-    }
-    return false;
+  /** Cached art that must be refetched: empty or pointing at stale caches. */
+  private isUnusableCachedArt(art: string) {
+    return this.isEmptyArt(art) || this.isStaleCachedMp3StreamArt(art);
   }
-  async getArt({ artist, album }: ArtKey) {
-    if (!album) {
-      return await get(`${artist}`, this.customStore);
+  isEmptyArt(art: string) {
+    return (
+      !art?.trim() ||
+      art.includes(`null`) ||
+      isEmptyCloudinaryUrl(art, this.ARTBASE)
+    );
+  }
+  private artKey({ artist, album }: Pick<ArtKey, 'artist' | 'album'>) {
+    return album ? `${artist}-${album}` : `${artist}`;
+  }
+  async getArt(key: ArtKey) {
+    return await get(this.artKey(key), this.customStore);
+  }
+  /** Drops cached art and its source URL so they are fetched again. */
+  private async forgetArt(key: ArtKey) {
+    const cacheKey = this.artKey(key);
+    delete sharedCache[cacheKey];
+    try {
+      await Promise.all([
+        del(cacheKey, this.customStore),
+        del(`remoteURL-${cacheKey}`, this.customStore),
+      ]);
+    } catch (error) {
+      console.error('Unable to clear cached artwork:', error);
     }
-    return await get(`${artist}-${album}`, this.customStore);
   }
   async updateArt(request: ArtRequest) {
     const { artist, album, dimension, mbid } = request;

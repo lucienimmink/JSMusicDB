@@ -12,18 +12,18 @@ import progress from '../../styles/progress-bar';
 import container from '../../styles/container';
 import responsive from '../../styles/responsive';
 import smallMuted from '../../styles/small-muted';
-import { global as EventBus } from '../../utils/EventBus';
-import { TOGGLE_SETTING, getSettingByName } from '../../utils/settings';
 import {
-  SET_POSITION,
-  TOGGLE_PLAY_PAUSE_PLAYER,
-  UPDATE_PLAYER,
-} from '../../utils/player';
+  navigationContext,
+  playerContext,
+  settingsContext,
+} from '../../services/contexts';
+import type { PlayerTrackUpdate } from '../../services/player-service';
+import { ServiceConsumer } from '../../services/service-consumer';
+import { getSettingByName } from '../../utils/settings';
 import { hqIcon } from '../icons/hq';
 import musicdb from '../musicdb';
 import '../track/track';
 import { LOCALE } from '../../utils/date';
-import { TOGGLE_OVERFLOW_HIDDEN } from '../side-nav/side-nav';
 import { styleMap } from 'lit/directives/style-map.js';
 import { playIcon } from '../icons/play';
 import { pauseIcon } from '../icons/pause';
@@ -46,6 +46,22 @@ export class AlbumDetails extends LitElement {
   track: any;
 
   static readonly SCROLLOFFSET = 160;
+
+  private readonly playback = new ServiceConsumer(
+    this,
+    playerContext,
+    (playback, signal) => {
+      playback.on('track-update', this._updatePlayer, { signal });
+    },
+  );
+  private readonly navigation = new ServiceConsumer(this, navigationContext);
+  protected readonly settingsService = new ServiceConsumer(
+    this,
+    settingsContext,
+    (settings, signal) => {
+      settings.on('change', () => this._doToggleSettings(), { signal });
+    },
+  );
 
   static get styles() {
     return [container, buttons, albumDetails, progress, smallMuted, responsive];
@@ -76,16 +92,6 @@ export class AlbumDetails extends LitElement {
     );
   }
 
-  connectedCallback() {
-    super.connectedCallback();
-    EventBus.on(TOGGLE_SETTING, this._doToggleSettings, this);
-    EventBus.on(UPDATE_PLAYER, this._updatePlayer, this);
-  }
-  disconnectedCallback() {
-    super.disconnectedCallback();
-    EventBus.off(TOGGLE_SETTING, this._doToggleSettings, this);
-    EventBus.on(UPDATE_PLAYER, this._updatePlayer, this);
-  }
   _doToggleSettings() {
     getSettingByName('replaygain').then(async (replaygain: any) => {
       this.replayGainApplied = replaygain;
@@ -128,32 +134,31 @@ export class AlbumDetails extends LitElement {
   @eventOptions({ passive: true })
   _openModal() {
     this.shadowRoot?.querySelector('dialog')?.showModal();
-    EventBus.emit(TOGGLE_OVERFLOW_HIDDEN, this, true);
+    this.navigation.value?.setScrollLocked(true);
   }
   @eventOptions({ passive: true })
   _closeModal() {
     // @ts-ignore
     this.shadowRoot?.querySelector('dialog')?.requestClose();
-    EventBus.emit(TOGGLE_OVERFLOW_HIDDEN, this, false);
+    this.navigation.value?.setScrollLocked(false);
   }
   _getModalDimension() {
     return Math.min(window.innerHeight, window.innerHeight) - 300;
   }
 
-  _updatePlayer = (_target: any, { current }: { current: any }) => {
-    // this._update(current);
-    this.track = { ...current };
+  _updatePlayer = ({ track }: PlayerTrackUpdate) => {
+    this.track = { ...track };
     this.requestUpdate();
   };
 
   _setPosition(e: any) {
     const perc = e.offsetX / e.currentTarget.offsetWidth;
     const pos = (this.track.duration / 1000) * perc;
-    EventBus.emit(SET_POSITION, this, pos);
+    this.playback.value?.setPosition(pos);
   }
 
   _togglePlayPause() {
-    EventBus.emit(TOGGLE_PLAY_PAUSE_PLAYER, this);
+    this.playback.value?.togglePlayPause();
   }
 
   private _renderControls() {

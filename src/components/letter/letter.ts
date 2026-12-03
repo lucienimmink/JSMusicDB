@@ -4,8 +4,8 @@ import musicdb from '../../components/musicdb';
 import grid from '../../styles/grid';
 import panel from '../../styles/panel';
 import smallMuted from '../../styles/small-muted';
-import { global as EventBus } from '../../utils/EventBus';
-import { REFRESH } from '../../utils/musicdb';
+import { libraryContext } from '../../services/contexts';
+import { ServiceConsumer } from '../../services/service-consumer';
 import './../artist/artist-in-grid';
 
 @customElement('artists-in-letter')
@@ -18,6 +18,13 @@ export class Letter extends LitElement {
   static get styles() {
     return [smallMuted, panel, grid];
   }
+  protected readonly library = new ServiceConsumer(
+    this,
+    libraryContext,
+    (library, signal) => {
+      library.on('refresh', () => void this.getArtists(null), { signal });
+    },
+  );
   constructor() {
     super();
     this.letter = '';
@@ -30,14 +37,6 @@ export class Letter extends LitElement {
     const activeLetter: any = mdb.letters[l];
     this.artists =
       activeLetter?.sortAndReturnArtistsBy('sortName', 'asc') || [];
-  }
-  connectedCallback() {
-    super.connectedCallback();
-    EventBus.on(REFRESH, this.getArtists, this);
-  }
-  disconnectedCallback() {
-    super.disconnectedCallback();
-    EventBus.off(REFRESH, this.getArtists, this);
   }
   protected willUpdate(
     _changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>,

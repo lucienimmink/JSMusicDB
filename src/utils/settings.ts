@@ -4,8 +4,6 @@ const LAST_PARSED = 'last-parsed';
 const SETTINGS = 'settings';
 const SCROBBLE_CACHE = 'scrobble-cache';
 
-export const TOGGLE_SETTING = 'toggle-setting';
-
 export const getLastParsed = () => get(LAST_PARSED);
 export const setLastParsed = (timestamp: Date) => set(LAST_PARSED, timestamp);
 export const getSettings = () => get(SETTINGS);

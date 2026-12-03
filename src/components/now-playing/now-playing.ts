@@ -7,27 +7,21 @@ import controls from '../../styles/controls';
 import nowPlaying from '../../styles/now-playing';
 import progress from '../../styles/progress-bar';
 import smallMuted from '../../styles/small-muted';
-import { global as EventBus } from '../../utils/EventBus';
+import { playerContext, settingsContext } from '../../services/contexts';
+import type {
+  AccentColor,
+  PlayerTrackUpdate,
+} from '../../services/player-service';
+import { ServiceConsumer } from '../../services/service-consumer';
+import type { SettingChange } from '../../services/settings-service';
 import { animateCSS, animationCSS } from '../../utils/animations';
-import { ACCENT_COLOR } from '../../utils/colour';
 import {
-  NEXT_TRACK,
   PAUSE_PLAYER,
-  PLAYER_ERROR,
   PLAY_PLAYER_START,
-  PREVIOUS_TRACK,
-  SET_POSITION,
-  START_CURRENT_PLAYLIST,
-  TOGGLE_LOVED,
-  TOGGLE_LOVED_UPDATED,
-  TOGGLE_PLAY_PAUSE_PLAYER,
-  TOGGLE_SHUFFLE,
-  TOGGLE_SHUFFLE_UPDATED,
-  UPDATE_PLAYER,
   getCurrentPlaylist,
   setCurrentPlaylist,
 } from '../../utils/player';
-import { TOGGLE_SETTING, getSettingByName } from '../../utils/settings';
+import { getSettingByName } from '../../utils/settings';
 import { renderNowPlaying } from './now-playing-view';
 
 @customElement('now-playing')
@@ -61,6 +55,41 @@ export class NowPlaying extends LitElement {
   visualizer: AudioMotionAnalyzer | undefined;
   private visualizeTimer: number | undefined;
   private visualizeGeneration = 0;
+  private readonly playback = new ServiceConsumer(
+    this,
+    playerContext,
+    (playback, signal) => {
+      playback.on(
+        'shuffle-change',
+        ({ isShuffled }) => (this.isShuffled = isShuffled),
+        { signal },
+      );
+      playback.on(
+        'accent-color-change',
+        ({ color }) => this._doAccentColor(color),
+        { signal },
+      );
+      playback.on(
+        'error-change',
+        ({ hasError }) => (this.hasError = hasError),
+        {
+          signal,
+        },
+      );
+      playback.on('track-update', update => void this._update(update), {
+        signal,
+      });
+    },
+  );
+  protected readonly settingsService = new ServiceConsumer(
+    this,
+    settingsContext,
+    (settings, signal) => {
+      settings.on('change', change => this._doToggleSetting(change), {
+        signal,
+      });
+    },
+  );
 
   static get styles() {
     return [
@@ -105,11 +134,6 @@ export class NowPlaying extends LitElement {
   }
   async connectedCallback() {
     super.connectedCallback();
-    EventBus.on(TOGGLE_SHUFFLE_UPDATED, this._doToggleShuffleUpdated, this);
-    EventBus.on(ACCENT_COLOR, this._doAccentColor, this);
-    EventBus.on(PLAYER_ERROR, this._doHasError, this);
-    EventBus.on(UPDATE_PLAYER, this._doUpdate, this);
-    EventBus.on(TOGGLE_SETTING, this._doToggleSetting, this);
     // @ts-ignore
     this.track = window._track;
     void this._visualizeWhenReady();
@@ -123,23 +147,8 @@ export class NowPlaying extends LitElement {
     this.visualizeGeneration++;
     this.visualizer?.destroy();
     this.visualizer = undefined;
-    EventBus.off(UPDATE_PLAYER, this._doUpdate, this);
-    EventBus.off(TOGGLE_LOVED_UPDATED, this._doUpdate, this);
-    EventBus.off(TOGGLE_SHUFFLE_UPDATED, this._doToggleShuffleUpdated, this);
-    EventBus.off(ACCENT_COLOR, this._doAccentColor, this);
-    EventBus.off(TOGGLE_SETTING, this._doToggleSetting, this);
-    EventBus.off(PLAYER_ERROR, this._doHasError, this);
   }
-  // @ts-ignore
-  _doUpdate(target: any, data: any) {
-    this._update(data);
-  }
-  // @ts-ignore
-  _doToggleShuffleUpdated(target: any, isShuffled: boolean) {
-    this.isShuffled = isShuffled;
-  }
-  // @ts-ignore
-  _doAccentColor(target: any, accentColor: any) {
+  _doAccentColor(accentColor: AccentColor) {
     this.accentColor = accentColor;
     if (this.hasCanvas) {
       this._doApplyAccentColorToVisualizer();
@@ -163,8 +172,7 @@ export class NowPlaying extends LitElement {
       gradient: 'accentColor',
     });
   }
-  // @ts-ignore
-  _doToggleSetting(target: any, setting: any) {
+  _doToggleSetting(setting: SettingChange) {
     if (setting.setting === 'smallArt') {
       this.smallArt = setting.value;
     }
@@ -176,10 +184,6 @@ export class NowPlaying extends LitElement {
       this.classicVis = setting.value;
       void this._visualizeWhenReady();
     }
-  }
-  // @ts-ignore
-  _doHasError(target: any, error: any) {
-    this.hasError = error;
   }
   async _visualize() {
     const generation = ++this.visualizeGeneration;
@@ -291,8 +295,8 @@ export class NowPlaying extends LitElement {
   private _getNextTrack() {
     return this.track;
   }
-  async _update({ current, type }: { current: any; type: string }) {
-    this.track = current;
+  async _update({ track, type }: PlayerTrackUpdate) {
+    this.track = track;
     if (type === PLAY_PLAYER_START || type === PAUSE_PLAYER) {
       await this._updatePlaylist();
     }
@@ -318,7 +322,7 @@ export class NowPlaying extends LitElement {
         // @ts-ignore
         this.shadowRoot?.querySelector('.progress')?.clientWidth || 0;
     const pos = Math.abs((this.track.duration / 1000) * perc);
-    EventBus.emit(SET_POSITION, this, pos);
+    this.playback.value?.setPosition(pos);
     // TODO: check if pos works
   }
   _previous() {
@@ -331,13 +335,13 @@ export class NowPlaying extends LitElement {
       this.shadowRoot?.querySelectorAll('.current-album-art'),
       'fadeIn',
     );
-    EventBus.emit(PREVIOUS_TRACK, this);
+    this.playback.value?.previous();
   }
   _togglePlayPause() {
     if (this.track.isPaused) {
       animateCSS(this.shadowRoot?.querySelectorAll('h4, h5'), 'slideInUp');
     }
-    EventBus.emit(TOGGLE_PLAY_PAUSE_PLAYER, this);
+    this.playback.value?.togglePlayPause();
   }
   _next() {
     animateCSS(this.shadowRoot?.querySelectorAll('h4, h5'), 'slideInUp');
@@ -345,7 +349,7 @@ export class NowPlaying extends LitElement {
       this.shadowRoot?.querySelectorAll('.next-album-art'),
       'slideInRight',
     );
-    EventBus.emit(NEXT_TRACK, this);
+    this.playback.value?.next();
   }
   async _setPlaylist(track: any) {
     let startIndex = 0;
@@ -359,14 +363,14 @@ export class NowPlaying extends LitElement {
     });
     this.playlist.index = startIndex;
     await setCurrentPlaylist(this.playlist);
-    EventBus.emit(START_CURRENT_PLAYLIST, this);
+    this.playback.value?.startCurrentPlaylist();
     this.requestUpdate();
   }
   _toggleLoved() {
-    EventBus.emit(TOGGLE_LOVED, this);
+    this.playback.value?.toggleLoved();
   }
   _toggleShuffle() {
-    EventBus.emit(TOGGLE_SHUFFLE, this);
+    this.playback.value?.toggleShuffle();
   }
   _toggleView() {
     this.isBottomShown = !this.isBottomShown;

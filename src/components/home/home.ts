@@ -5,17 +5,22 @@ import headers from '../../styles/headers';
 import home from '../../styles/home';
 import panel from '../../styles/panel';
 import smallMuted from '../../styles/small-muted';
-import { global as EventBus } from '../../utils/EventBus';
+import {
+  libraryContext,
+  playerContext,
+  settingsContext,
+} from '../../services/contexts';
+import type { PlayerTrackUpdate } from '../../services/player-service';
+import { ServiceConsumer } from '../../services/service-consumer';
+import type { SettingChange } from '../../services/settings-service';
 import { getLastFMUserName, getRecentlyListened } from '../../utils/lastfm';
 import {
   DUMMY_TRACK,
-  REFRESH,
   getRecentlyPlayed,
   setRecentlyPlayed,
 } from '../../utils/musicdb';
 import { getJwt, getRSSFeed, getServer } from '../../utils/node-mp3stream';
-import { UPDATE_TRACK } from '../../utils/player';
-import { TOGGLE_SETTING, getSettingByName } from '../../utils/settings';
+import { getSettingByName } from '../../utils/settings';
 import { cdSVG } from '../icons/cd';
 import { lovedHeartIcon } from '../icons/heart';
 import { hqIcon } from '../icons/hq';
@@ -56,21 +61,39 @@ export class HomeNav extends LitElement {
     this.recentAdded = [];
     this.newReleases = [];
   }
+  protected readonly library = new ServiceConsumer(
+    this,
+    libraryContext,
+    (library, signal) => {
+      library.on('refresh', () => void this._init(), { signal });
+    },
+  );
+  protected readonly settingsService = new ServiceConsumer(
+    this,
+    settingsContext,
+    (settings, signal) => {
+      settings.on('change', change => void this._updateFeed(change), {
+        signal,
+      });
+    },
+  );
+  protected readonly playback = new ServiceConsumer(
+    this,
+    playerContext,
+    (playback, signal) => {
+      playback.on('track-change', update => this._updatePlayer(update), {
+        signal,
+      });
+    },
+  );
   connectedCallback() {
     super.connectedCallback();
-
-    EventBus.on(REFRESH, this._init, this);
-    EventBus.on(TOGGLE_SETTING, this._updateFeed, this);
-    EventBus.on(UPDATE_TRACK, this._updatePlayer, this);
 
     void this._init();
     void this._loadRecentTracks();
   }
   disconnectedCallback() {
     super.disconnectedCallback();
-    EventBus.off(REFRESH, this._init, this);
-    EventBus.off(TOGGLE_SETTING, this._updateFeed, this);
-    EventBus.off(UPDATE_TRACK, this._updatePlayer, this);
     if (this.pollTimer !== undefined) {
       window.clearTimeout(this.pollTimer);
       this.pollTimer = undefined;
@@ -98,12 +121,11 @@ export class HomeNav extends LitElement {
       if (this.isConnected) this._poll(name);
     }
   }
-  // @ts-ignore
-  _updatePlayer(target: any, data: any) {
-    this.currentTrack = data?.current;
+  _updatePlayer({ track }: PlayerTrackUpdate) {
+    this.currentTrack = track;
     this.requestUpdate();
   }
-  async _updateFeed(_target?: object, setting?: { setting?: string }) {
+  async _updateFeed(setting?: SettingChange) {
     if (setting?.setting && setting.setting !== 'feed') return;
 
     const feedURL = await getSettingByName('feed');

@@ -1,5 +1,6 @@
 import { LitElement, html, nothing } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
+import { provide } from '@lit/context';
 import './components/album-art/album-art';
 import './components/alerts/release-alert';
 import './components/app-link/app-link';
@@ -10,34 +11,56 @@ import './components/loading-indicator/loading-indicator';
 import './components/loading-indicator/progress-bar';
 import './components/loading-indicator/progress-spinner';
 import './components/mp3stream/login';
+import './components/side-nav/side-nav';
 import './components/track/track-info';
 import musicdb, { refresh, updateAndRefresh } from './components/musicdb';
 import './components/player/player';
 import router from './routes';
 import litMusicdb from './styles/lit-musicdb';
 import { dark, light, system } from './styles/themes';
-import { global as EventBus } from './utils/EventBus';
 import { animateCSS, animationCSS } from './utils/animations';
-import { RESET_LASTFM, getSK } from './utils/lastfm';
+import { getSK } from './utils/lastfm';
 import { launchQueue } from './utils/launch-queue';
-import { REFRESH } from './utils/musicdb';
-import { DONE_RELOADING, RESET_SERVER, getJwt } from './utils/node-mp3stream';
-import {
-  NAVIGATE_TO_ALBUM,
-  START_CURRENT_PLAYLIST,
-  STOP_PLAYER,
-} from './utils/player';
-import { CHANGE_URL } from './utils/router';
+import { getJwt } from './utils/node-mp3stream';
 import { startViewTransition } from './utils/view-transitions';
-import { TOGGLE_SETTING, getSettingByName } from './utils/settings';
-import Track from '@addasoft/musicdbcore/dist/models/Track';
+import { getSettingByName } from './utils/settings';
 import {
-  TOGGLE_MENU,
-  TOGGLE_OVERFLOW_HIDDEN,
-} from './components/side-nav/side-nav';
+  OpenTrackInfoEvent,
+  type Track as TrackInfoModal,
+} from './components/track/track-info';
+import {
+  libraryContext,
+  navigationContext,
+  playerContext,
+  sessionContext,
+  settingsContext,
+} from './services/contexts';
+import { LibraryService, libraryService } from './services/library-service';
+import {
+  NavigationService,
+  navigationService,
+} from './services/navigation-service';
+import { PlayerService, playerService } from './services/player-service';
+import { SessionService, sessionService } from './services/session-service';
+import {
+  SettingsService,
+  settingsService,
+  type SettingChange,
+} from './services/settings-service';
 
 @customElement('lit-musicdb')
 export class LitMusicdb extends LitElement {
+  @provide({ context: playerContext })
+  player: PlayerService = playerService;
+  @provide({ context: settingsContext })
+  settings: SettingsService = settingsService;
+  @provide({ context: navigationContext })
+  navigation: NavigationService = navigationService;
+  @provide({ context: libraryContext })
+  library: LibraryService = libraryService;
+  @provide({ context: sessionContext })
+  session: SessionService = sessionService;
+
   @state()
   showPlayer: boolean;
   @state()
@@ -64,6 +87,7 @@ export class LitMusicdb extends LitElement {
 
   touchstartX: number = 0;
   touchstartY: number = 0;
+  private listeners: AbortController | undefined;
 
   static get styles() {
     return [animationCSS, litMusicdb];
@@ -89,32 +113,47 @@ export class LitMusicdb extends LitElement {
   connectedCallback() {
     super.connectedCallback();
     window.addEventListener('popstate', this._handlePopState);
-    EventBus.on(START_CURRENT_PLAYLIST, this._startCurrentPlaylist, this);
-    EventBus.on(STOP_PLAYER, this._stopPlayer, this);
-    EventBus.on(DONE_RELOADING, this._doRefresh, this);
-    EventBus.on(TOGGLE_SETTING, this._doToggleSetting, this);
-    EventBus.on(RESET_SERVER, this._resetServer, this);
-    EventBus.on(RESET_LASTFM, this._resetLastFM, this);
-    EventBus.on(CHANGE_URL, this._changeUrl, this);
-    EventBus.on(NAVIGATE_TO_ALBUM, this._navigateToAlbum, this);
-    EventBus.on(TOGGLE_OVERFLOW_HIDDEN, this._toggleOverflowHidden, this);
+    this.addEventListener(OpenTrackInfoEvent.eventName, this._openTrackInfo);
+    this._listenToServices();
     this._init();
   }
   disconnectedCallback() {
     super.disconnectedCallback();
     window.removeEventListener('popstate', this._handlePopState);
-    EventBus.off(START_CURRENT_PLAYLIST, this._startCurrentPlaylist, this);
-    EventBus.off(STOP_PLAYER, this._stopPlayer, this);
-    EventBus.off(DONE_RELOADING, this._doRefresh, this);
-    EventBus.off(TOGGLE_SETTING, this._doToggleSetting, this);
-    EventBus.off(RESET_SERVER, this._resetServer, this);
-    EventBus.off(RESET_LASTFM, this._resetLastFM, this);
-    EventBus.off(CHANGE_URL, this._changeUrl, this);
-    EventBus.off(NAVIGATE_TO_ALBUM, this._navigateToAlbum, this);
-    EventBus.off(TOGGLE_OVERFLOW_HIDDEN, this._toggleOverflowHidden, this);
+    this.removeEventListener(OpenTrackInfoEvent.eventName, this._openTrackInfo);
+    this.listeners?.abort();
+    this.listeners = undefined;
   }
+  private _listenToServices() {
+    this.listeners?.abort();
+    this.listeners = new AbortController();
+    const { signal } = this.listeners;
+    this.player.on(
+      'active-change',
+      ({ active }) => (this.showPlayer = active),
+      {
+        signal,
+      },
+    );
+    this.library.on('scan-finished', () => void this._doRefresh(), {
+      signal,
+    });
+    this.settings.on('change', change => this._doToggleSetting(change), {
+      signal,
+    });
+    this.session.on('server-reset', () => this._resetServer(), { signal });
+    this.session.on('lastfm-reset', () => this._resetLastFM(), { signal });
+    this.navigation.on('navigate', ({ path }) => void this._changeUrl(path), {
+      signal,
+    });
+  }
+  private _openTrackInfo = (event: OpenTrackInfoEvent) => {
+    this.shadowRoot
+      ?.querySelector<TrackInfoModal>('track-info-modal')
+      ?.open(event.track);
+  };
   private _handlePopState = (event: PopStateEvent) => {
-    this._changeUrl(this, event.state?.path);
+    this._changeUrl(event.state?.path);
   };
   private _initServiceWorkerRefresh() {
     if ('serviceWorker' in window.navigator) {
@@ -127,7 +166,7 @@ export class LitMusicdb extends LitElement {
             payload?.updatedURL?.includes('node-music.json')
           ) {
             await updateAndRefresh();
-            EventBus.emit(REFRESH, this);
+            this.library.refreshed();
           }
         },
       );
@@ -146,7 +185,7 @@ export class LitMusicdb extends LitElement {
   private async _initSettingsAndThemes() {
     const start = await getSettingByName('playliststate');
     if (start) {
-      this._startCurrentPlaylist();
+      this.player.startCurrentPlaylist();
     }
     await this._getTheme();
   }
@@ -181,14 +220,14 @@ export class LitMusicdb extends LitElement {
     await this.initMusicDB();
     await this._initSettingsAndThemes();
     launchQueue();
-    this._changeUrl(this, window.location.pathname);
+    this._changeUrl(window.location.pathname);
     this.loading = false;
     await animateCSS(
       this.shadowRoot?.querySelector('.loading-wrapper'),
       'fadeOut',
     );
   }
-  protected _changeUrl(_target: object, url = '/') {
+  protected _changeUrl(url = '/') {
     if (this.route === url) return;
     this.route = url;
     this.letter = url.split('/letter/')?.[1]?.split('/')[0];
@@ -203,33 +242,17 @@ export class LitMusicdb extends LitElement {
     };
     return startViewTransition(navigate);
   }
-  private _navigateToAlbum(_target: object, current: { current: Track }) {
-    const track = current.current;
-    const { artist, album, id } = track;
-    const path = `/letter/${artist?.letter?.escapedLetter}/artist/${artist?.escapedName}/album/${album?.escapedName}`;
-    history.replaceState({}, '', `${path}?id=${id}`);
-    this._changeUrl(this, path);
-  }
   async _doRefresh() {
     await refresh();
     this.requestUpdate();
   }
-  _doToggleSetting(target: any, setting: any) {
-    if (target.target !== this) this._toggleSetting(setting);
-  }
-  _startCurrentPlaylist = () => {
-    this.showPlayer = true;
-  };
-  _stopPlayer() {
-    this.showPlayer = false;
+  _doToggleSetting(change: SettingChange) {
+    if (change.source !== this) this._toggleSetting(change);
   }
   async _getTheme() {
     const theme = await getSettingByName('theme');
     const css = theme === 'dark' ? dark : theme === 'system' ? system : light;
-    EventBus.emit(TOGGLE_SETTING, this, {
-      setting: 'theme',
-      value: css,
-    });
+    this.settings.notifyChange({ setting: 'theme', value: css, source: this });
     const themeElement = document.getElementById('themed');
     if (themeElement) themeElement.innerHTML = css.cssText;
   }
@@ -237,11 +260,6 @@ export class LitMusicdb extends LitElement {
     if (setting === 'theme') {
       this._getTheme();
     }
-  }
-  _toggleOverflowHidden(_target: object, state = false) {
-    const html = document.documentElement;
-    if (html.classList.contains('np')) return;
-    html.classList.toggle('noscroll', state);
   }
   _resetServer() {
     this.hasToken = false;
@@ -261,7 +279,7 @@ export class LitMusicdb extends LitElement {
       Math.abs(x - this.touchstartX) / Math.abs(y - this.touchstartY);
 
     if (x > this.touchstartX && ratio > 3) {
-      EventBus.emit(TOGGLE_MENU, this, 'open');
+      this.navigation.requestMenu('open');
       e.stopImmediatePropagation();
     }
     return true;

@@ -2,8 +2,9 @@ import { LitElement, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import responsive from '../../styles/responsive';
 import sideNav from '../../styles/side-nav';
-import { global as EventBus } from '../../utils/EventBus';
-import { CHANGE_URL } from '../../utils/router';
+import { navigationContext } from '../../services/contexts';
+import type { MenuAction } from '../../services/navigation-service';
+import { ServiceConsumer } from '../../services/service-consumer';
 import { getScrobbleCache } from '../../utils/settings';
 import { albumsIcon } from '../icons/albums.js';
 import { artistsIcon } from '../icons/artists.js';
@@ -17,9 +18,6 @@ import { timesIcon } from '../icons/times.js';
 import { yearsIcon } from '../icons/years.js';
 import './../app-link/app-link';
 import forms from '../../styles/forms';
-
-export const TOGGLE_MENU = 'toggle-menu';
-export const TOGGLE_OVERFLOW_HIDDEN = 'toggle-overflow-hidden';
 
 @customElement('side-nav')
 export class SideNav extends LitElement {
@@ -36,6 +34,15 @@ export class SideNav extends LitElement {
   hasScrobbleCache: boolean;
   query: string;
   touchstartX: number = 0;
+  private readonly navigation = new ServiceConsumer(
+    this,
+    navigationContext,
+    (navigation, signal) => {
+      navigation.on('menu-request', ({ action }) => this._handleEvent(action), {
+        signal,
+      });
+    },
+  );
 
   static get styles() {
     return [responsive, forms, sideNav];
@@ -50,24 +57,16 @@ export class SideNav extends LitElement {
     this.hasVisiblePlayer = false;
     this.query = '';
   }
-  connectedCallback() {
-    super.connectedCallback();
-    EventBus.on(TOGGLE_MENU, this._doToggleMenu, this);
-  }
   disconnectedCallback() {
     super.disconnectedCallback();
-    EventBus.off(TOGGLE_MENU, this._doToggleMenu, this);
-  }
-  // @ts-ignore
-  _doToggleMenu(target: any, state: string) {
-    this._handleEvent(state);
+    this.removeEventListener('click', this._handleDocumentClick);
   }
   _getScrobbleCache = () => {
     getScrobbleCache().then((cachedTracks: any) => {
       this.hasScrobbleCache = cachedTracks?.length > 0 || false;
     });
   };
-  _handleEvent = (state: string) => {
+  _handleEvent = (state: MenuAction) => {
     if (this.full) {
       if (state === 'close') {
         this.open = false;
@@ -77,7 +76,7 @@ export class SideNav extends LitElement {
         this.open = !this.open;
       }
       if (this.open) {
-        EventBus.emit(TOGGLE_OVERFLOW_HIDDEN, this, true);
+        this.navigation.value?.setScrollLocked(true);
         this.addEventListener('click', this._handleDocumentClick);
       } else {
         this.removeEventListener('click', this._handleDocumentClick);
@@ -87,13 +86,13 @@ export class SideNav extends LitElement {
   _handleDocumentClick = (e: any) => {
     const target = e.target as HTMLElement;
     if (target && !this.hasFocus) {
-      EventBus.emit(TOGGLE_OVERFLOW_HIDDEN, this, false);
+      this.navigation.value?.setScrollLocked(false);
       this.open = false;
     }
   };
   _handleClick = (e: any) => {
     e.preventDefault();
-    EventBus.emit(TOGGLE_OVERFLOW_HIDDEN, this, false);
+    this.navigation.value?.setScrollLocked(false);
     this.open = false;
   };
   _search = (e: any) => {
@@ -102,8 +101,8 @@ export class SideNav extends LitElement {
     const path = `/search/${this.query}`;
     // should use router here
     window.history.pushState({ path }, '', path);
-    EventBus.emit(TOGGLE_OVERFLOW_HIDDEN, this, false);
-    EventBus.emit(CHANGE_URL, this, path);
+    this.navigation.value?.setScrollLocked(false);
+    this.navigation.value?.navigate(path);
   };
   _handleTouchStart = (e: any) => {
     this.touchstartX = e.changedTouches[0].screenX;
@@ -112,7 +111,7 @@ export class SideNav extends LitElement {
     const x = e.changedTouches[0].screenX;
 
     if (x < this.touchstartX) {
-      EventBus.emit(TOGGLE_OVERFLOW_HIDDEN, this, false);
+      this.navigation.value?.setScrollLocked(false);
       this.open = false;
     }
   };

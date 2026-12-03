@@ -1,8 +1,7 @@
 import { Routes } from '@lit-labs/router';
 import { html } from 'lit';
 import { LitMusicdb } from './LitMusicdb.js';
-import { TOGGLE_MENU } from './components/side-nav/side-nav.js';
-import { global as EventBus } from './utils/EventBus';
+import { navigationService } from './services/navigation-service';
 
 // @ts-ignore: Property 'UrlPattern' does not exist
 if (!globalThis.URLPattern) {
@@ -12,7 +11,7 @@ if (!globalThis.URLPattern) {
 const renderCallback = (html: any, url: string, controller: LitMusicdb) => {
   const pattern = new URLPattern({ pathname: url });
   if (!pattern.test(controller?.route, location.origin)) return; // only do the lifting if needed
-  EventBus.emit(TOGGLE_MENU, {}, 'close');
+  navigationService.requestMenu('close');
   const htmlElement = document.querySelector('html');
   if (url === '/playing') {
     htmlElement?.classList.add('np');

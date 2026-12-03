@@ -3,16 +3,20 @@ import { customElement, property, state } from 'lit/decorators.js';
 import album from '../../styles/album';
 import container from '../../styles/container';
 import headers from '../../styles/headers';
-import { global as EventBus } from '../../utils/EventBus';
-import { REFRESH } from '../../utils/musicdb';
 import {
-  UPDATE_PLAYER,
+  libraryContext,
+  playerContext,
+  settingsContext,
+} from '../../services/contexts';
+import type { PlayerTrackUpdate } from '../../services/player-service';
+import { ServiceConsumer } from '../../services/service-consumer';
+import type { SettingChange } from '../../services/settings-service';
+import {
   getCurrentPlaylist,
   setCurrentPlaylist,
   setCurrentTime,
-  startPlaylist,
 } from '../../utils/player';
-import { TOGGLE_SETTING, getSettingByName } from '../../utils/settings';
+import { getSettingByName } from '../../utils/settings';
 import musicdb from '../musicdb';
 import '../track/track';
 import './album-details';
@@ -36,6 +40,27 @@ export class Album extends LitElement {
   static get styles() {
     return [container, headers, album];
   }
+  private readonly playback = new ServiceConsumer(
+    this,
+    playerContext,
+    (playback, signal) => {
+      playback.on('track-update', this._updatePlayer, { signal });
+    },
+  );
+  protected readonly library = new ServiceConsumer(
+    this,
+    libraryContext,
+    (library, signal) => {
+      library.on('refresh', () => void this._getTracks(), { signal });
+    },
+  );
+  protected readonly settingsService = new ServiceConsumer(
+    this,
+    settingsContext,
+    (settings, signal) => {
+      settings.on('change', this._toggleSetting, { signal });
+    },
+  );
   constructor() {
     super();
     this.artist = '';
@@ -52,9 +77,6 @@ export class Album extends LitElement {
   }
   connectedCallback() {
     super.connectedCallback();
-    EventBus.on(REFRESH, this._getTracks, this);
-    EventBus.on(UPDATE_PLAYER, this._updatePlayer, this);
-    EventBus.on(TOGGLE_SETTING, this._toggleSetting, this);
     this.currentTrackId =
       (window as Window & { _track?: { id?: string } })._track?.id ?? null;
     void getSettingByName('followTrack').then(followTrack => {
@@ -62,28 +84,14 @@ export class Album extends LitElement {
       if (this.followTrack) this._scrollToCurrentTrack();
     });
   }
-  disconnectedCallback() {
-    super.disconnectedCallback();
-    EventBus.off(REFRESH, this._getTracks, this);
-    EventBus.off(UPDATE_PLAYER, this._updatePlayer, this);
-    EventBus.off(TOGGLE_SETTING, this._toggleSetting, this);
-  }
-  private _updatePlayer = (
-    _target: object,
-    {
-      current,
-    }: { current?: { id?: string; isPlaying?: boolean; isPaused?: boolean } },
-  ) => {
-    if (!current?.id) return;
-    this.currentTrackId = current.id;
-    if (this.followTrack && (current.isPlaying || current.isPaused)) {
+  private _updatePlayer = ({ track }: PlayerTrackUpdate) => {
+    if (!track?.id) return;
+    this.currentTrackId = track.id;
+    if (this.followTrack && (track.isPlaying || track.isPaused)) {
       this._scrollToCurrentTrack();
     }
   };
-  private _toggleSetting = (
-    _target: object,
-    { setting, value }: { setting: string; value: boolean },
-  ) => {
+  private _toggleSetting = ({ setting, value }: SettingChange) => {
     if (setting !== 'followTrack') return;
     this.followTrack = value;
     if (this.followTrack) this._scrollToCurrentTrack();
@@ -162,7 +170,7 @@ export class Album extends LitElement {
       album: this.albumDetails,
     });
     await setCurrentTime(0);
-    startPlaylist(this);
+    this.playback.value?.startCurrentPlaylist();
   }
   async _appendPlaylist(e: Event) {
     e.preventDefault();

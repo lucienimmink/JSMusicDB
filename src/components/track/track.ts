@@ -3,13 +3,14 @@ import { html, LitElement, nothing, PropertyValues } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import smallMuted from '../../styles/small-muted';
 import trackNav from '../../styles/track-nav';
-import { global as EventBus } from '../../utils/EventBus';
-import { UPDATE_PLAYER } from '../../utils/player';
+import { playerContext } from '../../services/contexts';
+import type { PlayerTrackUpdate } from '../../services/player-service';
+import { ServiceConsumer } from '../../services/service-consumer';
 import { pauseIcon } from '../icons/pause';
 import { playIcon } from '../icons/play';
 import { infoIcon } from '../icons/info';
 import buttons from '../../styles/buttons';
-import { OPEN_TRACK_MODAL } from './track-info';
+import { OpenTrackInfoEvent } from './track-info';
 
 @customElement('track-in-list')
 export class Track extends LitElement {
@@ -35,9 +36,15 @@ export class Track extends LitElement {
     this.showAlbum = false;
     this.isActive = false;
   }
-  // @ts-ignore
-  _updatePlayer = (target: any, { current }: { current: any }) => {
-    this._update(current);
+  protected readonly playback = new ServiceConsumer(
+    this,
+    playerContext,
+    (playback, signal) => {
+      playback.on('track-update', this._updatePlayer, { signal });
+    },
+  );
+  _updatePlayer = ({ track }: PlayerTrackUpdate) => {
+    this._update(track);
   };
   _update(track: any) {
     if (track?.id === this.track?.id) {
@@ -51,14 +58,9 @@ export class Track extends LitElement {
     }
     this.requestUpdate();
   }
-  connectedCallback() {
-    super.connectedCallback();
-    EventBus.on(UPDATE_PLAYER, this._updatePlayer, this);
-  }
   disconnectedCallback() {
     super.disconnectedCallback();
     this.isActive = false;
-    EventBus.off(UPDATE_PLAYER, this._updatePlayer, this);
   }
   protected updated(_changedProperties: PropertyValues): void {
     if (_changedProperties.has('track')) {
@@ -89,7 +91,7 @@ export class Track extends LitElement {
   private _showInfo(e: Event) {
     e.stopPropagation();
     e.stopImmediatePropagation();
-    EventBus.emit(OPEN_TRACK_MODAL, this, this.track);
+    this.dispatchEvent(new OpenTrackInfoEvent(this.track));
   }
   render() {
     return html`

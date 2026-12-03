@@ -7,13 +7,11 @@ import headers from '../../styles/headers';
 import playlists from '../../styles/playlists';
 import responsive from '../../styles/responsive';
 import smallMuted from '../../styles/small-muted';
-import { global as EventBus } from '../../utils/EventBus';
+import { navigationContext, playerContext } from '../../services/contexts';
+import type { PlayerTrackUpdate } from '../../services/player-service';
+import { ServiceConsumer } from '../../services/service-consumer';
 import { getLastFMUserName } from '../../utils/lastfm';
 import {
-  LOADED_PLAYLIST,
-  LOAD_PLAYLIST,
-  NEW_PLAYLIST_LENGTH,
-  UPDATE_PLAYER,
   getCurrentPlaylist,
   getNewPlaylistForLovedTracks,
   getNewPlaylistForRadio,
@@ -23,9 +21,7 @@ import {
   getTopTracksForUser,
   getTrackById,
   setCurrentPlaylist,
-  startPlaylist,
 } from '../../utils/player';
-import { CHANGE_URL } from '../../utils/router';
 import musicdb from '../musicdb';
 import '../loading-indicator/loading-indicator';
 import './../track/track.js';
@@ -58,6 +54,23 @@ export class LetterNav extends LitElement {
   @state()
   newPlaylistLength: number;
   currentPlaylistId: string;
+  private readonly playback = new ServiceConsumer(
+    this,
+    playerContext,
+    (playback, signal) => {
+      playback.on('track-update', update => this._update(update), { signal });
+      playback.on('playlist-loading', () => this._loadPlaylist(), { signal });
+      playback.on('playlist-loaded', () => void this._loadedPlaylist(), {
+        signal,
+      });
+      playback.on(
+        'playlist-length-change',
+        ({ length }) => (this.newPlaylistLength = length),
+        { signal },
+      );
+    },
+  );
+  private readonly navigation = new ServiceConsumer(this, navigationContext);
 
   static get styles() {
     return [
@@ -101,7 +114,7 @@ export class LetterNav extends LitElement {
     await setCurrentPlaylist(this.playlist).then(() => {
       this.current = this.playlist;
     });
-    startPlaylist(this);
+    this.playback.value?.startCurrentPlaylist();
   };
   _setActivePlaylist = (name = 'current') => {
     this.showStartArtistSelection = false;
@@ -215,7 +228,7 @@ export class LetterNav extends LitElement {
         continue;
       }
       tracks.push(result.track);
-      EventBus.emit(NEW_PLAYLIST_LENGTH, {}, tracks.length);
+      this.playback.value?.setPlaylistLength(tracks.length);
     }
     return { name, tracks, type: 'pasted', max };
   }
@@ -257,12 +270,11 @@ export class LetterNav extends LitElement {
       this._showPastePlaylistError(error);
     }
   };
-  // @ts-ignore
-  _update(target: any, current: any) {
+  _update({ track: current }: PlayerTrackUpdate) {
     if (this.playlist) {
       const updatedTracks = this.playlist?.tracks.map((track: any) => {
-        if (current?.current.id === track.id) {
-          return { ...current.current };
+        if (current?.id === track.id) {
+          return { ...current };
         }
         track.isPlaying = false;
         track.isPaused = false;
@@ -278,7 +290,7 @@ export class LetterNav extends LitElement {
     const switchTo = e?.target?.value;
     const path = `/playlists/${switchTo}`;
     window.history.pushState({ path }, '', path);
-    EventBus.emit(CHANGE_URL, this, path);
+    this.navigation.value?.navigate(path);
   }
   _reloadPlaylist(id: string) {
     this._doSwitchPlaylist(id);
@@ -336,24 +348,9 @@ export class LetterNav extends LitElement {
     }
     this.playlist = await getCurrentPlaylist();
   }
-  // @ts-ignore
-  _updatePlaylistLength(target: any, length: number) {
-    this.newPlaylistLength = length;
-  }
   connectedCallback() {
     super.connectedCallback();
-    EventBus.on(UPDATE_PLAYER, this._update, this);
-    EventBus.on(LOAD_PLAYLIST, this._loadPlaylist, this);
-    EventBus.on(LOADED_PLAYLIST, this._loadedPlaylist, this);
-    EventBus.on(NEW_PLAYLIST_LENGTH, this._updatePlaylistLength, this);
     this._getPlaylists();
-  }
-  disconnectedCallback() {
-    super.disconnectedCallback();
-    EventBus.off(UPDATE_PLAYER, this._update, this);
-    EventBus.off(LOAD_PLAYLIST, this._loadPlaylist, this);
-    EventBus.off(LOADED_PLAYLIST, this._loadedPlaylist, this);
-    EventBus.off(NEW_PLAYLIST_LENGTH, this._updatePlaylistLength, this);
   }
   constructor() {
     super();

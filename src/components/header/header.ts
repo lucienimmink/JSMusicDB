@@ -2,19 +2,12 @@ import { html, LitElement, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import header from '../../styles/header';
 import responsive from '../../styles/responsive';
-import { global as EventBus } from '../../utils/EventBus';
-import {
-  DONE_RELOADING,
-  getJwt,
-  getServer,
-  HAS_SSE,
-  IS_RELOADING,
-  setupStream,
-} from '../../utils/node-mp3stream';
-import { CHANGE_TITLE } from '../../utils/player';
+import { libraryContext, navigationContext } from '../../services/contexts';
+import type { NowPlayingTitle } from '../../services/navigation-service';
+import { ServiceConsumer } from '../../services/service-consumer';
+import { getJwt, getServer, setupStream } from '../../utils/node-mp3stream';
 import { barsIcon } from '../icons/bars';
 import musicdb from '../musicdb';
-import { TOGGLE_MENU } from '../side-nav/side-nav';
 import {
   NodeMp3StreamEventSource,
   parseLibraryScanProgressEvent,
@@ -54,6 +47,16 @@ export class Header extends LitElement {
   dynamicTitle: string;
   private progressStream: NodeMp3StreamEventSource | undefined;
   private progressGeneration = 0;
+  private readonly navigation = new ServiceConsumer(
+    this,
+    navigationContext,
+    (navigation, signal) => {
+      navigation.on('title-change', title => this._doChangeTitle(title), {
+        signal,
+      });
+    },
+  );
+  private readonly library = new ServiceConsumer(this, libraryContext);
 
   static get styles() {
     return [responsive, header];
@@ -75,11 +78,10 @@ export class Header extends LitElement {
   }
   _toggleMenu = (e: Event) => {
     e.preventDefault();
-    EventBus.emit(TOGGLE_MENU, this);
+    this.navigation.value?.requestMenu();
   };
   connectedCallback() {
     super.connectedCallback();
-    EventBus.on(CHANGE_TITLE, this._doChangeTitle, this);
     // @ts-ignore
     if (navigator.windowControlsOverlay) {
       // @ts-ignore
@@ -93,7 +95,6 @@ export class Header extends LitElement {
   disconnectedCallback() {
     super.disconnectedCallback();
     this._stopProgressUpdates();
-    EventBus.off(CHANGE_TITLE, this._doChangeTitle, this);
     // @ts-ignore
     if (navigator.windowControlsOverlay) {
       // @ts-ignore
@@ -103,8 +104,7 @@ export class Header extends LitElement {
       );
     }
   }
-  // @ts-ignore
-  _doChangeTitle(target: any, data: any) {
+  _doChangeTitle(data: NowPlayingTitle) {
     this._changeTitle(data);
     this.setDocumentTitle();
   }
@@ -169,10 +169,10 @@ export class Header extends LitElement {
       }
     };
     stream.onopen = () => {
-      EventBus.emit(HAS_SSE, this, true);
+      this.library.value?.setSseConnected(true);
     };
     stream.onerror = () => {
-      EventBus.emit(HAS_SSE, this, false);
+      this.library.value?.setSseConnected(false);
     };
   }
   _updateProgress = (progress: string | number | undefined, status: string) => {
@@ -182,9 +182,9 @@ export class Header extends LitElement {
       this.progressInt =
         progress === undefined ? 0 : parseInt(String(progress));
       this._changeTitle();
-      EventBus.emit(IS_RELOADING, this);
+      this.library.value?.scanProgress();
     } else if (this.isReloading === true) {
-      EventBus.emit(DONE_RELOADING, this);
+      this.library.value?.scanFinished();
       this.isReloading = false;
       this._changeTitle();
     }
