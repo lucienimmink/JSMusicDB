@@ -1,0 +1,9 @@
+{
+  "specVersion": "1.0",
+  "host": {
+    "displayName": "JSMusicDB",
+    "identifier": "did:web:www.jsmusicdb.com",
+    "documentationUrl": "https://www.jsmusicdb.com/"
+  },
+  "entries": []
+}
