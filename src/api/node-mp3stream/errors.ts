@@ -27,12 +27,22 @@ export class NodeMp3StreamNetworkError extends NodeMp3StreamApiError {
 export const normalizeApiError = async (
   response: Response,
   fallback: string,
+  parsedBody?: unknown,
 ): Promise<NodeMp3StreamApiError> => {
-  let details: unknown;
-  try {
-    details = await response.clone().json();
-  } catch {
-    details = await response.clone().text();
+  // openapi-fetch consumes the response body to populate `data`/`error`, so
+  // prefer the already-parsed body and never clone a used response.
+  let details: unknown = parsedBody;
+  if (details === undefined && !response.bodyUsed) {
+    try {
+      const text = await response.clone().text();
+      try {
+        details = JSON.parse(text);
+      } catch {
+        details = text;
+      }
+    } catch {
+      details = undefined;
+    }
   }
 
   const code =

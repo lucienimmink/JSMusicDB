@@ -21,11 +21,15 @@ export const refreshAccessToken = async (
     const refreshToken = await getRefreshToken();
     if (!refreshToken) return undefined;
     const client = createClient<paths>({ baseUrl });
-    const { data, response } = await client.POST('/refresh-token', {
+    const { data, error, response } = await client.POST('/refresh-token', {
       body: { refreshToken },
     });
     if (!response.ok) {
-      throw await normalizeApiError(response, 'Unable to refresh access token');
+      throw await normalizeApiError(
+        response,
+        'Unable to refresh access token',
+        error,
+      );
     }
     if (!data?.jwt || !data.refreshToken) {
       throw await normalizeApiError(

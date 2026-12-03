@@ -11,9 +11,13 @@ const clientFor = (server: string) =>
 
 export const getServerVersion = async (server: string) => {
   try {
-    const { data, response } = await clientFor(server).GET('/version');
+    const { data, error, response } = await clientFor(server).GET('/version');
     if (!response.ok) {
-      throw await normalizeApiError(response, 'Unable to get server version');
+      throw await normalizeApiError(
+        response,
+        'Unable to get server version',
+        error,
+      );
     }
     if (!data)
       throw await normalizeApiError(response, 'Malformed version response');
@@ -26,9 +30,9 @@ export const getServerVersion = async (server: string) => {
 };
 
 export const getPublicKey = async (server: string): Promise<RsaPublicKey> => {
-  const { data, response } = await clientFor(server).GET('/public-key');
+  const { data, error, response } = await clientFor(server).GET('/public-key');
   if (!response.ok)
-    throw await normalizeApiError(response, 'Unable to get public key');
+    throw await normalizeApiError(response, 'Unable to get public key', error);
   if (!data)
     throw await normalizeApiError(response, 'Malformed public key response');
   return data;
@@ -38,11 +42,14 @@ export const authenticate = async (
   server: string,
   encryptedPayload: string,
 ) => {
-  const { data, response } = await clientFor(server).POST('/authenticate', {
-    body: { encryptedPayload },
-  });
+  const { data, error, response } = await clientFor(server).POST(
+    '/authenticate',
+    {
+      body: { encryptedPayload },
+    },
+  );
   if (!response.ok)
-    throw await normalizeApiError(response, 'Authentication failed');
+    throw await normalizeApiError(response, 'Authentication failed', error);
   if (!data)
     throw await normalizeApiError(
       response,
@@ -52,26 +59,30 @@ export const authenticate = async (
 };
 
 export const checkLogin = async (server: string) => {
-  const { data, response } = await clientFor(server).GET('/login');
+  const { data, error, response } = await clientFor(server).GET('/login');
   if (!response.ok)
-    throw await normalizeApiError(response, 'Login validation failed');
+    throw await normalizeApiError(response, 'Login validation failed', error);
   return data;
 };
 
 export const startLibraryScan = async (server: string) => {
-  const { response } = await clientFor(server).POST('/rescan', {
+  const { error, response } = await clientFor(server).POST('/rescan', {
     parseAs: 'text',
   });
   if (!response.ok)
-    throw await normalizeApiError(response, 'Unable to start library scan');
+    throw await normalizeApiError(
+      response,
+      'Unable to start library scan',
+      error,
+    );
 };
 
 export const findCachedImage = async (server: string, mbid?: string) => {
-  const { data, response } = await clientFor(server).GET('/image', {
+  const { data, error, response } = await clientFor(server).GET('/image', {
     params: { query: mbid ? { mbid } : {} },
   });
   if (!response.ok)
-    throw await normalizeApiError(response, 'No cached artwork found');
+    throw await normalizeApiError(response, 'No cached artwork found', error);
   return data;
 };
 
@@ -94,11 +105,15 @@ export const createMediaResource = async (
     purpose,
     ...(targetId ? { targetId } : {}),
   };
-  const { data, response } = await clientFor(server).POST('/api/media', {
+  const { data, error, response } = await clientFor(server).POST('/api/media', {
     body,
   });
   if (!response.ok)
-    throw await normalizeApiError(response, 'Unable to create media resource');
+    throw await normalizeApiError(
+      response,
+      'Unable to create media resource',
+      error,
+    );
   if (!data)
     throw await normalizeApiError(
       response,
