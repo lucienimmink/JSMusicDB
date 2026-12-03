@@ -191,10 +191,6 @@ export class SettingsNav extends LitElement {
     await this.settingsService.value?.set('recentlyListenedLimit', value, this);
     this.settings = (await getSettings()) ?? {};
   }
-  private _preventDragging(e: Event) {
-    e.stopImmediatePropagation();
-  }
-
   private _renderUserInfo() {
     return html`<div class="container container-block">
       <h2 class="header">User settings</h2>
@@ -359,8 +355,6 @@ export class SettingsNav extends LitElement {
               step="1"
               .value=${this.settings?.recentlyListenedLimit || 6}
               @change="${(e: Event) => this._setRecentlyListenedLimit(e)}"
-              @touchstart=${this._preventDragging}
-              @touchend=${this._preventDragging}
             />
             <output
               for="recentlyListenedLimit"

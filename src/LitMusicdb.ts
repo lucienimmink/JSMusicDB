@@ -92,8 +92,6 @@ export class LitMusicdb extends LitElement {
 
   appRouter: Routes;
 
-  touchstartX: number = 0;
-  touchstartY: number = 0;
   private listeners: AbortController | undefined;
 
   static get styles() {
@@ -259,30 +257,10 @@ export class LitMusicdb extends LitElement {
   _resetLastFM() {
     this.hasSK = false;
   }
-  _handleTouchStart = (e: TouchEvent) => {
-    this.touchstartX = e.changedTouches[0].screenX;
-    this.touchstartY = e.changedTouches[0].screenY;
-  };
-  _handleTouchEnd = (e: TouchEvent) => {
-    const x = e.changedTouches[0].screenX;
-    const y = e.changedTouches[0].screenY;
-
-    const ratio =
-      Math.abs(x - this.touchstartX) / Math.abs(y - this.touchstartY);
-
-    if (x > this.touchstartX && ratio > 3) {
-      this.navigation.requestMenu('open');
-      e.stopImmediatePropagation();
-    }
-    return true;
-  };
   render() {
     return html`
       <track-info-modal></track-info-modal>
-      <main
-        @touchstart=${this._handleTouchStart}
-        @touchend=${this._handleTouchEnd}
-      >
+      <main>
         ${
           this.hasToken && this.hasData
             ? html`

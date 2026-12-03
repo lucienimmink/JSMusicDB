@@ -1,6 +1,7 @@
 import timespan from '@addasoft/timespan';
 import '@lit-labs/virtualizer';
 import { html, nothing, type TemplateResult } from 'lit';
+import { repeat } from 'lit/directives/repeat.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { albumsIcon } from '../icons/albums';
 import { artistsIcon } from '../icons/artists';
@@ -17,11 +18,18 @@ import { renderTrackInList } from '../track/track-in-list-view';
 import './../track/track.js';
 import type { Track } from '../musicdb';
 import type { Playlist } from '../../utils/player';
+import { swipe, type SwipeRecognizer } from '../../utils/swipe';
 
 interface NowPlayingViewModel {
   track: Track | null;
-  previousTrack: Track | null;
-  nextTrack: Track | null;
+  /** Neighbours in play order; undefined at either end of the playlist. */
+  previousTrack: Track | undefined;
+  nextTrack: Track | undefined;
+  /** 0–1 while the playlist follows a finger. */
+  playlistProgress: number | undefined;
+  /** Offset (px) of the album art strip while it is swiped or sliding. */
+  artOffset: number | undefined;
+  artSettling: boolean;
   hasCanvas: boolean;
   smallArt: boolean;
   classicVis: boolean;
@@ -29,9 +37,8 @@ interface NowPlayingViewModel {
   hasError: boolean;
   playlist: Playlist | null;
   isShuffled: boolean;
-  onTouchStart: (event: TouchEvent) => void;
-  onTouchEnd: (event: TouchEvent) => void;
-  onTouchEndControls: (event: TouchEvent) => void;
+  artSwipe: SwipeRecognizer;
+  controlsSwipe: SwipeRecognizer;
   onSeek: (event: MouseEvent) => void;
   onOpenModal: () => void;
   onCloseModal: () => void;
@@ -60,16 +67,44 @@ const renderBackdrop = (track: Track) =>
     ></album-art>
   </div>`;
 
+type ArtPosition = 'previous' | 'current' | 'next';
+
+/**
+ * Previous, current and next art, keyed by track: after a swipe the element
+ * that showed the next (or previous) art becomes the current one, so its
+ * image stays on screen instead of loading again.
+ */
+const renderArtStrip = (player: PlayingViewModel) => {
+  const arts: { track: Track; position: ArtPosition }[] = [
+    ...(player.previousTrack
+      ? [{ track: player.previousTrack, position: 'previous' as const }]
+      : []),
+    { track: player.track, position: 'current' },
+    ...(player.nextTrack
+      ? [{ track: player.nextTrack, position: 'next' as const }]
+      : []),
+  ];
+  const ids = arts.map(({ track }) => track.id);
+  const isUnique = new Set(ids).size === ids.length;
+  return repeat(
+    arts,
+    // a track can be its own neighbour in a repeating playlist
+    ({ track, position }) => (isUnique ? track.id : position),
+    ({ track, position }) => renderArt(player, track, position),
+  );
+};
+
 const renderArt = (
   player: PlayingViewModel,
   track: Track,
-  position = 'current',
+  position: ArtPosition,
 ) =>
   html`<div class="${position}-album-art album-art">
     <album-art
       objectFit="contain"
       transparent
       static
+      no-lazy
       .album=${track.album.name}
       .artist=${track.album.artist.albumArtist || track.album.artist.name}
       .mbid=${track.album.mbid}
@@ -212,22 +247,29 @@ const renderMetaControls = (player: PlayingViewModel) => html`
 const renderTop = (player: PlayingViewModel) => html`
   <div class="top ${player.classicVis ? 'classic-vis' : ''}">
     <div
-      class="image-wrapper"
-      @touchstart=${player.onTouchStart}
-      @touchend=${player.onTouchEnd}
+      class="image-wrapper ${
+        player.artOffset === undefined
+          ? ''
+          : player.artSettling
+            ? 'art-settling'
+            : 'art-moving'
+      }"
+      style=${styleMap(
+        player.artOffset === undefined
+          ? {}
+          : { '--art-offset': `${player.artOffset}px` },
+      )}
+      ${swipe(player.artSwipe)}
     >
       <div id="visualisation" class="${player.hasCanvas ? 'active' : ''}"></div>
-      ${renderArt(player, player.previousTrack, 'previous')}
-      ${renderArt(player, player.track)} ${renderFloatingText(player.track)}
-      ${renderArt(player, player.nextTrack, 'next')}
+      ${renderArtStrip(player)} ${renderFloatingText(player.track)}
     </div>
     ${
       player.hasError
         ? html`<div class="error">Error loading music data</div>`
         : html`<div
             class="controls-wrapper ${player.classicVis ? 'classic-vis' : ''}"
-            @touchstart=${player.onTouchStart}
-            @touchend=${player.onTouchEndControls}
+            ${swipe(player.controlsSwipe)}
           >
             ${renderTimeControls(player)}
             <div class="details-wrapper">
@@ -275,11 +317,9 @@ const renderNothingPlaying = () => html`
 /** The view model once a track is loaded. */
 interface PlayingViewModel extends NowPlayingViewModel {
   track: Track;
-  previousTrack: Track;
-  nextTrack: Track;
 }
 const hasTrack = (player: NowPlayingViewModel): player is PlayingViewModel =>
-  !!player.track && !!player.previousTrack && !!player.nextTrack;
+  !!player.track;
 
 export const renderNowPlaying = (
   player: NowPlayingViewModel,
@@ -290,7 +330,12 @@ export const renderNowPlaying = (
     <div
       class="wrapper ${player.smallArt ? 'smallArt ' : ''} ${
         player.isBottomShown ? 'bottomShown ' : ''
-      }"
+      } ${player.playlistProgress === undefined ? '' : 'dragging-playlist'}"
+      style=${styleMap(
+        player.playlistProgress === undefined
+          ? {}
+          : { '--playlist-progress': String(player.playlistProgress) },
+      )}
     >
       ${renderBackdrop(player.track)} ${renderTop(player)}
       ${renderBottom(player)}

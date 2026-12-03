@@ -1,11 +1,13 @@
 import { LitElement, html, nothing } from 'lit';
-import { customElement, property, state } from 'lit/decorators.js';
+import { customElement, property, query, state } from 'lit/decorators.js';
+import { styleMap } from 'lit/directives/style-map.js';
 import responsive from '../../styles/responsive';
 import sideNav from '../../styles/side-nav';
 import { navigationContext } from '../../services/contexts';
 import type { MenuAction } from '../../services/navigation-service';
 import { ServiceConsumer } from '../../services/service-consumer';
 import { getScrobbleCache } from '../../utils/settings';
+import { SwipeRecognizer } from '../../utils/swipe';
 import { albumsIcon } from '../icons/albums.js';
 import { artistsIcon } from '../icons/artists.js';
 import { homeIcon } from '../icons/home.js';
@@ -33,7 +35,39 @@ export class SideNav extends LitElement {
   @state()
   hasScrobbleCache: boolean;
   query: string;
-  touchstartX: number = 0;
+  /** How far the menu is open (0–1) while it follows a finger. */
+  @state()
+  private dragProgress: number | undefined;
+  @query('.slide-menu')
+  private panel?: HTMLElement;
+  private panelWidth = 300;
+  private dragFrom = 0;
+  /**
+   * Opens and closes the full menu with a horizontal swipe anywhere in the
+   * app; the menu follows the finger and settles by distance or velocity.
+   */
+  private readonly menuSwipe = new SwipeRecognizer({
+    accept: ({ axis, dx }) => {
+      if (!this.full || axis !== 'x') return false;
+      // closed: only a swipe to the right opens it
+      if (!this.open && dx <= 0) return false;
+      this.panelWidth = this.panel?.getBoundingClientRect().width || 300;
+      this.dragFrom = this.open ? 1 : 0;
+      return true;
+    },
+    move: ({ dx }) => {
+      this.dragProgress = this._progress(dx);
+    },
+    end: ({ dx, vx }) => {
+      const progress = this._progress(dx);
+      const open = Math.abs(vx) >= 0.3 ? vx > 0 : progress >= 0.5;
+      this.dragProgress = undefined;
+      this._setOpen(open);
+    },
+    cancel: () => {
+      this.dragProgress = undefined;
+    },
+  });
   private readonly navigation = new ServiceConsumer(
     this,
     navigationContext,
@@ -57,9 +91,30 @@ export class SideNav extends LitElement {
     this.hasVisiblePlayer = false;
     this.query = '';
   }
+  connectedCallback() {
+    super.connectedCallback();
+    for (const type of SwipeRecognizer.events) {
+      window.addEventListener(type, this.menuSwipe);
+    }
+  }
   disconnectedCallback() {
     super.disconnectedCallback();
+    for (const type of SwipeRecognizer.events) {
+      window.removeEventListener(type, this.menuSwipe);
+    }
     this.removeEventListener('click', this._handleDocumentClick);
+  }
+  private _progress(dx: number) {
+    return Math.min(1, Math.max(0, this.dragFrom + dx / this.panelWidth));
+  }
+  private _setOpen(open: boolean) {
+    this.open = open;
+    this.navigation.value?.setScrollLocked(open);
+    if (open) {
+      this.addEventListener('click', this._handleDocumentClick);
+    } else {
+      this.removeEventListener('click', this._handleDocumentClick);
+    }
   }
   _getScrobbleCache = () => {
     getScrobbleCache().then((cachedTracks?: unknown[]) => {
@@ -68,19 +123,7 @@ export class SideNav extends LitElement {
   };
   _handleEvent = (state: MenuAction) => {
     if (this.full) {
-      if (state === 'close') {
-        this.open = false;
-      } else if (state === 'open') {
-        this.open = true;
-      } else {
-        this.open = !this.open;
-      }
-      if (this.open) {
-        this.navigation.value?.setScrollLocked(true);
-        this.addEventListener('click', this._handleDocumentClick);
-      } else {
-        this.removeEventListener('click', this._handleDocumentClick);
-      }
+      this._setOpen(state === 'toggle' ? !this.open : state === 'open');
     }
   };
   _handleDocumentClick = (e: Event) => {
@@ -104,26 +147,25 @@ export class SideNav extends LitElement {
     this.navigation.value?.setScrollLocked(false);
     this.navigation.value?.navigate(path);
   };
-  _handleTouchStart = (e: TouchEvent) => {
-    this.touchstartX = e.changedTouches[0].screenX;
-  };
-  _handleTouchEnd = (e: TouchEvent) => {
-    const x = e.changedTouches[0].screenX;
-
-    if (x < this.touchstartX) {
-      this.navigation.value?.setScrollLocked(false);
-      this.open = false;
-    }
-  };
   render() {
+    const dragging = this.dragProgress !== undefined;
+    const progress = styleMap(
+      dragging ? { '--menu-progress': String(this.dragProgress) } : {},
+    );
     return html`
-      <div class="${this.full ? 'full' : ''} ${this.open ? 'open' : ''}"></div>
+      <div
+        class="${this.full ? 'full' : ''} ${this.open ? 'open' : ''} ${
+          dragging ? 'dragging' : ''
+        }"
+        style=${progress}
+      ></div>
       <div
         class="${this.full ? 'slide-menu' : ''} ${
           this.open ? 'open' : ''
-        } ${this.hasVisiblePlayer ? 'player' : ''}"
-        @touchstart=${this._handleTouchStart}
-        @touchend=${this._handleTouchEnd}
+        } ${this.hasVisiblePlayer ? 'player' : ''} ${
+          dragging ? 'dragging' : ''
+        }"
+        style=${progress}
       >
         <ul>
           ${

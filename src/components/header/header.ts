@@ -208,6 +208,16 @@ export class Header extends LitElement {
     this.art = isSet(artist) ? mdb.artists[artist] : null;
     this.alb = isSet(album) ? mdb.albums[`${artist}|${album}`] : null;
   }
+  /** The search term while the search results are shown, otherwise undefined. */
+  private get searchQuery(): string | undefined {
+    const raw = /^\/search\/([^/?#]+)/.exec(this.route)?.[1];
+    if (!raw) return undefined;
+    try {
+      return decodeURIComponent(raw);
+    } catch {
+      return raw;
+    }
+  }
   private _renderReloading() {
     return html`${
       this.isReloading
@@ -252,7 +262,15 @@ export class Header extends LitElement {
             ? html`${this.art.albumArtist || this.art.name}`
             : nothing
         }
-        ${!this.alb && !this.art ? html`JSMusicDB` : nothing}
+        ${
+          !this.alb && !this.art
+            ? html`JSMusicDB${
+                this.searchQuery
+                  ? html`<span> • </span>Searched for "${this.searchQuery}"`
+                  : nothing
+              }`
+            : nothing
+        }
       </div>
       ${this._renderReloading()}
     </h1>`;

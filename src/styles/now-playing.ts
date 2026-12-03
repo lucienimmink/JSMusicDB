@@ -75,7 +75,9 @@ export default css`
     right: 0px;
     height: calc(100vh - 129px);
     overflow-y: auto;
-    transform: translateY(100vh);
+    /* hidden right below .top (its bottom edge is at 100vh - 50px, this
+       starts at 50px), so both move as one */
+    transform: translateY(calc(100vh - 100px));
     transition: transform 0.2s ease-in-out;
   }
   .bottomShown {
@@ -86,7 +88,23 @@ export default css`
       transform: translateY(calc(35px));
     }
   }
+  /* the playlist follows the finger (see now-playing.ts) */
+  .dragging-playlist {
+    .top {
+      transform: translateY(calc(var(--playlist-progress) * (135px - 100vh)));
+      transition: none;
+    }
+    .bottom {
+      /* same distance as .top, from just below it */
+      transform: translateY(
+        calc(100vh - 100px + var(--playlist-progress) * (135px - 100vh))
+      );
+      transition: none;
+    }
+  }
   .image-wrapper {
+    /* both axes are swipes here (see now-playing.ts) */
+    touch-action: none;
     flex-grow: 1;
     position: relative;
     max-height: calc(100vh - 50px - 135px);
@@ -111,13 +129,29 @@ export default css`
     transform: translateX(100%);
     z-index: 2;
   }
-  .smallArt {
-    .previous-album-art,
+  /* previous / current / next art move as one strip (see now-playing.ts) */
+  .art-moving,
+  .art-settling {
+    .current-album-art {
+      transform: translateX(var(--art-offset));
+    }
+    .previous-album-art {
+      transform: translateX(calc(-100% + var(--art-offset)));
+    }
     .next-album-art {
-      display: none;
+      transform: translateX(calc(100% + var(--art-offset)));
+    }
+  }
+  .art-settling .album-art {
+    transition: transform 0.25s ease-out;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .art-settling .album-art {
+      transition: none;
     }
   }
   .controls-wrapper {
+    touch-action: none;
     height: 135px;
     max-height: 135px;
     flex-grow: 0;
@@ -350,7 +384,12 @@ export default css`
       padding: 0px 10px;
       margin: 0 -1px;
     }
+    /* small art only applies here; small screens ignore the setting */
     .smallArt {
+      .previous-album-art,
+      .next-album-art {
+        display: none;
+      }
       .controls-wrapper {
         height: 85px;
         max-height: 85px;
@@ -392,11 +431,12 @@ export default css`
     .album-art {
       position: relative;
     }
-    .previous-album-art {
-      display: none;
-    }
+    /* the current art spans the full width here; its neighbours sit one
+       full width to either side, off screen until the art is swiped */
+    .previous-album-art,
     .next-album-art {
-      display: none;
+      position: absolute;
+      inset: 0;
     }
   }
   /* notihng is playing */

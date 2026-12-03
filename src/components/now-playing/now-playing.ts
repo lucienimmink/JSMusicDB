@@ -29,6 +29,7 @@ import {
   type Playlist,
 } from '../../utils/player';
 import { getSettingByName } from '../../utils/settings';
+import { isFling, SwipeRecognizer, type SwipeEnd } from '../../utils/swipe';
 import type { AlbumArt } from '../album-art/album-art';
 import { renderNowPlaying } from './now-playing-view';
 import type { Track } from '../musicdb';
@@ -70,10 +71,28 @@ export class NowPlaying extends LitElement {
   accentColor: AccentColor | undefined;
   @state()
   isBottomShown: boolean;
+  /** How far the playlist is up (0–1) while it follows a finger. */
+  @state()
+  private playlistProgress: number | undefined;
+  /** Horizontal offset (px) of the album art strip while swiped or sliding. */
+  @state()
+  private artOffset: number | undefined;
+  /** The art strip animates to `artOffset` instead of following a finger. */
+  @state()
+  private artSettling = false;
+  private playlistFrom = 0;
+  private artWidth = 0;
+  /** A sideways swipe on the art that is claimed but does nothing. */
+  private artSwipeLocked = false;
+  /**
+   * After a slide, the track that was swiped away. The player keeps
+   * reporting it until the new track actually plays; those reports are
+   * ignored so the art doesn't jump back.
+   */
+  private leftTrackId: string | undefined;
+  private leftTrackTimer: number | undefined;
   @state()
   playlist: Playlist | null;
-  touchstartX: number;
-  touchstartY: number;
   visualizer: AudioMotionAnalyzer | undefined;
   private visualizeTimer: number | undefined;
   private visualizeGeneration = 0;
@@ -139,8 +158,6 @@ export class NowPlaying extends LitElement {
     this.playlist = null;
     this.track = null;
     this.hasError = false;
-    this.touchstartX = 0;
-    this.touchstartY = 0;
     Promise.all([
       getSettingByName('visual'),
       getSettingByName('classicVis'),
@@ -159,6 +176,8 @@ export class NowPlaying extends LitElement {
   }
   disconnectedCallback() {
     super.disconnectedCallback();
+    this._resetArt();
+    this._clearLeftTrack();
     if (this.visualizeTimer !== undefined) {
       window.clearTimeout(this.visualizeTimer);
       this.visualizeTimer = undefined;
@@ -293,13 +312,33 @@ export class NowPlaying extends LitElement {
     });
     this.playlist = playlist;
   }
-  private _getPreviousTrack(track: Track) {
-    const currentIndex = this.playlist?.tracks.lastIndexOf(track) ?? -1;
-    return (
-      (currentIndex > 0 && this.playlist?.tracks[currentIndex - 1]) || track
-    );
+  /**
+   * The track `offset` places away from the current one, in play order (the
+   * shuffled order when shuffling), or undefined when there is none.
+   */
+  private _getNeighbour(offset: -1 | 1): Track | undefined {
+    const playlist = this.playlist;
+    const track = this.track;
+    if (!playlist || !track) return undefined;
+    // the shuffled order is unknown until the player has made it
+    if (this.isShuffled && !playlist.shuffledIndices) return undefined;
+    const order = this.isShuffled
+      ? (playlist.shuffledIndices ?? []).map(index => playlist.tracks[index])
+      : playlist.tracks;
+    let position = playlist.index ?? 0;
+    // the stored position can lag behind or be off; find the track instead
+    if (order[position]?.id !== track.id) {
+      position = order.findIndex(item => item?.id === track.id);
+    }
+    if (position === -1) return undefined;
+    return order[position + offset];
   }
   async _update({ track, type }: PlayerTrackUpdate) {
+    if (this.leftTrackId !== undefined) {
+      if (track?.id === this.leftTrackId) return;
+      this._clearLeftTrack();
+    }
+    if (track?.id !== this.track?.id) this._resetArt();
     this.track = track;
     if (type === PLAY_PLAYER_START || type === PAUSE_PLAYER) {
       await this._updatePlaylist();
@@ -326,8 +365,8 @@ export class NowPlaying extends LitElement {
     this.playback.value?.setPosition(pos);
   }
   _previous() {
+    if (this._canSlide('previous')) return void this._slideArt('previous');
     animateCSS(this.titleElements, 'slideInDown');
-    animateCSS(this.previousArtElements, 'slideInLeft');
     animateCSS(this.currentArtElements, 'fadeIn');
     this.playback.value?.previous();
   }
@@ -338,8 +377,9 @@ export class NowPlaying extends LitElement {
     this.playback.value?.togglePlayPause();
   }
   _next() {
+    if (this._canSlide('next')) return void this._slideArt('next');
     animateCSS(this.titleElements, 'slideInUp');
-    animateCSS(this.nextArtElements, 'slideInRight');
+    animateCSS(this.currentArtElements, 'fadeIn');
     this.playback.value?.next();
   }
   async _setPlaylist(track: Track) {
@@ -368,50 +408,156 @@ export class NowPlaying extends LitElement {
   _toggleView() {
     this.isBottomShown = !this.isBottomShown;
   }
-  _handleTouchStart = (e: TouchEvent) => {
-    this.touchstartX = e.changedTouches[0].screenX;
-    this.touchstartY = e.changedTouches[0].screenY;
-  };
-  private _getTouchMovement(e: TouchEvent) {
-    const x = e.changedTouches[0].screenX;
-    const y = e.changedTouches[0].screenY;
-    return {
-      x,
-      y,
-      ratio: {
-        x: Math.abs(x - this.touchstartX) / Math.abs(y - this.touchstartY),
-        y: Math.abs(y - this.touchstartY) / Math.abs(x - this.touchstartX),
-      },
-    };
+  // ----- playlist: follows the finger up and down -----
+
+  /** Distance (px) the top part travels between hidden and shown. */
+  private get playlistTravel() {
+    return Math.max(window.innerHeight - 135, 1);
   }
-  _handleTouchEnd = (e: TouchEvent) => {
-    const { x, y, ratio } = this._getTouchMovement(e);
+  private _startPlaylistDrag() {
+    this.playlistFrom = this.isBottomShown ? 1 : 0;
+  }
+  private _movePlaylist(dy: number) {
+    const progress = this.playlistFrom - dy / this.playlistTravel;
+    this.playlistProgress = Math.min(1, Math.max(0, progress));
+  }
+  private _endPlaylistDrag({ vy }: SwipeEnd) {
+    const progress = this.playlistProgress ?? this.playlistFrom;
+    this.playlistProgress = undefined;
+    this.isBottomShown = Math.abs(vy) >= 0.3 ? vy < 0 : progress >= 0.5;
+  }
 
-    if (ratio.y > 6) {
-      // swipe up or down
-      e.stopImmediatePropagation();
-      y > this.touchstartY
-        ? (this.isBottomShown = false)
-        : (this.isBottomShown = true);
-    } else if (ratio.x > 3) {
-      // swipe left or right
-      e.stopImmediatePropagation();
-      x > this.touchstartX ? this._previous() : this._next();
-    }
-    return true;
-  };
-  _handleTouchEndControls = (e: TouchEvent) => {
-    const { y, ratio } = this._getTouchMovement(e);
+  // ----- album art: previous / next strip follows the finger -----
 
-    if (ratio.y > 6) {
-      // swipe up or down
-      e.stopImmediatePropagation();
-      y > this.touchstartY
-        ? (this.isBottomShown = false)
-        : (this.isBottomShown = true);
+  private _artElement(position: 'previous' | 'current' | 'next') {
+    const elements = {
+      previous: this.previousArtElements,
+      current: this.currentArtElements,
+      next: this.nextArtElements,
+    }[position];
+    return elements?.[0];
+  }
+  /** The neighbouring art is rendered and visible (mobile, big art). */
+  private _canSlide(direction: 'previous' | 'next') {
+    return (
+      !this.artSettling &&
+      // the player hasn't caught up with the previous slide yet
+      this.leftTrackId === undefined &&
+      (this._artElement(direction)?.getClientRects().length ?? 0) > 0
+    );
+  }
+  private _moveArt(dx: number) {
+    const direction = dx > 0 ? 'previous' : 'next';
+    // rubber band when there is nothing to swipe to
+    this.artOffset = this._canSlide(direction) ? dx : dx / 4;
+  }
+  private _endArtDrag(end: SwipeEnd) {
+    const direction = end.dx > 0 ? 'previous' : 'next';
+    const flung = isFling(end, 'x', this.artWidth / 3);
+    if (flung && this._canSlide(direction)) {
+      void this._slideArt(direction);
+      return;
     }
-    return true;
-  };
+    this._settleArt(0, () => this._resetArt());
+    // no neighbour on screen (wide layout, end of the playlist): still skip
+    if (flung) direction === 'previous' ? this._previous() : this._next();
+  }
+  /** Animates the strip to `offset`, then calls `done`. */
+  private _settleArt(offset: number, done: () => void) {
+    this.artSettling = true;
+    this.artOffset = offset;
+    const current = this._artElement('current');
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      current?.removeEventListener('transitionend', finish);
+      done();
+    };
+    current?.addEventListener('transitionend', finish);
+    // reduced motion or an interrupted transition never fires transitionend
+    window.setTimeout(finish, 350);
+  }
+  /** Slides the neighbouring art in, then switches track. */
+  private async _slideArt(direction: 'previous' | 'next') {
+    this.artWidth = this._artElement('current')?.offsetWidth || this.artWidth;
+    this._settleArt(
+      direction === 'next' ? -this.artWidth : this.artWidth,
+      () => {
+        const target = this._getNeighbour(direction === 'next' ? 1 : -1);
+        if (target && this.track) {
+          // show the track we slid to right away: the player only reports
+          // it once the audio plays, which can take a while
+          this._clearLeftTrack();
+          this.leftTrackId = this.track.id;
+          // the player gets the last word if the new track never starts
+          this.leftTrackTimer = window.setTimeout(
+            () => this._clearLeftTrack(),
+            10_000,
+          );
+          this.track = target;
+        }
+        this._resetArt();
+        animateCSS(
+          this.titleElements,
+          direction === 'next' ? 'slideInUp' : 'slideInDown',
+        );
+        if (direction === 'next') this.playback.value?.next();
+        else this.playback.value?.previous();
+      },
+    );
+  }
+  private _resetArt() {
+    this.artOffset = undefined;
+    this.artSettling = false;
+  }
+  private _clearLeftTrack() {
+    window.clearTimeout(this.leftTrackTimer);
+    this.leftTrackTimer = undefined;
+    this.leftTrackId = undefined;
+  }
+
+  /**
+   * Album art: sideways drags the previous / next art along, up or down drags
+   * the playlist. It claims both axes, so it never opens the menu.
+   */
+  private readonly artSwipe = new SwipeRecognizer({
+    accept: ({ axis }) => {
+      if (axis === 'y') {
+        this._startPlaylistDrag();
+        return true;
+      }
+      this.artWidth = this._artElement('current')?.offsetWidth ?? 0;
+      // still claimed while busy, so the swipe doesn't open the menu instead
+      this.artSwipeLocked = this.artSettling || this.leftTrackId !== undefined;
+      return true;
+    },
+    move: ({ axis, dx, dy }) => {
+      if (axis === 'y') this._movePlaylist(dy);
+      else if (!this.artSwipeLocked) this._moveArt(dx);
+    },
+    end: end => {
+      if (end.axis === 'y') this._endPlaylistDrag(end);
+      else if (!this.artSwipeLocked) this._endArtDrag(end);
+    },
+    cancel: () => {
+      this.playlistProgress = undefined;
+      if (this.artOffset !== undefined && !this.artSettling) this._resetArt();
+    },
+  });
+  /** Controls: only up / down; sideways swipes still open the menu. */
+  private readonly controlsSwipe = new SwipeRecognizer({
+    accept: ({ axis }) => {
+      if (axis !== 'y') return false;
+      this._startPlaylistDrag();
+      return true;
+    },
+    move: ({ dy }) => this._movePlaylist(dy),
+    end: end => this._endPlaylistDrag(end),
+    cancel: () => {
+      this.playlistProgress = undefined;
+    },
+  });
   _openModal() {
     this.dialog?.showModal();
   }
@@ -429,8 +575,11 @@ export class NowPlaying extends LitElement {
   render() {
     return renderNowPlaying({
       track: this.track,
-      previousTrack: this.track ? this._getPreviousTrack(this.track) : null,
-      nextTrack: this.track,
+      previousTrack: this._getNeighbour(-1),
+      nextTrack: this._getNeighbour(1),
+      playlistProgress: this.playlistProgress,
+      artOffset: this.artOffset,
+      artSettling: this.artSettling,
       hasCanvas: this.hasCanvas,
       smallArt: this.smallArt,
       classicVis: this.classicVis,
@@ -438,9 +587,8 @@ export class NowPlaying extends LitElement {
       hasError: this.hasError,
       playlist: this.playlist,
       isShuffled: this.isShuffled,
-      onTouchStart: event => this._handleTouchStart(event),
-      onTouchEnd: event => this._handleTouchEnd(event),
-      onTouchEndControls: event => this._handleTouchEndControls(event),
+      artSwipe: this.artSwipe,
+      controlsSwipe: this.controlsSwipe,
       onSeek: event => this._setPosition(event),
       onOpenModal: () => this._openModal(),
       onCloseModal: () => this._closeModal(),

@@ -18,6 +18,7 @@ export default css`
     background: var(--background2);
     overflow-x: hidden;
     overflow-y: auto;
+    touch-action: pan-y pinch-zoom;
     margin: 0;
     padding: 0.5rem 0 0;
     height: calc(100vh - 100px);
@@ -81,6 +82,7 @@ export default css`
     }
   }
   .full {
+    touch-action: pan-y pinch-zoom;
     backdrop-filter: blur(5px) grayscale(1);
     inset: 0;
     opacity: 0;
@@ -92,6 +94,12 @@ export default css`
     &.open {
       opacity: 1;
       pointer-events: all;
+    }
+    /* follows the finger while the menu is swiped (see side-nav.ts) */
+    &.dragging {
+      opacity: var(--menu-progress);
+      pointer-events: all;
+      transition: none;
     }
     &:before {
       content: '';
@@ -113,6 +121,10 @@ export default css`
 
     &.open {
       transform: translateX(0);
+    }
+    &.dragging {
+      transform: translateX(calc((1 - var(--menu-progress)) * (-100% - 1px)));
+      transition: none;
     }
     app-link {
       --menu-content-justify: flex-start;
