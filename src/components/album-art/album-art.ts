@@ -11,8 +11,7 @@ import {
 } from './defaultart';
 import { fetchArtForAlbum, fetchArtForArtist } from './fetchArt';
 import sharedCache from './shared-cache';
-import { getServer } from '../../utils/node-mp3stream';
-import { isNodeMp3StreamCachedImageUrl } from './provider/mp3stream';
+import { cloudinaryImageUrl } from './provider/cloudinary';
 import { TOGGLE_SETTING, getSettingByName } from './../../utils/settings';
 import { global as EventBus } from './../../utils/EventBus';
 
@@ -106,11 +105,6 @@ export class AlbumArt extends LitElement {
     this.dimension =
       Number(this.shadowRoot?.querySelector('img')?.getAttribute('width')) ||
       this.dimension;
-  }
-  replaceDimensions(art: string, dimension: number) {
-    return art
-      .replace(/w_\d+/g, `w_${dimension}`)
-      .replace(/h_\d+/g, `h_${dimension}`);
   }
   async willUpdate(changedProperties: PropertyValues) {
     if (!this.artist || this.artist === 'undefined') return;
@@ -236,9 +230,11 @@ export class AlbumArt extends LitElement {
       } else {
         if (!this._isCurrentArtRequest(request)) return;
         this.isDefault = false;
-        this.art = this.replaceDimensions(
+        this.art = cloudinaryImageUrl(
           sharedCache[cacheKey],
+          this.ARTBASE,
           request.dimension,
+          !!request.album,
         );
         this.dispatch();
         return;
@@ -249,7 +245,12 @@ export class AlbumArt extends LitElement {
     if (cache && !this.isStaleCachedMp3StreamArt(cache)) {
       sharedCache[cacheKey] = cache;
       this.isDefault = false;
-      this.art = this.replaceDimensions(cache, request.dimension);
+      this.art = cloudinaryImageUrl(
+        cache,
+        this.ARTBASE,
+        request.dimension,
+        !!request.album,
+      );
       this.dispatch();
     } else {
       await this.updateArt(request);
@@ -262,7 +263,12 @@ export class AlbumArt extends LitElement {
     }
     if (sharedCache[cacheKey]) {
       if (this.isStaleCachedMp3StreamArt(sharedCache[cacheKey])) return;
-      return this.replaceDimensions(sharedCache[cacheKey], this.dimension);
+      return cloudinaryImageUrl(
+        sharedCache[cacheKey],
+        this.ARTBASE,
+        this.dimension,
+        !!this.album,
+      );
     }
     const cachedArt = await this.getArt({
       artist: this.artist,
@@ -271,7 +277,12 @@ export class AlbumArt extends LitElement {
     });
     if (cachedArt && this.isStaleCachedMp3StreamArt(cachedArt)) return;
     return cachedArt
-      ? this.replaceDimensions(cachedArt, this.dimension)
+      ? cloudinaryImageUrl(
+          cachedArt,
+          this.ARTBASE,
+          this.dimension,
+          !!this.album,
+        )
       : undefined;
   }
   private isStaleCachedMp3StreamArt(art: string) {
@@ -281,10 +292,6 @@ export class AlbumArt extends LitElement {
     } catch {
       return art.includes('/data/cache/');
     }
-  }
-  private async isDirectMp3StreamCacheUrl(url: string) {
-    const server = await getServer();
-    return !!server && isNodeMp3StreamCachedImageUrl(url, server);
   }
   isEmptyArt(art: string) {
     const base = this.ARTBASE;
@@ -306,11 +313,10 @@ export class AlbumArt extends LitElement {
   }
   async updateArt(request: ArtRequest) {
     const { artist, album, dimension, mbid } = request;
-    let art = this.ARTBASE;
+    let art = '';
     let isDefault = false;
     if (!album) {
       // let's resize those larger artist arts we get; using face detection to crop to their faces
-      art += `,w_${dimension},h_${dimension},c_thumb,g_faces/`;
       try {
         let remoteURL = await get(`remoteURL-${artist}`, this.customStore);
         if (!remoteURL) {
@@ -324,9 +330,7 @@ export class AlbumArt extends LitElement {
           }
         }
         if (remoteURL) {
-          art = (await this.isDirectMp3StreamCacheUrl(remoteURL))
-            ? remoteURL
-            : art + remoteURL;
+          art = cloudinaryImageUrl(remoteURL, this.ARTBASE, dimension, false);
         }
         if (!remoteURL || this.isEmptyArt(art)) {
           art = '';
@@ -347,7 +351,6 @@ export class AlbumArt extends LitElement {
       }
     } else {
       // let's resize those larger album arts we get.
-      art += `,w_${dimension},h_${dimension},c_fill/`;
       try {
         let remoteURL = await get(
           `remoteURL-${artist}-${album}`,
@@ -368,9 +371,7 @@ export class AlbumArt extends LitElement {
           }
         }
         if (remoteURL) {
-          art = (await this.isDirectMp3StreamCacheUrl(remoteURL))
-            ? remoteURL
-            : art + remoteURL;
+          art = cloudinaryImageUrl(remoteURL, this.ARTBASE, dimension, true);
         }
         if (!remoteURL || this.isEmptyArt(art)) {
           art = '';
