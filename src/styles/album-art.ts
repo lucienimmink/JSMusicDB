@@ -2,6 +2,7 @@ import { css } from 'lit';
 
 export default css`
   img {
+    border-radius: inherit;
     width: 100%;
     height: 100%;
     transition: opacity 0.2s ease-in-out;

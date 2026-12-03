@@ -25,6 +25,7 @@ export default css`
     max-height: 125px;
     margin-right: 1rem;
     border: 1px solid var(--background);
+    border-radius: var(--radius-small);
     box-shadow: 0px 0px 1px var(--primary);
     transition: all 0.1s ease-in-out;
     view-transition-name: album-art;

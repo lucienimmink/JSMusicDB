@@ -97,6 +97,9 @@ export default css`
     z-index: 1;
     position: absolute;
     pointer-events: none;
+    > album-art {
+      border-radius: var(--radius-small);
+    }
   }
   .previous-album-art {
     transform: translateX(-100%);
@@ -359,6 +362,8 @@ export default css`
         position: absolute;
         padding: 0;
         border: 1px solid var(--background2);
+        border-radius: var(--radius-small);
+        overflow: hidden;
         background: rgba(255, 255, 255, 0.85);
         box-shadow: 0px 0px 1px var(--primary);
         cursor: pointer;
