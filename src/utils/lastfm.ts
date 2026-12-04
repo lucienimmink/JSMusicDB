@@ -26,6 +26,22 @@ export const getSimilairArtists = (artist: any) => {
     .catch(e => e);
 };
 
+/** An artist's most played tracks across all last.fm listeners. */
+export const getArtistTopTracks = (artist: string, limit = 50) => {
+  const params = new URLSearchParams();
+  params.set('api_key', LASTFMAPIKEY);
+  params.set('format', 'json');
+  params.set('limit', limit.toString());
+  params.set('autocorrect', '1');
+  params.set('method', 'artist.getTopTracks');
+  params.set('artist', artist);
+  return fetchWithTimeout(
+    `https://ws.audioscrobbler.com/2.0/?${params.toString()}`,
+  )
+    .then(response => response.json().catch(e => e))
+    .catch(e => e);
+};
+
 export const getLovedTracks = (user: string) => {
   const params = new URLSearchParams();
   params.set('api_key', LASTFMAPIKEY);

@@ -21,6 +21,10 @@ const lastfm = vi.hoisted(() => ({
   getSimilairArtists: vi.fn<(name: string) => Promise<any>>(async () => ({
     similarartists: { artist: [] },
   })),
+  // no `toptracks`: as if last.fm could not be asked, so nothing is filtered
+  getArtistTopTracks: vi.fn<(name: string, limit?: number) => Promise<any>>(
+    async () => ({}),
+  ),
   getLovedTracks: vi.fn(),
   getTopTracks: vi.fn(),
 }));
@@ -109,6 +113,42 @@ describe('radio by preference', () => {
         (rotation === 'high' ? 15 : 6) * MINUTE,
       );
     });
+  });
+
+  it('only picks tracks that are popular with all last.fm listeners', async () => {
+    mdb.artists = {};
+    const named = (name: string, titles: string[]) => {
+      const artist = addArtist(
+        name,
+        titles.map(() => 3),
+      );
+      artist.albums[0].tracks.forEach(
+        (track: any, index: number) => (track.title = titles[index]),
+      );
+    };
+    named('star', ['hit', 'deep cut', 'b-side']);
+    named('obscure', ['unknown']);
+    named('filler', ['anthem', 'album track']);
+    lastfm.getTopArtists.mockResolvedValueOnce({
+      topartists: { artist: [{ name: 'star' }] },
+    } as any);
+    const popular: Record<string, string[]> = {
+      star: ['hit'],
+      obscure: [],
+      filler: ['anthem'],
+    };
+    lastfm.getArtistTopTracks.mockImplementation(async name => ({
+      toptracks: { track: popular[name].map(title => ({ name: title })) },
+    }));
+
+    const { tracks } = await getNewPlaylistForRadioPref({
+      max: 5,
+      username: 'listener',
+    });
+
+    // star's hit, filler's anthem; then nothing popular is left to play
+    expect(tracks.map(track => track.title)).toEqual(['hit', 'anthem']);
+    lastfm.getArtistTopTracks.mockImplementation(async () => ({}));
   });
 
   it('falls back to a lower rotation when a slot has nothing to play', async () => {

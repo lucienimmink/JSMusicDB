@@ -7,6 +7,7 @@ import musicdb, {
 } from '../components/musicdb';
 import { playerService } from '../services/player-service';
 import {
+  getArtistTopTracks,
   getLovedTracks,
   getSimilairArtists,
   getTopArtists,
@@ -182,11 +183,13 @@ export const getNewPlaylistForRadioPref = async (
     username: playlist.username,
   };
 
+  const getPopular = _popularTracksLookup(mdb);
   for (let position = 1; position <= (playlist.max ?? 0); position++) {
-    const track = _getRadioTrack(
+    const track = await _getRadioTrack(
       rotationForPosition(position),
       artists,
       newPlaylist,
+      getPopular,
     );
     if (!track) break;
     newPlaylist.tracks.push(track);
@@ -195,21 +198,72 @@ export const getNewPlaylistForRadioPref = async (
 
   return newPlaylist;
 };
-const _getRadioTrack = (
+/** A track is popular when it is in its artist's top 50 on last.fm. */
+const POPULAR_TRACKS_PER_ARTIST = 50;
+/** Artists tried per rotation for a slot, to bound last.fm requests. */
+const MAX_ARTISTS_PER_SLOT = 10;
+
+/**
+ * Looks up, once per artist, which of their tracks in the collection are
+ * popular with all last.fm listeners. `null` when last.fm could not be
+ * asked, so the radio does not go silent when last.fm is down.
+ */
+const _popularTracksLookup = (mdb: MusicDB) => {
+  const cache = new Map<Artist, Promise<Track[] | null>>();
+  return (artist: Artist) => {
+    if (!cache.has(artist)) {
+      cache.set(
+        artist,
+        getArtistTopTracks(artist.name, POPULAR_TRACKS_PER_ARTIST).then(
+          ({ toptracks }) =>
+            toptracks
+              ? (toptracks.track ?? [])
+                  .map(({ name }: { name: string }) =>
+                    mdb.getTrackByArtistAndName(artist.name, name),
+                  )
+                  .filter((track?: Track) => !!track?.id)
+              : null,
+        ),
+      );
+    }
+    return cache.get(artist)!;
+  };
+};
+type PopularTracksLookup = ReturnType<typeof _popularTracksLookup>;
+
+const _getRadioTrack = async (
   rotation: Rotation,
   artists: Record<Rotation, Artist[]>,
   playlist: Playlist,
-): Track | undefined => {
+  getPopular: PopularTracksLookup,
+): Promise<Track | undefined> => {
   for (const fallback of RADIO_ROTATIONS[rotation].fallbacks) {
-    try {
-      return _getRandomTrackFromArtists(
-        artists[fallback],
-        playlist,
-        RADIO_ROTATIONS[fallback].maxDuration,
-      );
-    } catch {
-      // nothing eligible in this rotation: try the next one down
-    }
+    const track = await _getPopularTrack(
+      artists[fallback],
+      playlist,
+      RADIO_ROTATIONS[fallback].maxDuration,
+      getPopular,
+    );
+    if (track) return track;
+    // nothing eligible in this rotation: try the next one down
+  }
+  return undefined;
+};
+/** A random popular, eligible track by one of `artists`. */
+const _getPopularTrack = async (
+  artists: Artist[],
+  playlist: Playlist,
+  maxDuration: number,
+  getPopular: PopularTracksLookup,
+): Promise<Track | undefined> => {
+  for (const artist of _shuffle(artists).slice(0, MAX_ARTISTS_PER_SLOT)) {
+    const popular =
+      (await getPopular(artist)) ??
+      artist.albums.flatMap((album: Album) => album.tracks);
+    const eligible = popular.filter((track: Track) =>
+      _isEligibleTrack(track, playlist, maxDuration),
+    );
+    if (eligible.length) return _sample(eligible);
   }
   return undefined;
 };
