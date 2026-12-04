@@ -46,7 +46,7 @@ const renderControls = (player: PlayerViewModel) => html`
       ${previousIcon}
     </button>
     <button
-      class="btn"
+      class="btn play"
       @click=${player.onTogglePlayPause}
       aria-label="${player.isPlaying ? 'pause' : 'play'} track"
       title="${player.isPlaying ? 'pause' : 'play'} track"

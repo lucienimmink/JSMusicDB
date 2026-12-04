@@ -1,11 +1,23 @@
 import { css } from 'lit';
 
+/*
+ * Player bar, styled after a libadwaita bottom toolbar:
+ * - flat, slightly raised surface with a hairline top border
+ * - circular flat buttons, with the play/pause button as a
+ *   "suggested-action" (accent filled) circular button
+ * - a "heading" title and a dimmed subtitle
+ * - a slim, rounded accent progress line that grows on hover
+ */
 export default css`
   :host {
-    background: var(--background2-extreme-seethrough);
-    backdrop-filter: blur(5px);
+    --player-accent: var(--primary);
+    background: var(--background2-seethrough);
+    backdrop-filter: blur(12px) saturate(1.2);
     border-top: 1px solid var(--border-colour);
-    transition: all 0.5s ease-in-out;
+    box-shadow: 0 -1px 3px rgb(0 0 6 / 5%);
+    transition:
+      background-color 0.5s ease-in-out,
+      color 0.5s ease-in-out;
   }
   ::-moz-selection {
     background-color: var(--primary);
@@ -18,72 +30,135 @@ export default css`
   audio {
     display: none;
   }
+  .player {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  /* progress: slim accent line along the top edge */
+  .progress {
+    flex: 0 0 auto;
+    height: 4px;
+    background: var(--progress-background);
+    transition: height 0.15s ease-out;
+    &:hover {
+      height: 6px;
+    }
+  }
+  .progress-bar {
+    height: 100%;
+    border-radius: 0 999px 999px 0;
+  }
+
   .row {
     display: flex;
     flex-direction: row;
+    align-items: center;
+    flex: 1 1 auto;
+    min-height: 0;
+    gap: 12px;
+    padding-inline: 12px;
   }
+
+  /* album art: full-height cover, flush with the bar's left and bottom edges */
+  .art {
+    flex: 0 0 auto;
+    align-self: stretch;
+    width: 75px;
+    margin-inline-start: -12px;
+    overflow: hidden;
+    album-art {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+    }
+  }
+
+  /* track title + subtitle */
   .details {
     color: var(--text-color);
     display: flex;
     flex-direction: column;
     justify-content: center;
-    flex-grow: 1;
-    flex-shrink: 0;
-    width: calc(100% - 240px);
-    margin-top: -8px;
+    gap: 2px;
+    flex: 1 1 auto;
+    min-width: 0;
     overflow: hidden;
     transition: color 0.5s ease-in-out;
     app-link {
-      color: var(--primary);
-      transition: color 0.2s ease-in-out;
-    }
-    @media (min-width: 576px) {
-      padding-inline: 0.25rem;
-      width: calc(100% - 450px);
+      --primary: currentColor;
+      --primary-hover: var(--player-accent);
     }
   }
-  .art {
-    width: 75px;
-    min-width: 75px;
-    margin-right: 0.75rem;
-    background: rgba(255, 255, 255, 0.85);
+  h4,
+  h5 {
+    margin: 0;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
   }
   h4 {
     font-weight: 700;
-    font-size: 1.25rem;
-    margin: 0px;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    overflow: hidden;
-    @media (min-width: 576px) {
-      font-size: 1.5rem;
-    }
+    font-size: 1rem;
+    line-height: 1.3;
   }
   h5 {
     font-weight: 400;
-    font-size: 1rem;
-    margin: 3px 0 0;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    overflow: hidden;
+    font-size: 0.875rem;
+    line-height: 1.3;
+    opacity: var(--dim-opacity);
     .album-details {
       display: none;
       @media (min-width: 576px) {
         display: inline;
       }
     }
-    @media (min-width: 576px) {
-      font-size: 1.25rem;
+  }
+
+  /* controls: circular buttons (see controls.ts), sized for the bar */
+  .controls {
+    flex: 0 0 auto;
+    gap: 6px;
+    padding-inline-end: 0;
+    .btn {
+      width: 40px;
+      svg {
+        width: 20px;
+      }
+      &.play {
+        width: 48px;
+      }
     }
   }
+  @media (min-width: 576px) {
+    .row {
+      gap: 16px;
+      padding-inline: 16px;
+    }
+    .art {
+      margin-inline-start: -16px;
+    }
+    .controls {
+      gap: 8px;
+      .btn {
+        width: 44px;
+        svg {
+          width: 22px;
+        }
+        &.play {
+          width: 52px;
+        }
+      }
+    }
+  }
+
   .error {
     display: flex;
+    flex: 1 1 auto;
     align-items: center;
     justify-content: center;
-  }
-  album-art {
-    @media (min-width: 576px) {
-      margin-right: 1rem;
-    }
+    opacity: var(--dim-opacity);
   }
 `;

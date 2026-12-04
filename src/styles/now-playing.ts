@@ -183,61 +183,89 @@ export default css`
     height: 100%;
     display: none;
   }
+  /* time + seek bar, styled after a libadwaita GtkScale */
   .time-controls {
     display: flex;
     align-items: center;
+    gap: 0.75rem;
   }
   .time {
     flex-grow: 0;
     white-space: nowrap;
+    font-size: 0.875rem;
     font-variant-numeric: tabular-nums;
     font-family: inherit;
+    opacity: var(--dim-opacity);
   }
   .progress {
     flex-grow: 1;
-    margin: 0 0.5rem;
+    height: 6px;
+    border-radius: 999px;
+    transition: height 0.15s ease-out;
+    &:hover {
+      height: 8px;
+    }
+    .progress-bar {
+      height: 100%;
+      border-radius: 999px;
+    }
+  }
+  h4,
+  h5 {
+    margin: 0;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
   }
   h4 {
     font-weight: 700;
     font-size: 1.25rem;
-    margin: 0;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    overflow: hidden;
   }
   h5 {
     font-weight: 400;
     font-size: 1rem;
-    margin: 0;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    overflow: hidden;
+  }
+  /* subtitle: dimmed text, links only take the accent on hover */
+  .text-details {
+    --now-playing-accent: var(--primary);
+    h5 {
+      opacity: var(--dim-opacity);
+    }
+    app-link {
+      --primary: currentColor;
+      --primary-hover: var(--now-playing-accent);
+    }
   }
   .controls {
+    gap: 1rem;
     .btn {
-      margin-left: 1rem;
-      height: 45px;
-      width: 45px;
-      border-radius: var(--radius-small);
+      width: 40px;
       svg {
         width: 20px;
-        margin-top: 5px;
       }
-      &:hover::before {
-        display: none;
+      &.play {
+        width: 48px;
+        svg {
+          width: 22px;
+        }
       }
     }
+    /* sits in the strip below the buttons, clear of the play button */
     .btn-toggle {
       position: absolute;
       bottom: -20px;
-      height: 25px;
-      padding-left: 18px;
+      width: 40px;
+      height: 18px;
+      aspect-ratio: auto;
+      border-radius: 999px;
+      opacity: var(--dim-opacity);
+      svg {
+        width: 16px;
+        height: 16px;
+      }
 
       &:hover {
-        background: transparent;
-      }
-      &:active {
-        background: none;
+        opacity: 1;
       }
     }
   }
@@ -261,13 +289,11 @@ export default css`
     padding-right: 0;
   }
   .controls-meta {
+    gap: 0.5rem;
     .btn {
-      margin-left: 0.5rem;
-      height: 35px;
-      width: 35px;
-      padding: 0;
+      width: 36px;
       svg {
-        width: 15x;
+        width: 16px;
       }
     }
   }
@@ -350,18 +376,23 @@ export default css`
       width: 33%;
       flex-grow: 1;
       padding-right: 0;
+      gap: 1.25rem;
       .btn {
-        margin-left: 1.5rem;
+        width: 40px;
         svg {
-          height: 1.5rem;
-          width: 1.5rem;
-          margin: 5px 0;
+          width: 20px;
+        }
+        &.play {
+          width: 44px;
+          svg {
+            width: 22px;
+          }
         }
       }
       .btn-toggle {
-        bottom: -14px;
-        height: 25px;
-        padding-left: 22px;
+        bottom: -19px;
+        width: 40px;
+        height: 18px;
       }
     }
     .error {
@@ -369,20 +400,20 @@ export default css`
     }
     .controls-meta {
       position: static;
+      gap: 0.5rem;
       .btn {
-        margin-left: 1rem;
-        height: 45px;
-        width: 45px;
+        width: 44px;
         svg {
-          width: 20x;
+          width: 20px;
         }
       }
     }
+    /* keeps the time readable over the visualisation */
     .time {
       background: var(--background-floating-text);
       backdrop-filter: blur(3px);
-      padding: 0px 10px;
-      margin: 0 -1px;
+      padding: 2px 8px;
+      border-radius: 999px;
     }
     /* small art only applies here; small screens ignore the setting */
     .smallArt {
