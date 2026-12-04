@@ -214,6 +214,9 @@ export const renderPlaylists = (view: PlaylistsViewModel): TemplateResult => {
                         track,
                         view.playlist?.type ?? '',
                         view.onSetPlaylist,
+                        view.playlist?.type === 'top'
+                          ? view.playlist.playcounts?.[track.id]
+                          : undefined,
                       )}
                   >
                   </lit-virtualizer>

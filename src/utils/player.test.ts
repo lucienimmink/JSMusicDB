@@ -6,7 +6,11 @@ const mdb = vi.hoisted(() => ({
   artistsList(): any[] {
     return Object.values(this.artists);
   },
-  getTrackByArtistAndName: () => undefined,
+  getTrackByArtistAndName(artist: string, name: string): any {
+    return this.artists[artist.toUpperCase()]?.albums[0].tracks.find(
+      (track: any) => track.title === name,
+    );
+  },
   getArtistByName(name: string) {
     return this.artists[name.toUpperCase()];
   },
@@ -27,6 +31,7 @@ import {
   getNewPlaylistForRadio,
   getNewPlaylistForRadioPref,
   getNextPlaylist,
+  getTopTracksForUser,
   rotationForPosition,
   type PlaylistType,
 } from './player';
@@ -188,6 +193,33 @@ describe('artist radio', () => {
 
     // after b, start played 1 track ago, so c is picked
     expect(tracks.map(artistOf)).toEqual(['start', 'b', 'c']);
+  });
+});
+
+describe('most played tracks', () => {
+  it('keeps the last.fm play count of each track', async () => {
+    mdb.artists = {};
+    const artist = addArtist('band', [3, 3]);
+    const [first, second] = artist.albums[0].tracks;
+    Object.assign(first, { artist, title: 'one' });
+    Object.assign(second, { artist, title: 'two' });
+    lastfm.getTopTracks.mockResolvedValueOnce({
+      toptracks: {
+        track: [
+          { name: 'two', artist: { name: 'band' }, playcount: '12' },
+          { name: 'one', artist: { name: 'band' }, playcount: '1' },
+          { name: 'missing', artist: { name: 'band' }, playcount: '9' },
+        ],
+      },
+    });
+
+    const playlist = await getTopTracksForUser({ username: 'listener' });
+
+    expect(playlist.tracks).toEqual([second, first]);
+    expect(playlist.playcounts).toEqual({
+      [second.id]: 12,
+      [first.id]: 1,
+    });
   });
 });
 

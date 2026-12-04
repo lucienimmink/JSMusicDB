@@ -25,6 +25,9 @@ export class TrackInList extends LitElement {
   showAlbum: boolean;
   @property({ type: Boolean, reflect: true })
   isActive: boolean;
+  /** Times played, shown after the title when set. */
+  @property({ type: Number })
+  playcount: number | undefined;
 
   static get styles() {
     return [smallMuted, trackNav, buttons];
@@ -141,7 +144,15 @@ export class TrackInList extends LitElement {
                 `
               : nothing
           }
-          ${this.track?.title} <br />
+          ${this.track?.title}${
+            this.playcount === undefined
+              ? nothing
+              : html` <span class="small muted"
+                  >(${this.playcount} ${this.playcount === 1 ? 'time' : 'times'}
+                  played)</span
+                >`
+          }
+          <br />
           <span class="small muted"
             >${this.track?.trackArtist}${
               this.showAlbum ? html` • ${this.track?.album?.name}` : nothing

@@ -45,6 +45,8 @@ export interface Playlist {
   username?: string;
   /** Escaped artist name the radio started from. */
   artist?: string;
+  /** Last.fm play counts by track id ('top' playlists only). */
+  playcounts?: Record<string, number>;
   album?: Album;
 }
 
@@ -332,15 +334,26 @@ export const getTopTracksForUser = async (
     playlist.username ?? '',
     playlist.max,
   );
+  const lastFmTracks: {
+    name?: string;
+    artist?: { name?: string };
+    playcount?: string;
+  }[] = toptracks?.track ?? [];
+  const playcounts: Record<string, number> = {};
+  for (const { name, artist, playcount } of lastFmTracks) {
+    const track = mdb.getTrackByArtistAndName(artist?.name ?? '', name ?? '');
+    if (track?.id && playcount) playcounts[track.id] = Number(playcount);
+  }
   return {
     name: `Most played tracks by ${playlist.username} in the last 3 months`,
     tracks: _addLastFmTracks(
       mdb,
-      toptracks?.track,
+      lastFmTracks,
       track => !!(track.artist && track.album && track.title),
     ),
     type: 'top',
     username: playlist.username,
+    playcounts,
   };
 };
 const _getNewPlaylistForAlbum = async (
