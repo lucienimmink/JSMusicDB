@@ -28,7 +28,7 @@ export default css`
       cursor: pointer;
     }
   }
-  @media (min-width: 992px) {
+  @media (min-width: 1024px) {
     .header {
       top: 100px;
     }

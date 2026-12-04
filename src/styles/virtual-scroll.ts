@@ -31,7 +31,7 @@ export default css`
         position: relative;
         top: 0;
       }
-      @media (min-width: 992px) {
+      @media (min-width: 1024px) {
         top: 100px;
       }
     }

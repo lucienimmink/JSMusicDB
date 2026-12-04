@@ -21,7 +21,7 @@ export default css`
       width: 15vw;
       height: 15vw;
     }
-    @media (min-width: 992px) {
+    @media (min-width: 1024px) {
       width: 14vw;
       height: 14vw;
       max-width: 300px;
@@ -35,17 +35,13 @@ export default css`
       width: 167px;
       height: 167px;
     }
-    @media (min-width: 992px) {
-      width: 159px;
-      height: 159px;
+    @media (min-width: 1024px) {
+      width: 187px;
+      height: 187px;
     }
-    @media (min-width: 1200px) {
-      width: 208px;
-      height: 208px;
-    }
-    @media (min-width: 1600px) {
-      width: 10vw;
-      height: 10vw;
+    @media (min-width: 1400px) {
+      width: max(208px, 10vw);
+      height: max(208px, 10vw);
     }
   }
   .panel-background {

@@ -23,14 +23,11 @@ export default css`
     @media (min-width: 768px) {
       max-width: 748px;
     }
-    @media (min-width: 992px) {
-      max-width: 890px;
+    @media (min-width: 1024px) {
+      max-width: 1000px;
     }
-    @media (min-width: 1200px) {
-      max-width: 1140px;
-    }
-    @media (min-width: 1600px) {
-      max-width: 65vw;
+    @media (min-width: 1400px) {
+      max-width: max(1140px, 65vw);
     }
   }
   .container-block {

@@ -3,7 +3,7 @@ import { css } from 'lit';
 export default css`
   .container {
     display: block;
-    @media (min-width: 992px) {
+    @media (min-width: 1024px) {
       padding-top: 257px;
     }
   }
@@ -43,7 +43,7 @@ export default css`
     anchor-name: --a;
   } */
 
-  @media (min-width: 992px) {
+  @media (min-width: 1024px) {
     album-details {
       position: fixed;
       width: 100vw;

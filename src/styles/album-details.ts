@@ -12,7 +12,7 @@ export default css`
     overflow: hidden;
     transition: all 0.1s ease-in-out;
     border-bottom: 1px solid var(--border-colour);
-    @media (min-width: 992px) {
+    @media (min-width: 1024px) {
       padding: 2rem;
       animation: jumbotron;
     }
@@ -29,7 +29,7 @@ export default css`
     transition: all 0.1s ease-in-out;
     view-transition-name: album-art;
     cursor: pointer;
-    @media (min-width: 992px) {
+    @media (min-width: 1024px) {
       margin-left: -42px;
       flex: 0 0 190px;
       max-width: 190px;
@@ -43,7 +43,7 @@ export default css`
     display: flex;
     flex-direction: column;
     width: calc(100% - 127px - 1rem);
-    @media (min-width: 992px) {
+    @media (min-width: 1024px) {
       width: calc(100% - 190px - 1rem);
     }
   }
@@ -231,7 +231,7 @@ export default css`
       }
     }
   }
-  @media (min-width: 992px) {
+  @media (min-width: 1024px) {
     @keyframes jumbotron {
       to {
         backdrop-filter: blur(2px);

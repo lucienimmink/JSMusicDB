@@ -62,7 +62,7 @@ const renderControls = (player: PlayerViewModel) => html`
       ${nextIcon}
     </button>
     <button
-      class="btn md-up ${player.isLoved ? 'active' : ''}"
+      class="btn lg-up ${player.isLoved ? 'active' : ''}"
       @click=${player.onToggleLoved}
       aria-label="${player.isLoved ? 'un' : ''}love track"
       title="${player.isLoved ? 'un' : ''}love track"
@@ -70,7 +70,7 @@ const renderControls = (player: PlayerViewModel) => html`
       ${player.isLoved ? lovedHeartIcon : heartIcon}
     </button>
     <button
-      class="btn md-up ${player.isShuffled ? 'active' : ''}"
+      class="btn lg-up ${player.isShuffled ? 'active' : ''}"
       @click=${player.onToggleShuffled}
       aria-label="${player.isShuffled ? 'un' : ''}shuffle playlist"
       title="${player.isShuffled ? 'un' : ''}shuffle playlist"

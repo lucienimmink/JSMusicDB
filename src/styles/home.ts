@@ -129,13 +129,13 @@ export default css`
         display: none;
       }
     }
-    @media (min-width: 992px) {
+    @media (min-width: 1024px) {
       &:nth-child(9),
       &:nth-child(10) {
         display: block;
       }
     }
-    @media (min-width: 1441px) {
+    @media (min-width: 1400px) {
       &:nth-child(11),
       &:nth-child(12) {
         display: block;

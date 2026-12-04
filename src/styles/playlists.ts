@@ -159,7 +159,7 @@ export default css`
       }
     }
   }
-  @media (min-width: 992px) {
+  @media (min-width: 1024px) {
     .playlists {
       ul {
         position: sticky;

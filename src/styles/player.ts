@@ -101,14 +101,20 @@ export default css`
   }
   h4 {
     font-weight: 700;
-    font-size: 1rem;
-    line-height: 1.3;
+    font-size: 1.25rem;
+    line-height: 1.25;
+    @media (min-width: 576px) {
+      font-size: 1.5rem;
+    }
   }
   h5 {
     font-weight: 400;
-    font-size: 0.875rem;
+    font-size: 1.0625rem;
     line-height: 1.3;
     opacity: var(--dim-opacity);
+    @media (min-width: 576px) {
+      font-size: 1.125rem;
+    }
     .album-details {
       display: none;
       @media (min-width: 576px) {
@@ -129,6 +135,13 @@ export default css`
       }
       &.play {
         width: 48px;
+      }
+      /* .controls .btn sets display: flex, which outranks .lg-up */
+      &.lg-up {
+        display: none;
+        @media (min-width: 768px) {
+          display: flex;
+        }
       }
     }
   }
