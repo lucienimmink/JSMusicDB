@@ -430,7 +430,7 @@ const MAX_TRACK_SELECTION_ATTEMPTS = 100;
 const _getRandomTrackFromArtists = (
   artists: Artist[],
   playlist: Playlist | null,
-  maxDuration = DEFAULT_MAX_DURATION,
+  maxDuration: number,
 ): Track => {
   for (let attempt = 0; attempt < MAX_TRACK_SELECTION_ATTEMPTS; attempt++) {
     const artist = _sample(artists);
@@ -452,7 +452,6 @@ const _getRandomTrackFromArtists = (
 
   throw new Error('No eligible tracks found for playlist.');
 };
-const DEFAULT_MAX_DURATION = 1000 * 60 * 10;
 const _isEligibleTrack = (
   track: Track | undefined,
   playlist: Playlist | null,

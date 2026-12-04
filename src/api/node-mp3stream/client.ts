@@ -3,8 +3,6 @@ import type { paths } from './generated/schema.js';
 import { getJwt } from './auth';
 import { refreshAccessToken } from './token-refresh';
 
-export type NodeMp3StreamClient = ReturnType<typeof createClient<paths>>;
-
 export interface NodeMp3StreamClientOptions {
   baseUrl: string;
   tokenProvider?: () => Promise<string | undefined>;

@@ -76,7 +76,7 @@ export const getTrackInfo = (track: any, user: string) => {
     .catch(e => e);
 };
 
-export const getTopArtists = (user: string, period = '1month') => {
+export const getTopArtists = (user: string, period: string) => {
   const params = new URLSearchParams();
   params.set('api_key', LASTFMAPIKEY);
   params.set('format', 'json');

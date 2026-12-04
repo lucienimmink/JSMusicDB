@@ -44,16 +44,6 @@ export default css`
       height: max(208px, 10vw);
     }
   }
-  .panel-background {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    border-radius: inherit;
-    transition: 0.15s ease-in-out;
-    background-size: cover;
-    background-position: 50%;
-  }
   .panel-info {
     position: absolute;
     padding: 5px;
