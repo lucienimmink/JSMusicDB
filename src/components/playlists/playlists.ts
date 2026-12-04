@@ -22,7 +22,6 @@ import {
   getNewPlaylistForRadio,
   getNewPlaylistForRadioPref,
   getNewPlaylistForRandom,
-  getNewPlaylistForRandomPref,
   getTopTracksForUser,
   getTrackById,
   setCurrentPlaylist,
@@ -170,13 +169,6 @@ export class LetterNav extends LitElement {
     );
   _generateRandom = () =>
     this._generatePlaylist(() => getNewPlaylistForRandom({ max: this.max }));
-  _generateRandomByPreference = () =>
-    this._generatePlaylist(() =>
-      getNewPlaylistForRandomPref({
-        max: this.max,
-        username: this.lastFMUserName,
-      }),
-    );
   _generateRadioByPreference = () =>
     this._generatePlaylist(() =>
       getNewPlaylistForRadioPref({
@@ -354,9 +346,6 @@ export class LetterNav extends LitElement {
         break;
       case 'random':
         this._generateRandom();
-        break;
-      case 'random-pref':
-        this._generateRandomByPreference();
         break;
       case 'pref-radio':
         this._generateRadioByPreference();

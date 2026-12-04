@@ -1,16 +1,22 @@
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('idb-keyval', () => ({ get: vi.fn(), set: vi.fn() }));
-vi.mock('../components/musicdb', () => ({
-  default: Promise.resolve({
-    artists: {},
-    artistsList: () => [],
-    getTrackByArtistAndName: () => undefined,
-  }),
+const mdb = vi.hoisted(() => ({
+  artists: {} as Record<string, any>,
+  artistsList(): any[] {
+    return Object.values(this.artists);
+  },
+  getTrackByArtistAndName: () => undefined,
+  getArtistByName(name: string) {
+    return this.artists[name.toUpperCase()];
+  },
 }));
+vi.mock('../components/musicdb', () => ({ default: Promise.resolve(mdb) }));
 const lastfm = vi.hoisted(() => ({
   getTopArtists: vi.fn(async () => ({ topartists: { artist: [] } })),
-  getSimilairArtists: vi.fn(async () => ({ similarartists: { artist: [] } })),
+  getSimilairArtists: vi.fn<(name: string) => Promise<any>>(async () => ({
+    similarartists: { artist: [] },
+  })),
   getLovedTracks: vi.fn(),
   getTopTracks: vi.fn(),
 }));
@@ -18,20 +24,184 @@ vi.mock('./lastfm', () => lastfm);
 
 import {
   getNewPlaylistForLovedTracks,
+  getNewPlaylistForRadio,
   getNewPlaylistForRadioPref,
-  getNewPlaylistForRandomPref,
+  getNextPlaylist,
+  rotationForPosition,
+  type PlaylistType,
 } from './player';
 
-describe('playlist generators', () => {
-  it('keeps radio and random preference playlists apart for continuous play', async () => {
-    const request = { max: 0, username: 'listener' };
+const MINUTE = 60 * 1000;
+/** An artist with one album of tracks, one per given length in minutes. */
+const addArtist = (name: string, minutes: number[]) => {
+  const artist: any = { name, albums: [] };
+  const album = {
+    artist,
+    tracks: minutes.map((length, index) => ({
+      id: `${name}-${index}`,
+      duration: length * MINUTE,
+      album: undefined as unknown,
+    })),
+  };
+  album.tracks.forEach(track => (track.album = album));
+  artist.albums.push(album);
+  mdb.artists[name.toUpperCase()] = artist;
+  return artist;
+};
+const artistOf = (track: any) => track.album.artist.name as string;
 
-    await expect(getNewPlaylistForRadioPref(request)).resolves.toMatchObject({
-      type: 'radio-pref',
+describe('radio by preference', () => {
+  it('starts with high, then high every 3rd song, medium every 5th', () => {
+    const slots = Array.from({ length: 15 }, (_, i) =>
+      rotationForPosition(i + 1),
+    );
+    expect(slots).toEqual([
+      'high', // high wins over medium
+      'low',
+      'low',
+      'high',
+      'low',
+      'medium',
+      'high',
+      'low',
+      'low',
+      'high',
+      'medium',
+      'low',
+      'high',
+      'low',
+      'low',
+    ]);
+  });
+
+  it('takes high from the top 10, medium from 11–25, and limits lengths', async () => {
+    mdb.artists = {};
+    const top = Array.from({ length: 30 }, (_, i) => `top${i + 1}`);
+    // 8 minutes fits high rotation only, 5 minutes fits every rotation
+    top.forEach(name => addArtist(name, [5, 5, 5, 8, 8, 8]));
+    // filler is never longer than 6 minutes
+    addArtist('filler', [5, 5, 5, 5, 5, 5, 5, 5, 8]);
+    lastfm.getTopArtists.mockResolvedValueOnce({
+      topartists: { artist: top.map(name => ({ name })) },
+    } as any);
+
+    const { tracks } = await getNewPlaylistForRadioPref({
+      max: 15,
+      username: 'listener',
     });
-    await expect(getNewPlaylistForRandomPref(request)).resolves.toMatchObject({
-      type: 'random-pref',
+
+    expect(lastfm.getTopArtists).toHaveBeenLastCalledWith('listener', '3month');
+    expect(tracks).toHaveLength(15);
+    tracks.forEach((track, index) => {
+      const rank = top.indexOf(artistOf(track)) + 1;
+      const rotation = rotationForPosition(index + 1);
+      if (rotation === 'high') expect(rank).toBeGreaterThanOrEqual(1);
+      if (rotation === 'high') expect(rank).toBeLessThanOrEqual(10);
+      if (rotation === 'medium') expect(rank).toBeGreaterThanOrEqual(11);
+      if (rotation === 'medium') expect(rank).toBeLessThanOrEqual(25);
+      if (rotation === 'low') expect(rank === 0 || rank > 25).toBe(true);
+      expect(track.duration).toBeLessThanOrEqual(
+        (rotation === 'high' ? 15 : 6) * MINUTE,
+      );
     });
+  });
+
+  it('falls back to a lower rotation when a slot has nothing to play', async () => {
+    mdb.artists = {};
+    addArtist('filler', Array(10).fill(4));
+    lastfm.getTopArtists.mockResolvedValueOnce({
+      topartists: { artist: [] },
+    } as any);
+
+    const { tracks } = await getNewPlaylistForRadioPref({
+      max: 6,
+      username: 'listener',
+    });
+
+    expect(tracks.map(artistOf)).toEqual(Array(6).fill('filler'));
+  });
+});
+
+describe('artist radio', () => {
+  /** last.fm similar artists, by artist name. */
+  const similarTo = (map: Record<string, string[]>) =>
+    lastfm.getSimilairArtists.mockImplementation(async (name: string) => ({
+      similarartists: {
+        artist: (map[name] ?? []).map(similar => ({ name: similar })),
+      },
+    }));
+
+  it('starts with the artist (up to 15 min), then similar artists (up to 6 min)', async () => {
+    mdb.artists = {};
+    addArtist('start', [20, 12]);
+    addArtist('b', [8, 5]);
+    addArtist('c', [5]);
+    similarTo({ start: ['b'], b: ['c'], c: [] });
+
+    const { tracks } = await getNewPlaylistForRadio({
+      artist: 'START',
+      max: 10,
+    });
+
+    expect(tracks.map(track => track.id)).toEqual(['start-1', 'b-1', 'c-0']);
+  });
+
+  it('ends when the similar artists only have tracks over 6 minutes', async () => {
+    mdb.artists = {};
+    addArtist('start', [5]);
+    addArtist('b', [7, 14]);
+    similarTo({ start: ['b'] });
+
+    const { tracks } = await getNewPlaylistForRadio({
+      artist: 'START',
+      max: 10,
+    });
+
+    expect(tracks.map(artistOf)).toEqual(['start']);
+  });
+
+  it('ends when the current artist has no similar artist', async () => {
+    mdb.artists = {};
+    addArtist('start', [3, 3, 3]);
+    addArtist('unowned', [3]);
+    similarTo({ start: ['not in the collection'] });
+
+    const { tracks } = await getNewPlaylistForRadio({
+      artist: 'START',
+      max: 10,
+    });
+
+    expect(tracks).toHaveLength(1);
+  });
+
+  it('prefers a similar artist that did not just play', async () => {
+    mdb.artists = {};
+    addArtist('start', [3, 3, 3, 3]);
+    addArtist('b', [3, 3, 3, 3]);
+    addArtist('c', [3, 3, 3, 3]);
+    similarTo({ start: ['b'], b: ['start', 'c'], c: ['b'] });
+
+    const { tracks } = await getNewPlaylistForRadio({
+      artist: 'START',
+      max: 3,
+    });
+
+    // after b, start played 1 track ago, so c is picked
+    expect(tracks.map(artistOf)).toEqual(['start', 'b', 'c']);
+  });
+});
+
+describe('playlist generators', () => {
+  it('continues a saved tracks-by-preference playlist as radio by preference', async () => {
+    await expect(
+      getNextPlaylist({
+        name: 'old',
+        tracks: [],
+        type: 'random-pref' as PlaylistType,
+        max: 0,
+        username: 'listener',
+      }),
+    ).resolves.toMatchObject({ type: 'radio-pref' });
   });
 
   it('rejects instead of never settling when Last.fm fails', async () => {

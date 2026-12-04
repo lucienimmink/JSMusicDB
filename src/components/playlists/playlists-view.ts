@@ -55,18 +55,11 @@ const getPlaylistOptions = (view: PlaylistsViewModel): PlaylistOption[] => {
   });
 
   if (view.lastFMUserName) {
-    options.push(
-      {
-        id: 'random-pref',
-        label: `${view.max} tracks by preference`,
-        refreshable: true,
-      },
-      {
-        id: 'pref-radio',
-        label: 'Radio by preference',
-        refreshable: true,
-      },
-    );
+    options.push({
+      id: 'pref-radio',
+      label: 'Radio by preference',
+      refreshable: true,
+    });
   }
 
   options.push(

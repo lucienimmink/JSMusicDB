@@ -60,13 +60,13 @@ export const getTrackInfo = (track: any, user: string) => {
     .catch(e => e);
 };
 
-export const getTopArtists = (user: string) => {
+export const getTopArtists = (user: string, period = '1month') => {
   const params = new URLSearchParams();
   params.set('api_key', LASTFMAPIKEY);
   params.set('format', 'json');
   params.set('limit', '50');
   params.set('method', 'user.gettopartists');
-  params.set('period', '1month');
+  params.set('period', period);
   params.set('user', user);
   return fetchWithTimeout(
     `https://ws.audioscrobbler.com/2.0/?${params.toString()}`,

@@ -26,7 +26,6 @@ const IS_SHUFFLED = 'is-shuffled';
 export type PlaylistType =
   | 'album'
   | 'random'
-  | 'random-pref'
   | 'radio-pref'
   | 'radio'
   | 'loved'
@@ -60,13 +59,15 @@ export const setCurrentPlaylist = (playlist: Playlist) =>
   set(CURRENT_PLAYLIST, playlist);
 
 export const getNextPlaylist = (playlist: Playlist): Promise<Playlist> => {
-  switch (playlist.type) {
+  // 'random-pref' (tracks by preference) was removed; a saved one continues
+  // as radio by preference
+  const type =
+    (playlist.type as string) === 'random-pref' ? 'radio-pref' : playlist.type;
+  switch (type) {
     case 'album':
       return _getNewPlaylistForAlbum(playlist);
     case 'random':
       return getNewPlaylistForRandom(playlist);
-    case 'random-pref':
-      return getNewPlaylistForRandomPref(playlist);
     case 'radio-pref':
       return getNewPlaylistForRadioPref(playlist);
     case 'radio':
@@ -77,7 +78,7 @@ export const getNextPlaylist = (playlist: Playlist): Promise<Playlist> => {
       return getTopTracksForUser(playlist);
     default:
       throw new Error(
-        `No implementation to generate a new playlist for type ${playlist.type}`,
+        `No implementation to generate a new playlist for type ${type}`,
       );
   }
 };
@@ -119,120 +120,103 @@ export const getNewPlaylistForRandom = async (
     max: playlist.max,
   };
 };
-const _getArtistRotations = async (
-  username: string,
-  mdb: MusicDB,
-  highRotationLimit: number,
-) => {
-  const { topartists } = await getTopArtists(username);
-  const highRotation: Artist[] = [];
-  const mediumRotation: Artist[] = [];
+export type Rotation = 'high' | 'medium' | 'low';
 
-  (topartists?.artist || []).forEach(
-    (artist: { name: string }, index: number) => {
-      const coreArtist = mdb.artists[_getSortName(artist.name)];
-      if (!coreArtist) return;
-      (index < highRotationLimit ? highRotation : mediumRotation).push(
-        coreArtist,
-      );
-    },
-  );
+/**
+ * The rotation a radio slot plays, for a 1-based position: high on the 1st
+ * song and every 3rd after it, medium every 5th after the 1st, low
+ * otherwise. High wins when both are due.
+ */
+export const rotationForPosition = (position: number): Rotation =>
+  (position - 1) % 3 === 0
+    ? 'high'
+    : (position - 1) % 5 === 0
+      ? 'medium'
+      : 'low';
 
-  return { highRotation, mediumRotation };
+const MINUTE = 1000 * 60;
+const RADIO_ROTATIONS: Record<
+  Rotation,
+  { maxDuration: number; fallbacks: Rotation[] }
+> = {
+  high: { maxDuration: 15 * MINUTE, fallbacks: ['high', 'medium', 'low'] },
+  medium: { maxDuration: 6 * MINUTE, fallbacks: ['medium', 'low'] },
+  low: { maxDuration: 6 * MINUTE, fallbacks: ['low'] },
 };
+/** Top artists in the collection: 1–10 are high, 11–25 medium rotation. */
+const HIGH_ROTATION_ARTISTS = 10;
+const MEDIUM_ROTATION_ARTISTS = 25;
 
-const _createPreferencePlaylist = (
-  playlist: PlaylistRequest,
-  name: string,
-  type: 'random-pref' | 'radio-pref',
-): Playlist => ({
-  name,
-  tracks: [],
-  type,
-  max: playlist.max,
-  username: playlist.username,
-});
-const _isHighRotationIndex = (index: number) =>
-  index % 3 === 0 || index % 5 === 0;
-const _isMediumRotationIndex = (index: number) =>
-  index % 4 === 0 || index % 7 === 0;
-
-export const getNewPlaylistForRandomPref = async (
-  playlist: PlaylistRequest,
-): Promise<Playlist> => {
-  const mdb = await musicdb;
-  playerService.setPlaylistLength(0);
-  const { highRotation, mediumRotation } = await _getArtistRotations(
-    playlist.username ?? '',
-    mdb,
-    10,
-  );
-  const newPlaylist = _createPreferencePlaylist(
-    playlist,
-    `Random tracks based on ${playlist.username} recently listened tracks`,
-    'random-pref',
-  );
-  const allArtists = mdb.artistsList();
-
-  for (let index = 0; index < (playlist.max ?? 0); index++) {
-    let artists = allArtists;
-    if (_isHighRotationIndex(index)) {
-      artists = highRotation;
-    } else if (_isMediumRotationIndex(index)) {
-      artists = mediumRotation;
-    }
-    newPlaylist.tracks.push(_getRandomTrackFromArtists(artists, newPlaylist));
-    playerService.setPlaylistLength(newPlaylist.tracks.length);
-  }
-
-  return newPlaylist;
-};
-
+/**
+ * Radio by preference, built from the user's last.fm top artists of the last
+ * 3 months. High and medium rotation play on schedule (see
+ * `rotationForPosition`); the rest of the collection is filler. A slot with
+ * no eligible track falls back to the next lower rotation.
+ */
 export const getNewPlaylistForRadioPref = async (
   playlist: PlaylistRequest,
 ): Promise<Playlist> => {
   const mdb = await musicdb;
   playerService.setPlaylistLength(0);
-  const { highRotation, mediumRotation } = await _getArtistRotations(
-    playlist.username ?? '',
-    mdb,
-    15,
-  );
-  const newPlaylist = _createPreferencePlaylist(
-    playlist,
-    `Radio based on ${playlist.username} recently listened tracks`,
-    'radio-pref',
-  );
+  const { topartists } = await getTopArtists(playlist.username ?? '', '3month');
+  const topArtists = [
+    ...new Set(
+      (topartists?.artist ?? [])
+        .map(({ name }: { name: string }) => mdb.artists[_getSortName(name)])
+        .filter(Boolean) as Artist[],
+    ),
+  ].slice(0, MEDIUM_ROTATION_ARTISTS);
+  const inRotation = new Set(topArtists);
+  const artists: Record<Rotation, Artist[]> = {
+    high: topArtists.slice(0, HIGH_ROTATION_ARTISTS),
+    medium: topArtists.slice(HIGH_ROTATION_ARTISTS),
+    low: mdb.artistsList().filter(artist => !inRotation.has(artist)),
+  };
+  const newPlaylist: Playlist = {
+    name: `Radio based on ${playlist.username} recently listened tracks`,
+    tracks: [],
+    type: 'radio-pref',
+    max: playlist.max,
+    username: playlist.username,
+  };
 
-  for (let index = 0; index < (playlist.max ?? 0); index++) {
-    if (_isHighRotationIndex(index)) {
-      newPlaylist.tracks.push(
-        _getRandomTrackFromArtists(highRotation, newPlaylist),
-      );
-    } else if (_isMediumRotationIndex(index)) {
-      newPlaylist.tracks.push(
-        _getRandomTrackFromArtists(mediumRotation, newPlaylist),
-      );
-    } else {
-      try {
-        const preferredArtist = _shuffle(highRotation)[0];
-        const relatedArtists = await _getNextSimilarArtist(
-          preferredArtist,
-          mdb,
-        );
-        newPlaylist.tracks.push(
-          _getRandomTrackFromArtists(relatedArtists, newPlaylist),
-        );
-      } catch (error) {
-        console.error('Unable to find a related radio track:', error);
-      }
-    }
-
+  for (let position = 1; position <= (playlist.max ?? 0); position++) {
+    const track = _getRadioTrack(
+      rotationForPosition(position),
+      artists,
+      newPlaylist,
+    );
+    if (!track) break;
+    newPlaylist.tracks.push(track);
     playerService.setPlaylistLength(newPlaylist.tracks.length);
   }
 
   return newPlaylist;
 };
+const _getRadioTrack = (
+  rotation: Rotation,
+  artists: Record<Rotation, Artist[]>,
+  playlist: Playlist,
+): Track | undefined => {
+  for (const fallback of RADIO_ROTATIONS[rotation].fallbacks) {
+    try {
+      return _getRandomTrackFromArtists(
+        artists[fallback],
+        playlist,
+        RADIO_ROTATIONS[fallback].maxDuration,
+      );
+    } catch {
+      // nothing eligible in this rotation: try the next one down
+    }
+  }
+  return undefined;
+};
+/**
+ * Artist radio: a high rotation track (at most 15 minutes) by the chosen
+ * artist, then a chain where each track is by an artist similar to the
+ * previous one, with medium or low rotation length (at most 6 minutes).
+ * The playlist ends when no similar artist has a short enough track left.
+ */
 export const getNewPlaylistForRadio = async (
   playlist: PlaylistRequest,
 ): Promise<Playlist> => {
@@ -245,13 +229,68 @@ export const getNewPlaylistForRadio = async (
   playerService.setPlaylistLength(0);
   const newPlaylist: Playlist = {
     name: `Artist radio for ${startArtist.name}`,
-    tracks: [_getRandomTrackFromArtists([startArtist], null)],
+    tracks: [],
     type: 'radio',
     max: playlist.max,
     artist: playlist.artist,
   };
-  await _getNextTrack(startArtist, mdb, newPlaylist);
+  newPlaylist.tracks.push(
+    _getRandomTrackFromArtists(
+      [startArtist],
+      newPlaylist,
+      RADIO_ROTATIONS.high.maxDuration,
+    ),
+  );
+  playerService.setPlaylistLength(1);
+
+  const similarCache = new Map<Artist, Promise<Artist[]>>();
+  const getSimilar = (artist: Artist) => {
+    if (!similarCache.has(artist)) {
+      similarCache.set(artist, _getNextSimilarArtist(artist, mdb));
+    }
+    return similarCache.get(artist)!;
+  };
+
+  let artist = startArtist;
+  while (newPlaylist.tracks.length < (playlist.max ?? 0)) {
+    const track = await _getSimilarRadioTrack(
+      await getSimilar(artist),
+      newPlaylist,
+    );
+    if (!track) break;
+    newPlaylist.tracks.push(track);
+    playerService.setPlaylistLength(newPlaylist.tracks.length);
+    artist = track.album.artist;
+  }
   return newPlaylist;
+};
+/** How many of the last tracks' artists the radio tries not to repeat. */
+const RECENT_ARTISTS = 5;
+/**
+ * A medium or low rotation track by one of `similar`, preferring artists
+ * that did not play in the last few tracks; undefined when none is left.
+ */
+const _getSimilarRadioTrack = async (
+  similar: Artist[],
+  playlist: Playlist,
+): Promise<Track | undefined> => {
+  const recent = new Set(
+    playlist.tracks.slice(-RECENT_ARTISTS).map(track => track.album?.artist),
+  );
+  const fresh = similar.filter(artist => !recent.has(artist));
+  for (const artists of [fresh, similar]) {
+    if (!artists.length) continue;
+    try {
+      return _getRandomTrackFromArtists(
+        artists,
+        playlist,
+        RADIO_ROTATIONS.low.maxDuration,
+      );
+    } catch {
+      // nothing eligible among these artists
+    }
+  }
+  return undefined;
 };
 const _addLastFmTracks = (
   mdb: MusicDB,
@@ -324,19 +363,20 @@ const MAX_TRACK_SELECTION_ATTEMPTS = 100;
 const _getRandomTrackFromArtists = (
   artists: Artist[],
   playlist: Playlist | null,
+  maxDuration = DEFAULT_MAX_DURATION,
 ): Track => {
   for (let attempt = 0; attempt < MAX_TRACK_SELECTION_ATTEMPTS; attempt++) {
     const artist = _sample(artists);
     const album = _sample(artist?.albums || []);
     const track = _sample(album?.tracks || []);
-    if (_isEligibleTrack(track, playlist)) return track;
+    if (_isEligibleTrack(track, playlist, maxDuration)) return track;
   }
 
   for (const artist of _shuffle(artists)) {
     for (const album of _shuffle(artist?.albums || [])) {
       const tracks = _shuffle(
         (album?.tracks || []).filter((track: Track) =>
-          _isEligibleTrack(track, playlist),
+          _isEligibleTrack(track, playlist, maxDuration),
         ),
       );
       if (tracks.length) return tracks[0];
@@ -345,13 +385,13 @@ const _getRandomTrackFromArtists = (
 
   throw new Error('No eligible tracks found for playlist.');
 };
+const DEFAULT_MAX_DURATION = 1000 * 60 * 10;
 const _isEligibleTrack = (
   track: Track | undefined,
   playlist: Playlist | null,
+  maxDuration: number,
 ): track is Track =>
-  !!track &&
-  track.duration <= 1000 * 60 * 10 &&
-  !playlist?.tracks.includes(track);
+  !!track && track.duration <= maxDuration && !playlist?.tracks.includes(track);
 const _sample = <T>(items: T[]): T | undefined =>
   items[Math.floor(Math.random() * items.length)];
 const _shuffle = <T>(list: T[]): T[] => {
@@ -377,23 +417,6 @@ const _stripFromName = (name: string, strip: string[]) => {
     }
   });
   return f;
-};
-const _getNextTrack = async (
-  artist: Artist,
-  mdb: MusicDB,
-  playlist: Playlist,
-) => {
-  while (playlist.tracks.length < (playlist.max ?? 0)) {
-    const similarArtists = await _getNextSimilarArtist(artist, mdb);
-    if (!similarArtists.length) return;
-
-    const track = _getRandomTrackFromArtists(similarArtists, playlist);
-    playlist.tracks.push(track);
-    playerService.setPlaylistLength(playlist.tracks.length);
-    const nextArtist = track.album?.artist;
-    if (!nextArtist) return;
-    artist = nextArtist;
-  }
 };
 const _getNextSimilarArtist = async (
   artist: Artist,
