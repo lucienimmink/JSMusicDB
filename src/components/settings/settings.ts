@@ -23,8 +23,10 @@ import {
   resetServer,
 } from '../../utils/node-mp3stream';
 import {
+  DEFAULT_SETTINGS,
   getLastParsed,
   getSettings,
+  PLAYLIST_SIZE,
   type SettingName,
   type Settings,
 } from '../../utils/settings';
@@ -45,7 +47,7 @@ const PARSED_DATE_FORMATTER = new Intl.DateTimeFormat(LOCALE, {
 @customElement('settings-nav')
 export class SettingsNav extends LitElement {
   @state()
-  settings: Partial<Settings>;
+  settings: Settings;
   stats: any;
   @state()
   lastFMUsername: any;
@@ -63,8 +65,8 @@ export class SettingsNav extends LitElement {
       headers,
       smallMuted,
       responsive,
-      settings,
       forms,
+      settings,
     ];
   }
   private readonly settingsService = new ServiceConsumer(this, settingsContext);
@@ -87,7 +89,7 @@ export class SettingsNav extends LitElement {
   );
   constructor() {
     super();
-    this.settings = {};
+    this.settings = { ...DEFAULT_SETTINGS };
     this.stats = {};
     this.mdb = null;
     this.lastFMUsername = '';
@@ -96,10 +98,7 @@ export class SettingsNav extends LitElement {
     this.showVersion = true;
     this._init();
     getSettings().then(async setting => {
-      this.settings = setting ?? {};
-      if (!this.settings.theme) {
-        this.settings.theme = 'light';
-      }
+      this.settings = setting;
       this.lastFMUsername = await getLastFMUserName();
       this.mp3stream = await getServer();
       if (this.mp3stream && this.stats) {
@@ -147,12 +146,12 @@ export class SettingsNav extends LitElement {
       await this.settingsService.value?.set('smallArt', false, this);
     }
     await this.settingsService.value?.set(prop, next, this);
-    this.settings = (await getSettings()) ?? {};
+    this.settings = await getSettings();
   }
   private async _setFeed(e: Event) {
     const value = (e.target as HTMLInputElement).value;
     await this.settingsService.value?.set('feed', value, this);
-    this.settings = (await getSettings()) ?? {};
+    this.settings = await getSettings();
   }
   private async _reloadCollection() {
     const jwt = await getJwt();
@@ -189,7 +188,39 @@ export class SettingsNav extends LitElement {
     const value = (e.target as HTMLInputElement).value;
     this.settings.recentlyListenedLimit = value;
     await this.settingsService.value?.set('recentlyListenedLimit', value, this);
-    this.settings = (await getSettings()) ?? {};
+    this.settings = await getSettings();
+  }
+  private async _setPlaylistSize(e: Event) {
+    const input = e.target as HTMLInputElement;
+    // min, max and step="1" in the markup do the validation
+    if (!input.checkValidity() || input.value === '') return;
+    await this.settingsService.value?.set(
+      'playlistSize',
+      input.valueAsNumber,
+      this,
+    );
+    this.settings = await getSettings();
+  }
+  private _renderPlaylistSettings() {
+    return html`<div class="container container-block">
+      <h2 class="header">Playlist settings</h2>
+      <p>
+        <label>
+          Number of tracks in a generated playlist
+          <input
+            type="number"
+            inputmode="numeric"
+            min=${PLAYLIST_SIZE.min}
+            max=${PLAYLIST_SIZE.max}
+            step="1"
+            required
+            placeholder="A whole number from ${PLAYLIST_SIZE.min} to ${PLAYLIST_SIZE.max}"
+            .value=${String(this.settings.playlistSize)}
+            @change=${(e: Event) => this._setPlaylistSize(e)}
+          />
+        </label>
+      </p>
+    </div>`;
   }
   private _renderUserInfo() {
     return html`<div class="container container-block">
@@ -354,7 +385,7 @@ export class SettingsNav extends LitElement {
               min="1"
               max="10"
               step="1"
-              .value=${this.settings?.recentlyListenedLimit || 6}
+              .value=${this.settings?.recentlyListenedLimit}
               @change="${(e: Event) => this._setRecentlyListenedLimit(e)}"
             />
             <output
@@ -467,9 +498,9 @@ export class SettingsNav extends LitElement {
   render() {
     return html`
       ${this._renderUserInfo()} ${this._renderCollectionSettings()}
-      ${this._renderPlayerSettings()} ${this._renderThemeSettings()}
-      ${this._renderNowPlayingSettings()} ${this._renderRSSFeedSettings()}
-      ${this._renderInformation()}
+      ${this._renderPlayerSettings()} ${this._renderPlaylistSettings()}
+      ${this._renderThemeSettings()} ${this._renderNowPlayingSettings()}
+      ${this._renderRSSFeedSettings()} ${this._renderInformation()}
     `;
   }
 }

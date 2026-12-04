@@ -1,13 +1,17 @@
 import { css } from 'lit';
 
+/*
+ * Each setting is one row: its text on one line, its control(s) after it.
+ * Text fields fill the rest of the row and wrap below the text when the row
+ * gets too narrow.
+ */
 export default css`
-  .btn-small {
-    margin-left: 1rem;
-  }
   p {
-    margin: 0.5rem 1rem 0.7rem;
+    margin: 0.5rem 1rem 0.75rem;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
+    gap: 0.5rem 0.75rem;
 
     &.radio-group {
       flex-direction: column;
@@ -16,9 +20,16 @@ export default css`
   }
   label {
     display: flex;
+    flex-wrap: wrap;
+    flex: 1 1 auto;
     align-items: center;
+    gap: 0.5rem 0.75rem;
     cursor: pointer;
-    margin-bottom: 0.5rem;
+  }
+  .radio-group label,
+  label:has(> input[type='checkbox']) {
+    flex: 0 1 auto;
+    flex-wrap: nowrap;
   }
   input,
   output,
@@ -32,31 +43,52 @@ export default css`
   }
   input[type='checkbox'],
   input[type='radio'] {
+    flex: 0 0 auto;
     width: 1.5rem;
     height: 1.5rem;
-    margin: 0 0.75rem 0 0;
+    margin: 0;
   }
+  input[type='password'],
   input[type='url'] {
-    border: 0;
-    padding: 1em 2em;
-    font-size: 1em;
-    width: 100%;
+    flex: 1 1 16rem;
+    width: auto;
+    min-width: 0;
+  }
+  /* a short number: stays after its label, which wraps its own text instead */
+  label:has(> input[type='number']) {
+    flex-wrap: nowrap;
+  }
+  input[type='number'] {
+    flex: 0 0 8rem;
+    width: auto;
   }
   input[type='range'] {
-    margin-inline: 1em;
+    flex: 1 1 8rem;
+    margin: 0;
 
     + output {
-      border: 1px solid transparent;
-      padding: 0.1em 0.5em;
-      font-size: 1em;
-      transition: all 0.1s linear;
-      margin-inline-end: 1em;
-      text-align: center;
+      flex: 0 0 auto;
+      min-width: 2ch;
+      margin: 0;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+  /* md and up: compact controls instead of filling the row */
+  @media (min-width: 576px) {
+    label:has(> input[type='range']),
+    label:has(> input[type='number']) {
+      flex-grow: 0;
+    }
+    input[type='range'] {
+      flex: 0 1 12rem;
+    }
+    input[type='password'] {
+      flex: 0 1 20rem;
     }
   }
   select {
     padding: 0.3rem 0.5rem;
-    margin-inline-start: 0.5em;
+    margin: 0;
   }
   table {
     margin: 0.25rem 1rem 1rem;

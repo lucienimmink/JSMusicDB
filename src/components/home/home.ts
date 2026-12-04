@@ -20,7 +20,7 @@ import {
   setRecentlyPlayed,
 } from '../../utils/musicdb';
 import { getJwt, getRSSFeed, getServer } from '../../utils/node-mp3stream';
-import { getSettingByName } from '../../utils/settings';
+import { DEFAULT_SETTINGS, getSettingByName } from '../../utils/settings';
 import { cdSVG } from '../icons/cd';
 import { lovedHeartIcon } from '../icons/heart';
 import { hqIcon } from '../icons/hq';
@@ -45,7 +45,7 @@ export class HomeNav extends LitElement {
   @state()
   currentTrack: any = null;
   @state()
-  recentlyListenedLimit = '6';
+  recentlyListenedLimit = DEFAULT_SETTINGS.recentlyListenedLimit;
 
   private readonly INTERVAL = 1000 * 9;
   private readonly LATEST_ADDITIONS = 12;
@@ -102,8 +102,9 @@ export class HomeNav extends LitElement {
     const mdb = await musicdb;
     if (!this.isConnected) return;
     this.recentAdded = mdb.getLatestAdditions(this.LATEST_ADDITIONS);
-    this.recentlyListenedLimit =
-      (await getSettingByName('recentlyListenedLimit')) || '6';
+    this.recentlyListenedLimit = await getSettingByName(
+      'recentlyListenedLimit',
+    );
     await this._updateFeed();
   }
   private async _loadRecentTracks() {

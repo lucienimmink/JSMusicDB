@@ -35,6 +35,10 @@ export default css`
       outline: 2px solid var(--focus-ring);
       outline-offset: -2px;
     }
+    &:user-invalid {
+      border-color: var(--error-color);
+      outline-color: var(--error-color);
+    }
   }
   select {
     /* opaque: the native option list doesn't show what's behind a

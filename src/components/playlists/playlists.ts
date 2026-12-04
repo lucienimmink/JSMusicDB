@@ -7,10 +7,15 @@ import headers from '../../styles/headers';
 import playlists from '../../styles/playlists';
 import responsive from '../../styles/responsive';
 import smallMuted from '../../styles/small-muted';
-import { navigationContext, playerContext } from '../../services/contexts';
+import {
+  navigationContext,
+  playerContext,
+  settingsContext,
+} from '../../services/contexts';
 import type { PlayerTrackUpdate } from '../../services/player-service';
 import { ServiceConsumer } from '../../services/service-consumer';
 import { getLastFMUserName } from '../../utils/lastfm';
+import { getPlaylistSize, PLAYLIST_SIZE } from '../../utils/settings';
 import {
   getCurrentPlaylist,
   getNewPlaylistForLovedTracks,
@@ -34,6 +39,7 @@ import type { Playlist } from '../../utils/player';
 export class LetterNav extends LitElement {
   @property()
   activeroute: string;
+  @state()
   max: number;
   @property()
   current: Playlist | null;
@@ -75,6 +81,19 @@ export class LetterNav extends LitElement {
     },
   );
   private readonly navigation = new ServiceConsumer(this, navigationContext);
+  protected readonly settings = new ServiceConsumer(
+    this,
+    settingsContext,
+    (settings, signal) => {
+      settings.on(
+        'change',
+        ({ setting }) => {
+          if (setting === 'playlistSize') void this._loadPlaylistSize();
+        },
+        { signal },
+      );
+    },
+  );
 
   static get styles() {
     return [
@@ -378,6 +397,10 @@ export class LetterNav extends LitElement {
   connectedCallback() {
     super.connectedCallback();
     this._getPlaylists();
+    void this._loadPlaylistSize();
+  }
+  private async _loadPlaylistSize() {
+    this.max = await getPlaylistSize();
   }
   constructor() {
     super();
@@ -390,7 +413,7 @@ export class LetterNav extends LitElement {
     this.pasteError = false;
     this.artists = [];
     this.loading = false;
-    this.max = 100;
+    this.max = PLAYLIST_SIZE.default;
     this.playlistId = '';
     this.currentPlaylistId = '';
     this.newPlaylistLength = 0;
