@@ -10,6 +10,7 @@ import { libraryContext, navigationContext } from '../../services/contexts';
 import { ServiceConsumer } from '../../services/service-consumer';
 import musicdb from '../musicdb';
 import './../app-link/app-link';
+import albumArtTransition from '../../styles/album-art-transition';
 import type { Album, Artist, Track } from '../musicdb';
 
 const MAX = 100;
@@ -44,7 +45,7 @@ export class SearchNav extends LitElement {
   tracks?: SearchResults<Track>;
 
   static get styles() {
-    return [container, headers, smallMuted, warn, search];
+    return [container, headers, smallMuted, warn, search, albumArtTransition];
   }
   protected readonly library = new ServiceConsumer(
     this,
@@ -158,6 +159,7 @@ export class SearchNav extends LitElement {
                   }/album/${album.escapedName}"
                 >
                   <album-art
+                    part="album-art"
                     artist="${album.artist.albumArtist || album.artist.name}"
                     album="${album.name}"
                     mbid="${album.mbid}"

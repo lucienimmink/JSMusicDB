@@ -5,11 +5,12 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import smallMuted from '../../styles/small-muted';
 import panel from '../../styles/panel';
 import gridItem from '../../styles/grid-item';
+import albumArtTransition from '../../styles/album-art-transition';
 
 @customElement('album-in-grid')
 export class AlbumInGrid extends LitElement {
   static get styles() {
-    return [smallMuted, gridItem, panel];
+    return [smallMuted, gridItem, panel, albumArtTransition];
   }
   @property({ attribute: false })
   album: Album | undefined;
@@ -31,6 +32,7 @@ export class AlbumInGrid extends LitElement {
               >
                 <div class="panel ${this.home ? 'panel-home' : ''}">
                   <album-art
+                    part="album-art"
                     artist=${ifDefined(
                       this.album?.artist?.albumArtist ||
                         this.album?.artist?.name,

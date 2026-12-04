@@ -4,11 +4,12 @@ import { customElement, property } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import smallMuted from '../../styles/small-muted';
 import itemInList from '../../styles/item-in-list';
+import albumArtTransition from '../../styles/album-art-transition';
 
 @customElement('album-in-list')
 export class AlbumInList extends LitElement {
   static get styles() {
-    return [smallMuted, itemInList];
+    return [smallMuted, itemInList, albumArtTransition];
   }
   @property({ attribute: false })
   album: Album | undefined;
@@ -28,6 +29,7 @@ export class AlbumInList extends LitElement {
                 }/album/${this?.album?.escapedName}"
               >
                 <album-art
+                  part="album-art"
                   artist=${ifDefined(
                     this.album?.artist?.albumArtist || this.album?.artist?.name,
                   )}

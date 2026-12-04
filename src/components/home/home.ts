@@ -293,7 +293,11 @@ export class HomeNav extends LitElement {
               <div class="grid">
                 ${this.recentAdded?.map(
                   (album: any) => html`
-                    <album-in-grid .album=${album} home></album-in-grid>
+                    <album-in-grid
+                      .album=${album}
+                      home
+                      exportparts="album-art"
+                    ></album-in-grid>
                   `,
                 )}
               </div>

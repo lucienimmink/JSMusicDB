@@ -220,16 +220,22 @@ export class LitMusicdb extends LitElement {
     await animateCSS(this.loadingWrapper, 'fadeOut');
   }
   protected _changeUrl(url = '/') {
-    if (this.route === url) return;
+    if (this.route === url) {
+      // a link to the page already shown still scrolls back to the top
+      window.scrollTo(0, 0);
+      return;
+    }
     this.route = url;
     this.letter = url.split('/letter/')?.[1]?.split('/')[0];
     this.artist = url.split('/artist/')?.[1]?.split('/')[0];
     this.album = url.split('/album/')?.[1]?.split('/')[0];
-    window.scrollTo(0, 0);
     const outlet = this.outlet;
     if (outlet) outlet.style.viewTransitionName = 'outlet';
 
+    // scroll inside the transition, so the old view (with the clicked album
+    // art where it was on screen) is captured before the jump to the top
     const navigate = async () => {
+      window.scrollTo(0, 0);
       await this.appRouter.goto(url);
     };
     return startViewTransition(navigate);

@@ -154,16 +154,9 @@ export class LetterNav extends LitElement {
   private _renderAlbum(album: Album, index: number) {
     return html`
       <li data-index=${index}>
-        <album-in-list
-          @click=${this._handleClick}
-          .album=${album}
-        ></album-in-list>
+        <album-in-list .album=${album} exportparts="album-art"></album-in-list>
       </li>
     `;
-  }
-
-  private _handleClick(e: Event) {
-    (e.currentTarget as HTMLElement).style.viewTransitionName = 'album-art';
   }
 
   render() {

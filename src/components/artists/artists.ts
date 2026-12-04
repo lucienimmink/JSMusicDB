@@ -127,10 +127,7 @@ export class LetterNav extends LitElement {
 
   private _renderArtist(artist: Artist, index: number) {
     return html`<li data-index=${index}>
-      <artist-in-list
-        .artist=${artist}
-        @click=${this._handleClick}
-      ></artist-in-list>
+      <artist-in-list .artist=${artist}></artist-in-list>
     </li>`;
   }
   private _renderArtists(artist: ArtistListItem, index: number) {
@@ -164,10 +161,6 @@ export class LetterNav extends LitElement {
       @rangeChanged=${this.stickyHeader.update}
     >
     </lit-virtualizer>`;
-  }
-
-  private _handleClick(e: Event) {
-    (e.currentTarget as HTMLElement).style.viewTransitionName = 'album-art';
   }
 
   render() {

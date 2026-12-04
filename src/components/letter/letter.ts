@@ -43,16 +43,8 @@ export class Letter extends LitElement {
       this.getArtists(this.letter);
     }
   }
-  _handleClick(e: Event) {
-    (e.currentTarget as HTMLElement).style.viewTransitionName = 'album-art';
-  }
   private _renderArtist(artist: Artist) {
-    return html`
-      <artist-in-grid
-        .artist=${artist}
-        @click=${this._handleClick}
-      ></artist-in-grid>
-    `;
+    return html` <artist-in-grid .artist=${artist}></artist-in-grid> `;
   }
   render() {
     return html` ${this.artists.map((artist: Artist) =>

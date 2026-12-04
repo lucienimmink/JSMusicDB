@@ -27,8 +27,17 @@ export default css`
     border: 1px solid var(--background);
     border-radius: var(--radius-large);
     transition: all 0.1s ease-in-out;
-    view-transition-name: album-art;
     cursor: pointer;
+    /*
+     * The view-transition-name comes from the document (view-transitions.css,
+     * via the album-art part): names set inside a shadow root do not take
+     * part in a document view transition. While the overlay is open its art
+     * carries the name; !important lets this shadow rule beat the document's.
+     */
+    &:has(~ dialog[open]) {
+      view-transition-name: none !important;
+      visibility: hidden;
+    }
     @media (min-width: 1024px) {
       margin-left: -42px;
       flex: 0 0 190px;

@@ -21,6 +21,7 @@ import {
 import type { PlayerTrackUpdate } from '../../services/player-service';
 import { ServiceConsumer } from '../../services/service-consumer';
 import { getSettingByName } from '../../utils/settings';
+import { startViewTransition } from '../../utils/view-transitions';
 import { hqIcon } from '../icons/hq';
 import musicdb from '../musicdb';
 import '../track/track';
@@ -123,16 +124,28 @@ export class AlbumDetails extends LitElement {
     e.preventDefault();
     this.dispatchEvent(new Event('queue'));
   }
+  /*
+   * Opening and closing run in a view transition. Both arts are exported as
+   * the album-art part, which view-transitions.css names; while the overlay
+   * is open the hero drops the name (see album-details styles), so the art
+   * grows into the overlay and shrinks back into the hero. The overlay art
+   * loads up front (no-lazy) so there is an image to grow into.
+   */
   @eventOptions({ passive: true })
   _openModal() {
     if (this.latestTrack) this.track = { ...this.latestTrack };
-    this.dialog?.showModal();
+    startViewTransition(() => this.dialog?.showModal());
     this.navigation.value?.setScrollLocked(true);
   }
   @eventOptions({ passive: true })
   _closeModal() {
-    this.dialog?.requestClose();
+    if (this.dialog?.open) startViewTransition(() => this.dialog?.close());
     this.navigation.value?.setScrollLocked(false);
+  }
+  /** Escape: close through the transition instead of instantly. */
+  private _cancelModal(e: Event) {
+    e.preventDefault();
+    this._closeModal();
   }
   _getModalDimension() {
     return Math.min(window.innerHeight, window.innerHeight) - 300;
@@ -282,11 +295,12 @@ export class AlbumDetails extends LitElement {
             mbid="${this.albumDetails?.mbid}"
             ?static=${true}
             dimension="190"
+            part="album-art"
             @click=${this._openModal}
           ></album-art>
           <dialog
             @close=${this._closeModal}
-            @cancel=${this._closeModal}
+            @cancel=${this._cancelModal}
             class="album-art-modal"
           >
             <div
@@ -302,6 +316,8 @@ export class AlbumDetails extends LitElement {
                 mbid="${this.albumDetails?.mbid}"
                 dimension="${this._getModalDimension()}"
                 visible="true"
+                no-lazy
+                part="album-art"
                 ?static=${true}
                 @click=${this._closeModal}
               ></album-art>

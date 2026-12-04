@@ -37,7 +37,11 @@ export default (controller: LitMusicdb) =>
       name: 'home',
       path: '/',
       render: () => {
-        return renderCallback(html`<home-nav></home-nav>`, '/', controller);
+        return renderCallback(
+          html`<home-nav exportparts="album-art"></home-nav>`,
+          '/',
+          controller,
+        );
       },
       enter: async () => {
         await import('./components/home/home.js');
@@ -70,6 +74,7 @@ export default (controller: LitMusicdb) =>
         return renderCallback(
           html`<release-alert .artist="${props.artist ?? ''}"></release-alert>
             <albums-in-artist
+              exportparts="album-art"
               .artist="${props.artist ?? ''}"
             ></albums-in-artist>`,
           '/letter/:letter/artist/:artist',
@@ -90,6 +95,7 @@ export default (controller: LitMusicdb) =>
       render: props => {
         return renderCallback(
           html`<tracks-in-album
+            exportparts="album-art"
             .artist="${props.artist ?? ''}"
             .album="${props.album ?? ''}"
           ></tracks-in-album>`,
@@ -123,6 +129,7 @@ export default (controller: LitMusicdb) =>
       render: () => {
         return renderCallback(
           html`<years-nav
+            exportparts="album-art"
             .hasVisiblePlayer=${controller.showPlayer}
           ></years-nav>`,
           '/years',
@@ -157,6 +164,7 @@ export default (controller: LitMusicdb) =>
       render: () => {
         return renderCallback(
           html`<albums-nav
+            exportparts="album-art"
             .hasVisiblePlayer=${controller.showPlayer}
           ></albums-nav>`,
           '/albums',
@@ -226,7 +234,10 @@ export default (controller: LitMusicdb) =>
       }),
       render: props => {
         return renderCallback(
-          html`<search-nav .query="${props?.query ?? ''}"></search-nav>`,
+          html`<search-nav
+            exportparts="album-art"
+            .query="${props?.query ?? ''}"
+          ></search-nav>`,
           '/search/:query',
           controller,
         );

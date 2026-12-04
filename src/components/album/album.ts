@@ -225,6 +225,7 @@ export class TracksInAlbum extends LitElement {
   }
   render() {
     return html` <album-details
+        exportparts="album-art"
         artist="${this.artist}"
         album="${this.album}"
         @play=${(e: Event) => this._setPlaylist(e)}

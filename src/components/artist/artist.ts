@@ -40,16 +40,9 @@ export class Artist extends LitElement {
     this.albums =
       mdb.artists[artist]?.sortAndReturnAlbumsBy('year', 'asc') || [];
   }
-  _handleClick(e: any) {
-    const { target } = e;
-    target.style.viewTransitionName = 'album-art';
-  }
   private _renderAlbum(album: Album) {
     return html`
-      <album-in-grid
-        .album=${album}
-        @click=${this._handleClick}
-      ></album-in-grid>
+      <album-in-grid .album=${album} exportparts="album-art"></album-in-grid>
     `;
   }
 

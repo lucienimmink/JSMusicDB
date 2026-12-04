@@ -124,10 +124,7 @@ export class LetterNav extends LitElement {
   }
   private _renderAlbum(album: Album, index: number) {
     return html`<li data-index=${index}>
-      <album-in-list
-        @click=${this._handleClick}
-        .album=${album}
-      ></album-in-list>
+      <album-in-list .album=${album} exportparts="album-art"></album-in-list>
     </li>`;
   }
   private _renderAlbumListItem(album: AlbumListItem, index: number) {
@@ -158,11 +155,6 @@ export class LetterNav extends LitElement {
       @rangeChanged=${this.stickyHeader.update}
     >
     </lit-virtualizer>`;
-  }
-
-  private _handleClick(e: any) {
-    const { target } = e;
-    target.style.viewTransitionName = 'album-art';
   }
 
   render() {

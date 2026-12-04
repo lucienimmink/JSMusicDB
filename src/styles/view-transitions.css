@@ -51,3 +51,24 @@
   /* Don't fade the new view in */
   animation: none;
 }
+
+/*
+ * Album art. Named here because names set inside a shadow root do not take
+ * part in a document view transition; the art is exported as a part from
+ * album-details up to lit-musicdb.
+ */
+lit-musicdb::part(album-art) {
+  view-transition-name: album-art;
+}
+/* album art growing into (and back from) the album art overlay */
+::view-transition-group(album-art) {
+  animation-duration: 300ms;
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(album-art),
+  ::view-transition-old(album-art),
+  ::view-transition-new(album-art) {
+    animation-duration: 0s;
+  }
+}
