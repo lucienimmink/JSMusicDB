@@ -25,6 +25,14 @@ import { getJwt } from './utils/node-mp3stream';
 import { setDocumentStyles } from './utils/document-styles';
 import { startViewTransition } from './utils/view-transitions';
 import { getSettingByName } from './utils/settings';
+import { AlbumArtEvent } from './components/album/album-art-event';
+import {
+  addCustomCss,
+  currentBgColor,
+  getColorsFromRGBWithBGColor,
+  getDominantColorByURL,
+  removeCustomCss,
+} from './utils/colour';
 import {
   OpenTrackInfoEvent,
   type TrackInfoModal,
@@ -117,6 +125,7 @@ export class LitMusicdb extends LitElement {
     super.connectedCallback();
     window.addEventListener('popstate', this._handlePopState);
     this.addEventListener(OpenTrackInfoEvent.eventName, this._openTrackInfo);
+    this.addEventListener(AlbumArtEvent.eventName, this._setAlbumArt);
     this._listenToServices();
     this._init();
   }
@@ -124,6 +133,7 @@ export class LitMusicdb extends LitElement {
     super.disconnectedCallback();
     window.removeEventListener('popstate', this._handlePopState);
     this.removeEventListener(OpenTrackInfoEvent.eventName, this._openTrackInfo);
+    this.removeEventListener(AlbumArtEvent.eventName, this._setAlbumArt);
     this.listeners?.abort();
     this.listeners = undefined;
   }
@@ -133,7 +143,10 @@ export class LitMusicdb extends LitElement {
     const { signal } = this.listeners;
     this.player.on(
       'active-change',
-      ({ active }) => (this.showPlayer = active),
+      ({ active }) => {
+        this.showPlayer = active;
+        void this._updateAccent();
+      },
       {
         signal,
       },
@@ -148,6 +161,31 @@ export class LitMusicdb extends LitElement {
     this.session.on('lastfm-reset', () => this._resetLastFM(), { signal });
     this.navigation.on('navigate', ({ path }) => void this._changeUrl(path), {
       signal,
+    });
+  }
+  /** Hero art of the album page being shown; null on other pages. */
+  private albumArt: string | null = null;
+  private _setAlbumArt = (event: AlbumArtEvent) => {
+    this.albumArt = event.art;
+    void this._updateAccent();
+  };
+  /**
+   * While a player is active it sets the accent from the playing track.
+   * Otherwise the album page's art sets it (with the dynamic accent colour
+   * setting on), and every other page uses the default accent.
+   */
+  private async _updateAccent() {
+    if (this.showPlayer) return;
+    const art = this.albumArt;
+    if (!art || !(await getSettingByName('dynamicTheme'))) {
+      removeCustomCss();
+      return;
+    }
+    const bgColor = (await currentBgColor()) || '';
+    getDominantColorByURL(art, rgba => {
+      // the page or player may have changed while the colour was computed
+      if (this.showPlayer || this.albumArt !== art) return;
+      addCustomCss(getColorsFromRGBWithBGColor(rgba, bgColor));
     });
   }
   private _openTrackInfo = (event: OpenTrackInfoEvent) => {
@@ -226,6 +264,10 @@ export class LitMusicdb extends LitElement {
       return;
     }
     this.route = url;
+    // an album page reports its art once shown; until then the accent stays,
+    // so going from album to album does not flash the default accent
+    this.albumArt = null;
+    if (!url.includes('/album/')) void this._updateAccent();
     this.letter = url.split('/letter/')?.[1]?.split('/')[0];
     this.artist = url.split('/artist/')?.[1]?.split('/')[0];
     this.album = url.split('/album/')?.[1]?.split('/')[0];
@@ -255,6 +297,9 @@ export class LitMusicdb extends LitElement {
   _toggleSetting({ setting }: SettingChange) {
     if (setting === 'theme') {
       this._getTheme();
+    }
+    if (setting === 'theme' || setting === 'dynamicTheme') {
+      void this._updateAccent();
     }
   }
   _resetServer() {

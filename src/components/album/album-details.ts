@@ -22,6 +22,8 @@ import type { PlayerTrackUpdate } from '../../services/player-service';
 import { ServiceConsumer } from '../../services/service-consumer';
 import { getSettingByName } from '../../utils/settings';
 import { startViewTransition } from '../../utils/view-transitions';
+import { AlbumArtEvent } from './album-art-event';
+import type { AlbumArt } from '../album-art/album-art';
 import { hqIcon } from '../icons/hq';
 import musicdb from '../musicdb';
 import '../track/track';
@@ -141,6 +143,11 @@ export class AlbumDetails extends LitElement {
   _closeModal() {
     if (this.dialog?.open) startViewTransition(() => this.dialog?.close());
     this.navigation.value?.setScrollLocked(false);
+  }
+  private _heroArt(e: CustomEvent<{ art: string }>) {
+    e.stopPropagation();
+    const { isDefault } = e.currentTarget as AlbumArt;
+    this.dispatchEvent(new AlbumArtEvent(isDefault ? null : e.detail.art));
   }
   /** Escape: close through the transition instead of instantly. */
   private _cancelModal(e: Event) {
@@ -296,6 +303,7 @@ export class AlbumDetails extends LitElement {
             ?static=${true}
             dimension="190"
             part="album-art"
+            @art=${this._heroArt}
             @click=${this._openModal}
           ></album-art>
           <dialog
