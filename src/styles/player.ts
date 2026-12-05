@@ -6,8 +6,7 @@ import { css } from 'lit';
  * - circular flat buttons, with the play/pause button as a
  *   "suggested-action" (accent filled) circular button
  * - a "heading" title and a dimmed subtitle
- * - a slim, rounded accent progress line with a buffered bar that grows on
- *   hover, with a position marker and time tooltip under the pointer
+ * - the shared seekbar (styles/seekbar.ts) as a slim line along the top
  */
 export default css`
   :host {
@@ -34,91 +33,9 @@ export default css`
     height: 100%;
   }
 
-  /*
-   * progress: slim accent line along the top edge. The .progress box keeps
-   * its 4px layout height; the visible .track grows upward over the page on
-   * hover, so nothing else in the bar moves. --hover-x and data-hover-time
-   * are set from the pointer position; everything else here is CSS.
-   */
+  /* the shared seekbar (styles/seekbar.ts) along the top edge */
   .progress {
-    --track-height: 4px;
     flex: 0 0 auto;
-    height: 4px;
-    overflow: visible;
-    background: none;
-    /* a hit area taller than the 4px line */
-    &::before {
-      content: '';
-      position: absolute;
-      inset: -6px 0 -4px;
-    }
-    /* hover time tooltip, sized to its text and kept fully on screen at both
-       ends (the clamp leaves room for the widest, HH:mm:ss, text) */
-    &::after {
-      content: attr(data-hover-time);
-      position: absolute;
-      bottom: calc(var(--track-height) + 8px);
-      left: clamp(
-        calc(4ch + 0.5rem),
-        var(--hover-x, 0%),
-        calc(100% - 4ch - 0.5rem)
-      );
-      translate: -50% 0;
-      padding: 0.25rem 0.5rem;
-      border-radius: var(--radius-small);
-      background: var(--text-color);
-      color: var(--background2);
-      font-size: 0.875rem;
-      font-variant-numeric: tabular-nums;
-      text-align: center;
-      white-space: nowrap;
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.15s ease-out;
-    }
-  }
-  .track {
-    position: absolute;
-    inset-inline: 0;
-    bottom: 0;
-    height: var(--track-height);
-    overflow: hidden;
-    background: var(--progress-background);
-    transition: height 0.15s ease-out;
-    /* hover position marker */
-    &::after {
-      content: '';
-      position: absolute;
-      inset-block: 0;
-      left: var(--hover-x, 0%);
-      width: 2px;
-      translate: -50% 0;
-      background: var(--text-color);
-      opacity: 0;
-      transition: opacity 0.15s ease-out;
-    }
-  }
-  .progress-bar {
-    height: 100%;
-    border-radius: 0 999px 999px 0;
-  }
-  @media (hover: hover) {
-    .progress:hover {
-      --track-height: 10px;
-      .track::after {
-        opacity: 1;
-      }
-    }
-    .progress[data-hover-time]:hover::after {
-      opacity: 1;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .track,
-    .track::after,
-    .progress::after {
-      transition: none;
-    }
   }
 
   .row {

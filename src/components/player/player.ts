@@ -10,6 +10,7 @@ import buttons from '../../styles/buttons';
 import controls from '../../styles/controls';
 import player from '../../styles/player';
 import progress from '../../styles/progress-bar';
+import seekbar from '../../styles/seekbar';
 import responsive from '../../styles/responsive';
 import smallMuted from '../../styles/small-muted';
 import {
@@ -58,7 +59,7 @@ import {
 } from '../../utils/player';
 import type { Track } from '../musicdb';
 import { getSettingByName } from '../../utils/settings';
-import { formatClock } from '../../utils/time';
+import { seekFraction, setSeekHover } from '../../utils/seekbar';
 import { renderPlayer } from './player-view';
 
 const ONEMINUTE = 1 * 60 * 1000;
@@ -148,6 +149,7 @@ export class Album extends LitElement {
     return [
       animationCSS,
       progress,
+      seekbar,
       controls,
       responsive,
       buttons,
@@ -763,22 +765,13 @@ export class Album extends LitElement {
   _setPosition(e: MouseEvent | TouchEvent) {
     const track = this.track;
     if (!track) return;
-    const clientX =
-      'changedTouches' in e ? e.changedTouches[0].clientX : e.clientX;
-    const perc = clientX / (e.currentTarget as HTMLElement).clientWidth;
+    const point = 'changedTouches' in e ? e.changedTouches[0] : e;
+    const perc = seekFraction(point, e.currentTarget as HTMLElement);
     const pos = (track.duration / 1000) * perc;
     this._play(pos);
   }
-  // Only feeds the cursor position to CSS; the hover marker, tooltip and their
-  // visibility are styled in styles/player.ts.
   _setHoverPosition(e: PointerEvent) {
-    const track = this.track;
-    if (!track) return;
-    const bar = e.currentTarget as HTMLElement;
-    const { left, width } = bar.getBoundingClientRect();
-    const perc = Math.min(Math.max((e.clientX - left) / width, 0), 1);
-    bar.style.setProperty('--hover-x', `${perc * 100}%`);
-    bar.dataset.hoverTime = formatClock(track.duration * perc, track.duration);
+    if (this.track) setSeekHover(e, this.track.duration);
   }
   _toggleLoved() {
     const track = this.track;

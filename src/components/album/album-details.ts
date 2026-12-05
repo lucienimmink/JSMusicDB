@@ -10,6 +10,7 @@ import {
 import albumDetails from '../../styles/album-details';
 import buttons from '../../styles/buttons';
 import progress from '../../styles/progress-bar';
+import seekbar from '../../styles/seekbar';
 import container from '../../styles/container';
 import responsive from '../../styles/responsive';
 import smallMuted from '../../styles/small-muted';
@@ -28,6 +29,7 @@ import { hqIcon } from '../icons/hq';
 import musicdb from '../musicdb';
 import '../track/track';
 import { LOCALE } from '../../utils/date';
+import { seekFraction, setSeekHover } from '../../utils/seekbar';
 import { styleMap } from 'lit/directives/style-map.js';
 import { playIcon } from '../icons/play';
 import { pauseIcon } from '../icons/pause';
@@ -71,7 +73,15 @@ export class AlbumDetails extends LitElement {
   );
 
   static get styles() {
-    return [container, buttons, albumDetails, progress, smallMuted, responsive];
+    return [
+      container,
+      buttons,
+      progress,
+      seekbar,
+      albumDetails,
+      smallMuted,
+      responsive,
+    ];
   }
 
   constructor() {
@@ -182,10 +192,13 @@ export class AlbumDetails extends LitElement {
     return !!this.dialog?.open;
   }
 
-  _setPosition(e: any) {
-    const perc = e.offsetX / e.currentTarget.offsetWidth;
-    const pos = (this.track.duration / 1000) * perc;
-    this.playback.value?.setPosition(pos);
+  _setPosition(e: MouseEvent) {
+    if (!this.track) return;
+    const perc = seekFraction(e, e.currentTarget as HTMLElement);
+    this.playback.value?.setPosition((this.track.duration / 1000) * perc);
+  }
+  _setHoverPosition(e: PointerEvent) {
+    if (this.track) setSeekHover(e, this.track.duration);
   }
 
   _togglePlayPause() {
@@ -205,18 +218,30 @@ export class AlbumDetails extends LitElement {
     </div>`;
   }
 
+  // Same seekbar as the player bar (styles/seekbar.ts).
   private _renderProgressBar() {
     return html`<div
       class="progress"
-      @click=${(e: Event) => this._setPosition(e)}
+      @click=${(e: MouseEvent) => this._setPosition(e)}
+      @pointermove=${(e: PointerEvent) => this._setHoverPosition(e)}
     >
-      <div
-        class="progress-bar ${this.track?.isPlaying ? '' : 'paused'}"
-        style=${styleMap({
-          '--progress-perc':
-            (this.track?.position / this.track?.duration) * 100 + '%',
-        })}
-      ></div>
+      <div class="track">
+        <div
+          class="progress-bar progress-buffered-bar"
+          style=${styleMap({
+            '--progress-perc':
+              ((this.track?.buffered?.end ?? 0) / this.track?.duration) * 100 +
+              '%',
+          })}
+        ></div>
+        <div
+          class="progress-bar ${this.track?.isPlaying ? '' : 'paused'}"
+          style=${styleMap({
+            '--progress-perc':
+              (this.track?.position / this.track?.duration) * 100 + '%',
+          })}
+        ></div>
+      </div>
     </div>`;
   }
 

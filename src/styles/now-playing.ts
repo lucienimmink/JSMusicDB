@@ -195,29 +195,38 @@ export default css`
   }
   /* time + seek bar, styled after a libadwaita GtkScale */
   .time-controls {
+    --time-padding-block: 0px;
     display: flex;
     align-items: center;
     gap: 0.75rem;
   }
+  .time,
+  .progress {
+    font-size: 0.875rem;
+  }
   .time {
     flex-grow: 0;
     white-space: nowrap;
-    font-size: 0.875rem;
+    padding-block: var(--time-padding-block);
     font-variant-numeric: tabular-nums;
     font-family: inherit;
     opacity: var(--dim-opacity);
   }
+  /* the shared seekbar (styles/seekbar.ts), as a rounded line centred
+     between the times; on hover it grows to exactly their height (same font
+     size, so 1lh is their line box, plus their block padding) */
   .progress {
     flex-grow: 1;
-    height: 6px;
-    border-radius: 999px;
-    transition: height 0.15s ease-out;
-    &:hover {
-      height: 8px;
-    }
-    .progress-bar {
-      height: 100%;
+    .track {
+      top: 50%;
+      bottom: auto;
+      translate: 0 -50%;
       border-radius: 999px;
+    }
+  }
+  @media (hover: hover) {
+    .progress:hover {
+      --track-height: calc(1lh + 2 * var(--time-padding-block));
     }
   }
   h4,
@@ -416,10 +425,13 @@ export default css`
       }
     }
     /* keeps the time readable over the visualisation */
+    .time-controls {
+      --time-padding-block: 2px;
+    }
     .time {
       background: var(--background-floating-text);
       backdrop-filter: blur(3px);
-      padding: 2px 8px;
+      padding-inline: 8px;
       border-radius: 999px;
     }
     /* small art only applies here; small screens ignore the setting */

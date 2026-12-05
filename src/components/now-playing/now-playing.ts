@@ -12,6 +12,7 @@ import container from '../../styles/container';
 import controls from '../../styles/controls';
 import nowPlaying from '../../styles/now-playing';
 import progress from '../../styles/progress-bar';
+import seekbar from '../../styles/seekbar';
 import smallMuted from '../../styles/small-muted';
 import { playerContext, settingsContext } from '../../services/contexts';
 import type { PlayerTrackUpdate } from '../../services/player-service';
@@ -26,6 +27,7 @@ import {
   type Playlist,
 } from '../../utils/player';
 import { getSettingByName } from '../../utils/settings';
+import { seekFraction, setSeekHover } from '../../utils/seekbar';
 import { isFling, SwipeRecognizer, type SwipeEnd } from '../../utils/swipe';
 import type { AlbumArt } from '../album-art/album-art';
 import { renderNowPlaying } from './now-playing-view';
@@ -35,10 +37,6 @@ import type { Track } from '../musicdb';
 export class NowPlaying extends LitElement {
   @query('#visualisation')
   private visualisationCanvas!: HTMLCanvasElement | null;
-  @query('.time')
-  private timeElement!: HTMLElement | null;
-  @query('.progress')
-  private progressElement!: HTMLElement | null;
   @queryAll('h4, h5')
   private titleElements!: NodeListOf<HTMLElement>;
   @queryAll('.previous-album-art')
@@ -131,6 +129,7 @@ export class NowPlaying extends LitElement {
       animationCSS,
       container,
       progress,
+      seekbar,
       buttons,
       controls,
       nowPlaying,
@@ -343,13 +342,12 @@ export class NowPlaying extends LitElement {
   }
   _setPosition(e: MouseEvent | TouchEvent) {
     if (!this.track) return;
-    const left =
-      'changedTouches' in e ? e.changedTouches[0].clientX : e.clientX;
-    const time = 20 + (this.timeElement?.clientWidth ?? 0); // padding
-    const width = this.progressElement?.clientWidth;
-    const perc = width ? (left - time) / width : 0;
-    const pos = Math.abs((this.track.duration / 1000) * perc);
-    this.playback.value?.setPosition(pos);
+    const point = 'changedTouches' in e ? e.changedTouches[0] : e;
+    const perc = seekFraction(point, e.currentTarget as HTMLElement);
+    this.playback.value?.setPosition((this.track.duration / 1000) * perc);
+  }
+  _setHoverPosition(e: PointerEvent) {
+    if (this.track) setSeekHover(e, this.track.duration);
   }
   _previous() {
     if (this._canSlide('previous')) return void this._slideArt('previous');
@@ -577,6 +575,7 @@ export class NowPlaying extends LitElement {
       artSwipe: this.artSwipe,
       controlsSwipe: this.controlsSwipe,
       onSeek: event => this._setPosition(event),
+      onSeekHover: event => this._setHoverPosition(event),
       onOpenModal: () => this._openModal(),
       onCloseModal: () => this._closeModal(),
       modalDimension: Math.min(window.innerHeight, window.innerWidth) - 200,

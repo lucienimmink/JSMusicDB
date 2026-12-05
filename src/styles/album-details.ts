@@ -128,6 +128,8 @@ export default css`
       border: 0;
       background: transparent;
       box-shadow: none;
+      /* never scroll: the seekbar's hit area reaches past the modal's edge */
+      overflow: hidden;
     }
     &[open] {
       opacity: 1;
@@ -228,7 +230,7 @@ export default css`
         }
       }
     }
-    .progress {
+    .progress .track {
       border-radius: 0 0 var(--radius-small) var(--radius-small);
     }
   }

@@ -40,6 +40,7 @@ interface NowPlayingViewModel {
   artSwipe: SwipeRecognizer;
   controlsSwipe: SwipeRecognizer;
   onSeek: (event: MouseEvent) => void;
+  onSeekHover: (event: PointerEvent) => void;
   onOpenModal: () => void;
   onCloseModal: () => void;
   modalDimension: number;
@@ -159,21 +160,27 @@ const renderFloatingText = (track: Track) => html`
 const renderTimeControls = (player: PlayingViewModel) => html`
   <div class="time-controls">
     <span class="time start">${timespan(player.track.position)}</span>
-    <div class="progress" @click=${player.onSeek}>
-      <div
-        class="progress-bar progress-buffered-bar"
-        style=${styleMap({
-          '--progress-perc':
-            (player.track.buffered.end / player.track.duration) * 100 + '%',
-        })}
-      ></div>
-      <div
-        class="progress-bar ${player.track.isPlaying ? '' : 'paused'}"
-        style=${styleMap({
-          '--progress-perc':
-            (player.track.position / player.track.duration) * 100 + '%',
-        })}
-      ></div>
+    <div
+      class="progress"
+      @click=${player.onSeek}
+      @pointermove=${player.onSeekHover}
+    >
+      <div class="track">
+        <div
+          class="progress-bar progress-buffered-bar"
+          style=${styleMap({
+            '--progress-perc':
+              (player.track.buffered.end / player.track.duration) * 100 + '%',
+          })}
+        ></div>
+        <div
+          class="progress-bar ${player.track.isPlaying ? '' : 'paused'}"
+          style=${styleMap({
+            '--progress-perc':
+              (player.track.position / player.track.duration) * 100 + '%',
+          })}
+        ></div>
+      </div>
     </div>
     <span class="time stop">${timespan(player.track.duration)}</span>
   </div>
