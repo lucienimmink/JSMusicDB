@@ -4,13 +4,14 @@ import { customElement, property } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import smallMuted from '../../styles/small-muted';
 import panel from '../../styles/panel';
+import frostedGlass from '../../styles/frosted-glass';
 import gridItem from '../../styles/grid-item';
 import albumArtTransition from '../../styles/album-art-transition';
 
 @customElement('album-in-grid')
 export class AlbumInGrid extends LitElement {
   static get styles() {
-    return [smallMuted, gridItem, panel, albumArtTransition];
+    return [smallMuted, gridItem, panel, frostedGlass, albumArtTransition];
   }
   @property({ attribute: false })
   album: Album | undefined;
@@ -40,7 +41,7 @@ export class AlbumInGrid extends LitElement {
                     album="${this.album.name}"
                     mbid="${this.album.mbid}"
                   ></album-art>
-                  <div class="panel-info color-type-primary-alt">
+                  <div class="panel-info frosted-glass color-type-primary-alt">
                     <span>${this.album.name}</span>
                     ${
                       this.album.year === 0

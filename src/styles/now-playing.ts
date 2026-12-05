@@ -319,30 +319,34 @@ export default css`
   .floating-text-details {
     display: none;
     position: absolute;
-    left: 220px;
-    bottom: 9px;
-    background: var(--background-floating-text);
-    backdrop-filter: blur(10px);
-    padding: 0 10px 5px;
-    max-width: calc(100vw - 250px);
+    left: calc(200px + 1rem);
+    right: 0.5rem;
+    bottom: 0.5rem;
+    height: 200px;
+    flex-direction: column;
+    justify-content: center;
+    padding: var(--radius-large) calc(var(--radius-large) * 2);
+    border-radius: var(--radius-large);
+    box-sizing: border-box;
+    --panel-info-background: linear-gradient(
+      to top,
+      light-dark(
+        rgb(from var(--background2) r g b / 75%),
+        rgb(from var(--background2) r g b / 55%)
+      ),
+      light-dark(
+        rgb(from var(--background2) r g b / 65%),
+        rgb(from var(--background2) r g b / 45%)
+      )
+    );
+    color: var(--text-color);
+    text-shadow: 0 1px 2px light-dark(transparent, rgb(0 0 0 / 0.4));
     h4 {
       font-size: 4rem;
     }
     h5 {
       font-size: 2rem;
-    }
-  }
-  .classic-vis {
-    .floating-text-details {
-      background: rgba(0, 0, 0, 0.6);
-      h4 {
-        color: white;
-      }
-      h5 {
-        color: white;
-        --primary: lightgray;
-        --primary-hover: gray;
-      }
+      opacity: 0.8;
     }
   }
   .bottom {
@@ -463,7 +467,7 @@ export default css`
         height: calc(100vh - 50px);
       }
       .floating-text-details {
-        display: block;
+        display: flex;
       }
       .text-details {
         opacity: 0;

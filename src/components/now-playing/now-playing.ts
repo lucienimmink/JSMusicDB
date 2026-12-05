@@ -10,6 +10,7 @@ import type AudioMotionAnalyzer from 'audiomotion-analyzer';
 import buttons from '../../styles/buttons';
 import container from '../../styles/container';
 import controls from '../../styles/controls';
+import frostedGlass from '../../styles/frosted-glass';
 import nowPlaying from '../../styles/now-playing';
 import progress from '../../styles/progress-bar';
 import seekbar from '../../styles/seekbar';
@@ -132,6 +133,7 @@ export class NowPlaying extends LitElement {
       seekbar,
       buttons,
       controls,
+      frostedGlass,
       nowPlaying,
       smallMuted,
     ];

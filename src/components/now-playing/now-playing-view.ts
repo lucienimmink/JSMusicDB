@@ -129,7 +129,7 @@ const renderArt = (
   </div>`;
 
 const renderFloatingText = (track: Track) => html`
-  <div class="floating-text-details">
+  <div class="floating-text-details frosted-glass">
     <h4>${track.title}</h4>
     <h5>
       <app-link

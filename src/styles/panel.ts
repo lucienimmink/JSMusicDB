@@ -51,27 +51,9 @@ export default css`
     right: 0;
     padding: var(--radius-medium);
     margin: var(--radius-small);
-    background: var(--panel-info-background);
     border-radius: var(--radius-medium);
-    overflow: hidden;
-    isolation: isolate;
     text-align: start;
-    color: white;
-    text-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
     pointer-events: none;
-    box-shadow: 0 2px 8px rgb(0 0 0 / 0.2);
-    &::before,
-    &::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      z-index: -1;
-      border-radius: inherit;
-    }
-    &::before {
-      backdrop-filter: var(--panel-info-filter);
-      opacity: var(--panel-info-opacity);
-    }
     > span {
       display: block;
       overflow: hidden;
