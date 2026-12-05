@@ -27,6 +27,15 @@
   --background-album-art: var(--background);
 
   --letter-color: contrast-color(var(--primary));
+
+  --panel-info-tint: #2e2e32;
+  --panel-info-filter: blur(20px) saturate(2);
+  --panel-info-opacity: 0.6;
+  --panel-info-background: linear-gradient(
+    to top,
+    rgb(from var(--panel-info-tint) r g b / 55%),
+    rgb(from var(--panel-info-tint) r g b / 45%)
+  );
 }
 html,
 body {

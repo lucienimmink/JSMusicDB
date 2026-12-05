@@ -46,23 +46,46 @@ export default css`
   }
   .panel-info {
     position: absolute;
-    padding: 5px;
     bottom: 0;
     left: 0;
     right: 0;
-    background: linear-gradient(180deg, transparent 0, rgba(0, 0, 0, 0.75) 80%);
-    backdrop-filter: blur(1px);
-    margin: -1px;
+    padding: var(--radius-medium);
+    margin: var(--radius-small);
+    background: var(--panel-info-background);
+    border-radius: var(--radius-medium);
     overflow: hidden;
-    text-align: center;
-    text-shadow: 0 0 3px #000;
+    isolation: isolate;
+    text-align: start;
+    color: white;
+    text-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+    pointer-events: none;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.2);
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: inherit;
+    }
+    &::before {
+      backdrop-filter: var(--panel-info-filter);
+      opacity: var(--panel-info-opacity);
+    }
     > span {
       display: block;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
       color: white;
-      padding: 0 10px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    > span.small {
+      font-size: 0.82rem;
+      font-weight: 400;
+      font-feature-settings: 'tnum';
+      opacity: 0.8;
     }
   }
 `;
