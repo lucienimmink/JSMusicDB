@@ -30,6 +30,42 @@ describe('view transitions', () => {
     expect(nativeStartViewTransition).not.toHaveBeenCalled();
   });
 
+  it('passes the transition types along', () => {
+    vi.stubGlobal('ViewTransition', { prototype: { types: null } });
+    const nativeStartViewTransition = vi.fn(() => ({
+      ready: Promise.resolve(),
+      updateCallbackDone: Promise.resolve(),
+      finished: Promise.resolve(),
+    }));
+    vi.stubGlobal('document', {
+      hidden: false,
+      startViewTransition: nativeStartViewTransition,
+    });
+    const update = vi.fn();
+
+    startViewTransition(update, ['theme']);
+
+    expect(nativeStartViewTransition).toHaveBeenCalledWith({
+      update,
+      types: ['theme'],
+    });
+  });
+
+  it('runs the update callback without a transition when types are unsupported', () => {
+    vi.stubGlobal('ViewTransition', { prototype: {} });
+    const nativeStartViewTransition = vi.fn();
+    vi.stubGlobal('document', {
+      hidden: false,
+      startViewTransition: nativeStartViewTransition,
+    });
+    const update = vi.fn();
+
+    startViewTransition(update, ['theme']);
+
+    expect(update).toHaveBeenCalledOnce();
+    expect(nativeStartViewTransition).not.toHaveBeenCalled();
+  });
+
   it('ignores the abort from a superseded transition', async () => {
     let rejectFinished!: (error: DOMException) => void;
     const finished = new Promise<void>((_, reject) => {

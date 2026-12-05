@@ -76,12 +76,3 @@ export const dark = css`
     --loved-track-color: oklab(from #c01c28 max(l, 0.85) a b);
   }
 `;
-
-export const system = css`
-  @media (prefers-color-scheme: light) {
-    ${light}
-  }
-  @media (prefers-color-scheme: dark) {
-    ${dark}
-  }
-`;

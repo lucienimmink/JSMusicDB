@@ -1,3 +1,10 @@
+/* the theme switch: the whole page crossfades from old to new theme */
+:root {
+  --theme-switch-duration: 0.25s;
+  --theme-switch-easing: linear;
+  --theme-switch-delay: 0s;
+}
+
 @keyframes fade-in {
   from {
     opacity: 0;
@@ -28,12 +35,14 @@
   }
 }
 ::view-transition-old(outlet) {
-  animation: 90ms cubic-bezier(0.4, 0, 1, 1) both fade-out,
+  animation:
+    90ms cubic-bezier(0.4, 0, 1, 1) both fade-out,
     300ms cubic-bezier(0.4, 0, 0.2, 1) both slide-to-bottom;
 }
 
 ::view-transition-new(outlet) {
-  animation: 210ms cubic-bezier(0, 0, 0.2, 1) 90ms both fade-in,
+  animation:
+    210ms cubic-bezier(0, 0, 0.2, 1) 90ms both fade-in,
     300ms cubic-bezier(0.4, 0, 0.2, 1) both slide-from-bottom;
 }
 ::view-transition-old(album-art) {
@@ -71,4 +80,35 @@ lit-musicdb::part(album-art) {
   ::view-transition-new(album-art) {
     animation-duration: 0s;
   }
+}
+
+/*
+ * Theme switch. Every snapshot (the page and each named part) fades from the
+ * old theme to the new one in the same animation, so it all changes at once.
+ * Overrides the navigation rules above: the old player, header and letter
+ * nav are shown and faded too. plus-lighter makes the two linear fades add
+ * up to a fully opaque page throughout.
+ */
+html:active-view-transition-type(theme)::view-transition-group(*) {
+  animation-duration: var(--theme-switch-duration);
+  animation-timing-function: var(--theme-switch-easing);
+  animation-delay: var(--theme-switch-delay);
+}
+html:active-view-transition-type(theme)::view-transition-image-pair(*) {
+  isolation: isolate;
+}
+html:active-view-transition-type(theme)::view-transition-old(*),
+html:active-view-transition-type(theme)::view-transition-new(*) {
+  display: block;
+  mix-blend-mode: plus-lighter;
+  animation-duration: var(--theme-switch-duration);
+  animation-timing-function: var(--theme-switch-easing);
+  animation-delay: var(--theme-switch-delay);
+  animation-fill-mode: both;
+}
+html:active-view-transition-type(theme)::view-transition-old(*) {
+  animation-name: fade-out;
+}
+html:active-view-transition-type(theme)::view-transition-new(*) {
+  animation-name: fade-in;
 }

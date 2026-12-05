@@ -17,7 +17,7 @@ import musicdb, { refresh, updateAndRefresh } from './components/musicdb';
 import './components/player/player';
 import router from './routes';
 import litMusicdb from './styles/lit-musicdb';
-import { dark, light, system } from './styles/themes';
+import { dark, light } from './styles/themes';
 import { animateCSS, animationCSS } from './utils/animations';
 import { getSK } from './utils/lastfm';
 import { launchQueue } from './utils/launch-queue';
@@ -55,6 +55,8 @@ import {
   type SettingChange,
 } from './services/settings-service';
 import type { Routes } from '@lit-labs/router';
+
+const systemDarkMode = window.matchMedia('(prefers-color-scheme: dark)');
 
 @customElement('lit-musicdb')
 export class LitMusicdb extends LitElement {
@@ -155,6 +157,16 @@ export class LitMusicdb extends LitElement {
     this.settings.on('change', change => this._doToggleSetting(change), {
       signal,
     });
+    // the system theme follows the OS, with the same crossfade as a switch
+    systemDarkMode.addEventListener(
+      'change',
+      async () => {
+        if ((await getSettingByName('theme')) === 'system') {
+          void this._getTheme(true);
+        }
+      },
+      { signal },
+    );
     this.session.on('server-reset', () => this._resetServer(), { signal });
     this.session.on('lastfm-reset', () => this._resetLastFM(), { signal });
     this.navigation.on('navigate', ({ path }) => void this._changeUrl(path), {
@@ -286,14 +298,22 @@ export class LitMusicdb extends LitElement {
   _doToggleSetting(change: SettingChange) {
     if (change.source !== this) this._toggleSetting(change);
   }
-  async _getTheme() {
+  async _getTheme(animate = false) {
     const theme = await getSettingByName('theme');
-    const css = theme === 'dark' ? dark : theme === 'system' ? system : light;
-    setDocumentStyles('theme', css.styleSheet ?? css.cssText);
+    // the system theme is resolved here rather than by a media query in CSS,
+    // so an OS switch can be crossfaded like any other theme switch
+    const isDark =
+      theme === 'dark' || (theme === 'system' && systemDarkMode.matches);
+    const css = isDark ? dark : light;
+    const apply = () =>
+      setDocumentStyles('theme', css.styleSheet ?? css.cssText);
+    // a switch crossfades the whole page (see view-transitions.css)
+    if (animate) startViewTransition(apply, ['theme']);
+    else apply();
   }
   _toggleSetting({ setting }: SettingChange) {
     if (setting === 'theme') {
-      this._getTheme();
+      void this._getTheme(true);
     }
     // the accent is theme independent (the themes derive --primary from it)
     if (setting === 'dynamicTheme') {
