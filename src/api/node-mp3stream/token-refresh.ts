@@ -1,4 +1,4 @@
-import createClient from 'openapi-fetch';
+import createClient from 'openapi-typesafe-fetch';
 import type { paths } from './generated/schema.js';
 import {
   getJwt,

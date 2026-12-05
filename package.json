@@ -2,8 +2,8 @@
   "scripts": {
     "spec:lint": "redocly lint api-spec/openapi.yaml",
     "spec:bundle": "redocly bundle api-spec/openapi.yaml --output .tmp/node-mp3stream.openapi.yaml",
-    "spec:generate": "pnpm run spec:bundle && openapi-typescript .tmp/node-mp3stream.openapi.yaml --output src/api/node-mp3stream/generated/schema.d.ts && node scripts/write-api-manifest.mjs",
-    "spec:check": "pnpm run spec:generate && git diff --exit-code -- src/api/node-mp3stream/generated",
+    "spec:generate": "pnpm run spec:bundle && openapi-typesafe .tmp/node-mp3stream.openapi.yaml --output src/api/node-mp3stream/generated/schema.d.ts && node scripts/write-api-manifest.mjs",
+    "spec:check": "node scripts/check-generated.mjs",
     "typecheck": "pnpm exec tsc --noEmit",
     "test": "vitest run",
     "security:check": "node scripts/check-security-invariants.mjs",
@@ -45,7 +45,7 @@
     "happy-dom": "^21.0.4",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.3",
-    "openapi-typescript": "^7.13.0",
+    "openapi-typesafe": "1.0.0-rc.16",
     "pinst": "^3.0.0",
     "prettier": "^3.10.2",
     "prettier-plugin-organize-imports": "^4.3.0",
@@ -97,7 +97,7 @@
     "fuse.js": "^7.5.0",
     "idb-keyval": "^6.3.0",
     "lit": "^3.3.3",
-    "openapi-fetch": "^0.17.0",
+    "openapi-typesafe-fetch": "1.0.0-rc.16",
     "tslib": "^2.9.1",
     "urlpattern-polyfill": "^10.1.0"
   },

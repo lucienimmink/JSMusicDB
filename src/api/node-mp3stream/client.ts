@@ -1,4 +1,4 @@
-import createClient, { type Middleware } from 'openapi-fetch';
+import createClient, { type Middleware } from 'openapi-typesafe-fetch';
 import type { paths } from './generated/schema.js';
 import { getJwt } from './auth';
 import { refreshAccessToken } from './token-refresh';

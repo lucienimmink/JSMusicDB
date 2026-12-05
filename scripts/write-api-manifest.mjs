@@ -10,8 +10,8 @@ const specCommit = execFileSync('git', ['-C', 'api-spec', 'rev-parse', 'HEAD'], 
 const manifest = {
   specCommit,
   generatedAt: new Date(0).toISOString(),
-  generator: 'openapi-typescript',
-  generatorVersion: packageJson.devDependencies['openapi-typescript'],
+  generator: 'openapi-typesafe',
+  generatorVersion: packageJson.devDependencies['openapi-typesafe'],
 };
 
 writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);

@@ -1,6 +1,6 @@
 {
   "specCommit": "8cfa1c18d9b8c68b81ba4b950d7187266d03e575",
   "generatedAt": "1970-01-01T00:00:00.000Z",
-  "generator": "openapi-typescript",
-  "generatorVersion": "^7.13.0"
+  "generator": "openapi-typesafe",
+  "generatorVersion": "1.0.0-rc.16"
 }
