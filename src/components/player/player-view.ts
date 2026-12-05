@@ -8,6 +8,7 @@ import { playIcon } from '../icons/play';
 import { previousIcon } from '../icons/previous';
 import { randomIcon } from '../icons/random';
 import type { Track } from '../musicdb';
+import { renderDisc } from '../track/disc-view';
 
 interface PlayerViewModel {
   audioGeneration: number;
@@ -99,11 +100,7 @@ const renderDetails = (track: Track) => html`
         >
           ${track.album.name}
         </app-link>
-        ${
-          Object.keys(track.album.discs).length > 1
-            ? html`<span class="small muted">(${track.disc})</span>`
-            : nothing
-        }
+        ${renderDisc(track)}
       </span>
     </h5>
   </div>

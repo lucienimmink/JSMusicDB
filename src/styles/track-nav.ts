@@ -43,6 +43,14 @@ export default css`
     flex-grow: 0;
     width: 35px;
     min-width: 35px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    /* room for "disc • track", e.g. "2 • 12"; the play/pause icon of the
+       active row keeps the same width so the titles stay aligned */
+    &.with-disc {
+      width: 4rem;
+      min-width: 4rem;
+    }
   }
   .title {
     flex-grow: 1;

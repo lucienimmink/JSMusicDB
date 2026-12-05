@@ -12,6 +12,7 @@ import buttons from '../../styles/buttons';
 import { OpenTrackInfoEvent } from './track-info';
 import type { Track } from '../musicdb';
 import { formatClock } from '../../utils/time';
+import { hasMoreDiscs } from './disc-view';
 
 @customElement('track-in-list')
 export class TrackInList extends LitElement {
@@ -25,6 +26,9 @@ export class TrackInList extends LitElement {
   showAlbum: boolean;
   @property({ type: Boolean, reflect: true })
   isActive: boolean;
+  /** Show the disc before the track number of a multi-disc release. */
+  @property({ type: Boolean })
+  showDisc: boolean;
   /** Times played, shown after the title when set. */
   @property({ type: Number })
   playcount: number | undefined;
@@ -39,6 +43,7 @@ export class TrackInList extends LitElement {
     this.context = '';
     this.showAlbum = false;
     this.isActive = false;
+    this.showDisc = true;
   }
   protected readonly playback = new ServiceConsumer(
     this,
@@ -95,6 +100,20 @@ export class TrackInList extends LitElement {
           : nothing
       }`;
   }
+  // On an album page the discs have their own headers; elsewhere, unless
+  // turned off, a track of a multi-disc release shows its disc before the
+  // track number.
+  private get _showsDisc() {
+    return (
+      this.showDisc && this.context !== 'album' && hasMoreDiscs(this.track)
+    );
+  }
+  private _renderNumber() {
+    return this._showsDisc
+      ? html`<span class="disc">${this.track?.disc} &bull;</span>
+          ${this.track?.number}`
+      : html` ${this.track?.number} `;
+  }
   private _showInfo(e: Event) {
     e.stopPropagation();
     e.stopImmediatePropagation();
@@ -110,7 +129,7 @@ export class TrackInList extends LitElement {
         ${
           this.type === 'album'
             ? html`
-                <span class="num">
+                <span class="num ${this._showsDisc ? 'with-disc' : ''}">
                   ${
                     this.isActive
                       ? html`
@@ -120,7 +139,7 @@ export class TrackInList extends LitElement {
                               : html`${pauseIcon}`
                           }
                         `
-                      : html` ${this.track?.number} `
+                      : this._renderNumber()
                   }
                 </span>
               `

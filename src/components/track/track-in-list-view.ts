@@ -6,11 +6,13 @@ export const renderTrackInList = (
   type: string,
   onClick: (track: Track) => void,
   playcount?: number,
+  showDisc = true,
 ) =>
   html`<track-in-list
     .track=${track}
     type=${type}
     .playcount=${playcount}
+    .showDisc=${showDisc}
     ?showAlbum=${true}
     @click=${() => onClick(track)}
   ></track-in-list>`;

@@ -53,9 +53,6 @@ interface NowPlayingViewModel {
   onSetPlaylist: (track: Track) => void;
 }
 
-const hasMoreDiscs = (track: Track) =>
-  Object.keys(track.album.discs).length > 1;
-
 const renderBackdrop = (track: Track) =>
   html`<div class="backdrop">
     <album-art
@@ -148,11 +145,6 @@ const renderFloatingText = (track: Track) => html`
       >
         ${track.album.name}
       </app-link>
-      ${
-        hasMoreDiscs(track)
-          ? html`<span class="small muted">(${track.disc})</span>`
-          : nothing
-      }
     </h5>
   </div>
 `;
@@ -294,7 +286,13 @@ const renderBottom = ({ playlist, onSetPlaylist }: PlayingViewModel) => html`
   <div class="bottom">
     <div class="playlist">
       ${playlist?.tracks.map(track =>
-        renderTrackInList(track, playlist.type, onSetPlaylist),
+        renderTrackInList(
+          track,
+          playlist.type,
+          onSetPlaylist,
+          undefined,
+          false,
+        ),
       )}
     </div>
   </div>
