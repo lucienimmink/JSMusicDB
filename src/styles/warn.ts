@@ -9,8 +9,5 @@ export default css`
     position: relative;
     padding: 0.75rem 1.25rem;
     margin-bottom: 1rem;
-    transition:
-      background-color 0.5s ease-in-out,
-      color 0.5s ease-in-out;
   }
 `;

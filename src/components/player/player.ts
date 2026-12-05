@@ -61,6 +61,7 @@ import {
 } from '../../utils/player';
 import type { Track } from '../musicdb';
 import { getSettingByName } from '../../utils/settings';
+import { formatClock } from '../../utils/time';
 import { renderPlayer } from './player-view';
 
 const ONEMINUTE = 1 * 60 * 1000;
@@ -567,6 +568,9 @@ export class Album extends LitElement {
         track.buffered.end =
           buffered.end(buffered.length !== 0 ? buffered.length - 1 : 0) * 1000;
         this.playback.value?.publishTrackUpdate({ track: track });
+        // timeupdate re-renders while playing; this keeps the buffered bar
+        // moving while paused too.
+        this.requestUpdate();
       }
       if (player.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
         this._resetStreamStallRecovery();
@@ -783,6 +787,17 @@ export class Album extends LitElement {
     const pos = (track.duration / 1000) * perc;
     this._play(pos);
   }
+  // Only feeds the cursor position to CSS; the hover marker, tooltip and their
+  // visibility are styled in styles/player.ts.
+  _setHoverPosition(e: PointerEvent) {
+    const track = this.track;
+    if (!track) return;
+    const bar = e.currentTarget as HTMLElement;
+    const { left, width } = bar.getBoundingClientRect();
+    const perc = Math.min(Math.max((e.clientX - left) / width, 0), 1);
+    bar.style.setProperty('--hover-x', `${perc * 100}%`);
+    bar.dataset.hoverTime = formatClock(track.duration * perc, track.duration);
+  }
   _toggleLoved() {
     const track = this.track;
     if (!track) return;
@@ -897,6 +912,7 @@ export class Album extends LitElement {
       },
       onLoadStart: () => this._onloadstart(),
       onSeek: event => this._setPosition(event as MouseEvent),
+      onSeekHover: event => this._setHoverPosition(event),
       onPrevious: () => this._previous(),
       onTogglePlayPause: () => this._togglePlayPause(),
       onNext: () => this._next(),

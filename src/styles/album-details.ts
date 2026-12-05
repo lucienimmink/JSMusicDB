@@ -122,7 +122,7 @@ export default css`
     box-shadow: var(--dialog-shadow);
     padding: 0;
     opacity: 0;
-    transition: all 0.2s ease-in-out;
+    transition: opacity 0.2s ease-in-out;
     outline: none;
     &.album-art-modal {
       border: 0;
@@ -139,7 +139,7 @@ export default css`
     }
     &::backdrop {
       backdrop-filter: blur(0px) grayscale(0);
-      transition: all 0.2s ease-in-out;
+      transition: backdrop-filter 0.2s ease-in-out;
     }
     &[open]::backdrop {
       backdrop-filter: blur(5px) grayscale(1);

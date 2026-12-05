@@ -8,7 +8,6 @@ export default css`
     height: 100%;
     color: var(--primary, default);
     text-decoration: none;
-    transition: color 0.2s ease-in-out;
 
     &:hover {
       color: var(--primary-hover, var(--primary, default));

@@ -37,9 +37,6 @@ export default css`
   textarea {
     accent-color: var(--primary);
     color: var(--text-color);
-    transition:
-      color 0.2s ease-in-out,
-      background-color 0.2s ease-in-out;
   }
   input[type='checkbox'],
   input[type='radio'] {

@@ -11,11 +11,6 @@ export default css`
     cursor: pointer;
     text-align: center;
     vertical-align: middle;
-    transition:
-      color 0.15s ease-in-out,
-      background-color 0.15s ease-in-out,
-      border-color 0.15s ease-in-out,
-      box-shadow 0.15s ease-in-out;
 
     &:focus-visible {
       outline: 2px solid var(--focus-ring);

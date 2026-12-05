@@ -22,10 +22,6 @@ export default css`
     margin: 0;
     padding: 0.5rem 0 0;
     height: calc(100vh - 100px);
-    transition:
-      color 0.5s ease-in-out,
-      background-color 0.5s ease-in-out,
-      border-right-color 0.5s ease-in-out;
     border-right: 1px solid var(--border-colour);
 
     li.title {
@@ -53,9 +49,6 @@ export default css`
     margin: 2px 6px;
     border-radius: var(--radius-small);
     position: relative;
-    transition:
-      color 0.2s ease-in-out,
-      background-color 0.2s ease-in-out;
 
     &:hover {
       background-color: var(--hover-bg);
@@ -174,7 +167,6 @@ export default css`
       height: 36px;
       border-radius: var(--radius-small);
       justify-content: center;
-      transition: background-color 0.2s ease-in-out;
 
       &:hover {
         background: var(--hover-bg);

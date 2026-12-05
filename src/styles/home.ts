@@ -17,7 +17,6 @@ export default css`
       width: 100%;
       display: flex;
       padding: 10px 1rem;
-      transition: all 0.2s ease-in-out;
       text-decoration: none;
       color: var(--text-color, #fff);
 
@@ -39,7 +38,9 @@ export default css`
     box-sizing: border-box;
     width: 100%;
     padding: 10px 1rem;
-    transition: all 0.2s ease-in-out;
+    transition:
+      filter 0.2s ease-in-out,
+      opacity 0.2s ease-in-out;
     &.dummy {
       filter: blur(4px);
       opacity: 0.8;
@@ -86,7 +87,6 @@ export default css`
     }
     .playing {
       color: var(--primary);
-      transition: color 0.2s ease-in-out;
     }
     .heart {
       display: inline-block;

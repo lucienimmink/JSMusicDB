@@ -15,7 +15,6 @@ export default css`
     flex-direction: row;
     box-sizing: border-box;
     padding: 0.5rem 1rem;
-    transition: all 0.2s ease-in-out;
     min-height: 60px;
     border-left: 1px solid transparent;
     border-right: 1px solid transparent;
@@ -34,7 +33,6 @@ export default css`
       }
       .info {
         opacity: 1;
-        transition-delay: 0s;
       }
     }
     &:hover .info {
@@ -60,7 +58,6 @@ export default css`
     text-align: end;
     opacity: 0;
     transition: opacity 0.2s ease-in-out;
-    transition-delay: 0.2s;
   }
   .time {
     flex-grow: 0;

@@ -14,7 +14,6 @@ export default css`
     }
     .panel {
       overflow: hidden;
-      transition: all 0.2s ease-in-out;
     }
     &:focus-within .panel {
       outline: 2px solid var(--focus-ring);

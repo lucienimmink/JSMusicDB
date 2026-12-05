@@ -312,9 +312,6 @@ export default css`
     h5 {
       font-size: 2rem;
     }
-    app-link {
-      transition: all 0.2s ease-in-out 0s;
-    }
   }
   .classic-vis {
     .floating-text-details {
@@ -476,7 +473,6 @@ export default css`
   }
   app-link {
     color: var(--primary);
-    transition: color 0.2s ease-in-out;
     .icon {
       width: 20px;
       margin: 0 0.25rem;

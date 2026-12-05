@@ -5,7 +5,15 @@ export const light = css`
     color-scheme: light;
 
     /* libadwaita blue 4: AA contrast (4.5:1) as text on every light background */
-    --primary: #1a5fb4;
+    --primary: var(--dynamic-primary, #1a5fb4);
+    /*
+     * The album accent (set as --dynamic-accent), darkened until it is AA
+     * readable on every light background. Derived here so it changes in the
+     * same style update as the theme, not after it.
+     */
+    --dynamic-primary: oklch(
+      from var(--dynamic-accent) min(l, 0.46) min(c, 0.2) h
+    );
 
     --progress: var(--lighten);
     --progress-background: rgb(0 0 6 / 15%);
@@ -37,7 +45,11 @@ export const dark = css`
   :root {
     color-scheme: dark;
 
-    --primary: #78aeed;
+    --primary: var(--dynamic-primary, #78aeed);
+    /* the album accent, lightened until it is AA readable on every dark background */
+    --dynamic-primary: oklch(
+      from var(--dynamic-accent) max(l, 0.78) min(c, 0.2) h
+    );
 
     --progress: var(--darken);
     --progress-background: rgb(255 255 255 / 15%);

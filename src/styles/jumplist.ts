@@ -34,7 +34,6 @@ export default css`
       font-size: 1.5rem;
       font-weight: 400;
       color: var(--primary);
-      transition: all 0.2s ease-in-out;
       text-decoration: none;
       display: block;
       cursor: pointer;

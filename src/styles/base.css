@@ -40,9 +40,6 @@ body {
   font-variant-ligatures: normal;
   font-size: 1rem;
   line-height: 1.3;
-  transition:
-    color 0.5s ease-in-out,
-    background 0.5s ease-in-out;
 
   scrollbar-color: var(--progress) var(--background);
   scrollbar-width: thin;

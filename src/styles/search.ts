@@ -20,7 +20,6 @@ export default css`
     app-link {
       display: flex;
       padding: 10px 1rem;
-      transition: background-color 0.2s ease-in-out;
 
       &:hover {
         background: var(--hover-bg);
@@ -61,7 +60,6 @@ export default css`
     box-sizing: border-box;
     border-top: 1px solid var(--border-colour);
     padding: 0.5rem 1rem;
-    transition: background-color 0.2s ease-in-out;
     min-height: 60px;
     width: 100%;
     cursor: pointer;

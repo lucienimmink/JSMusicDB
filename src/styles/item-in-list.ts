@@ -5,7 +5,6 @@ export default css`
     display: flex;
     padding: 0 1rem;
     height: 100%;
-    transition: background-color 0.2s ease-in-out;
 
     &:hover {
       background: var(--hover-bg);

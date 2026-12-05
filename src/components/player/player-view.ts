@@ -27,6 +27,7 @@ interface PlayerViewModel {
   onPlaying: () => void;
   onLoadStart: () => void;
   onSeek: (event: Event) => void;
+  onSeekHover: (event: PointerEvent) => void;
   onPrevious: () => void;
   onTogglePlayPause: () => void;
   onNext: () => void;
@@ -121,14 +122,29 @@ const renderArt = (player: PlayerViewModel, track: Track) => html`
   </app-link>
 `;
 
+// The bar's layout height never changes: the visible track is absolutely
+// positioned and grows over the page on hover. --hover-x and data-hover-time
+// are set by onSeekHover; the marker and tooltip are drawn in CSS from them.
 const renderProgressBar = (player: PlayerViewModel, track: Track) => html`
-  <div class="progress" @click=${player.onSeek}>
-    <div
-      class="progress-bar ${player.isPlaying ? '' : 'paused'}"
-      style=${styleMap({
-        '--progress-perc': (track.position / track.duration) * 100 + '%',
-      })}
-    ></div>
+  <div
+    class="progress"
+    @click=${player.onSeek}
+    @pointermove=${player.onSeekHover}
+  >
+    <div class="track">
+      <div
+        class="progress-bar progress-buffered-bar"
+        style=${styleMap({
+          '--progress-perc': (track.buffered.end / track.duration) * 100 + '%',
+        })}
+      ></div>
+      <div
+        class="progress-bar ${player.isPlaying ? '' : 'paused'}"
+        style=${styleMap({
+          '--progress-perc': (track.position / track.duration) * 100 + '%',
+        })}
+      ></div>
+    </div>
   </div>
 `;
 

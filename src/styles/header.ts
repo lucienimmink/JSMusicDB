@@ -12,7 +12,6 @@ export default css`
   a {
     color: var(--primary);
     text-decoration: none;
-    transition: color 0.2s ease-in-out;
     flex-grow: 0;
     margin-right: 1rem;
     display: flex;
@@ -29,7 +28,6 @@ export default css`
     justify-content: center;
     width: 36px;
     height: 36px;
-    transition: background-color 0.2s ease-in-out;
 
     &:hover {
       background: var(--hover-bg);
@@ -62,9 +60,6 @@ export default css`
     height: 50px;
     font-weight: 700;
     padding-left: 1rem;
-    transition:
-      color 0.2s ease-in-out,
-      background-color 0.2s ease-in-out;
     div {
       height: 100%;
       padding: 0 1rem;
@@ -86,7 +81,6 @@ export default css`
   }
   app-link {
     color: var(--primary);
-    transition: color 0.2s ease-in-out;
     app-region: no-drag;
   }
   div {

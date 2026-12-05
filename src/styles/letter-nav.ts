@@ -18,7 +18,6 @@ export default css`
     margin-top: 0;
     margin-bottom: 0;
     list-style: none;
-    transition: background-color 0.5s ease-in-out;
     view-transition-name: letter-nav-list;
   }
   /* ul::before {
@@ -39,7 +38,6 @@ export default css`
     box-sizing: border-box;
     position: relative;
     z-index: 1;
-    transition: background-color 0.5s ease-in-out;
     &:hover {
       background-color: var(--letter-background-hover);
     }
@@ -55,7 +53,6 @@ export default css`
     cursor: pointer;
     display: block;
     height: 100%;
-    transition: background-color 0.5s ease-in-out;
   }
   .active {
     app-link {

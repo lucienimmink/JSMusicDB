@@ -79,11 +79,16 @@ export function getColorsFromRGBWithBGColor(
     text,
   };
 }
-export function addCustomCss(colors: { text: RGBColor; rgba: RGBColor }): void {
-  const { text, rgba } = colors;
+/**
+ * Sets the album's dominant colour as the accent. It is theme independent:
+ * the themes derive the readable --primary from it, so a theme switch moves
+ * the accent in the same style update as every other colour.
+ */
+export function addCustomCss(colors: { rgba: RGBColor }): void {
+  const { rgba } = colors;
   setDocumentStyles(
     'accent',
-    `:root { --primary: rgb(${text.r} ${text.g} ${text.b}); }`,
+    `:root { --dynamic-accent: rgb(${rgba.r} ${rgba.g} ${rgba.b}); }`,
   );
   document
     .querySelector('[name="theme-color"]')

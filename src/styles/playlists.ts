@@ -28,7 +28,6 @@ export default css`
       display: flex;
       flex-direction: row;
       box-sizing: border-box;
-      transition: background-color 0.2s ease-in-out;
       min-height: 59px;
       align-items: center;
       border-bottom: 1px solid var(--border-colour);
@@ -36,7 +35,6 @@ export default css`
       app-link {
         display: flex;
         color: var(--primary);
-        transition: all 0.2s ease-in-out;
         text-decoration: none;
         align-items: center;
         height: 59px;
@@ -87,7 +85,6 @@ export default css`
       box-sizing: border-box;
       border-bottom: 1px solid var(--border-colour);
       padding: 0.5rem 1rem;
-      transition: background-color 0.2s ease-in-out;
       min-height: 60px;
       width: 100%;
 

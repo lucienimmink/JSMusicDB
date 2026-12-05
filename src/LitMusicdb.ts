@@ -28,8 +28,6 @@ import { getSettingByName } from './utils/settings';
 import { AlbumArtEvent } from './components/album/album-art-event';
 import {
   addCustomCss,
-  currentBgColor,
-  getColorsFromRGBWithBGColor,
   getDominantColorByURL,
   removeCustomCss,
 } from './utils/colour';
@@ -181,11 +179,10 @@ export class LitMusicdb extends LitElement {
       removeCustomCss();
       return;
     }
-    const bgColor = (await currentBgColor()) || '';
     getDominantColorByURL(art, rgba => {
       // the page or player may have changed while the colour was computed
       if (this.showPlayer || this.albumArt !== art) return;
-      addCustomCss(getColorsFromRGBWithBGColor(rgba, bgColor));
+      addCustomCss({ rgba });
     });
   }
   private _openTrackInfo = (event: OpenTrackInfoEvent) => {
@@ -298,7 +295,8 @@ export class LitMusicdb extends LitElement {
     if (setting === 'theme') {
       this._getTheme();
     }
-    if (setting === 'theme' || setting === 'dynamicTheme') {
+    // the accent is theme independent (the themes derive --primary from it)
+    if (setting === 'dynamicTheme') {
       void this._updateAccent();
     }
   }
