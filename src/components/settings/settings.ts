@@ -1,4 +1,3 @@
-import timespan from '@addasoft/timespan';
 import { clear, createStore } from 'idb-keyval';
 import { LitElement, html, nothing } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
@@ -38,6 +37,7 @@ import { unlinkIcon } from '../icons/unlink';
 import musicdb, { type MusicDB, updateAndRefresh } from '../musicdb';
 import { LOCALE } from '../../utils/date';
 import forms from '../../styles/forms';
+import { formatDuration } from '../../utils/time';
 
 const PARSED_DATE_FORMATTER = new Intl.DateTimeFormat(LOCALE, {
   dateStyle: 'full',
@@ -128,7 +128,7 @@ export class SettingsNav extends LitElement {
     this.stats.albums = totals.albums;
     this.stats.artists = totals.artists;
     this.stats.tracks = totals.tracks;
-    this.stats.time = timespan(totals.playingTime, true, LOCALE);
+    this.stats.time = formatDuration(totals.playingTime);
     this.stats.parsingTime = totals.parsingTime;
     const date = await getLastParsed();
     this.stats.parsed = PARSED_DATE_FORMATTER.format(date);

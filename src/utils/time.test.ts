@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatClock } from './time';
+import { formatClock, formatDuration } from './time';
 
 describe('formatClock', () => {
   it('formats times under an hour as mm:ss', () => {
@@ -21,5 +21,18 @@ describe('formatClock', () => {
   it('drops partial seconds and clamps negatives to zero', () => {
     expect(formatClock(59_999)).toBe('00:59');
     expect(formatClock(-500)).toBe('00:00');
+  });
+});
+
+describe('formatDuration', () => {
+  it('formats days, hours and minutes, leaving out zero units', () => {
+    expect(formatDuration(93_900_000)).toBe('1 day, 2 hrs, 5 mins');
+    expect(formatDuration(2_520_000)).toBe('42 mins');
+    expect(formatDuration(259_200_000)).toBe('3 days');
+  });
+
+  it('gives an empty string for less than a minute', () => {
+    expect(formatDuration(59_999)).toBe('');
+    expect(formatDuration(0)).toBe('');
   });
 });

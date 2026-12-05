@@ -1,4 +1,3 @@
-import timespan from '@addasoft/timespan';
 import { LitElement, html, nothing, type PropertyValues } from 'lit';
 import {
   customElement,
@@ -28,13 +27,13 @@ import type { AlbumArt } from '../album-art/album-art';
 import { hqIcon } from '../icons/hq';
 import musicdb from '../musicdb';
 import '../track/track';
-import { LOCALE } from '../../utils/date';
 import { seekFraction, setSeekHover } from '../../utils/seekbar';
 import { styleMap } from 'lit/directives/style-map.js';
 import { playIcon } from '../icons/play';
 import { pauseIcon } from '../icons/pause';
 import { timesIcon } from '../icons/times';
 import type { Track } from '../musicdb';
+import { formatClock, formatDuration } from '../../utils/time';
 
 @customElement('album-details')
 export class AlbumDetails extends LitElement {
@@ -137,7 +136,7 @@ export class AlbumDetails extends LitElement {
       tracks.forEach(track => {
         duration += track.duration;
       });
-      return timespan(duration, true, LOCALE);
+      return formatDuration(duration);
     }
     return 0;
   }
@@ -248,10 +247,10 @@ export class AlbumDetails extends LitElement {
   private _renderTime() {
     return html`<div class="time">
       <span class="current small"
-        >${timespan(this.track?.position, false, LOCALE)}</span
+        >${formatClock(this.track?.position ?? 0, this.track?.duration)}</span
       >
       <span class="total small lg-up-inline"
-        >&nbsp;/&nbsp;${timespan(this.track?.duration, false, LOCALE)}</span
+        >&nbsp;/&nbsp;${formatClock(this.track?.duration ?? 0)}</span
       >
     </div>`;
   }

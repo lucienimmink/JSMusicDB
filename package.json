@@ -86,7 +86,6 @@
   "type": "module",
   "dependencies": {
     "@addasoft/musicdbcore": "2.0.1",
-    "@addasoft/timespan": "^1.1.6",
     "@lit-labs/router": "^0.1.4",
     "@lit-labs/virtualizer": "^2.1.1",
     "@lit/context": "^1.1.6",

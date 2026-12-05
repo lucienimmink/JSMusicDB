@@ -1,4 +1,3 @@
-import timespan from '@addasoft/timespan';
 import '@lit-labs/virtualizer';
 import { html, nothing, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
@@ -19,6 +18,7 @@ import './../track/track.js';
 import type { Track } from '../musicdb';
 import type { Playlist } from '../../utils/player';
 import { swipe, type SwipeRecognizer } from '../../utils/swipe';
+import { formatClock } from '../../utils/time';
 
 interface NowPlayingViewModel {
   track: Track | null;
@@ -159,7 +159,9 @@ const renderFloatingText = (track: Track) => html`
 
 const renderTimeControls = (player: PlayingViewModel) => html`
   <div class="time-controls">
-    <span class="time start">${timespan(player.track.position)}</span>
+    <span class="time start"
+      >${formatClock(player.track.position, player.track.duration)}</span
+    >
     <div
       class="progress"
       @click=${player.onSeek}
@@ -182,7 +184,7 @@ const renderTimeControls = (player: PlayingViewModel) => html`
         ></div>
       </div>
     </div>
-    <span class="time stop">${timespan(player.track.duration)}</span>
+    <span class="time stop">${formatClock(player.track.duration)}</span>
   </div>
 `;
 

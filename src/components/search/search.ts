@@ -1,4 +1,3 @@
-import timespan from '@addasoft/timespan';
 import { LitElement, PropertyValues, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import container from '../../styles/container';
@@ -12,6 +11,7 @@ import musicdb from '../musicdb';
 import './../app-link/app-link';
 import albumArtTransition from '../../styles/album-art-transition';
 import type { Album, Artist, Track } from '../musicdb';
+import { formatClock } from '../../utils/time';
 
 const MAX = 100;
 
@@ -204,12 +204,12 @@ export class SearchNav extends LitElement {
                   >
                 </span>
                 <span class="time"
-                  >${timespan(track.duration)} <br />
+                  >${formatClock(track.duration)} <br />
                   ${
                     track.position > 0 && (track.isPlaying || track.isPaused)
                       ? html`
                           <span class="small muted"
-                            >${timespan(track.position)}</span
+                            >${formatClock(track.position, track.duration)}</span
                           >
                         `
                       : html` <span class="small muted">${track.type}</span> `

@@ -1,4 +1,3 @@
-import timespan from '@addasoft/timespan';
 import { html, LitElement, nothing, PropertyValues } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import smallMuted from '../../styles/small-muted';
@@ -12,6 +11,7 @@ import { infoIcon } from '../icons/info';
 import buttons from '../../styles/buttons';
 import { OpenTrackInfoEvent } from './track-info';
 import type { Track } from '../musicdb';
+import { formatClock } from '../../utils/time';
 
 @customElement('track-in-list')
 export class TrackInList extends LitElement {
@@ -79,12 +79,12 @@ export class TrackInList extends LitElement {
   }
 
   private _renderTime() {
-    return html`${timespan(this.track?.duration ?? 0)} <br />
+    return html`${formatClock(this.track?.duration ?? 0)} <br />
       ${
         this.track?.isPlaying || this.track?.isPaused
           ? html`
               <span class="small muted if-active"
-                >${timespan(this.track?.position)}</span
+                >${formatClock(this.track?.position ?? 0, this.track?.duration)}</span
               >
             `
           : nothing

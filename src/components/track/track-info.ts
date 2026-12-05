@@ -1,4 +1,3 @@
-import timespan from '@addasoft/timespan';
 import { html, LitElement, nothing } from 'lit';
 import { customElement, query, state } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
@@ -9,6 +8,7 @@ import { ServiceConsumer } from '../../services/service-consumer';
 import { timesIcon } from '../icons/times';
 import buttons from '../../styles/buttons';
 import type { Track } from '../musicdb';
+import { formatClock } from '../../utils/time';
 
 /**
  * Asks the app to show the track info modal. Bubbles out of shadow roots so
@@ -176,7 +176,7 @@ export class TrackInfoModal extends LitElement {
                 </tr>
                 <tr>
                   <td>${this.track.disc} &bull; ${this.track.number}</td>
-                  <td>${timespan(this.track?.duration)}</td>
+                  <td>${formatClock(this.track?.duration ?? 0)}</td>
                 </tr>
                 <tr>
                   <td class="small muted">Year</td>
