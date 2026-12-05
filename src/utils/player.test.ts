@@ -234,6 +234,57 @@ describe('artist radio', () => {
     // after b, start played 1 track ago, so c is picked
     expect(tracks.map(artistOf)).toEqual(['start', 'b', 'c']);
   });
+
+  it('only picks tracks that are popular with all last.fm listeners', async () => {
+    mdb.artists = {};
+    const named = (name: string, titles: string[]) => {
+      const artist = addArtist(
+        name,
+        titles.map(() => 3),
+      );
+      artist.albums[0].tracks.forEach(
+        (track: any, index: number) => (track.title = titles[index]),
+      );
+    };
+    named('start', ['hit', 'deep cut']);
+    named('b', ['b-side', 'single']);
+    named('c', ['unknown']);
+    similarTo({ start: ['b'], b: ['c', 'start'], c: ['b'] });
+    const popular: Record<string, string[]> = {
+      start: ['hit'],
+      b: ['single'],
+      c: [],
+    };
+    lastfm.getArtistTopTracks.mockImplementation(async name => ({
+      toptracks: { track: popular[name].map(title => ({ name: title })) },
+    }));
+
+    const { tracks } = await getNewPlaylistForRadio({
+      artist: 'START',
+      max: 10,
+    });
+
+    // start's hit, b's single; then nothing popular is left to play
+    expect(tracks.map(track => track.title)).toEqual(['hit', 'single']);
+    lastfm.getArtistTopTracks.mockImplementation(async () => ({}));
+  });
+
+  it('starts with any track by the artist when none is popular', async () => {
+    mdb.artists = {};
+    addArtist('start', [20, 3]);
+    lastfm.getArtistTopTracks.mockImplementation(async () => ({
+      toptracks: { track: [] },
+    }));
+
+    const { tracks } = await getNewPlaylistForRadio({
+      artist: 'START',
+      max: 10,
+    });
+
+    // the 20 minute track is too long for high rotation
+    expect(tracks.map(track => track.id)).toEqual(['start-1']);
+    lastfm.getArtistTopTracks.mockImplementation(async () => ({}));
+  });
 });
 
 describe('most played tracks', () => {

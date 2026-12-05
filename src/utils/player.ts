@@ -268,10 +268,11 @@ const _getPopularTrack = async (
   return undefined;
 };
 /**
- * Artist radio: a high rotation track (at most 15 minutes) by the chosen
- * artist, then a chain where each track is by an artist similar to the
- * previous one, with medium or low rotation length (at most 6 minutes).
- * The playlist ends when no similar artist has a short enough track left.
+ * Artist radio: a popular high rotation track (at most 15 minutes) by the
+ * chosen artist, or any of their tracks when none is popular, then a chain where each track is a popular track by an
+ * artist similar to the previous one, with medium or low rotation length (at
+ * most 6 minutes). The playlist ends when no similar artist has a popular,
+ * short enough track left.
  */
 export const getNewPlaylistForRadio = async (
   playlist: PlaylistRequest,
@@ -290,13 +291,30 @@ export const getNewPlaylistForRadio = async (
     max: playlist.max,
     artist: playlist.artist,
   };
-  newPlaylist.tracks.push(
-    _getRandomTrackFromArtists(
+  const getPopular = _popularTracksLookup(mdb);
+  const firstTrack =
+    (await _getPopularTrack(
       [startArtist],
       newPlaylist,
       RADIO_ROTATIONS.high.maxDuration,
-    ),
-  );
+      getPopular,
+    )) ??
+    // no popular track by the chosen artist: start with any of theirs
+    _sample(
+      startArtist.albums
+        .flatMap((album: Album) => album.tracks)
+        .filter((track: Track) =>
+          _isEligibleTrack(
+            track,
+            newPlaylist,
+            RADIO_ROTATIONS.high.maxDuration,
+          ),
+        ),
+    );
+  if (!firstTrack) {
+    throw new Error('No eligible tracks found for playlist.');
+  }
+  newPlaylist.tracks.push(firstTrack);
   playerService.setPlaylistLength(1);
 
   const similarCache = new Map<Artist, Promise<Artist[]>>();
@@ -312,6 +330,7 @@ export const getNewPlaylistForRadio = async (
     const track = await _getSimilarRadioTrack(
       await getSimilar(artist),
       newPlaylist,
+      getPopular,
     );
     if (!track) break;
     newPlaylist.tracks.push(track);
@@ -323,28 +342,28 @@ export const getNewPlaylistForRadio = async (
 /** How many of the last tracks' artists the radio tries not to repeat. */
 const RECENT_ARTISTS = 5;
 /**
- * A medium or low rotation track by one of `similar`, preferring artists
- * that did not play in the last few tracks; undefined when none is left.
+ * A popular medium or low rotation track by one of `similar`, preferring
+ * artists that did not play in the last few tracks; undefined when none is
+ * left.
  */
 const _getSimilarRadioTrack = async (
   similar: Artist[],
   playlist: Playlist,
+  getPopular: PopularTracksLookup,
 ): Promise<Track | undefined> => {
   const recent = new Set(
     playlist.tracks.slice(-RECENT_ARTISTS).map(track => track.album?.artist),
   );
   const fresh = similar.filter(artist => !recent.has(artist));
   for (const artists of [fresh, similar]) {
-    if (!artists.length) continue;
-    try {
-      return _getRandomTrackFromArtists(
-        artists,
-        playlist,
-        RADIO_ROTATIONS.low.maxDuration,
-      );
-    } catch {
-      // nothing eligible among these artists
-    }
+    const track = await _getPopularTrack(
+      artists,
+      playlist,
+      RADIO_ROTATIONS.low.maxDuration,
+      getPopular,
+    );
+    if (track) return track;
+    // nothing eligible among these artists
   }
   return undefined;
 };
@@ -425,32 +444,6 @@ const _getNewPlaylistForAlbum = async (
     type: 'album',
     album: nextAlbum,
   };
-};
-const MAX_TRACK_SELECTION_ATTEMPTS = 100;
-const _getRandomTrackFromArtists = (
-  artists: Artist[],
-  playlist: Playlist | null,
-  maxDuration: number,
-): Track => {
-  for (let attempt = 0; attempt < MAX_TRACK_SELECTION_ATTEMPTS; attempt++) {
-    const artist = _sample(artists);
-    const album = _sample(artist?.albums || []);
-    const track = _sample(album?.tracks || []);
-    if (_isEligibleTrack(track, playlist, maxDuration)) return track;
-  }
-
-  for (const artist of _shuffle(artists)) {
-    for (const album of _shuffle(artist?.albums || [])) {
-      const tracks = _shuffle(
-        (album?.tracks || []).filter((track: Track) =>
-          _isEligibleTrack(track, playlist, maxDuration),
-        ),
-      );
-      if (tracks.length) return tracks[0];
-    }
-  }
-
-  throw new Error('No eligible tracks found for playlist.');
 };
 const _isEligibleTrack = (
   track: Track | undefined,
