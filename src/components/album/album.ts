@@ -1,5 +1,5 @@
 import { LitElement, PropertyValues, html, nothing } from 'lit';
-import { customElement, property, state } from 'lit/decorators.js';
+import { customElement, property, query, state } from 'lit/decorators.js';
 import album from '../../styles/album';
 import container from '../../styles/container';
 import headers from '../../styles/headers';
@@ -20,6 +20,7 @@ import { getSettingByName } from '../../utils/settings';
 import musicdb from '../musicdb';
 import '../track/track';
 import './album-details';
+import type { AlbumDetails } from './album-details';
 import type { Album, Track } from '../musicdb';
 
 @customElement('tracks-in-album')
@@ -34,7 +35,11 @@ export class TracksInAlbum extends LitElement {
   @state()
   sortedDiscs: Array<any>;
 
+  @query('album-details')
+  private albumDetailsElement!: AlbumDetails | null;
+
   private trackIdToScroll: string | null = null;
+  private albumRendered = false;
   private currentTrackId: string | null = null;
   private followTrack = false;
 
@@ -141,8 +146,15 @@ export class TracksInAlbum extends LitElement {
     });
     this.sortedDiscs = discnrs.map(disc => this.albumDetails.discs[disc.name]);
     this.trackIdToScroll = trackId;
+    this.albumRendered = true;
   }
   protected updated() {
+    if (this.albumRendered) {
+      // The new album may not need a scrollbar: bring the jumbotron back to
+      // its default size before deciding whether a track must be scrolled to.
+      this.albumRendered = false;
+      this.albumDetailsElement?.resetScrollAnimations();
+    }
     if (this.trackIdToScroll) {
       const trackId = this.trackIdToScroll;
       this.trackIdToScroll = null;

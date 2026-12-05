@@ -104,6 +104,19 @@ export class AlbumDetails extends LitElement {
   protected willUpdate(changed: PropertyValues<this>) {
     if (changed.has('artist') || changed.has('album')) void this.getDetails();
   }
+  /**
+   * The jumbotron shrinks with a scroll-driven animation on the root scroller.
+   * When the page stops being scrollable (a short album) that timeline goes
+   * inactive and the animations keep their last progress, leaving the
+   * jumbotron small. Restarting them resyncs them with the current scroll
+   * position, so a page without a scrollbar shows the default size.
+   */
+  resetScrollAnimations() {
+    for (const animation of this.shadowRoot?.getAnimations() ?? []) {
+      animation.cancel();
+      animation.play();
+    }
+  }
   async getDetails(artist = this.artist, album = this.album) {
     const mdb = await musicdb;
     this.albumDetails = mdb.albums[`${artist}|${album}`];
