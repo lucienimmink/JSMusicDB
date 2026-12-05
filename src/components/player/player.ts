@@ -21,10 +21,7 @@ import { ServiceConsumer } from '../../services/service-consumer';
 import type { SettingChange } from '../../services/settings-service';
 import { animateCSS, animationCSS } from '../../utils/animations';
 import {
-  LIGHT,
   addCustomCss,
-  currentBgColor,
-  getColorsFromRGBWithBGColor,
   getDominantColorByURL,
   removeCustomCss,
 } from '../../utils/colour';
@@ -93,7 +90,6 @@ export class Album extends LitElement {
   art: string;
   @state()
   isShuffled: boolean;
-  bgColor: string;
   useDynamicAccentColor: boolean;
   gain: number;
   @state()
@@ -109,7 +105,6 @@ export class Album extends LitElement {
   @queryAll('h4, h5')
   private titleElements!: NodeListOf<HTMLElement>;
 
-  private darkModeMediaQuery: MediaQueryList;
   private audioContext?: AudioContext;
   private audioSource?: MediaElementAudioSourceNode;
   private streamStallTimer?: number;
@@ -171,8 +166,6 @@ export class Album extends LitElement {
     this.art = '';
     this.isShuffled = false;
     this.useDynamicAccentColor = false;
-    this.bgColor = LIGHT;
-    this.darkModeMediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
     this.gain = -9;
     this.hasErrorWhilePlaying = false;
     this.doNavigateToAlbum = false;
@@ -186,11 +179,8 @@ export class Album extends LitElement {
       });
     });
 
-    getSettingByName('dynamicTheme').then(async dynamicTheme => {
+    getSettingByName('dynamicTheme').then(dynamicTheme => {
       this.useDynamicAccentColor = !!dynamicTheme;
-      if (this.useDynamicAccentColor) {
-        this.bgColor = (await currentBgColor()) || '';
-      }
     });
 
     getSettingByName('followTrack').then(followTrack => {
@@ -234,19 +224,11 @@ export class Album extends LitElement {
   }
   connectedCallback() {
     super.connectedCallback();
-    this.darkModeMediaQuery.addEventListener(
-      'change',
-      this._updateBgColorIfSystemTheme,
-    );
     window.addEventListener('pagehide', this._flushPosition);
     document.addEventListener('visibilitychange', this._flushPosition);
   }
   disconnectedCallback() {
     super.disconnectedCallback();
-    this.darkModeMediaQuery.removeEventListener(
-      'change',
-      this._updateBgColorIfSystemTheme,
-    );
     window.removeEventListener('pagehide', this._flushPosition);
     document.removeEventListener('visibilitychange', this._flushPosition);
     this._flushPosition();
@@ -822,23 +804,12 @@ export class Album extends LitElement {
     this._onloadstart();
   }
   _setDynamicAccentColor() {
-    getDominantColorByURL(this.art, rgba => {
-      const colours = getColorsFromRGBWithBGColor(rgba, this.bgColor);
-      this.playback.value?.setAccentColor(colours.text);
-      addCustomCss(colours);
-    });
+    getDominantColorByURL(this.art, rgba => addCustomCss({ rgba }));
   }
   async _toggleSetting({ setting, value }: SettingChange) {
     switch (setting) {
-      case 'theme':
-        this.bgColor = (await currentBgColor()) || '';
-        if (this.useDynamicAccentColor) {
-          this._setDynamicAccentColor();
-        }
-        break;
       case 'dynamicTheme':
         this.useDynamicAccentColor = value;
-        this.bgColor = (await currentBgColor()) || '';
         if (this.useDynamicAccentColor) {
           this._setDynamicAccentColor();
         } else {
@@ -876,15 +847,6 @@ export class Album extends LitElement {
       return true;
     });
   }
-  private _updateBgColorIfSystemTheme = async () => {
-    const theme = await getSettingByName('theme');
-    if (theme === 'system') {
-      this.bgColor = (await currentBgColor()) || '';
-      if (this.useDynamicAccentColor) {
-        this._setDynamicAccentColor();
-      }
-    }
-  };
   render() {
     return renderPlayer({
       audioGeneration: this.audioGeneration,

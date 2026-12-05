@@ -20,12 +20,6 @@ export interface PlayerTrackUpdate {
   type?: PlayerUpdateType;
 }
 
-export interface AccentColor {
-  r: number;
-  g: number;
-  b: number;
-}
-
 export interface PlayerEvents {
   /**
    * Playback state of the current track changed. Published on every audio
@@ -35,7 +29,6 @@ export interface PlayerEvents {
   /** The current track started, paused or was (re)announced. */
   'track-change': PlayerTrackUpdate;
   'shuffle-change': { isShuffled: boolean };
-  'accent-color-change': { color: AccentColor };
   'error-change': { hasError: boolean };
   /** The player is visible (a playlist was started) or stopped. */
   'active-change': { active: boolean };
@@ -61,7 +54,6 @@ export class PlayerService extends TypedEventTarget<PlayerEvents> {
   private _active = false;
   private _isShuffled = false;
   private _hasError = false;
-  private _accentColor: AccentColor | undefined;
   private _currentTrack: PlayerTrack | undefined;
   private _audioSource: MediaElementAudioSourceNode | undefined;
 
@@ -73,9 +65,6 @@ export class PlayerService extends TypedEventTarget<PlayerEvents> {
   }
   get hasError() {
     return this._hasError;
-  }
-  get accentColor() {
-    return this._accentColor;
   }
   /** The track that was last published by the player. */
   get currentTrack() {
@@ -146,10 +135,6 @@ export class PlayerService extends TypedEventTarget<PlayerEvents> {
   setShuffled(isShuffled: boolean) {
     this._isShuffled = isShuffled;
     this.emit('shuffle-change', { isShuffled });
-  }
-  setAccentColor(color: AccentColor) {
-    this._accentColor = color;
-    this.emit('accent-color-change', { color });
   }
   setError(hasError: boolean) {
     this._hasError = hasError;

@@ -23,9 +23,6 @@ importers:
       '@lit/context':
         specifier: ^1.1.6
         version: 1.1.6
-      '@thebespokepixel/es-tinycolor':
-        specifier: ^3.1.0
-        version: 3.1.0
       audiomotion-analyzer:
         specifier: ^4.5.4
         version: 4.5.4
@@ -1590,10 +1587,6 @@ packages:
     resolution: {integrity: sha512-ejNOwS5znjb+RDwxFUs5TEbegNKJKdjOIshIdfkrOwCFnbkANohWViT/7b3FNNimvaW13eevzrzFZrmBJ2IPIg==}
     cpu: [x64]
     os: [win32]
-
-  '@thebespokepixel/es-tinycolor@3.1.0':
-    resolution: {integrity: sha512-eMze89mN0vcg5yBGz6sujsTDElvPAb9lLEnjQHFmdLs2KqDQjBU7JMn8pu4BysoAAxZBBr1+Tbf0qteVaPlMGg==}
-    engines: {node: '>=14.0'}
 
   '@trickfilm400/rollup-plugin-off-main-thread@3.0.0-pre1':
     resolution: {integrity: sha512-/67zpWDBLV+oYAEL682s1ktXL0HgqX76f6gaVGkGnVZlBbm1zd0v4Bz8MFF2GGhoX9rvfq3KSQHubFHwa6w6/Q==}
@@ -5195,8 +5188,6 @@ snapshots:
 
   '@rollup/rollup-win32-x64-msvc@4.70.0':
     optional: true
-
-  '@thebespokepixel/es-tinycolor@3.1.0': {}
 
   '@trickfilm400/rollup-plugin-off-main-thread@3.0.0-pre1':
     dependencies:

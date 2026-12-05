@@ -1,6 +1,16 @@
 import { css } from 'lit';
 
 export default css`
+  /*
+   * The visualizer draws in the accent colour. A canvas can't use
+   * var(--primary), so the host resolves it here; the 1ms transition fires a
+   * transitionend whenever it changes (theme, OS theme, album accent), which
+   * is when now-playing redraws the visualizer with it.
+   */
+  :host {
+    accent-color: var(--primary);
+    transition: accent-color 1ms;
+  }
   .wrapper {
     color: var(--text-color);
     background: var(--background);

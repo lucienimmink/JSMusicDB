@@ -14,10 +14,7 @@ import nowPlaying from '../../styles/now-playing';
 import progress from '../../styles/progress-bar';
 import smallMuted from '../../styles/small-muted';
 import { playerContext, settingsContext } from '../../services/contexts';
-import type {
-  AccentColor,
-  PlayerTrackUpdate,
-} from '../../services/player-service';
+import type { PlayerTrackUpdate } from '../../services/player-service';
 import { ServiceConsumer } from '../../services/service-consumer';
 import type { SettingChange } from '../../services/settings-service';
 import { animateCSS, animationCSS } from '../../utils/animations';
@@ -68,7 +65,6 @@ export class NowPlaying extends LitElement {
   smallArt: boolean;
   @state()
   classicVis: boolean;
-  accentColor: AccentColor | undefined;
   @state()
   isBottomShown: boolean;
   /** How far the playlist is up (0–1) while it follows a finger. */
@@ -103,15 +99,9 @@ export class NowPlaying extends LitElement {
       this.track = playback.currentTrack ?? this.track;
       this.isShuffled = playback.isShuffled;
       this.hasError = playback.hasError;
-      this.accentColor = playback.accentColor ?? this.accentColor;
       playback.on(
         'shuffle-change',
         ({ isShuffled }) => (this.isShuffled = isShuffled),
-        { signal },
-      );
-      playback.on(
-        'accent-color-change',
-        ({ color }) => this._doAccentColor(color),
         { signal },
       );
       playback.on(
@@ -172,10 +162,12 @@ export class NowPlaying extends LitElement {
   }
   connectedCallback() {
     super.connectedCallback();
+    this.addEventListener('transitionend', this._onAccentChange);
     void this._visualizeWhenReady();
   }
   disconnectedCallback() {
     super.disconnectedCallback();
+    this.removeEventListener('transitionend', this._onAccentChange);
     this._resetArt();
     this._clearLeftTrack();
     if (this.visualizeTimer !== undefined) {
@@ -186,24 +178,19 @@ export class NowPlaying extends LitElement {
     this.visualizer?.destroy();
     this.visualizer = undefined;
   }
-  _doAccentColor(accentColor: AccentColor) {
-    this.accentColor = accentColor;
-    if (this.hasCanvas) {
-      this._doApplyAccentColorToVisualizer();
-    }
-  }
+  // see the :host rule in styles/now-playing.ts
+  private _onAccentChange = (event: TransitionEvent) => {
+    if (event.target !== this || event.propertyName !== 'accent-color') return;
+    this._doApplyAccentColorToVisualizer();
+  };
   _doApplyAccentColorToVisualizer() {
     if (this.classicVis) return;
-    const color = this.accentColor || {
-      r: 0,
-      g: 110,
-      b: 205,
-    };
-    // register new gradient based on the current accentColor
+    // the theme's --primary, as resolved by CSS
+    const color = getComputedStyle(this).accentColor;
     this.visualizer?.registerGradient('accentColor', {
       bgColor: 'transparent',
       dir: 'h',
-      colorStops: [`rgb(${color.r}, ${color.g}, ${color.b})`],
+      colorStops: [color],
     });
     // and apply it
     this.visualizer?.setOptions({

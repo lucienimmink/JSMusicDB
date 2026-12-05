@@ -113,11 +113,9 @@ describe('PlayerService', () => {
 
     player.publishTrackChange({ track });
     player.setAudioSource(source);
-    player.setAccentColor({ r: 1, g: 2, b: 3 });
 
     expect(player.currentTrack).toBe(track);
     expect(player.audioSource).toBe(source);
-    expect(player.accentColor).toEqual({ r: 1, g: 2, b: 3 });
   });
 
   it('removes listeners registered with an aborted signal', () => {
