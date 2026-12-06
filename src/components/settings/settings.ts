@@ -184,6 +184,11 @@ export class SettingsNav extends LitElement {
   private _clearImageCache() {
     clear(createStore('album-art-db', 'album-art-store'));
   }
+  /** Shows the value while dragging; it is saved on change. */
+  private _showRecentlyListenedLimit(e: Event) {
+    const value = (e.target as HTMLInputElement).value;
+    this.settings = { ...this.settings, recentlyListenedLimit: value };
+  }
   private async _setRecentlyListenedLimit(e: Event) {
     const value = (e.target as HTMLInputElement).value;
     this.settings.recentlyListenedLimit = value;
@@ -386,11 +391,10 @@ export class SettingsNav extends LitElement {
               max="10"
               step="1"
               .value=${this.settings?.recentlyListenedLimit}
+              @input="${(e: Event) => this._showRecentlyListenedLimit(e)}"
               @change="${(e: Event) => this._setRecentlyListenedLimit(e)}"
             />
-            <output
-              for="recentlyListenedLimit"
-              onforminput="value = recentlyListenedLimit.valueAsNumber"
+            <output for="recentlyListenedLimit"
               >${this.settings?.recentlyListenedLimit}</output
             >
           </label>

@@ -76,6 +76,10 @@ export default css`
     label:has(> input[type='number']) {
       flex-grow: 0;
     }
+    /* the slider and its value stay after the label text */
+    label:has(> input[type='range']) {
+      flex-wrap: nowrap;
+    }
     input[type='range'] {
       flex: 0 1 12rem;
     }
