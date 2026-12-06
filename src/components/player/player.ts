@@ -71,8 +71,12 @@ const MAX_STREAM_STALL_RECOVERIES = 2;
 // IndexedDB. Pausing and leaving the page always write it.
 const POSITION_PERSIST_INTERVAL = 5;
 
-const PREGAIN = 11;
-const TARGET_VOLUME = 0.89;
+// Gain (dB) for tracks without ReplayGain info: treated as a modern, loud
+// master, so they line up with the boosted older recordings.
+const UNTAGGED_GAIN = -11;
+
+/** Converts a ReplayGain value in dB to a linear amplitude factor. */
+const dbToGain = (db: number) => Math.pow(10, db / 20);
 
 @customElement('lit-player')
 export class Album extends LitElement {
@@ -108,6 +112,8 @@ export class Album extends LitElement {
 
   private audioContext?: AudioContext;
   private audioSource?: MediaElementAudioSourceNode;
+  /** Applies ReplayGain between the audio source and the speakers. */
+  private gainNode?: GainNode;
   private streamStallTimer?: number;
   private playbackGeneration = 0;
   private streamStallRecoveries = 0;
@@ -168,7 +174,7 @@ export class Album extends LitElement {
     this.art = '';
     this.isShuffled = false;
     this.useDynamicAccentColor = false;
-    this.gain = -9;
+    this.gain = 0;
     this.hasErrorWhilePlaying = false;
     this.doNavigateToAlbum = false;
     this.listenbrainzToken = '';
@@ -332,6 +338,7 @@ export class Album extends LitElement {
         ? new AudioContext({ sampleRate: requestedSampleRate })
         : new AudioContext();
       this.audioContext = audioContext;
+      this.gainNode = undefined;
       this._setAudioSource(undefined);
 
       if (previousContext) {
@@ -347,7 +354,9 @@ export class Album extends LitElement {
 
     if (!this.audioSource) {
       const source = this.audioContext.createMediaElementSource(player);
-      source.connect(this.audioContext.destination);
+      this.gainNode = this.audioContext.createGain();
+      this.gainNode.gain.value = dbToGain(this.gain);
+      source.connect(this.gainNode).connect(this.audioContext.destination);
       this._setAudioSource(source);
     }
     await this.audioContext.resume();
@@ -818,27 +827,22 @@ export class Album extends LitElement {
     }
   }
   async _setGain() {
-    await getSettingByName('replaygain').then(async applyGain => {
-      if (!applyGain) this.gain = 0;
-      if (applyGain) {
-        if (this.playlist?.type === 'album') {
-          this.gain = this.track?.album?.albumGain || -PREGAIN;
-        } else {
-          this.gain = this.track?.trackGain || -PREGAIN;
-        }
-      }
-      const player = this.audioElement;
-      if (player) {
-        player.volume = 1;
-        if (this.gain) {
-          let newVolume = Math.pow(100, this.gain / 128) * TARGET_VOLUME;
-          // I'm cheating a bit.
-          if (newVolume > 1) newVolume = 1;
-          player.volume = newVolume;
-        }
-      }
-      return true;
-    });
+    if (!(await getSettingByName('replaygain'))) {
+      this.gain = 0;
+    } else {
+      const tagged = Number(
+        this.playlist?.type === 'album'
+          ? this.track?.album?.albumGain
+          : this.track?.trackGain,
+      );
+      // a missing gain comes through as 0; never boost past 0 dB, so a
+      // positive gain can't clip
+      this.gain = Math.min(
+        Number.isFinite(tagged) && tagged !== 0 ? tagged : UNTAGGED_GAIN,
+        0,
+      );
+    }
+    if (this.gainNode) this.gainNode.gain.value = dbToGain(this.gain);
   }
   render() {
     return renderPlayer({
