@@ -13,6 +13,8 @@ import {
   getTopArtists,
   getTopTracks,
 } from './lastfm';
+import { getWeeklyJams } from './listenbrainz';
+import { getSettingByName } from './settings';
 
 export {
   PAUSE_PLAYER,
@@ -32,6 +34,8 @@ export type PlaylistType =
   | 'loved'
   | 'top'
   | 'pasted'
+  /** ListenBrainz Weekly Jams. */
+  | 'weekly-jams'
   /** Albums queued after each other. */
   | 'playlist';
 
@@ -79,6 +83,8 @@ export const getNextPlaylist = (playlist: Playlist): Promise<Playlist> => {
       return getNewPlaylistForLovedTracks(playlist);
     case 'top':
       return getTopTracksForUser(playlist);
+    case 'weekly-jams':
+      return getNewPlaylistForWeeklyJams();
     default:
       throw new Error(
         `No implementation to generate a new playlist for type ${type}`,
@@ -367,13 +373,13 @@ const _getSimilarRadioTrack = async (
   }
   return undefined;
 };
-const _addLastFmTracks = (
+const _addCollectionTracks = (
   mdb: MusicDB,
-  lastFmTracks: { name?: string; artist?: { name?: string } }[] | undefined,
+  namedTracks: { name?: string; artist?: { name?: string } }[] | undefined,
   isPlayable: (track: Track) => boolean,
 ) => {
   const tracks: Track[] = [];
-  for (const track of lastFmTracks ?? []) {
+  for (const track of namedTracks ?? []) {
     const coretrack = mdb.getTrackByArtistAndName(
       track?.artist?.name ?? '',
       track?.name ?? '',
@@ -393,7 +399,11 @@ export const getNewPlaylistForLovedTracks = async (
   const { lovedtracks } = await getLovedTracks(playlist.username ?? '');
   return {
     name: `${playlist.username} loved tracks on Last.FM`,
-    tracks: _addLastFmTracks(mdb, lovedtracks?.track, track => track.id !== ''),
+    tracks: _addCollectionTracks(
+      mdb,
+      lovedtracks?.track,
+      track => track.id !== '',
+    ),
     type: 'loved',
     username: playlist.username,
   };
@@ -419,7 +429,7 @@ export const getTopTracksForUser = async (
   }
   return {
     name: `Most played tracks by ${playlist.username} in the last 3 months`,
-    tracks: _addLastFmTracks(
+    tracks: _addCollectionTracks(
       mdb,
       lastFmTracks,
       track => !!(track.artist && track.album && track.title),
@@ -427,6 +437,29 @@ export const getTopTracksForUser = async (
     type: 'top',
     username: playlist.username,
     playcounts,
+  };
+};
+/**
+ * The latest ListenBrainz Weekly Jams, without the tracks that are not in the
+ * collection.
+ */
+export const getNewPlaylistForWeeklyJams = async (): Promise<Playlist> => {
+  const mdb = await musicdb;
+  playerService.setPlaylistLength(0);
+  const token = await getSettingByName('listenbrainzToken');
+  if (!token) throw new Error('Weekly Jams need a ListenBrainz token');
+  const { title, tracks } = await getWeeklyJams(token);
+  return {
+    name: title,
+    tracks: _addCollectionTracks(
+      mdb,
+      tracks.map(({ title, creator }) => ({
+        name: title,
+        artist: { name: creator },
+      })),
+      track => track.id !== '',
+    ),
+    type: 'weekly-jams',
   };
 };
 const _getNewPlaylistForAlbum = async (

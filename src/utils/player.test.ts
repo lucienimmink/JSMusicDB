@@ -29,11 +29,18 @@ const lastfm = vi.hoisted(() => ({
   getTopTracks: vi.fn(),
 }));
 vi.mock('./lastfm', () => lastfm);
+const listenbrainz = vi.hoisted(() => ({ getWeeklyJams: vi.fn() }));
+vi.mock('./listenbrainz', () => listenbrainz);
+const settings = vi.hoisted(() => ({
+  getSettingByName: vi.fn(async (): Promise<string> => 'token'),
+}));
+vi.mock('./settings', () => settings);
 
 import {
   getNewPlaylistForLovedTracks,
   getNewPlaylistForRadio,
   getNewPlaylistForRadioPref,
+  getNewPlaylistForWeeklyJams,
   getNextPlaylist,
   getTopTracksForUser,
   rotationForPosition,
@@ -311,6 +318,42 @@ describe('most played tracks', () => {
       [second.id]: 12,
       [first.id]: 1,
     });
+  });
+});
+
+describe('weekly jams', () => {
+  it('keeps only the tracks that are in the collection', async () => {
+    mdb.artists = {};
+    const artist = addArtist('band', [3, 3]);
+    const [first, second] = artist.albums[0].tracks;
+    Object.assign(first, { artist, title: 'one' });
+    Object.assign(second, { artist, title: 'two' });
+    listenbrainz.getWeeklyJams.mockResolvedValueOnce({
+      title: 'Weekly Jams for listener',
+      tracks: [
+        { title: 'two', creator: 'band' },
+        { title: 'missing', creator: 'band' },
+        { title: 'one', creator: 'unknown artist' },
+        { title: 'one', creator: 'band' },
+      ],
+    });
+
+    const playlist = await getNewPlaylistForWeeklyJams();
+
+    expect(listenbrainz.getWeeklyJams).toHaveBeenLastCalledWith('token');
+    expect(playlist).toMatchObject({
+      name: 'Weekly Jams for listener',
+      type: 'weekly-jams',
+      tracks: [second, first],
+    });
+  });
+
+  it('rejects without a ListenBrainz token', async () => {
+    settings.getSettingByName.mockResolvedValueOnce('');
+
+    await expect(getNewPlaylistForWeeklyJams()).rejects.toThrow(
+      'ListenBrainz token',
+    );
   });
 });
 

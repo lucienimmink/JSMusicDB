@@ -15,13 +15,18 @@ import {
 import type { PlayerTrackUpdate } from '../../services/player-service';
 import { ServiceConsumer } from '../../services/service-consumer';
 import { getLastFMUserName } from '../../utils/lastfm';
-import { getPlaylistSize, PLAYLIST_SIZE } from '../../utils/settings';
+import {
+  getPlaylistSize,
+  getSettingByName,
+  PLAYLIST_SIZE,
+} from '../../utils/settings';
 import {
   getCurrentPlaylist,
   getNewPlaylistForLovedTracks,
   getNewPlaylistForRadio,
   getNewPlaylistForRadioPref,
   getNewPlaylistForRandom,
+  getNewPlaylistForWeeklyJams,
   getTopTracksForUser,
   getTrackById,
   setCurrentPlaylist,
@@ -46,6 +51,8 @@ export class LetterNav extends LitElement {
   lastFMUserName: string;
   @property()
   playlistId: string;
+  @state()
+  hasListenBrainzToken: boolean;
   @state()
   showStartArtistSelection: boolean;
   @state()
@@ -88,6 +95,8 @@ export class LetterNav extends LitElement {
         'change',
         ({ setting }) => {
           if (setting === 'playlistSize') void this._loadPlaylistSize();
+          if (setting === 'listenbrainzToken')
+            void this._loadListenBrainzToken();
         },
         { signal },
       );
@@ -183,6 +192,8 @@ export class LetterNav extends LitElement {
         max: this.max,
       }),
     );
+  _getWeeklyJams = () =>
+    this._generatePlaylist(() => getNewPlaylistForWeeklyJams());
   _updatePlaylist = (playlist: Playlist) => {
     this.playlist = playlist;
     this.loading = false;
@@ -353,6 +364,9 @@ export class LetterNav extends LitElement {
       case 'top':
         this._getTopTracks();
         break;
+      case 'weekly-jams':
+        this._getWeeklyJams();
+        break;
       case 'radio':
         this.showStartArtistSelection = true;
         this._startArtistRadio();
@@ -387,9 +401,13 @@ export class LetterNav extends LitElement {
     super.connectedCallback();
     this._getPlaylists();
     void this._loadPlaylistSize();
+    void this._loadListenBrainzToken();
   }
   private async _loadPlaylistSize() {
     this.max = await getPlaylistSize();
+  }
+  private async _loadListenBrainzToken() {
+    this.hasListenBrainzToken = !!(await getSettingByName('listenbrainzToken'));
   }
   constructor() {
     super();
@@ -404,6 +422,7 @@ export class LetterNav extends LitElement {
     this.loading = false;
     this.max = PLAYLIST_SIZE.default;
     this.playlistId = '';
+    this.hasListenBrainzToken = false;
     this.currentPlaylistId = '';
     this.newPlaylistLength = 0;
   }
@@ -411,6 +430,7 @@ export class LetterNav extends LitElement {
     return renderPlaylists({
       current: this.current,
       lastFMUserName: this.lastFMUserName,
+      hasListenBrainzToken: this.hasListenBrainzToken,
       max: this.max,
       playlistId: this.playlistId,
       currentPlaylistId: this.currentPlaylistId,

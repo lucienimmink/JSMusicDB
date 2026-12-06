@@ -221,3 +221,104 @@ export async function setRecordingFeedback(
     );
   }
 }
+
+const LISTENBRAINZ_API_ROOT = 'https://api.listenbrainz.org/1';
+const JSPF_PLAYLIST_EXTENSION = 'https://musicbrainz.org/doc/jspf#playlist';
+const WEEKLY_JAMS_PATCH = 'weekly-jams';
+
+/** A track of a ListenBrainz playlist, as JSPF describes it. */
+export interface ListenBrainzPlaylistTrack {
+  title: string;
+  creator: string;
+  album?: string;
+}
+
+export interface ListenBrainzPlaylist {
+  title: string;
+  tracks: ListenBrainzPlaylistTrack[];
+}
+
+interface JSPFPlaylist {
+  title?: string;
+  identifier?: string;
+  date?: string;
+  track?: { title?: string; creator?: string; album?: string }[];
+  extension?: {
+    [JSPF_PLAYLIST_EXTENSION]?: {
+      additional_metadata?: {
+        algorithm_metadata?: { source_patch?: string };
+      };
+    };
+  };
+}
+
+async function getJSON<T>(path: string, token: string): Promise<T> {
+  const response = await fetch(`${LISTENBRAINZ_API_ROOT}${path}`, {
+    headers: {
+      Authorization: `Token ${token}`,
+      Accept: 'application/json',
+      'User-Agent': USER_AGENT,
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      `ListenBrainz request failed: ${response.status} ${await response.text()}`,
+    );
+  }
+
+  return (await response.json()) as T;
+}
+
+/** The ListenBrainz user the token belongs to. */
+export async function getListenBrainzUserName(token: string): Promise<string> {
+  const { valid, user_name } = await getJSON<{
+    valid?: boolean;
+    user_name?: string;
+  }>('/validate-token', token);
+
+  if (!valid || !user_name) {
+    throw new Error('ListenBrainz token is not valid');
+  }
+
+  return user_name;
+}
+
+const isWeeklyJams = (playlist: JSPFPlaylist) =>
+  playlist.extension?.[JSPF_PLAYLIST_EXTENSION]?.additional_metadata
+    ?.algorithm_metadata?.source_patch === WEEKLY_JAMS_PATCH ||
+  /weekly jams/i.test(playlist.title ?? '');
+
+/** The most recent Weekly Jams playlist ListenBrainz created for the user. */
+export async function getWeeklyJams(
+  token: string,
+): Promise<ListenBrainzPlaylist> {
+  const user = await getListenBrainzUserName(token);
+  const { playlists = [] } = await getJSON<{
+    playlists?: { playlist: JSPFPlaylist }[];
+  }>(`/user/${encodeURIComponent(user)}/playlists/createdfor`, token);
+
+  const weeklyJams = playlists
+    .map(({ playlist }) => playlist)
+    .filter(isWeeklyJams)
+    .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))[0];
+  const mbid = weeklyJams?.identifier?.split('/').filter(Boolean).pop();
+
+  if (!mbid) {
+    throw new Error(`No Weekly Jams playlist found for ${user}`);
+  }
+
+  const { playlist } = await getJSON<{ playlist: JSPFPlaylist }>(
+    `/playlist/${mbid}`,
+    token,
+  );
+
+  return {
+    title: playlist.title ?? weeklyJams.title ?? 'Weekly Jams',
+    tracks: (playlist.track ?? []).map(({ title, creator, album }) => ({
+      title: title ?? '',
+      creator: creator ?? '',
+      album,
+    })),
+  };
+}

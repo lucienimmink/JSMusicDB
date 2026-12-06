@@ -14,6 +14,7 @@ type PlaylistOption = {
 interface PlaylistsViewModel {
   current: Playlist | null;
   lastFMUserName: string;
+  hasListenBrainzToken: boolean;
   max: number;
   playlistId: string;
   currentPlaylistId: string;
@@ -46,6 +47,14 @@ const getPlaylistOptions = (view: PlaylistsViewModel): PlaylistOption[] => {
         refreshable: true,
       },
     );
+  }
+
+  if (view.hasListenBrainzToken) {
+    options.push({
+      id: 'weekly-jams',
+      label: 'Weekly jams on ListenBrainz',
+      refreshable: true,
+    });
   }
 
   options.push({
