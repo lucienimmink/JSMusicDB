@@ -161,6 +161,10 @@ export default css`
     }
   }
   .controls-wrapper {
+    /* above the art strip (z-index 1–2), so the seekbar's hover-time
+       tooltip isn't drawn under the album art */
+    position: relative;
+    z-index: 3;
     touch-action: none;
     height: 135px;
     max-height: 135px;
