@@ -1,58 +1,19 @@
 export class Encryption {
-  private hexcase = 0;
   public hex_md5(s: string) {
     return this.rstr2hex(this.rstr_md5(this.str2rstr_utf8(s)));
   }
   private rstr2hex(input: string) {
-    const hex_tab = this.hexcase ? '0123456789ABCDEF' : '0123456789abcdef';
-    let output = '';
-    let x: number;
-    for (let i = 0; i < input.length; i++) {
-      x = input.charCodeAt(i);
-      output += hex_tab.charAt((x >>> 4) & 0x0f) + hex_tab.charAt(x & 0x0f);
-    }
-    return output;
+    return Array.from(input, char =>
+      char.charCodeAt(0).toString(16).padStart(2, '0'),
+    ).join('');
   }
   private rstr_md5(s: string) {
     return this.binl2rstr(this.binl_md5(this.rstr2binl(s), s.length * 8));
   }
   private str2rstr_utf8(input: string) {
-    let output = '';
-    let i = -1;
-    let x: number;
-    let y: number;
-
-    while (++i < input.length) {
-      x = input.charCodeAt(i);
-      y = i + 1 < input.length ? input.charCodeAt(i + 1) : 0;
-      if (0xd800 <= x && x <= 0xdbff && 0xdc00 <= y && y <= 0xdfff) {
-        x = 0x10000 + ((x & 0x03ff) << 10) + (y & 0x03ff);
-        i++;
-      }
-
-      if (x <= 0x7f) {
-        output += String.fromCharCode(x);
-      } else if (x <= 0x7ff) {
-        output += String.fromCharCode(
-          0xc0 | ((x >>> 6) & 0x1f),
-          0x80 | (x & 0x3f),
-        );
-      } else if (x <= 0xffff) {
-        output += String.fromCharCode(
-          0xe0 | ((x >>> 12) & 0x0f),
-          0x80 | ((x >>> 6) & 0x3f),
-          0x80 | (x & 0x3f),
-        );
-      } else if (x <= 0x1fffff) {
-        output += String.fromCharCode(
-          0xf0 | ((x >>> 18) & 0x07),
-          0x80 | ((x >>> 12) & 0x3f),
-          0x80 | ((x >>> 6) & 0x3f),
-          0x80 | (x & 0x3f),
-        );
-      }
-    }
-    return output;
+    return Array.from(new TextEncoder().encode(input), byte =>
+      String.fromCharCode(byte),
+    ).join('');
   }
   private binl2rstr(input: any) {
     let output = '';

@@ -50,11 +50,11 @@ export default class ReleaseAlert extends LitElement {
         const items = doc.querySelectorAll('item');
         const mdb = await musicdb;
         items.forEach(item => {
-          const release = item.querySelector('title')?.innerHTML;
+          const release = item.querySelector('title')?.textContent;
           const splitted = release?.split('-');
           const artist = splitted?.splice(0, 1)[0].trim();
           const album = splitted?.join('-').trim();
-          const link = item.querySelector('link')?.innerHTML;
+          const link = item.querySelector('link')?.textContent;
           const mbdArtist = artist ? mdb.getArtistByName(artist) : undefined;
           if (this.artist === mbdArtist?.escapedName) {
             list.push({ artist, album, link });

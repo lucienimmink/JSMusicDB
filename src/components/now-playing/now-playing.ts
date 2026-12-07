@@ -19,7 +19,7 @@ import { playerContext, settingsContext } from '../../services/contexts';
 import type { PlayerTrackUpdate } from '../../services/player-service';
 import { ServiceConsumer } from '../../services/service-consumer';
 import type { SettingChange } from '../../services/settings-service';
-import { animateCSS, animationCSS } from '../../utils/animations';
+import { playAnimation } from '../../utils/animations';
 import {
   PAUSE_PLAYER,
   PLAY_PLAYER_START,
@@ -118,7 +118,6 @@ export class NowPlaying extends LitElement {
 
   static get styles() {
     return [
-      animationCSS,
       container,
       progress,
       seekbar,
@@ -335,20 +334,20 @@ export class NowPlaying extends LitElement {
   }
   _previous() {
     if (this._canSlide('previous')) return void this._slideArt('previous');
-    animateCSS(this.titleElements, 'slideInDown');
-    animateCSS(this.currentArtElements, 'fadeIn');
+    playAnimation(this.titleElements, 'slideInDown');
+    playAnimation(this.currentArtElements, 'fadeIn');
     this.playback.value?.previous();
   }
   _togglePlayPause() {
     if (this.track?.isPaused) {
-      animateCSS(this.titleElements, 'slideInUp');
+      playAnimation(this.titleElements, 'slideInUp');
     }
     this.playback.value?.togglePlayPause();
   }
   _next() {
     if (this._canSlide('next')) return void this._slideArt('next');
-    animateCSS(this.titleElements, 'slideInUp');
-    animateCSS(this.currentArtElements, 'fadeIn');
+    playAnimation(this.titleElements, 'slideInUp');
+    playAnimation(this.currentArtElements, 'fadeIn');
     this.playback.value?.next();
   }
   async _setPlaylist(track: Track) {
@@ -453,7 +452,7 @@ export class NowPlaying extends LitElement {
           this.track = target;
         }
         this._resetArt();
-        animateCSS(
+        playAnimation(
           this.titleElements,
           direction === 'next' ? 'slideInUp' : 'slideInDown',
         );

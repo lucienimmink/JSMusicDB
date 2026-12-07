@@ -97,8 +97,7 @@
     "idb-keyval": "^6.3.0",
     "lit": "^3.3.3",
     "openapi-typesafe-fetch": "1.0.0-rc.16",
-    "tslib": "^2.9.1",
-    "urlpattern-polyfill": "^10.1.0"
+    "tslib": "^2.9.1"
   },
   "customElements": "dist/custom-elements.json",
   "allowScripts": {

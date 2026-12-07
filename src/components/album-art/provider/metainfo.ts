@@ -1,4 +1,4 @@
-import { fetchWithTimeout } from '../../../utils/fetch';
+import { fetchWithTimeout, sleep } from '../../../utils/fetch';
 import { LASTFMAPIKEY } from '../../../utils/lastfm';
 
 const MUSICBRAINZ_MAX_ATTEMPTS = 3;
@@ -40,7 +40,7 @@ const fetchMusicBrainzArtist = async (url: string) => {
 
     const delay = retryDelay(response, attempt);
     if (delay > 0) {
-      await new Promise(resolve => setTimeout(resolve, delay));
+      await sleep(delay);
     }
   }
 

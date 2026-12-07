@@ -5,7 +5,7 @@ import container from '../../styles/container';
 import headers from '../../styles/headers';
 import login from '../../styles/login';
 import modals from '../../styles/modals';
-import { animateCSS, animationCSS } from '../../utils/animations';
+import { playAnimation } from '../../utils/animations';
 import {
   authenticate,
   getSK,
@@ -35,7 +35,7 @@ export class LetterNav extends LitElement {
   @state()
   showInfoModal: boolean;
   static get styles() {
-    return [animationCSS, container, headers, login, buttons, modals, forms];
+    return [container, headers, login, buttons, modals, forms];
   }
   constructor() {
     super();
@@ -63,8 +63,7 @@ export class LetterNav extends LitElement {
           setLastFMUserName(this.username);
           this.hasSK = true;
 
-          // eslint-disable-next-line no-self-assign
-          location.href = location.href;
+          location.reload();
         });
       })
       .catch(() => {
@@ -76,14 +75,13 @@ export class LetterNav extends LitElement {
     setSk('dummy').then(() => {
       setLastFMUserName('mdb-skipped');
       this.hasSK = true;
-      // eslint-disable-next-line no-self-assign
-      location.href = location.href;
+      location.reload();
     });
   }
   async _toggleInfo() {
     if (this.showInfoModal) {
-      animateCSS(this.modal, 'fadeOut');
-      await animateCSS(this.modalBackdrop, 'fadeOut');
+      playAnimation(this.modal, 'fadeOut');
+      await playAnimation(this.modalBackdrop, 'fadeOut');
     }
     this.showInfoModal = !this.showInfoModal;
   }

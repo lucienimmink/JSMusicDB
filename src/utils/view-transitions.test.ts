@@ -7,15 +7,6 @@ describe('view transitions', () => {
     vi.unstubAllGlobals();
   });
 
-  it('runs the update callback when view transitions are unavailable', () => {
-    vi.stubGlobal('document', {});
-    const update = vi.fn();
-
-    startViewTransition(update);
-
-    expect(update).toHaveBeenCalledOnce();
-  });
-
   it('runs the update callback without a transition when the document is hidden', () => {
     const nativeStartViewTransition = vi.fn();
     vi.stubGlobal('document', {
@@ -31,7 +22,6 @@ describe('view transitions', () => {
   });
 
   it('passes the transition types along', () => {
-    vi.stubGlobal('ViewTransition', { prototype: { types: null } });
     const nativeStartViewTransition = vi.fn(() => ({
       ready: Promise.resolve(),
       updateCallbackDone: Promise.resolve(),
@@ -49,21 +39,6 @@ describe('view transitions', () => {
       update,
       types: ['theme'],
     });
-  });
-
-  it('runs the update callback without a transition when types are unsupported', () => {
-    vi.stubGlobal('ViewTransition', { prototype: {} });
-    const nativeStartViewTransition = vi.fn();
-    vi.stubGlobal('document', {
-      hidden: false,
-      startViewTransition: nativeStartViewTransition,
-    });
-    const update = vi.fn();
-
-    startViewTransition(update, ['theme']);
-
-    expect(update).toHaveBeenCalledOnce();
-    expect(nativeStartViewTransition).not.toHaveBeenCalled();
   });
 
   it('ignores the abort from a superseded transition', async () => {

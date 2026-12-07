@@ -1,142 +1,47 @@
-import { css } from 'lit';
+interface AnimationDefinition {
+  keyframes: Keyframe[];
+  duration: number;
+  easing?: string;
+}
 
-export const animationCSS = css`
-  :host {
-    --animate-duration: 0.2s;
-    --animate-duration-medium: 0.5s;
-    --animate-duration-slow: 1s;
-    --animate-delay: 0.5s;
-    --animate-repeat: 1;
-  }
-  .animate__animated {
-    animation-duration: var(--animate-duration);
-    animation-fill-mode: both;
-  }
-  @media print, (prefers-reduced-motion: reduce) {
-    .animate__animated {
-      animation-duration: 1ms !important;
-      transition-duration: 1ms !important;
-      animation-iteration-count: 1 !important;
-    }
-    .animate__animated[class*='Out'] {
-      opacity: 0;
-    }
-  }
-  @keyframes slideInUp {
-    from {
-      transform: translate3d(0, 30px, 0);
-      opacity: 0;
-      visibility: visible;
-    }
+const slideIn = (from: string): Keyframe[] => [
+  { transform: `translateY(${from})`, opacity: 0 },
+  { transform: 'translateY(0)', opacity: 1 },
+];
 
-    to {
-      opacity: 1;
-      transform: translate3d(0, 0, 0);
-    }
-  }
-  @keyframes slideInDown {
-    from {
-      transform: translate3d(0, -30px, 0);
-      opacity: 0;
-      visibility: visible;
-    }
+const animations = {
+  slideInUp: { keyframes: slideIn('30px'), duration: 200 },
+  slideInDown: { keyframes: slideIn('-30px'), duration: 200 },
+  fadeIn: { keyframes: [{ opacity: 0 }, { opacity: 1 }], duration: 1000 },
+  fadeOut: {
+    keyframes: [{ opacity: 1 }, { opacity: 0 }],
+    duration: 1000,
+    easing: 'ease-out',
+  },
+} satisfies Record<string, AnimationDefinition>;
 
-    to {
-      opacity: 1;
-      transform: translate3d(0, 0, 0);
-    }
-  }
-  @keyframes slideInLeft {
-    from {
-      transform: translate3d(-100%, 0, 0);
-      opacity: 1;
-      visibility: visible;
-    }
+export type AnimationName = keyof typeof animations;
 
-    to {
-      opacity: 0;
-      transform: translate3d(0, 0, 0);
-    }
-  }
-  @keyframes slideInRight {
-    from {
-      transform: translate3d(100%, 0, 0);
-      opacity: 1;
-      visibility: visible;
-    }
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-    to {
-      transform: translate3d(0, 0, 0);
-    }
-  }
-  @keyframes fadeOut {
-    from {
-      opacity: 1;
-    }
-
-    to {
-      opacity: 0;
-    }
-  }
-  @keyframes fadeIn {
-    from {
-      opacity: 0;
-    }
-
-    to {
-      opacity: 1;
-    }
-  }
-  .animate__slideInUp {
-    animation-name: slideInUp;
-  }
-  .animate__slideInDown {
-    animation-name: slideInDown;
-  }
-  .animate__slideInLeft {
-    animation-duration: var(--animate-duration-medium);
-    animation-name: slideInLeft;
-  }
-  .animate__slideInRight {
-    animation-duration: var(--animate-duration-medium);
-    animation-name: slideInRight;
-  }
-  .animate__fadeOut {
-    animation-duration: var(--animate-duration-slow);
-    animation-name: fadeOut;
-    animation-timing-function: ease-out;
-  }
-  .animate__fadeIn {
-    animation-duration: var(--animate-duration-slow);
-    animation-name: fadeIn;
-  }
-`;
-
-export const animateCSS = (
-  element: Element | NodeListOf<Element> | null | undefined,
-  animation: string,
-  prefix = 'animate__',
-) =>
-  new Promise(resolve => {
-    const animationName = `${prefix}${animation}`;
-    if (element instanceof NodeList) {
-      element.forEach((el: Element) => {
-        _handleEvents(el, animationName, prefix, resolve);
-      });
-      return;
-    }
-    _handleEvents(element, animationName, prefix, resolve);
-  });
-const _handleEvents = (
-  element: Element | null | undefined,
-  animationName: string,
-  prefix: string,
-  resolve: any,
+export const playAnimation = async (
+  target: Element | Iterable<Element> | null | undefined,
+  name: AnimationName,
 ) => {
-  element?.classList.add(`${prefix}animated`, animationName);
-  function handleAnimationEnd() {
-    element?.classList.remove(`${prefix}animated`, animationName);
-    resolve('Animation ended');
-  }
-  element?.addEventListener('animationend', handleAnimationEnd, { once: true });
+  const {
+    keyframes,
+    duration,
+    easing = 'ease',
+  }: AnimationDefinition = animations[name];
+  const elements = target instanceof Element ? [target] : [...(target ?? [])];
+  await Promise.all(
+    elements.map(element =>
+      element
+        .animate(keyframes, {
+          duration: reducedMotion.matches ? 1 : duration,
+          easing,
+        })
+        .finished.catch(() => undefined),
+    ),
+  );
 };

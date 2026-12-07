@@ -18,7 +18,7 @@ import './components/player/player';
 import router from './routes';
 import litMusicdb from './styles/lit-musicdb';
 import { dark, light } from './styles/themes';
-import { animateCSS, animationCSS } from './utils/animations';
+import { playAnimation } from './utils/animations';
 import { getSK } from './utils/lastfm';
 import { launchQueue } from './utils/launch-queue';
 import { getJwt } from './utils/node-mp3stream';
@@ -103,7 +103,7 @@ export class LitMusicdb extends LitElement {
   private listeners: AbortController | undefined;
 
   static get styles() {
-    return [animationCSS, litMusicdb];
+    return [litMusicdb];
   }
 
   constructor() {
@@ -233,7 +233,7 @@ export class LitMusicdb extends LitElement {
     const sk = await getSK();
     this.hasSK = !!sk;
     if (!this.hasSK) {
-      animateCSS(this.loadingWrapper, 'fadeOut').then(() => {
+      playAnimation(this.loadingWrapper, 'fadeOut').then(() => {
         this.loading = false;
       });
     }
@@ -242,7 +242,7 @@ export class LitMusicdb extends LitElement {
     const jwt = await getJwt();
     this.hasToken = !!jwt;
     if (!this.hasToken) {
-      animateCSS(this.loadingWrapper, 'fadeOut').then(() => {
+      playAnimation(this.loadingWrapper, 'fadeOut').then(() => {
         this.loading = false;
       });
     }
@@ -256,7 +256,7 @@ export class LitMusicdb extends LitElement {
     launchQueue();
     this._changeUrl(window.location.pathname);
     this.loading = false;
-    await animateCSS(this.loadingWrapper, 'fadeOut');
+    await playAnimation(this.loadingWrapper, 'fadeOut');
   }
   protected _changeUrl(url = '/') {
     if (this.route === url) {

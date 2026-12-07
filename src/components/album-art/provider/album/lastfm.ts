@@ -11,7 +11,7 @@ const fetchArt = async ({
   const {
     album: { image },
   } = json;
-  return image[image.length - 1]['#text'];
+  return image.at(-1)['#text'];
 };
 
 export { fetchArt };

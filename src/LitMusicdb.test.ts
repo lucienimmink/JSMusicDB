@@ -31,6 +31,28 @@ describe('<lit-musicdb>', () => {
   let app: any;
 
   beforeAll(async () => {
+    document.startViewTransition = ((
+      options: StartViewTransitionOptions | ViewTransitionUpdateCallback,
+    ) => {
+      const update = typeof options === 'function' ? options : options.update;
+      const updateCallbackDone = Promise.resolve(update?.());
+      return {
+        ready: updateCallbackDone,
+        updateCallbackDone,
+        finished: updateCallbackDone,
+        skipTransition: () => {},
+      };
+    }) as unknown as Document['startViewTransition'];
+    Object.defineProperty(navigator, 'mediaSession', {
+      configurable: true,
+      value: {
+        metadata: null,
+        playbackState: 'none',
+        setActionHandler: () => {},
+        setPositionState: () => {},
+      },
+    });
+    vi.stubGlobal('MediaMetadata', class {});
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => new Response('{}', { status: 404 })),

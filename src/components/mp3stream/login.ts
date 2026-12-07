@@ -5,7 +5,7 @@ import container from '../../styles/container';
 import headers from '../../styles/headers';
 import login from '../../styles/login';
 import modals from '../../styles/modals';
-import { animateCSS, animationCSS } from '../../utils/animations';
+import { playAnimation } from '../../utils/animations';
 import {
   authenticate,
   canLogin,
@@ -43,7 +43,7 @@ export class LetterNav extends LitElement {
   @state()
   versionError: boolean;
   static get styles() {
-    return [animationCSS, container, headers, login, buttons, modals, forms];
+    return [container, headers, login, buttons, modals, forms];
   }
   constructor() {
     super();
@@ -95,8 +95,7 @@ export class LetterNav extends LitElement {
       this.token = authentication.jwt;
       await setAuthenticationTokens(authentication);
       await setServer(this.server);
-      // eslint-disable-next-line no-self-assign
-      location.href = location.href;
+      location.reload();
     } else {
       this.versionError = true;
     }
@@ -123,8 +122,8 @@ export class LetterNav extends LitElement {
   }
   async _toggleInfo() {
     if (this.showInfoModal) {
-      animateCSS(this.modal, 'fadeOut');
-      await animateCSS(this.modalBackdrop, 'fadeOut');
+      playAnimation(this.modal, 'fadeOut');
+      await playAnimation(this.modalBackdrop, 'fadeOut');
     }
     this.showInfoModal = !this.showInfoModal;
   }

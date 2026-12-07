@@ -20,7 +20,7 @@ import {
 } from '../../services/contexts';
 import { ServiceConsumer } from '../../services/service-consumer';
 import type { SettingChange } from '../../services/settings-service';
-import { animateCSS, animationCSS } from '../../utils/animations';
+import { playAnimation } from '../../utils/animations';
 import {
   addCustomCss,
   getDominantColorByURL,
@@ -147,7 +147,6 @@ export class Album extends LitElement {
 
   static get styles() {
     return [
-      animationCSS,
       progress,
       seekbar,
       controls,
@@ -198,23 +197,12 @@ export class Album extends LitElement {
         this._toggleShuffled();
       }
     });
-    if ('mediaSession' in navigator) {
-      navigator.mediaSession.setActionHandler('play', () => {
-        this._togglePlayPause();
-      });
-      navigator.mediaSession.setActionHandler('pause', () => {
-        this._togglePlayPause();
-      });
-      navigator.mediaSession.setActionHandler('stop', () => {
-        this._stop();
-      });
-      navigator.mediaSession.setActionHandler('previoustrack', () => {
-        this._previous();
-      });
-      navigator.mediaSession.setActionHandler('nexttrack', () => {
-        this._next();
-      });
-    }
+    const { mediaSession } = navigator;
+    mediaSession.setActionHandler('play', () => this._togglePlayPause());
+    mediaSession.setActionHandler('pause', () => this._togglePlayPause());
+    mediaSession.setActionHandler('stop', () => this._stop());
+    mediaSession.setActionHandler('previoustrack', () => this._previous());
+    mediaSession.setActionHandler('nexttrack', () => this._next());
   }
   _shuffleCollection() {
     const playlist = this.playlist;
@@ -430,7 +418,7 @@ export class Album extends LitElement {
       if (!this.hasScrobbled && this.timePlayed > ONEMINUTE) {
         this._scrobble();
       }
-      if ('setPositionState' in navigator.mediaSession && player.duration) {
+      if (player.duration) {
         navigator.mediaSession.setPositionState({
           duration: player.duration,
           position: player.currentTime,
@@ -470,7 +458,7 @@ export class Album extends LitElement {
         artlocation = `https://${url.pop()}`;
       }
     }
-    if ('mediaSession' in navigator && imageType && artlocation) {
+    if (imageType && artlocation) {
       navigator.mediaSession.metadata = new MediaMetadata({
         title: track.title,
         artist: track.trackArtist,
@@ -509,14 +497,12 @@ export class Album extends LitElement {
       track: track,
       type: PLAY_PLAYER_START,
     });
-    if ('mediaSession' in navigator) {
-      navigator.mediaSession.playbackState = 'playing';
-    }
+    navigator.mediaSession.playbackState = 'playing';
     this.navigation.value?.setNowPlayingTitle({
       title: track.title,
       artist: track.trackArtist,
     });
-    animateCSS(this.titleElements, 'slideInUp');
+    playAnimation(this.titleElements, 'slideInUp');
   }
   _onpause() {
     const track = this.track;
@@ -534,9 +520,7 @@ export class Album extends LitElement {
       track: track,
       type: PAUSE_PLAYER,
     });
-    if ('mediaSession' in navigator) {
-      navigator.mediaSession.playbackState = 'paused';
-    }
+    navigator.mediaSession.playbackState = 'paused';
     this.navigation.value?.setNowPlayingTitle({ title: null, artist: null });
   }
   _onprogress() {
@@ -702,7 +686,7 @@ export class Album extends LitElement {
     playlist.index = Math.max(index - 1, 0);
     const track = this._getTrackAtCurrentIndex();
     if (!track) return;
-    animateCSS(this.titleElements, 'slideInDown');
+    playAnimation(this.titleElements, 'slideInDown');
     track.isPlaying = false;
     this._play(0, track);
   }
@@ -737,7 +721,7 @@ export class Album extends LitElement {
     if (track) {
       track.isPlaying = false;
     }
-    animateCSS(this.titleElements, 'slideInUp');
+    playAnimation(this.titleElements, 'slideInUp');
     this._play(0, track ?? null);
   }
   private _getTrackAtCurrentIndex(): Track | undefined {

@@ -3,10 +3,6 @@ import { html, type TemplateResult } from 'lit';
 import { LitMusicdb } from './LitMusicdb.js';
 import { navigationService } from './services/navigation-service';
 
-if (!globalThis.URLPattern) {
-  await import('urlpattern-polyfill');
-}
-
 const renderCallback = (
   html: TemplateResult,
   url: string,
