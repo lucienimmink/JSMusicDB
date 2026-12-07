@@ -12,6 +12,7 @@ import buttons from '../../styles/buttons';
 import progress from '../../styles/progress-bar';
 import seekbar from '../../styles/seekbar';
 import container from '../../styles/container';
+import frostedGlass from '../../styles/frosted-glass';
 import responsive from '../../styles/responsive';
 import smallMuted from '../../styles/small-muted';
 import {
@@ -95,6 +96,7 @@ export class AlbumDetails extends LitElement {
       buttons,
       progress,
       seekbar,
+      frostedGlass,
       albumDetails,
       smallMuted,
       responsive,
@@ -255,7 +257,7 @@ export class AlbumDetails extends LitElement {
 
   private _renderNowPlaying() {
     return this.track
-      ? html`<div class="now-playing">
+      ? html`<div class="now-playing frosted-glass">
             ${this._renderControls()}
             <div class="playing">
               <span class="small"

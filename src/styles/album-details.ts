@@ -161,12 +161,13 @@ export default css`
       cursor: pointer;
     }
     .now-playing {
+      --panel-info-background: var(--panel-themed-background);
+      color: var(--text-color);
+      text-shadow: 0 1px 2px light-dark(transparent, rgb(0 0 0 / 0.4));
       box-sizing: border-box;
-      background: var(--background2-seethrough);
       border-radius: var(--radius-small) var(--radius-small) 0 0;
       margin: 0.75rem 0 0;
       padding: 0.5rem;
-      color: var(--text-color);
       display: grid;
       grid-template-columns: 40px 1fr 40px;
       justify-content: center;
@@ -195,7 +196,7 @@ export default css`
           height: 40px;
           width: 40px;
           background-color: transparent;
-          color: var(--text-color);
+          color: inherit;
           display: flex;
           justify-content: center;
           align-items: center;

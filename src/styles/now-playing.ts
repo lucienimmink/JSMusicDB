@@ -6,17 +6,7 @@ export default css`
     transition: accent-color 1ms;
   }
   .wrapper {
-    --panel-info-background: linear-gradient(
-      to top,
-      light-dark(
-        rgb(from var(--background2) r g b / 75%),
-        rgb(from var(--background2) r g b / 55%)
-      ),
-      light-dark(
-        rgb(from var(--background2) r g b / 65%),
-        rgb(from var(--background2) r g b / 45%)
-      )
-    );
+    --panel-info-background: var(--panel-themed-background);
     color: var(--text-color);
     background: var(--background);
     position: fixed;
