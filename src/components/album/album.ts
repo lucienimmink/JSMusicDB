@@ -1,5 +1,6 @@
-import { LitElement, PropertyValues, html, nothing } from 'lit';
-import { customElement, property, query, state } from 'lit/decorators.js';
+import { Task } from '@lit/task';
+import { LitElement, html, nothing } from 'lit';
+import { customElement, property, query } from 'lit/decorators.js';
 import album from '../../styles/album';
 import container from '../../styles/container';
 import headers from '../../styles/headers';
@@ -30,10 +31,27 @@ export class TracksInAlbum extends LitElement {
   @property()
   album: string;
 
-  @state()
-  albumDetails: any;
-  @state()
-  sortedDiscs: Array<any>;
+  private readonly tracks = new Task(this, {
+    task: async ([artist, album]) => {
+      const trackId = new URLSearchParams(location.search).get('id');
+      this.trackIdToScroll = null;
+      const albumDetails: any = (await musicdb).albums[`${artist}|${album}`];
+      const discs = albumDetails?.discs ?? {};
+      const sortedDiscs: any[] = Object.keys(discs)
+        .sort((a, b) => (a.substring(5) < b.substring(5) ? -1 : 1))
+        .map(name => discs[name]);
+      this.trackIdToScroll = trackId;
+      this.albumRendered = true;
+      return { albumDetails, sortedDiscs };
+    },
+    args: () => [this.artist, this.album],
+  });
+  get albumDetails(): any {
+    return this.tracks.value?.albumDetails ?? {};
+  }
+  get sortedDiscs(): any[] {
+    return this.tracks.value?.sortedDiscs ?? [];
+  }
 
   @query('album-details')
   private albumDetailsElement!: AlbumDetails | null;
@@ -57,7 +75,7 @@ export class TracksInAlbum extends LitElement {
     this,
     libraryContext,
     (library, signal) => {
-      library.on('refresh', () => void this._getTracks(), { signal });
+      library.on('refresh', () => void this.tracks.run(), { signal });
     },
   );
   protected readonly settingsService = new ServiceConsumer(
@@ -71,13 +89,6 @@ export class TracksInAlbum extends LitElement {
     super();
     this.artist = '';
     this.album = '';
-    this.albumDetails = {};
-    this.sortedDiscs = [];
-  }
-  protected willUpdate(_changedProperties: PropertyValues<this>): void {
-    if (_changedProperties.has('album')) {
-      this._getTracks();
-    }
   }
   connectedCallback() {
     super.connectedCallback();
@@ -117,34 +128,6 @@ export class TracksInAlbum extends LitElement {
 
       track.scrollIntoView({ block: 'center' });
     });
-  }
-  async _getTracks(artist: any = this.artist, album = this.album) {
-    const trackId = new URLSearchParams(window.location.search).get('id');
-    this.trackIdToScroll = null;
-    this.sortedDiscs = [];
-    if (artist instanceof Object) {
-      artist = this.artist;
-    }
-    const mdb = await musicdb;
-    this.albumDetails = mdb.albums[`${artist}|${album}`];
-    const namedDiscs = Object.keys(this.albumDetails?.discs || {});
-    let discnrs: any[] = [];
-    namedDiscs.forEach(name => {
-      const discnr = name.substring(5);
-      discnrs.push({
-        discnr,
-        name,
-      });
-    });
-    discnrs = discnrs.sort((a, b) => {
-      if (a.discnr < b.discnr) {
-        return -1;
-      }
-      return 1;
-    });
-    this.sortedDiscs = discnrs.map(disc => this.albumDetails.discs[disc.name]);
-    this.trackIdToScroll = trackId;
-    this.albumRendered = true;
   }
   protected updated() {
     if (this.albumRendered) {

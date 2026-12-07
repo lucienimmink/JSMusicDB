@@ -1,4 +1,5 @@
 import '@lit-labs/virtualizer';
+import { Task } from '@lit/task';
 import { LitElement, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import container from '../../styles/container';
@@ -28,15 +29,37 @@ const isHeader = (item: AlbumListItem): item is ArtistHeader =>
 
 @customElement('albums-nav')
 export class LetterNav extends LitElement {
-  albums: AlbumListItem[];
+  private readonly list = new Task(this, {
+    task: async () => {
+      const { sortedLetters: letters } = await musicdb;
+      const albums = letters.flatMap(letter =>
+        letter
+          .sortAndReturnArtistsBy('sortName', 'asc')
+          .flatMap((artist: Artist): AlbumListItem[] => [
+            {
+              header: artist.albumArtist || artist.name,
+              albums: artist.albums.length,
+              id: artist.letter.letter,
+            },
+            ...artist.albums,
+          ]),
+      );
+      return { letters, albums };
+    },
+    args: () => [],
+  });
+  get albums(): AlbumListItem[] {
+    return this.list.value?.albums ?? [];
+  }
+  get letters(): Letter[] {
+    return this.list.value?.letters ?? [];
+  }
   @state()
   showJumpList: boolean;
   @property()
   activeroute: string;
   @property({ type: Boolean })
   hasVisiblePlayer: boolean;
-  @state()
-  letters: Letter[];
   private readonly stickyHeader = new StickyHeaderController(
     this,
     () => this.albums,
@@ -54,41 +77,18 @@ export class LetterNav extends LitElement {
     this.showJumpList = false;
     handleScroll(scroller, index);
   };
-  _getAlbums = async () => {
-    const mdb = await musicdb;
-    this.albums = [];
-    this.letters = mdb.sortedLetters;
-    this.letters.forEach((letter: Letter) => {
-      letter
-        .sortAndReturnArtistsBy('sortName', 'asc')
-        .forEach((artist: Artist) => {
-          const header: ArtistHeader = {
-            header: artist.albumArtist || artist.name,
-            albums: artist.albums.length,
-            id: artist.letter.letter,
-          };
-          this.albums.push(header);
-          artist.albums.forEach((album: Album) => {
-            this.albums.push(album);
-          });
-        });
-    });
-  };
   protected readonly library = new ServiceConsumer(
     this,
     libraryContext,
     (library, signal) => {
-      library.on('refresh', () => void this._getAlbums(), { signal });
+      library.on('refresh', () => void this.list.run(), { signal });
     },
   );
   constructor() {
     super();
-    this.letters = [];
-    this.albums = [];
     this.showJumpList = false;
     this.activeroute = '';
     this.hasVisiblePlayer = false;
-    this._getAlbums();
   }
   private _renderJumplist() {
     return html`<ul

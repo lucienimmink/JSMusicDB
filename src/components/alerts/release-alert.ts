@@ -1,5 +1,6 @@
-import { LitElement, PropertyValues, html, nothing } from 'lit';
-import { customElement, property, state } from 'lit/decorators.js';
+import { Task } from '@lit/task';
+import { LitElement, html, nothing } from 'lit';
+import { customElement, property } from 'lit/decorators.js';
 import alert from '../../styles/alert';
 import { settingsContext } from '../../services/contexts';
 import { ServiceConsumer } from '../../services/service-consumer';
@@ -17,8 +18,10 @@ interface Release {
 export default class ReleaseAlert extends LitElement {
   @property()
   artist?: string;
-  @state()
-  newReleases: Release[];
+  private readonly releases = new Task(this, {
+    task: ([artist]) => this._fetchReleases(artist),
+    args: () => [this.artist],
+  });
   static get styles() {
     return [alert];
   }
@@ -26,45 +29,30 @@ export default class ReleaseAlert extends LitElement {
     this,
     settingsContext,
     (settings, signal) => {
-      settings.on('change', () => void this._updateFeed(), { signal });
+      settings.on('change', () => void this.releases.run(), { signal });
     },
   );
-  constructor() {
-    super();
-    this.newReleases = [];
-  }
-  connectedCallback() {
-    super.connectedCallback();
-    this._updateFeed();
-  }
-  async _updateFeed() {
+  private async _fetchReleases(artistName?: string): Promise<Release[]> {
     const feedURL = await getSettingByName('feed');
-    if (feedURL) {
-      const jwt = await getJwt();
-      const server = await getServer();
-      if (jwt && server) {
-        const list: Release[] = [];
-        const feed = await getRSSFeed(server, jwt, feedURL);
-        const parser = new DOMParser();
-        const doc = parser.parseFromString(feed, 'application/xml');
-        const items = doc.querySelectorAll('item');
-        const mdb = await musicdb;
-        items.forEach(item => {
-          const release = item.querySelector('title')?.textContent;
-          const splitted = release?.split('-');
-          const artist = splitted?.splice(0, 1)[0].trim();
-          const album = splitted?.join('-').trim();
-          const link = item.querySelector('link')?.textContent;
-          const mbdArtist = artist ? mdb.getArtistByName(artist) : undefined;
-          if (this.artist === mbdArtist?.escapedName) {
-            list.push({ artist, album, link });
-          }
-        });
-        this.newReleases = list;
-      }
-    } else {
-      this.newReleases = [];
-    }
+    if (!feedURL) return [];
+    const [jwt, server] = await Promise.all([getJwt(), getServer()]);
+    if (!jwt || !server) return this.releases.value ?? [];
+    const feed = await getRSSFeed(server, jwt, feedURL);
+    const doc = new DOMParser().parseFromString(feed, 'application/xml');
+    const mdb = await musicdb;
+    return [...doc.querySelectorAll('item')].flatMap(item => {
+      const [artist, ...rest] =
+        item.querySelector('title')?.textContent?.split('-') ?? [];
+      const mdbArtist = artist ? mdb.getArtistByName(artist.trim()) : undefined;
+      if (artistName !== mdbArtist?.escapedName) return [];
+      return [
+        {
+          artist: artist?.trim(),
+          album: rest.join('-').trim(),
+          link: item.querySelector('link')?.textContent ?? undefined,
+        },
+      ];
+    });
   }
   private _renderRelease(release: Release) {
     return html`New release found:
@@ -73,17 +61,13 @@ export default class ReleaseAlert extends LitElement {
       >
       <br />`;
   }
-  protected willUpdate(_changedProperties: PropertyValues<this>): void {
-    if (_changedProperties.has('artist')) {
-      this._updateFeed();
-    }
-  }
   render() {
+    const releases = this.releases.value ?? [];
     return html` ${
-      this.newReleases.length > 0
+      releases.length > 0
         ? html`
             <div class="alert alert-new-release">
-              ${this.newReleases.map(
+              ${releases.map(
                 (release: Release) => html`${this._renderRelease(release)}`,
               )}
             </div>

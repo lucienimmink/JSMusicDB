@@ -1,3 +1,4 @@
+import { animate } from '@lit-labs/motion';
 import { LitElement, html, nothing } from 'lit';
 import { customElement, query, state } from 'lit/decorators.js';
 import buttons from '../../styles/buttons';
@@ -5,7 +6,7 @@ import container from '../../styles/container';
 import headers from '../../styles/headers';
 import login from '../../styles/login';
 import modals from '../../styles/modals';
-import { playAnimation } from '../../utils/animations';
+import { fadeOutOnRemove } from '../../utils/animations';
 import {
   authenticate,
   getSK,
@@ -22,10 +23,6 @@ export class LetterNav extends LitElement {
   private usernameInput!: HTMLInputElement | null;
   @query('#password')
   private passwordInput!: HTMLInputElement | null;
-  @query('.modal')
-  private modal!: HTMLElement | null;
-  @query('.modal-backdrop')
-  private modalBackdrop!: HTMLElement | null;
   username: string;
   password: string;
   @state()
@@ -78,16 +75,12 @@ export class LetterNav extends LitElement {
       location.reload();
     });
   }
-  async _toggleInfo() {
-    if (this.showInfoModal) {
-      playAnimation(this.modal, 'fadeOut');
-      await playAnimation(this.modalBackdrop, 'fadeOut');
-    }
+  _toggleInfo() {
     this.showInfoModal = !this.showInfoModal;
   }
 
   private _renderModal() {
-    return html`<div class="modal-wrapper">
+    return html`<div class="modal-wrapper" ${animate(fadeOutOnRemove())}>
       <div class="modal-backdrop"></div>
       <div class="modal">
         <div class="modal-header">

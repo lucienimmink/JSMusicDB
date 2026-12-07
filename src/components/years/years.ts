@@ -1,4 +1,5 @@
 import '@lit-labs/virtualizer';
+import { Task } from '@lit/task';
 import { html, LitElement, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import container from '../../styles/container';
@@ -27,8 +28,27 @@ const isHeader = (item: YearListItem): item is YearHeader => 'header' in item;
 
 @customElement('years-nav')
 export class LetterNav extends LitElement {
-  years: Year[];
-  albums: YearListItem[];
+  private readonly list = new Task(this, {
+    task: async () => {
+      const mdb = await musicdb;
+      const years = Object.keys(mdb.years)
+        .filter(year => year !== '0')
+        .sort((a, b) => Number(b) - Number(a))
+        .map(year => mdb.years[year]);
+      const albums = years.flatMap((year): YearListItem[] => [
+        { header: year.year, albums: year.albums?.length ?? 0 },
+        ...(year.albums ?? []),
+      ]);
+      return { years, albums };
+    },
+    args: () => [],
+  });
+  get years(): Year[] {
+    return this.list.value?.years ?? [];
+  }
+  get albums(): YearListItem[] {
+    return this.list.value?.albums ?? [];
+  }
   @state()
   showJumpList: boolean;
   @property()
@@ -54,45 +74,18 @@ export class LetterNav extends LitElement {
     this.showJumpList = false;
     handleScroll(scroller, index);
   };
-  _getAlbums = () => {
-    musicdb.then(mdb => {
-      this.years = [];
-      this.albums = [];
-      const sortedYears = Object.keys(mdb.years)
-        .filter((year: string) => year !== '0')
-        .sort((a: string, b: string) => {
-          return parseInt(a, 10) < parseInt(b, 10) ? 1 : -1;
-        });
-      sortedYears.forEach((year: string) => {
-        const mdbYear = mdb.years[year];
-        this.years.push(mdbYear);
-        const header: YearHeader = {
-          header: mdbYear.year,
-          albums: mdbYear.albums?.length ?? 0,
-        };
-        this.albums.push(header);
-        mdbYear.albums?.forEach((album: Album) => {
-          this.albums.push(album);
-        });
-      });
-      this.requestUpdate();
-    });
-  };
   protected readonly library = new ServiceConsumer(
     this,
     libraryContext,
     (library, signal) => {
-      library.on('refresh', () => void this._getAlbums(), { signal });
+      library.on('refresh', () => void this.list.run(), { signal });
     },
   );
   constructor() {
     super();
-    this.years = [];
-    this.albums = [];
     this.activeroute = '';
     this.showJumpList = false;
     this.hasVisiblePlayer = false;
-    this._getAlbums();
   }
   private _renderJumplist() {
     return html`<ul

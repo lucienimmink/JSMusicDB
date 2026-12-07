@@ -87,9 +87,11 @@
   "type": "module",
   "dependencies": {
     "@addasoft/musicdbcore": "2.0.1",
+    "@lit-labs/motion": "^1.1.0",
     "@lit-labs/router": "^0.1.4",
     "@lit-labs/virtualizer": "^2.1.1",
     "@lit/context": "^1.1.6",
+    "@lit/task": "^1.0.3",
     "audiomotion-analyzer": "^4.5.4",
     "diacritics-normalizr": "^1.0.3",
     "fast-average-color": "^9.6.0",

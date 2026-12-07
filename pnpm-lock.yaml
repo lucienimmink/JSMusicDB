@@ -11,6 +11,9 @@ importers:
       '@addasoft/musicdbcore':
         specifier: 2.0.1
         version: 2.0.1(diacritics-normalizr@1.0.3)(fuse.js@7.5.0)
+      '@lit-labs/motion':
+        specifier: ^1.1.0
+        version: 1.1.0
       '@lit-labs/router':
         specifier: ^0.1.4
         version: 0.1.4
@@ -20,6 +23,9 @@ importers:
       '@lit/context':
         specifier: ^1.1.6
         version: 1.1.6
+      '@lit/task':
+        specifier: ^1.0.3
+        version: 1.0.3
       audiomotion-analyzer:
         specifier: ^4.5.4
         version: 4.5.4
@@ -847,6 +853,9 @@ packages:
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
 
+  '@lit-labs/motion@1.1.0':
+    resolution: {integrity: sha512-ZIVr97dCfOCXWwHczsZ/46BCia+uEjZ15sDTo2cY9L61sWWjngvV80CXn2NPjcb/cl7LJpPJXhFOLYNlXKzKJA==}
+
   '@lit-labs/router@0.1.4':
     resolution: {integrity: sha512-xURH6fOPE0MYfXa1nyl+qTIhZRVWkFa2oggTRodKAI2q/HjA2Va7HEKe7fMm8DdnFE+zEI2aUGnStawKpVh3lQ==}
 
@@ -861,6 +870,9 @@ packages:
 
   '@lit/reactive-element@2.1.2':
     resolution: {integrity: sha512-pbCDiVMnne1lYUIaYNN5wrwQXDtHaYtg7YEFPeW+hws6U47WeFvISGUWekPGKWOP1ygrs0ef0o1VJMk1exos5A==}
+
+  '@lit/task@1.0.3':
+    resolution: {integrity: sha512-1gJGJl8WON+2j0y9xfcD+XsS1rvcy3XDgsIhcdUW++yTR8ESjZW6o7dn8M8a4SZM8NnJe6ynS2cKWwsbfLOurg==}
 
   '@napi-rs/lzma-android-arm-eabi@1.5.3':
     resolution: {integrity: sha512-Jo8Ej9sTXZO+vHVllHPYxcHVoW4dQe30eLx7wk3H786vv2zy/qIIi5KoO6WhK/VsSBhAb13xbIa/vc4maUgp8Q==}
@@ -3530,6 +3542,9 @@ packages:
     engines: {node: '>=20.11'}
     hasBin: true
 
+  wobble@1.5.1:
+    resolution: {integrity: sha512-vQD1uu0yXhZWfQJKVf2UVNb3AVnD0qXAbcIqG6Aw02ABLVm77xz6KcLuduWSwOiOMNh8TjZqouZsHTJWTdLwVQ==}
+
   word-wrap@1.2.5:
     resolution: {integrity: sha512-BN22B5eaMMI9UMtjrGd5g5eCYPpCPDUy0FJXbYsaT5zYxjFOckS53SQDE3pWkVoWpHXVb3BrYcEN4Twa55B5cA==}
     engines: {node: '>=0.10.0'}
@@ -4510,6 +4525,11 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
+  '@lit-labs/motion@1.1.0':
+    dependencies:
+      lit: 3.3.3
+      wobble: 1.5.1
+
   '@lit-labs/router@0.1.4':
     dependencies:
       lit: 3.3.3
@@ -4528,6 +4548,10 @@ snapshots:
   '@lit/reactive-element@2.1.2':
     dependencies:
       '@lit-labs/ssr-dom-shim': 1.6.0
+
+  '@lit/task@1.0.3':
+    dependencies:
+      '@lit/reactive-element': 2.1.2
 
   '@napi-rs/lzma-android-arm-eabi@1.5.3':
     optional: true
@@ -6948,6 +6972,8 @@ snapshots:
       isexe: 2.0.0
 
   why-is-node-running@3.2.1: {}
+
+  wobble@1.5.1: {}
 
   word-wrap@1.2.5: {}
 

@@ -19,7 +19,7 @@ import { playerContext, settingsContext } from '../../services/contexts';
 import type { PlayerTrackUpdate } from '../../services/player-service';
 import { ServiceConsumer } from '../../services/service-consumer';
 import type { SettingChange } from '../../services/settings-service';
-import { playAnimation } from '../../utils/animations';
+import { fadeInArt, type SlideDirection } from '../../utils/animations';
 import {
   PAUSE_PLAYER,
   PLAY_PLAYER_START,
@@ -36,10 +36,11 @@ import type { Track } from '../musicdb';
 
 @customElement('now-playing')
 export class NowPlaying extends LitElement {
+  @state()
+  private titleKey = 0;
+  private titleDirection: SlideDirection = 'up';
   @query('#visualisation')
   private visualisationCanvas!: HTMLCanvasElement | null;
-  @queryAll('h4, h5')
-  private titleElements!: NodeListOf<HTMLElement>;
   @queryAll('.previous-album-art')
   private previousArtElements!: NodeListOf<HTMLElement>;
   @queryAll('.current-album-art')
@@ -334,20 +335,20 @@ export class NowPlaying extends LitElement {
   }
   _previous() {
     if (this._canSlide('previous')) return void this._slideArt('previous');
-    playAnimation(this.titleElements, 'slideInDown');
-    playAnimation(this.currentArtElements, 'fadeIn');
+    this._animateTitles('down');
+    fadeInArt(this._artElement('current'));
     this.playback.value?.previous();
   }
   _togglePlayPause() {
     if (this.track?.isPaused) {
-      playAnimation(this.titleElements, 'slideInUp');
+      this._animateTitles('up');
     }
     this.playback.value?.togglePlayPause();
   }
   _next() {
     if (this._canSlide('next')) return void this._slideArt('next');
-    playAnimation(this.titleElements, 'slideInUp');
-    playAnimation(this.currentArtElements, 'fadeIn');
+    this._animateTitles('up');
+    fadeInArt(this._artElement('current'));
     this.playback.value?.next();
   }
   async _setPlaylist(track: Track) {
@@ -452,14 +453,15 @@ export class NowPlaying extends LitElement {
           this.track = target;
         }
         this._resetArt();
-        playAnimation(
-          this.titleElements,
-          direction === 'next' ? 'slideInUp' : 'slideInDown',
-        );
+        this._animateTitles(direction === 'next' ? 'up' : 'down');
         if (direction === 'next') this.playback.value?.next();
         else this.playback.value?.previous();
       },
     );
+  }
+  private _animateTitles(direction: SlideDirection) {
+    this.titleDirection = direction;
+    this.titleKey++;
   }
   private _resetArt() {
     this.artOffset = undefined;
@@ -522,6 +524,8 @@ export class NowPlaying extends LitElement {
   }
   render() {
     return renderNowPlaying({
+      titleKey: this.titleKey,
+      titleDirection: this.titleDirection,
       track: this.track,
       previousTrack: this._getNeighbour(-1),
       nextTrack: this._getNeighbour(1),

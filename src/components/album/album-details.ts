@@ -1,4 +1,5 @@
-import { LitElement, html, nothing, type PropertyValues } from 'lit';
+import { Task } from '@lit/task';
+import { LitElement, html, nothing } from 'lit';
 import {
   customElement,
   eventOptions,
@@ -35,6 +36,15 @@ import { timesIcon } from '../icons/times';
 import type { Track } from '../musicdb';
 import { formatClock, formatDuration } from '../../utils/time';
 
+const DUMMY_ALBUM = {
+  dummy: true,
+  artist: { name: 'Dummy' },
+  name: 'Dummy',
+  year: 2000,
+  tracks: [],
+  type: 'dummy',
+};
+
 @customElement('album-details')
 export class AlbumDetails extends LitElement {
   @query('dialog')
@@ -44,8 +54,14 @@ export class AlbumDetails extends LitElement {
   @property()
   album: string;
 
-  @state()
-  albumDetails: any;
+  private readonly details = new Task(this, {
+    task: async ([artist, album]) =>
+      (await musicdb).albums[`${artist}|${album}`] ?? null,
+    args: () => [this.artist, this.album],
+  });
+  get albumDetails(): any {
+    return this.details.value === undefined ? DUMMY_ALBUM : this.details.value;
+  }
   @state()
   replayGainApplied: boolean;
   @state()
@@ -89,14 +105,6 @@ export class AlbumDetails extends LitElement {
     super();
     this.artist = '';
     this.album = '';
-    this.albumDetails = {
-      dummy: true,
-      artist: { name: 'Dummy' },
-      name: 'Dummy',
-      year: 2000,
-      tracks: [],
-      type: 'dummy',
-    };
     this.track = null;
     this.replayGainApplied = false;
     this.showNowPlayingInAlbumOverlay = false;
@@ -112,18 +120,11 @@ export class AlbumDetails extends LitElement {
     this.showNowPlayingInAlbumOverlay = !!showNowPlaying;
   }
 
-  protected willUpdate(changed: PropertyValues<this>) {
-    if (changed.has('artist') || changed.has('album')) void this.getDetails();
-  }
   resetScrollAnimations() {
     for (const animation of this.shadowRoot?.getAnimations() ?? []) {
       animation.cancel();
       animation.play();
     }
-  }
-  async getDetails(artist = this.artist, album = this.album) {
-    const mdb = await musicdb;
-    this.albumDetails = mdb.albums[`${artist}|${album}`];
   }
   calculateLength(tracks: Track[]) {
     let duration = 0;

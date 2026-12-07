@@ -1,3 +1,4 @@
+import { animate } from '@lit-labs/motion';
 import { html, nothing, type TemplateResult } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
 import { styleMap } from 'lit/directives/style-map.js';
@@ -9,8 +10,11 @@ import { previousIcon } from '../icons/previous';
 import { randomIcon } from '../icons/random';
 import type { Track } from '../musicdb';
 import { renderDisc } from '../track/disc-view';
+import { slideIn, type SlideDirection } from '../../utils/animations';
 
 interface PlayerViewModel {
+  titleKey: number;
+  titleDirection: SlideDirection;
   audioGeneration: number;
   track: Track | null;
   isPlaying: boolean;
@@ -82,27 +86,35 @@ const renderControls = (player: PlayerViewModel) => html`
   </div>
 `;
 
-const renderDetails = (track: Track) => html`
+const renderDetails = (
+  { titleKey, titleDirection }: PlayerViewModel,
+  track: Track,
+) => html`
   <div class="details">
-    <h4><span>${track.title}</span></h4>
-    <h5>
-      <app-link
-        inline
-        href="/letter/${track.album.artist.letter.escapedLetter}/artist/${track.album.artist.escapedName}"
-      >
-        ${track.trackArtist}
-      </app-link>
-      <span class="album-details">
-        <span class="muted">&bull;</span>
-        <app-link
-          inline
-          href="/letter/${track.album.artist.letter.escapedLetter}/artist/${track.album.artist.escapedName}/album/${track.album.escapedName}"
-        >
-          ${track.album.name}
-        </app-link>
-        ${renderDisc(track)}
-      </span>
-    </h5>
+    ${keyed(
+      titleKey,
+      html`<h4 ${animate(slideIn(titleDirection))}>
+          <span>${track.title}</span>
+        </h4>
+        <h5 ${animate(slideIn(titleDirection))}>
+          <app-link
+            inline
+            href="/letter/${track.album.artist.letter.escapedLetter}/artist/${track.album.artist.escapedName}"
+          >
+            ${track.trackArtist}
+          </app-link>
+          <span class="album-details">
+            <span class="muted">&bull;</span>
+            <app-link
+              inline
+              href="/letter/${track.album.artist.letter.escapedLetter}/artist/${track.album.artist.escapedName}/album/${track.album.escapedName}"
+            >
+              ${track.album.name}
+            </app-link>
+            ${renderDisc(track)}
+          </span>
+        </h5>`,
+    )}
   </div>
 `;
 
@@ -172,7 +184,7 @@ export const renderPlayer = (player: PlayerViewModel): TemplateResult => html`
               ${
                 player.hasErrorWhilePlaying
                   ? html`<div class="error">Error loading music data</div>`
-                  : html`${renderDetails(player.track)}
+                  : html`${renderDetails(player, player.track)}
                     ${renderControls(player)}`
               }
             </div>

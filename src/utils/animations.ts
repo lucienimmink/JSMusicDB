@@ -1,47 +1,30 @@
-interface AnimationDefinition {
-  keyframes: Keyframe[];
-  duration: number;
-  easing?: string;
-}
+import { fadeIn, fadeOut, type Options } from '@lit-labs/motion';
 
-const slideIn = (from: string): Keyframe[] => [
-  { transform: `translateY(${from})`, opacity: 0 },
-  { transform: 'translateY(0)', opacity: 1 },
-];
-
-const animations = {
-  slideInUp: { keyframes: slideIn('30px'), duration: 200 },
-  slideInDown: { keyframes: slideIn('-30px'), duration: 200 },
-  fadeIn: { keyframes: [{ opacity: 0 }, { opacity: 1 }], duration: 1000 },
-  fadeOut: {
-    keyframes: [{ opacity: 1 }, { opacity: 0 }],
-    duration: 1000,
-    easing: 'ease-out',
-  },
-} satisfies Record<string, AnimationDefinition>;
-
-export type AnimationName = keyof typeof animations;
+export type SlideDirection = 'up' | 'down';
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-export const playAnimation = async (
-  target: Element | Iterable<Element> | null | undefined,
-  name: AnimationName,
-) => {
-  const {
-    keyframes,
-    duration,
-    easing = 'ease',
-  }: AnimationDefinition = animations[name];
-  const elements = target instanceof Element ? [target] : [...(target ?? [])];
-  await Promise.all(
-    elements.map(element =>
-      element
-        .animate(keyframes, {
-          duration: reducedMotion.matches ? 1 : duration,
-          easing,
-        })
-        .finished.catch(() => undefined),
-    ),
-  );
+const slideFrom = (offset: string): Keyframe[] => [
+  { transform: `translateY(${offset})`, opacity: 0 },
+];
+
+const motion = (options: Options): Options =>
+  reducedMotion.matches ? { properties: [] } : { properties: [], ...options };
+
+export const slideIn = (direction: SlideDirection): Options =>
+  motion({
+    in: slideFrom(direction === 'up' ? '30px' : '-30px'),
+    skipInitial: true,
+    keyframeOptions: { duration: 200, easing: 'ease' },
+  });
+
+export const fadeOutOnRemove = (): Options =>
+  motion({
+    out: fadeOut,
+    keyframeOptions: { duration: 1000, easing: 'ease-out' },
+  });
+
+export const fadeInArt = (element: Element | undefined) => {
+  if (reducedMotion.matches) return;
+  element?.animate(fadeIn, { duration: 1000, easing: 'ease' });
 };

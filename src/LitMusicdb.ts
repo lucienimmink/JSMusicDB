@@ -1,3 +1,4 @@
+import { animate } from '@lit-labs/motion';
 import { LitElement, html, nothing } from 'lit';
 import { customElement, query, state } from 'lit/decorators.js';
 import { provide } from '@lit/context';
@@ -18,7 +19,7 @@ import './components/player/player';
 import router from './routes';
 import litMusicdb from './styles/lit-musicdb';
 import { dark, light } from './styles/themes';
-import { playAnimation } from './utils/animations';
+import { fadeOutOnRemove } from './utils/animations';
 import { getSK } from './utils/lastfm';
 import { launchQueue } from './utils/launch-queue';
 import { getJwt } from './utils/node-mp3stream';
@@ -62,8 +63,6 @@ const systemDarkMode = window.matchMedia('(prefers-color-scheme: dark)');
 export class LitMusicdb extends LitElement {
   @query('track-info-modal')
   private trackInfoModal!: TrackInfoModal | null;
-  @query('.loading-wrapper')
-  private loadingWrapper!: HTMLElement | null;
   @query('#outlet')
   private outlet!: HTMLElement | null;
   @provide({ context: playerContext })
@@ -232,20 +231,12 @@ export class LitMusicdb extends LitElement {
   private async _initLastFM() {
     const sk = await getSK();
     this.hasSK = !!sk;
-    if (!this.hasSK) {
-      playAnimation(this.loadingWrapper, 'fadeOut').then(() => {
-        this.loading = false;
-      });
-    }
+    if (!this.hasSK) this.loading = false;
   }
   private async _initToken() {
     const jwt = await getJwt();
     this.hasToken = !!jwt;
-    if (!this.hasToken) {
-      playAnimation(this.loadingWrapper, 'fadeOut').then(() => {
-        this.loading = false;
-      });
-    }
+    if (!this.hasToken) this.loading = false;
   }
   private async _init() {
     this._initServiceWorkerRefresh();
@@ -256,7 +247,6 @@ export class LitMusicdb extends LitElement {
     launchQueue();
     this._changeUrl(window.location.pathname);
     this.loading = false;
-    await playAnimation(this.loadingWrapper, 'fadeOut');
   }
   protected _changeUrl(url = '/') {
     if (this.route === url) {
@@ -342,7 +332,7 @@ export class LitMusicdb extends LitElement {
         ${!this.hasToken ? html`<mp3stream-login></mp3stream-login>` : nothing}
         ${
           this.loading
-            ? html`<div class="loading-wrapper">
+            ? html`<div class="loading-wrapper" ${animate(fadeOutOnRemove())}>
                 Loading...
                 <loading-indicator></loading-indicator>
               </div>`

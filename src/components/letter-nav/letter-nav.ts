@@ -1,3 +1,4 @@
+import { Task } from '@lit/task';
 import { html, LitElement } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import letterNav from '../../styles/letter-nav';
@@ -11,8 +12,10 @@ import type { Letter } from '../musicdb';
 export class LetterNav extends LitElement {
   @property()
   letter: string;
-  @property({ type: Array })
-  letters: Letter[];
+  private readonly letters = new Task(this, {
+    task: async () => (await musicdb).sortedLetters,
+    args: () => [],
+  });
   static get styles() {
     return [letterNav];
   }
@@ -20,18 +23,12 @@ export class LetterNav extends LitElement {
     this,
     libraryContext,
     (library, signal) => {
-      library.on('refresh', () => void this._init(), { signal });
+      library.on('refresh', () => void this.letters.run(), { signal });
     },
   );
   constructor() {
     super();
     this.letter = '';
-    this.letters = [];
-    this._init();
-  }
-  private async _init() {
-    const mdb = await musicdb;
-    this.letters = mdb.sortedLetters;
   }
 
   private _renderLetter(letter: Letter) {
@@ -47,7 +44,7 @@ export class LetterNav extends LitElement {
   render() {
     return html`
       <ul>
-        ${this.letters.map((letter: Letter) => this._renderLetter(letter))}
+        ${(this.letters.value ?? []).map((letter: Letter) => this._renderLetter(letter))}
       </ul>
     `;
   }

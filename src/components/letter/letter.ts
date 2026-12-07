@@ -1,5 +1,6 @@
-import { LitElement, PropertyValues, html } from 'lit';
-import { customElement, property, state } from 'lit/decorators.js';
+import { Task } from '@lit/task';
+import { LitElement, html } from 'lit';
+import { customElement, property } from 'lit/decorators.js';
 import musicdb from '../../components/musicdb';
 import grid from '../../styles/grid';
 import panel from '../../styles/panel';
@@ -13,8 +14,13 @@ import type { Artist } from '../musicdb';
 export class Letter extends LitElement {
   @property()
   letter: string;
-  @state()
-  artists: Artist[];
+  private readonly artists = new Task(this, {
+    task: async ([letter]) =>
+      (await musicdb).letters[
+        decodeURIComponent(letter)
+      ]?.sortAndReturnArtistsBy('sortName', 'asc') ?? [],
+    args: () => [this.letter],
+  });
 
   static get styles() {
     return [smallMuted, panel, grid];
@@ -23,31 +29,18 @@ export class Letter extends LitElement {
     this,
     libraryContext,
     (library, signal) => {
-      library.on('refresh', () => void this.getArtists(), { signal });
+      library.on('refresh', () => void this.artists.run(), { signal });
     },
   );
   constructor() {
     super();
     this.letter = '';
-    this.artists = [];
-  }
-  async getArtists(l = this.letter) {
-    l = decodeURIComponent(l);
-    const mdb = await musicdb;
-    const activeLetter = mdb.letters[l];
-    this.artists =
-      activeLetter?.sortAndReturnArtistsBy('sortName', 'asc') || [];
-  }
-  protected willUpdate(_changedProperties: PropertyValues<this>): void {
-    if (_changedProperties.has('letter')) {
-      this.getArtists(this.letter);
-    }
   }
   private _renderArtist(artist: Artist) {
     return html` <artist-in-grid .artist=${artist}></artist-in-grid> `;
   }
   render() {
-    return html` ${this.artists.map((artist: Artist) =>
+    return html` ${(this.artists.value ?? []).map((artist: Artist) =>
       this._renderArtist(artist),
     )}`;
   }

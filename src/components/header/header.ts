@@ -1,4 +1,5 @@
-import { html, LitElement, nothing, type PropertyValues } from 'lit';
+import { Task } from '@lit/task';
+import { html, LitElement, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import header from '../../styles/header';
 import responsive from '../../styles/responsive';
@@ -30,10 +31,23 @@ export class Header extends LitElement {
   @property()
   route: string;
 
-  @state()
-  art: Artist | null;
-  @state()
-  alb: Album | null;
+  private readonly details = new Task(this, {
+    task: async ([artist, album]) => {
+      const isSet = (value: string) => !!value && value !== 'undefined';
+      const mdb = await musicdb;
+      return {
+        art: isSet(artist) ? mdb.artists[artist] : null,
+        alb: isSet(album) ? mdb.albums[`${artist}|${album}`] : null,
+      };
+    },
+    args: () => [this.artist, this.album],
+  });
+  private get art(): Artist | null {
+    return this.details.value?.art ?? null;
+  }
+  private get alb(): Album | null {
+    return this.details.value?.alb ?? null;
+  }
   @state()
   isReloading: boolean;
   @state()
@@ -67,8 +81,6 @@ export class Header extends LitElement {
     this.artist = '';
     this.album = '';
     this.route = '';
-    this.art = null;
-    this.alb = null;
     this.isReloading = false;
     this.progress = '';
     this.progressInt = 0;
@@ -190,23 +202,6 @@ export class Header extends LitElement {
       : 'JSMusicDB';
   }
 
-  protected willUpdate(changed: PropertyValues<this>) {
-    if (changed.has('artist') || changed.has('album')) {
-      void this._loadDetails(this.artist, this.album);
-    }
-  }
-  private async _loadDetails(artist: string, album: string) {
-    const isSet = (value: string) => !!value && value !== 'undefined';
-    let mdb;
-    try {
-      mdb = await musicdb;
-    } catch {
-      return;
-    }
-    if (artist !== this.artist || album !== this.album) return;
-    this.art = isSet(artist) ? mdb.artists[artist] : null;
-    this.alb = isSet(album) ? mdb.albums[`${artist}|${album}`] : null;
-  }
   private get searchQuery(): string | undefined {
     const raw = /^\/search\/([^/?#]+)/.exec(this.route)?.[1];
     if (!raw) return undefined;

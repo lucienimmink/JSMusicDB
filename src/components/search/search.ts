@@ -1,5 +1,6 @@
-import { LitElement, PropertyValues, html, nothing } from 'lit';
-import { customElement, property, state } from 'lit/decorators.js';
+import { Task } from '@lit/task';
+import { LitElement, html, nothing } from 'lit';
+import { customElement, property } from 'lit/decorators.js';
 import container from '../../styles/container';
 import headers from '../../styles/headers';
 import search from '../../styles/search';
@@ -20,6 +21,12 @@ interface SearchResults<T> {
   overflow: boolean;
 }
 
+interface SearchState {
+  artists: SearchResults<Artist>;
+  albums: SearchResults<Album>;
+  tracks: SearchResults<Track>;
+}
+
 @customElement('search-nav')
 export class SearchNav extends LitElement {
   private _query: string;
@@ -36,12 +43,27 @@ export class SearchNav extends LitElement {
   get query() {
     return this._query;
   }
-  @state()
-  artists?: SearchResults<Artist>;
-  @state()
-  albums?: SearchResults<Album>;
-  @state()
-  tracks?: SearchResults<Track>;
+  private readonly results = new Task(this, {
+    task: async ([query]): Promise<SearchState | undefined> => {
+      if (!query) return this.results.value;
+      const mdb = await musicdb;
+      return {
+        artists: this._spliceList(mdb.searchArtist(query), MAX),
+        albums: this._spliceList(mdb.searchAlbum(query), MAX),
+        tracks: this._spliceList(mdb.searchTrack(query), MAX),
+      };
+    },
+    args: () => [this.query],
+  });
+  get artists() {
+    return this.results.value?.artists;
+  }
+  get albums() {
+    return this.results.value?.albums;
+  }
+  get tracks() {
+    return this.results.value?.tracks;
+  }
 
   static get styles() {
     return [container, headers, smallMuted, warn, search, albumArtTransition];
@@ -50,7 +72,7 @@ export class SearchNav extends LitElement {
     this,
     libraryContext,
     (library, signal) => {
-      library.on('refresh', () => void this._doSearch(), { signal });
+      library.on('refresh', () => void this.results.run(), { signal });
     },
   );
   private readonly navigation = new ServiceConsumer(this, navigationContext);
@@ -58,20 +80,6 @@ export class SearchNav extends LitElement {
     super();
     this.activeroute = '';
     this._query = '';
-    this._doSearch();
-  }
-  protected willUpdate(_changedProperties: PropertyValues<this>): void {
-    if (_changedProperties.has('query')) {
-      this._doSearch();
-    }
-  }
-  async _doSearch() {
-    const mdb = await musicdb;
-    if (this.query) {
-      this.artists = this._spliceList(mdb.searchArtist(this.query), MAX);
-      this.albums = this._spliceList(mdb.searchAlbum(this.query), MAX);
-      this.tracks = this._spliceList(mdb.searchTrack(this.query), MAX);
-    }
   }
   _spliceList<T>(results: T[], count: number): SearchResults<T> {
     let ret = false;

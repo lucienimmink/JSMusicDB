@@ -1,5 +1,7 @@
 import '@lit-labs/virtualizer';
+import { animate } from '@lit-labs/motion';
 import { html, nothing, type TemplateResult } from 'lit';
+import { keyed } from 'lit/directives/keyed.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { albumsIcon } from '../icons/albums';
@@ -19,8 +21,11 @@ import type { Track } from '../musicdb';
 import type { Playlist } from '../../utils/player';
 import { swipe, type SwipeRecognizer } from '../../utils/swipe';
 import { formatClock } from '../../utils/time';
+import { slideIn, type SlideDirection } from '../../utils/animations';
 
 interface NowPlayingViewModel {
+  titleKey: number;
+  titleDirection: SlideDirection;
   track: Track | null;
   previousTrack: Track | undefined;
   nextTrack: Track | undefined;
@@ -119,24 +124,30 @@ const renderArt = (
     }
   </div>`;
 
-const renderFloatingText = (track: Track) => html`
+const renderFloatingText = (
+  { titleKey, titleDirection }: NowPlayingViewModel,
+  track: Track,
+) => html`
   <div class="floating-text-details frosted-glass">
-    <h4>${track.title}</h4>
-    <h5>
-      <app-link
-        inline
-        href="/letter/${track.album.artist.letter.escapedLetter}/artist/${track.album.artist.escapedName}"
-      >
-        ${track.trackArtist}
-      </app-link>
-      <span class="muted">&bull;</span>
-      <app-link
-        inline
-        href="/letter/${track.album.artist.letter.escapedLetter}/artist/${track.album.artist.escapedName}/album/${track.album.escapedName}"
-      >
-        ${track.album.name}
-      </app-link>
-    </h5>
+    ${keyed(
+      titleKey,
+      html`<h4 ${animate(slideIn(titleDirection))}>${track.title}</h4>
+        <h5 ${animate(slideIn(titleDirection))}>
+          <app-link
+            inline
+            href="/letter/${track.album.artist.letter.escapedLetter}/artist/${track.album.artist.escapedName}"
+          >
+            ${track.trackArtist}
+          </app-link>
+          <span class="muted">&bull;</span>
+          <app-link
+            inline
+            href="/letter/${track.album.artist.letter.escapedLetter}/artist/${track.album.artist.escapedName}/album/${track.album.escapedName}"
+          >
+            ${track.album.name}
+          </app-link>
+        </h5>`,
+    )}
   </div>
 `;
 
@@ -171,24 +182,30 @@ const renderTimeControls = (player: PlayingViewModel) => html`
   </div>
 `;
 
-const renderTextDetails = (track: Track) => html`
+const renderTextDetails = (
+  { titleKey, titleDirection }: NowPlayingViewModel,
+  track: Track,
+) => html`
   <div class="text-details">
-    <h4>${track.title}</h4>
-    <h5>
-      <app-link
-        inline
-        href="/letter/${track.album.artist.letter.escapedLetter}/artist/${track.album.artist.escapedName}"
-      >
-        ${track.trackArtist}
-      </app-link>
-      &bull;
-      <app-link
-        inline
-        href="/letter/${track.album.artist.letter.escapedLetter}/artist/${track.album.artist.escapedName}/album/${track.album.escapedName}"
-      >
-        ${track.album.name}
-      </app-link>
-    </h5>
+    ${keyed(
+      titleKey,
+      html`<h4 ${animate(slideIn(titleDirection))}>${track.title}</h4>
+        <h5 ${animate(slideIn(titleDirection))}>
+          <app-link
+            inline
+            href="/letter/${track.album.artist.letter.escapedLetter}/artist/${track.album.artist.escapedName}"
+          >
+            ${track.trackArtist}
+          </app-link>
+          &bull;
+          <app-link
+            inline
+            href="/letter/${track.album.artist.letter.escapedLetter}/artist/${track.album.artist.escapedName}/album/${track.album.escapedName}"
+          >
+            ${track.album.name}
+          </app-link>
+        </h5>`,
+    )}
   </div>
 `;
 
@@ -254,7 +271,7 @@ const renderTop = (player: PlayingViewModel) => html`
       ${swipe(player.artSwipe)}
     >
       <div id="visualisation" class="${player.hasCanvas ? 'active' : ''}"></div>
-      ${renderArtStrip(player)} ${renderFloatingText(player.track)}
+      ${renderArtStrip(player)} ${renderFloatingText(player, player.track)}
     </div>
     ${
       player.hasError
@@ -265,8 +282,8 @@ const renderTop = (player: PlayingViewModel) => html`
           >
             ${renderTimeControls(player)}
             <div class="details-wrapper">
-              ${renderTextDetails(player.track)} ${renderMainControls(player)}
-              ${renderMetaControls(player)}
+              ${renderTextDetails(player, player.track)}
+              ${renderMainControls(player)} ${renderMetaControls(player)}
             </div>
           </div>`
     }

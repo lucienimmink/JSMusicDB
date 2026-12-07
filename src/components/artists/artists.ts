@@ -1,4 +1,5 @@
 import '@lit-labs/virtualizer';
+import { Task } from '@lit/task';
 import { LitElement, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import container from '../../styles/container';
@@ -34,10 +35,23 @@ export class LetterNav extends LitElement {
   @property({ type: Boolean })
   hasVisiblePlayer: boolean;
 
-  @state()
-  artists: ArtistListItem[];
-  @state()
-  letters: Letter[];
+  private readonly list = new Task(this, {
+    task: async () => {
+      const { sortedLetters: letters } = await musicdb;
+      const artists = letters.flatMap((letter): ArtistListItem[] => [
+        { header: letter.letter, artists: letter.artists.length },
+        ...letter.sortAndReturnArtistsBy('sortName', 'asc'),
+      ]);
+      return { letters, artists };
+    },
+    args: () => [],
+  });
+  get artists(): ArtistListItem[] {
+    return this.list.value?.artists ?? [];
+  }
+  get letters(): Letter[] {
+    return this.list.value?.letters ?? [];
+  }
   @state()
   active = false;
   private readonly stickyHeader = new StickyHeaderController(
@@ -58,38 +72,18 @@ export class LetterNav extends LitElement {
     handleScroll(scroller, index);
   };
 
-  _getArtists = async () => {
-    const mdb = await musicdb;
-    this.artists = [];
-    this.letters = mdb.sortedLetters;
-    this.letters.forEach((letter: Letter) => {
-      const header: LetterHeader = {
-        header: letter.letter,
-        artists: letter.artists.length,
-      };
-      this.artists.push(header);
-      letter
-        .sortAndReturnArtistsBy('sortName', 'asc')
-        .forEach((artist: Artist) => {
-          this.artists.push(artist);
-        });
-    });
-  };
   protected readonly library = new ServiceConsumer(
     this,
     libraryContext,
     (library, signal) => {
-      library.on('refresh', () => void this._getArtists(), { signal });
+      library.on('refresh', () => void this.list.run(), { signal });
     },
   );
   constructor() {
     super();
-    this.letters = [];
-    this.artists = [];
     this.activeroute = '';
     this.showJumpList = false;
     this.hasVisiblePlayer = false;
-    this._getArtists();
   }
   private _renderJumplist() {
     return html`<ul

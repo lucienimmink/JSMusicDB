@@ -1,11 +1,5 @@
 import { LitElement } from 'lit';
-import {
-  customElement,
-  property,
-  query,
-  queryAll,
-  state,
-} from 'lit/decorators.js';
+import { customElement, property, query, state } from 'lit/decorators.js';
 import buttons from '../../styles/buttons';
 import controls from '../../styles/controls';
 import player from '../../styles/player';
@@ -20,7 +14,7 @@ import {
 } from '../../services/contexts';
 import { ServiceConsumer } from '../../services/service-consumer';
 import type { SettingChange } from '../../services/settings-service';
-import { playAnimation } from '../../utils/animations';
+import type { SlideDirection } from '../../utils/animations';
 import {
   addCustomCss,
   getDominantColorByURL,
@@ -102,8 +96,9 @@ export class Album extends LitElement {
 
   @query('audio')
   private audioElement!: HTMLAudioElement | null;
-  @queryAll('h4, h5')
-  private titleElements!: NodeListOf<HTMLElement>;
+  @state()
+  private titleKey = 0;
+  private titleDirection: SlideDirection = 'up';
 
   private audioContext?: AudioContext;
   private audioSource?: MediaElementAudioSourceNode;
@@ -502,7 +497,7 @@ export class Album extends LitElement {
       title: track.title,
       artist: track.trackArtist,
     });
-    playAnimation(this.titleElements, 'slideInUp');
+    this._animateTitles('up');
   }
   _onpause() {
     const track = this.track;
@@ -686,7 +681,7 @@ export class Album extends LitElement {
     playlist.index = Math.max(index - 1, 0);
     const track = this._getTrackAtCurrentIndex();
     if (!track) return;
-    playAnimation(this.titleElements, 'slideInDown');
+    this._animateTitles('down');
     track.isPlaying = false;
     this._play(0, track);
   }
@@ -721,8 +716,12 @@ export class Album extends LitElement {
     if (track) {
       track.isPlaying = false;
     }
-    playAnimation(this.titleElements, 'slideInUp');
+    this._animateTitles('up');
     this._play(0, track ?? null);
+  }
+  private _animateTitles(direction: SlideDirection) {
+    this.titleDirection = direction;
+    this.titleKey++;
   }
   private _getTrackAtCurrentIndex(): Track | undefined {
     const playlist = this.playlist;
@@ -815,6 +814,8 @@ export class Album extends LitElement {
   }
   render() {
     return renderPlayer({
+      titleKey: this.titleKey,
+      titleDirection: this.titleDirection,
       audioGeneration: this.audioGeneration,
       track: this.track,
       isPlaying: this.isPlaying,
