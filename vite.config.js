@@ -41,9 +41,12 @@ export default defineConfig(({ mode }) => {
         devOptions: {
           enabled: mode === 'development',
         },
-        registerType: 'autoUpdate',
-        // Registration happens in src/utils/pwa-update.ts, which defers the
-        // reload into a new version until no music is playing.
+        // A new service worker installs in the background and then waits.
+        // src/utils/pwa-update.ts registers it and activates it (SKIP_WAITING
+        // + reload) only when no music is playing, or when the user clicks
+        // "Update now". 'autoUpdate' would need injectRegister to take effect
+        // and would activate the new worker under a page that is still playing.
+        registerType: 'prompt',
         injectRegister: false,
         manifest: {
           name: 'JSMusicDB',

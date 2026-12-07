@@ -6,6 +6,8 @@ export const UPDATE_CHECK_INTERVAL = 60 * 60 * 1000;
 /** How long the user must be inactive before a visible app may reload. */
 export const IDLE_BEFORE_RELOAD = 5 * 60 * 1000;
 const IDLE_POLL_INTERVAL = 60 * 1000;
+/** How long a page waits for the new worker to take over before reloading anyway. */
+export const APPLY_TIMEOUT = 5 * 1000;
 
 export interface PwaUpdateOptions {
   player: PlayerService;
@@ -15,10 +17,10 @@ export interface PwaUpdateOptions {
 }
 
 /**
- * Decides when a new, already activated service worker may reload the page.
- * Music must never be interrupted, so the reload waits until nothing is
- * playing and the app is either in the background or left idle. Meanwhile the
- * update is announced, so the user can choose to reload right away.
+ * Decides when a waiting service worker may take over and reload the page.
+ * Music must never be interrupted, so that waits until nothing is playing and
+ * the app is either in the background or left idle. Meanwhile the update is
+ * announced, so the user can choose to update right away.
  */
 export class PwaReloadScheduler {
   private pending = false;
@@ -57,7 +59,7 @@ export class PwaReloadScheduler {
     return this.pending;
   }
 
-  /** Called once the new service worker controls the page. */
+  /** Called once a new service worker is waiting (or already took over). */
   requestReload() {
     this.pending = true;
     if (this.tryReload()) return;
@@ -130,6 +132,11 @@ function fakeUpdateInDev(updates: UpdateService) {
   }
 }
 
+export interface PwaUpdateHooks {
+  /** For tests: replaces window.location.reload. */
+  reloadPage?: () => void;
+}
+
 /**
  * Registers the service worker, checks for new versions while the app runs
  * (every hour, when it comes back to the foreground and when the settings page
@@ -138,14 +145,41 @@ function fakeUpdateInDev(updates: UpdateService) {
 export async function initPwaUpdates(
   player: PlayerService,
   updates?: UpdateService,
+  { reloadPage = () => window.location.reload() }: PwaUpdateHooks = {},
 ) {
   if (import.meta.env.DEV && updates) fakeUpdateInDev(updates);
   if (!('serviceWorker' in navigator)) return;
   const { registerSW } = await import('virtual:pwa-register');
-  const scheduler = new PwaReloadScheduler({ player, updates });
-  registerSW({
+  // true once this page asked the waiting worker to take over
+  let applying = false;
+  // true once a new worker controls this page, e.g. activated from another tab
+  let takenOver = false;
+  const scheduler = new PwaReloadScheduler({
+    player,
+    updates,
+    reload: () => {
+      if (takenOver) {
+        reloadPage();
+        return;
+      }
+      applying = true;
+      // Sends SKIP_WAITING; onNeedReload follows once the new worker controls.
+      void updateServiceWorker();
+      // Should the worker never take over, reload anyway so the action is not lost.
+      setTimeout(reloadPage, APPLY_TIMEOUT);
+    },
+  });
+  const updateServiceWorker = registerSW({
     immediate: true,
-    onNeedReload: () => scheduler.requestReload(),
+    // A new version is installed and waiting for this page to let it in.
+    onNeedRefresh: () => scheduler.requestReload(),
+    // The new version controls this page now.
+    onNeedReload: () => {
+      takenOver = true;
+      if (applying) reloadPage();
+      // Another tab let it in: reload here too, but only at a safe moment.
+      else scheduler.requestReload();
+    },
     onRegisteredSW(swUrl, registration) {
       if (!registration) return;
       updates?.setChecker(() => checkForUpdate(swUrl, registration));
