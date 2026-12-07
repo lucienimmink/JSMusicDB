@@ -4,7 +4,7 @@ export default css`
   .container {
     display: block;
     @media (min-width: 1024px) {
-      padding-top: 257px;
+      padding-top: 255px;
     }
   }
   .album-details {
