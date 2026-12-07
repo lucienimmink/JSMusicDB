@@ -63,71 +63,295 @@ JSMusicDB targets current browsers only and uses the web platform directly inste
 
 ## Screenshots
 
-These are taken with the screenshot script described [below](#screenshots-for-the-readme-and-app-manifest).
+These are taken with the screenshot script described [below](#screenshots-for-the-readme-and-app-manifest), in light and dark, on desktop (1920×1040) and mobile (651×951).
 
-### Desktop
-
-#### Home
-
-![The home page in light mode, with recently listened tracks, recently added albums and the player bar](public/assets/screenshot-home-light.webp)
-
-#### Album
-
-![An album page in dark mode, with the blurred album art behind the album details and the playing track highlighted](public/assets/screenshot-album-dark.webp)
-
-#### Compact album header on scroll
-
-![A scrolled album page in dark mode, with the compact album header above the track list](public/assets/screenshot-album-scrolled-dark.webp)
-
-#### Album art with the playing track (light)
-
-![The enlarged album art in light mode, with the playing track and its progress underneath](public/assets/screenshot-album-art-light.webp)
-
-#### Album art with the playing track (dark)
-
-![The enlarged album art in dark mode, with the playing track and its progress underneath](public/assets/screenshot-album-art-dark.webp)
-
-#### Now playing with a spectrum analyzer
-
-![The now playing screen in light mode, with a spectrum analyzer above a glass panel holding the album art, track details and controls](public/assets/screenshot-playing-light.webp)
-
-#### Now playing with classic LEDs
-
-![The now playing screen in dark mode, with a classic LED-style analyzer](public/assets/screenshot-playing-led-dark.webp)
-
-#### Artists by letter
-
-![All artists starting with the letter D, shown as a grid of artist photos](public/assets/screenshot-letter-light.webp)
-
-#### All albums
-
-![The endless list of all albums, grouped by artist](public/assets/screenshot-albums-light.webp)
-
-#### Playlists
-
-![The playlists page, showing the current playlist](public/assets/screenshot-playlists-light.webp)
-
-#### Update available
-
-![The settings page in light mode with a banner announcing a new version and an Update now button, and a dot on the settings icon in the side bar](public/assets/screenshot-update-light.webp)
-
-### Mobile
+### Home
 
 <table>
   <tr>
-    <td align="center"><img src="public/assets/screenshot-home-light-xs.webp" width="200" alt="The home page on a phone" /><br />Home</td>
-    <td align="center"><img src="public/assets/screenshot-album-dark-xs.webp" width="200" alt="An album page on a phone in dark mode" /><br />Album</td>
-    <td align="center"><img src="public/assets/screenshot-playing-light-xs.webp" width="200" alt="The now playing screen on a phone" /><br />Now playing</td>
-    <td align="center"><img src="public/assets/screenshot-letter-light-xs.webp" width="200" alt="Artists starting with the letter D on a phone" /><br />Artists by letter</td>
+    <th></th>
+    <th>Light</th>
+    <th>Dark</th>
   </tr>
   <tr>
-    <td align="center"><img src="public/assets/screenshot-albums-light-xs.webp" width="200" alt="The list of all albums on a phone" /><br />All albums</td>
-    <td align="center"><img src="public/assets/screenshot-playlists-light-xs.webp" width="200" alt="The playlists page on a phone" /><br />Playlists</td>
-    <td align="center"><img src="public/assets/screenshot-album-art-light-xs.webp" width="200" alt="The enlarged album art with the playing track on a phone in light mode" /><br />Album art (light)</td>
-    <td align="center"><img src="public/assets/screenshot-album-art-dark-xs.webp" width="200" alt="The enlarged album art with the playing track on a phone in dark mode" /><br />Album art (dark)</td>
+    <th>Desktop</th>
+    <td align="center"><img src="public/assets/screenshot-home-light.webp" width="480" alt="The home page, with recently listened tracks, recently added albums and the player bar, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-home-dark.webp" width="480" alt="The home page, with recently listened tracks, recently added albums and the player bar, in dark mode" /></td>
   </tr>
   <tr>
-    <td align="center"><img src="public/assets/screenshot-update-light-xs.webp" width="200" alt="The settings page on a phone with a banner announcing a new version and a dot on the menu button" /><br />Update available</td>
+    <th>Mobile</th>
+    <td align="center"><img src="public/assets/screenshot-home-light-xs.webp" width="200" alt="The home page, with recently listened tracks, recently added albums and the player bar on a phone, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-home-dark-xs.webp" width="200" alt="The home page, with recently listened tracks, recently added albums and the player bar on a phone, in dark mode" /></td>
+  </tr>
+</table>
+
+### Album
+
+<table>
+  <tr>
+    <th></th>
+    <th>Light</th>
+    <th>Dark</th>
+  </tr>
+  <tr>
+    <th>Desktop</th>
+    <td align="center"><img src="public/assets/screenshot-album-light.webp" width="480" alt="An album page, with the blurred album art behind the album details and the playing track highlighted, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-album-dark.webp" width="480" alt="An album page, with the blurred album art behind the album details and the playing track highlighted, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th>Mobile</th>
+    <td align="center"><img src="public/assets/screenshot-album-light-xs.webp" width="200" alt="An album page, with the blurred album art behind the album details and the playing track highlighted on a phone, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-album-dark-xs.webp" width="200" alt="An album page, with the blurred album art behind the album details and the playing track highlighted on a phone, in dark mode" /></td>
+  </tr>
+</table>
+
+### Compact album header on scroll
+
+<table>
+  <tr>
+    <th></th>
+    <th>Light</th>
+    <th>Dark</th>
+  </tr>
+  <tr>
+    <th>Desktop</th>
+    <td align="center"><img src="public/assets/screenshot-album-scrolled-light.webp" width="480" alt="A scrolled album page, with the compact album header above the track list, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-album-scrolled-dark.webp" width="480" alt="A scrolled album page, with the compact album header above the track list, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th>Mobile</th>
+    <td align="center"><img src="public/assets/screenshot-album-scrolled-light-xs.webp" width="200" alt="A scrolled album page, with the compact album header above the track list on a phone, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-album-scrolled-dark-xs.webp" width="200" alt="A scrolled album page, with the compact album header above the track list on a phone, in dark mode" /></td>
+  </tr>
+</table>
+
+### Album art with the playing track
+
+<table>
+  <tr>
+    <th></th>
+    <th>Light</th>
+    <th>Dark</th>
+  </tr>
+  <tr>
+    <th>Desktop</th>
+    <td align="center"><img src="public/assets/screenshot-album-art-light.webp" width="480" alt="The enlarged album art, with the playing track and its progress underneath, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-album-art-dark.webp" width="480" alt="The enlarged album art, with the playing track and its progress underneath, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th>Mobile</th>
+    <td align="center"><img src="public/assets/screenshot-album-art-light-xs.webp" width="200" alt="The enlarged album art, with the playing track and its progress underneath on a phone, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-album-art-dark-xs.webp" width="200" alt="The enlarged album art, with the playing track and its progress underneath on a phone, in dark mode" /></td>
+  </tr>
+</table>
+
+### Artists
+
+<table>
+  <tr>
+    <th></th>
+    <th>Light</th>
+    <th>Dark</th>
+  </tr>
+  <tr>
+    <th>Desktop</th>
+    <td align="center"><img src="public/assets/screenshot-artists-light.webp" width="480" alt="The list of all artists, grouped by letter, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-artists-dark.webp" width="480" alt="The list of all artists, grouped by letter, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th>Mobile</th>
+    <td align="center"><img src="public/assets/screenshot-artists-light-xs.webp" width="200" alt="The list of all artists, grouped by letter on a phone, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-artists-dark-xs.webp" width="200" alt="The list of all artists, grouped by letter on a phone, in dark mode" /></td>
+  </tr>
+</table>
+
+### Artists by letter
+
+<table>
+  <tr>
+    <th></th>
+    <th>Light</th>
+    <th>Dark</th>
+  </tr>
+  <tr>
+    <th>Desktop</th>
+    <td align="center"><img src="public/assets/screenshot-letter-light.webp" width="480" alt="All artists starting with the letter D, shown as a grid of artist photos, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-letter-dark.webp" width="480" alt="All artists starting with the letter D, shown as a grid of artist photos, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th>Mobile</th>
+    <td align="center"><img src="public/assets/screenshot-letter-light-xs.webp" width="200" alt="All artists starting with the letter D, shown as a grid of artist photos on a phone, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-letter-dark-xs.webp" width="200" alt="All artists starting with the letter D, shown as a grid of artist photos on a phone, in dark mode" /></td>
+  </tr>
+</table>
+
+### All albums
+
+<table>
+  <tr>
+    <th></th>
+    <th>Light</th>
+    <th>Dark</th>
+  </tr>
+  <tr>
+    <th>Desktop</th>
+    <td align="center"><img src="public/assets/screenshot-albums-light.webp" width="480" alt="The endless list of all albums, grouped by artist, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-albums-dark.webp" width="480" alt="The endless list of all albums, grouped by artist, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th>Mobile</th>
+    <td align="center"><img src="public/assets/screenshot-albums-light-xs.webp" width="200" alt="The endless list of all albums, grouped by artist on a phone, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-albums-dark-xs.webp" width="200" alt="The endless list of all albums, grouped by artist on a phone, in dark mode" /></td>
+  </tr>
+</table>
+
+### Albums by artist
+
+<table>
+  <tr>
+    <th></th>
+    <th>Light</th>
+    <th>Dark</th>
+  </tr>
+  <tr>
+    <th>Desktop</th>
+    <td align="center"><img src="public/assets/screenshot-artist-light.webp" width="480" alt="All albums of one artist, shown as a grid of album covers, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-artist-dark.webp" width="480" alt="All albums of one artist, shown as a grid of album covers, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th>Mobile</th>
+    <td align="center"><img src="public/assets/screenshot-artist-light-xs.webp" width="200" alt="All albums of one artist, shown as a grid of album covers on a phone, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-artist-dark-xs.webp" width="200" alt="All albums of one artist, shown as a grid of album covers on a phone, in dark mode" /></td>
+  </tr>
+</table>
+
+### Years
+
+<table>
+  <tr>
+    <th></th>
+    <th>Light</th>
+    <th>Dark</th>
+  </tr>
+  <tr>
+    <th>Desktop</th>
+    <td align="center"><img src="public/assets/screenshot-years-light.webp" width="480" alt="All albums grouped by release year, newest first, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-years-dark.webp" width="480" alt="All albums grouped by release year, newest first, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th>Mobile</th>
+    <td align="center"><img src="public/assets/screenshot-years-light-xs.webp" width="200" alt="All albums grouped by release year, newest first on a phone, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-years-dark-xs.webp" width="200" alt="All albums grouped by release year, newest first on a phone, in dark mode" /></td>
+  </tr>
+</table>
+
+### Playlists
+
+<table>
+  <tr>
+    <th></th>
+    <th>Light</th>
+    <th>Dark</th>
+  </tr>
+  <tr>
+    <th>Desktop</th>
+    <td align="center"><img src="public/assets/screenshot-playlists-light.webp" width="480" alt="The playlists page, showing the current playlist, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-playlists-dark.webp" width="480" alt="The playlists page, showing the current playlist, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th>Mobile</th>
+    <td align="center"><img src="public/assets/screenshot-playlists-light-xs.webp" width="200" alt="The playlists page, showing the current playlist on a phone, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-playlists-dark-xs.webp" width="200" alt="The playlists page, showing the current playlist on a phone, in dark mode" /></td>
+  </tr>
+</table>
+
+### Now playing with large album art
+
+<table>
+  <tr>
+    <th></th>
+    <th>Light</th>
+    <th>Dark</th>
+  </tr>
+  <tr>
+    <th>Desktop</th>
+    <td align="center"><img src="public/assets/screenshot-playing-light.webp" width="480" alt="The now playing screen with large album art over a spectrum analyzer, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-playing-dark.webp" width="480" alt="The now playing screen with large album art over a spectrum analyzer, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th>Mobile</th>
+    <td align="center"><img src="public/assets/screenshot-playing-light-xs.webp" width="200" alt="The now playing screen with large album art over a spectrum analyzer on a phone, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-playing-dark-xs.webp" width="200" alt="The now playing screen with large album art over a spectrum analyzer on a phone, in dark mode" /></td>
+  </tr>
+</table>
+
+### Now playing with small album art
+
+<table>
+  <tr>
+    <th></th>
+    <th>Light</th>
+    <th>Dark</th>
+  </tr>
+  <tr>
+    <th>Desktop</th>
+    <td align="center"><img src="public/assets/screenshot-playing-small-art-light.webp" width="480" alt="The now playing screen with a full-width spectrum analyzer above a panel holding small album art, track details and controls, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-playing-small-art-dark.webp" width="480" alt="The now playing screen with a full-width spectrum analyzer above a panel holding small album art, track details and controls, in dark mode" /></td>
+  </tr>
+</table>
+
+### Now playing with classic LEDs
+
+<table>
+  <tr>
+    <th></th>
+    <th>Light</th>
+    <th>Dark</th>
+  </tr>
+  <tr>
+    <th>Desktop</th>
+    <td align="center"><img src="public/assets/screenshot-playing-led-light.webp" width="480" alt="The now playing screen with a classic LED-style analyzer, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-playing-led-dark.webp" width="480" alt="The now playing screen with a classic LED-style analyzer, in dark mode" /></td>
+  </tr>
+</table>
+
+### Settings
+
+<table>
+  <tr>
+    <th></th>
+    <th>Light</th>
+    <th>Dark</th>
+  </tr>
+  <tr>
+    <th>Desktop</th>
+    <td align="center"><img src="public/assets/screenshot-settings-light.webp" width="480" alt="The settings page, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-settings-dark.webp" width="480" alt="The settings page, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th>Mobile</th>
+    <td align="center"><img src="public/assets/screenshot-settings-light-xs.webp" width="200" alt="The settings page on a phone, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-settings-dark-xs.webp" width="200" alt="The settings page on a phone, in dark mode" /></td>
+  </tr>
+</table>
+
+### Update available
+
+<table>
+  <tr>
+    <th></th>
+    <th>Light</th>
+    <th>Dark</th>
+  </tr>
+  <tr>
+    <th>Desktop</th>
+    <td align="center"><img src="public/assets/screenshot-update-light.webp" width="480" alt="The settings page with a banner announcing a new version and an Update now button, and a dot on the settings icon, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-update-dark.webp" width="480" alt="The settings page with a banner announcing a new version and an Update now button, and a dot on the settings icon, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th>Mobile</th>
+    <td align="center"><img src="public/assets/screenshot-update-light-xs.webp" width="200" alt="The settings page with a banner announcing a new version and an Update now button, and a dot on the menu button on a phone, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-update-dark-xs.webp" width="200" alt="The settings page with a banner announcing a new version and an Update now button, and a dot on the menu button on a phone, in dark mode" /></td>
   </tr>
 </table>
 
