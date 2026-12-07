@@ -17,7 +17,13 @@ const compat = new FlatCompat({
 
 export default [
   {
-    ignores: ['node_modules', 'dist', 'dev-dist', 'scripts'],
+    ignores: [
+      'node_modules',
+      'dist',
+      'dev-dist',
+      'scripts',
+      '.screenshots-profile',
+    ],
   },
 
   ...fixupConfigRules(

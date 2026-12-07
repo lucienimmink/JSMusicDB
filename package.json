@@ -1,33 +1,28 @@
 {
-  "scripts": {
-    "spec:lint": "redocly lint api-spec/openapi.yaml",
-    "spec:bundle": "redocly bundle api-spec/openapi.yaml --output .tmp/node-mp3stream.openapi.yaml",
-    "spec:generate": "pnpm run spec:bundle && openapi-typesafe .tmp/node-mp3stream.openapi.yaml --output src/api/node-mp3stream/generated/schema.d.ts && node scripts/write-api-manifest.mjs",
-    "spec:check": "node scripts/check-generated.mjs",
-    "typecheck": "pnpm exec tsc --noEmit",
-    "test": "vitest run",
-    "security:check": "node scripts/check-security-invariants.mjs",
-    "validate": "pnpm run spec:lint && pnpm run spec:check && pnpm run typecheck && pnpm run lint && pnpm run test && pnpm run security:check",
-    "lint:eslint": "eslint .",
-    "format:eslint": "eslint . --fix",
-    "lint:prettier": "prettier \"**/*.js\" \"**/*.ts\" --check",
-    "format:prettier": "prettier \"**/*.js\" \"**/*.ts\" --write",
-    "lint": "pnpm run lint:prettier && pnpm run lint:eslint",
-    "format": "pnpm run format:prettier && pnpm run format:eslint",
-    "build": "vite build .",
-    "preview": "vite preview .",
-    "screenshots": "node scripts/screenshots.mjs",
-    "start": "vite && pnpm run analyse:watch",
-    "dev": "pnpm run start",
-    "postversion": "git push --follow-tags",
-    "zip": "node scripts/zip.js",
-    "deploy": "node scripts/deploy.js",
-    "zip:deploy": "pnpm run zip && pnpm run deploy",
-    "build:zip:deploy": "pnpm run build && pnpm run zip && pnpm run deploy",
-    "bzd": "pnpm run build:zip:deploy",
-    "analyse": "custom-elements-manifest analyze --litelement --outdir dist --globs \"src/**/*.ts\"",
-    "analyse:watch": "custom-elements-manifest analyze --litelement --outdir dist --globs \"src/**/*.ts\" --watch"
+  "allowScripts": {
+    "esbuild@0.25.12": true,
+    "pinst@3.0.0": true,
+    "rs-module-lexer@2.8.0": true
   },
+  "author": "Lucien Immink",
+  "customElements": "dist/custom-elements.json",
+  "dependencies": {
+    "@addasoft/musicdbcore": "2.0.1",
+    "@lit-labs/motion": "^1.1.0",
+    "@lit-labs/router": "^0.1.4",
+    "@lit-labs/virtualizer": "^2.1.1",
+    "@lit/context": "^1.1.6",
+    "@lit/task": "^1.0.3",
+    "audiomotion-analyzer": "^4.5.4",
+    "diacritics-normalizr": "^1.0.3",
+    "fast-average-color": "^9.6.0",
+    "fuse.js": "^7.5.0",
+    "idb-keyval": "^6.3.0",
+    "lit": "^3.3.3",
+    "openapi-typesafe-fetch": "1.0.0-rc.16",
+    "tslib": "^2.9.1"
+  },
+  "description": "Web standards music database and player",
   "devDependencies": {
     "@custom-elements-manifest/analyzer": "^0.11.0",
     "@eslint/compat": "^2.1.1",
@@ -60,16 +55,20 @@
     "workbox-window": "^7.4.1",
     "zip-a-folder": "^7.4.1"
   },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "onFail": "download",
+      "version": "^26.14.0"
+    }
+  },
   "eslintConfig": {
     "extends": [
       "@open-wc/eslint-config",
       "eslint-config-prettier"
     ]
   },
-  "prettier": {
-    "singleQuote": true,
-    "arrowParens": "avoid"
-  },
+  "license": "MIT",
   "lint-staged": {
     "*.ts": [
       "node node_modules/prettier/bin/prettier.cjs --check",
@@ -78,42 +77,45 @@
     ]
   },
   "name": "jsmusicdb",
-  "version": "4.2.1",
-  "description": "Web standards music database and player",
-  "author": "Lucien Immink",
-  "license": "MIT",
+  "prettier": {
+    "arrowParens": "avoid",
+    "singleQuote": true
+  },
   "repository": {
-    "url": "https://github.com/lucienimmink/JSMusicDB",
-    "type": "github"
+    "type": "github",
+    "url": "https://github.com/lucienimmink/JSMusicDB"
+  },
+  "scripts": {
+    "analyse": "custom-elements-manifest analyze --litelement --outdir dist --globs \"src/**/*.ts\"",
+    "analyse:watch": "custom-elements-manifest analyze --litelement --outdir dist --globs \"src/**/*.ts\" --watch",
+    "build": "vite build .",
+    "build:zip:deploy": "pnpm run build && pnpm run zip && pnpm run deploy",
+    "bzd": "pnpm run build:zip:deploy",
+    "deploy": "node scripts/deploy.js",
+    "dev": "pnpm run start",
+    "format": "pnpm run format:package && pnpm run format:prettier && pnpm run format:eslint",
+    "format:eslint": "eslint . --fix",
+    "format:package": "node scripts/check-package-sorted.mjs --fix",
+    "format:prettier": "prettier \"**/*.js\" \"**/*.ts\" --write",
+    "lint": "pnpm run lint:package && pnpm run lint:prettier && pnpm run lint:eslint",
+    "lint:eslint": "eslint .",
+    "lint:package": "node scripts/check-package-sorted.mjs",
+    "lint:prettier": "prettier \"**/*.js\" \"**/*.ts\" --check",
+    "postversion": "git push --follow-tags",
+    "preview": "vite preview .",
+    "screenshots": "node scripts/screenshots.mjs",
+    "security:check": "node scripts/check-security-invariants.mjs",
+    "spec:bundle": "redocly bundle api-spec/openapi.yaml --output .tmp/node-mp3stream.openapi.yaml",
+    "spec:check": "node scripts/check-generated.mjs",
+    "spec:generate": "pnpm run spec:bundle && openapi-typesafe .tmp/node-mp3stream.openapi.yaml --output src/api/node-mp3stream/generated/schema.d.ts && node scripts/write-api-manifest.mjs",
+    "spec:lint": "redocly lint api-spec/openapi.yaml",
+    "start": "vite && pnpm run analyse:watch",
+    "test": "vitest run",
+    "typecheck": "pnpm exec tsc --noEmit",
+    "validate": "pnpm run spec:lint && pnpm run spec:check && pnpm run typecheck && pnpm run lint && pnpm run test && pnpm run security:check",
+    "zip": "node scripts/zip.js",
+    "zip:deploy": "pnpm run zip && pnpm run deploy"
   },
   "type": "module",
-  "dependencies": {
-    "@addasoft/musicdbcore": "2.0.1",
-    "@lit-labs/motion": "^1.1.0",
-    "@lit-labs/router": "^0.1.4",
-    "@lit-labs/virtualizer": "^2.1.1",
-    "@lit/context": "^1.1.6",
-    "@lit/task": "^1.0.3",
-    "audiomotion-analyzer": "^4.5.4",
-    "diacritics-normalizr": "^1.0.3",
-    "fast-average-color": "^9.6.0",
-    "fuse.js": "^7.5.0",
-    "idb-keyval": "^6.3.0",
-    "lit": "^3.3.3",
-    "openapi-typesafe-fetch": "1.0.0-rc.16",
-    "tslib": "^2.9.1"
-  },
-  "customElements": "dist/custom-elements.json",
-  "allowScripts": {
-    "esbuild@0.25.12": true,
-    "pinst@3.0.0": true,
-    "rs-module-lexer@2.8.0": true
-  },
-  "devEngines": {
-    "runtime": {
-      "name": "node",
-      "version": "^26.14.0",
-      "onFail": "download"
-    }
-  }
+  "version": "4.2.1"
 }
