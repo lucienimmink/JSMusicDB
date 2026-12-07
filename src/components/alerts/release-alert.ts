@@ -1,18 +1,14 @@
 import { Task } from '@lit/task';
 import { LitElement, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import { ifDefined } from 'lit/directives/if-defined.js';
 import alert from '../../styles/alert';
 import { settingsContext } from '../../services/contexts';
 import { ServiceConsumer } from '../../services/service-consumer';
 import { getJwt, getRSSFeed, getServer } from '../../utils/node-mp3stream';
+import { parseReleaseFeed, type Release } from '../../utils/release-feed';
 import { getSettingByName } from '../../utils/settings';
 import musicdb from '../musicdb';
-
-interface Release {
-  artist?: string;
-  album?: string;
-  link?: string;
-}
 
 @customElement('release-alert')
 export default class ReleaseAlert extends LitElement {
@@ -21,6 +17,7 @@ export default class ReleaseAlert extends LitElement {
   private readonly releases = new Task(this, {
     task: ([artist]) => this._fetchReleases(artist),
     args: () => [this.artist],
+    onError: error => console.error('Unable to load the release feed:', error),
   });
   static get styles() {
     return [alert];
@@ -37,26 +34,17 @@ export default class ReleaseAlert extends LitElement {
     if (!feedURL) return [];
     const [jwt, server] = await Promise.all([getJwt(), getServer()]);
     if (!jwt || !server) return this.releases.value ?? [];
-    const feed = await getRSSFeed(server, jwt, feedURL);
-    const doc = new DOMParser().parseFromString(feed, 'application/xml');
-    const mdb = await musicdb;
-    return [...doc.querySelectorAll('item')].flatMap(item => {
-      const [artist, ...rest] =
-        item.querySelector('title')?.textContent?.split('-') ?? [];
-      const mdbArtist = artist ? mdb.getArtistByName(artist.trim()) : undefined;
-      if (artistName !== mdbArtist?.escapedName) return [];
-      return [
-        {
-          artist: artist?.trim(),
-          album: rest.join('-').trim(),
-          link: item.querySelector('link')?.textContent ?? undefined,
-        },
-      ];
-    });
+    const [feed, mdb] = await Promise.all([
+      getRSSFeed(server, jwt, feedURL),
+      musicdb,
+    ]);
+    return parseReleaseFeed(feed, mdb).filter(
+      ({ artistKey }) => artistKey === artistName,
+    );
   }
   private _renderRelease(release: Release) {
     return html`New release found:
-      <a .href="${release.link}" rel="noopener" target="_blank"
+      <a href=${ifDefined(release.link)} rel="noopener" target="_blank"
         >${release.album}</a
       >
       <br />`;

@@ -1,5 +1,6 @@
 import { LitElement, html, nothing } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
+import { ifDefined } from 'lit/directives/if-defined.js';
 import container from '../../styles/container';
 import headers from '../../styles/headers';
 import home from '../../styles/home';
@@ -20,11 +21,12 @@ import {
   setRecentlyPlayed,
 } from '../../utils/musicdb';
 import { getJwt, getRSSFeed, getServer } from '../../utils/node-mp3stream';
+import { parseReleaseFeed, type Release } from '../../utils/release-feed';
 import { DEFAULT_SETTINGS, getSettingByName } from '../../utils/settings';
 import { cdSVG } from '../icons/cd';
 import { lovedHeartIcon } from '../icons/heart';
 import { hqIcon } from '../icons/hq';
-import musicdb, { type MusicDB } from '../musicdb';
+import musicdb from '../musicdb';
 
 import '../album/album-in-grid';
 import { LOCALE, getRelativeTime } from '../../utils/date';
@@ -40,7 +42,9 @@ export class HomeNav extends LitElement {
   recenttracks: Array<any>;
   @state()
   recentAdded: Array<any>;
-  newReleases: Array<any>;
+  @state()
+  newReleases: Release[];
+  private feedRequest = 0;
   private pollTimer: number | undefined;
   @state()
   currentTrack: any = null;
@@ -127,42 +131,27 @@ export class HomeNav extends LitElement {
   }
   async _updateFeed(setting?: SettingChange) {
     if (setting?.setting && setting.setting !== 'feed') return;
-
-    const feedURL = await getSettingByName('feed');
-    if (!feedURL) {
-      this.newReleases = [];
-      return;
+    // Only the latest request may set the list, so a slow, older response
+    // cannot overwrite a newer one (or a feed that was cleared meanwhile).
+    const request = ++this.feedRequest;
+    let releases: Release[] = [];
+    try {
+      releases = await this._loadReleases();
+    } catch (error) {
+      console.error('Unable to load the release feed:', error);
     }
-
-    const [jwt, server] = await Promise.all([getJwt(), getServer()]);
-    if (!jwt || !server) return;
-
-    this.newReleases = [];
-    const feed = await getRSSFeed(server, jwt, feedURL);
-    const document = new DOMParser().parseFromString(feed, 'application/xml');
-    const mdb = await musicdb;
-    const releases: any[] = [];
-    document.querySelectorAll('item').forEach(item => {
-      const release = this._parseReleaseItem(item, mdb);
-      if (release) releases.push(release);
-    });
-    this.newReleases = releases;
+    if (request === this.feedRequest) this.newReleases = releases;
   }
-  private _parseReleaseItem(item: Element, mdb: MusicDB) {
-    const title = item.querySelector('title')?.textContent;
-    if (!title) return null;
-
-    const [rawArtist, ...albumParts] = title.split('-');
-    const artist = rawArtist.trim();
-    const album = albumParts.join('-').trim().replaceAll(' (Lossless)', '');
-    if (!artist || !album || !mdb.getArtistByName(artist)) return null;
-
-    return {
-      artist,
-      album,
-      link: item.querySelector('link')?.textContent,
-      isHires: title.includes(' (Lossless)'),
-    };
+  private async _loadReleases(): Promise<Release[]> {
+    const feedURL = await getSettingByName('feed');
+    if (!feedURL) return [];
+    const [jwt, server] = await Promise.all([getJwt(), getServer()]);
+    if (!jwt || !server) return [];
+    const [feed, mdb] = await Promise.all([
+      getRSSFeed(server, jwt, feedURL),
+      musicdb,
+    ]);
+    return parseReleaseFeed(feed, mdb);
   }
   _poll(name: string) {
     this.pollTimer = window.setTimeout(async () => {
@@ -315,10 +304,10 @@ export class HomeNav extends LitElement {
               <span class="small muted">(${this.newReleases.length})</span>
             </h2>
             <ol>
-              ${this.newReleases?.map(
-                (release: any) =>
+              ${this.newReleases.map(
+                release =>
                   html` <a
-                    href="${release.link}"
+                    href=${ifDefined(release.link)}
                     target="_blank"
                     rel="noopener"
                   >
