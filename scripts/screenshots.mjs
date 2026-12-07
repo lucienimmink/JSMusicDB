@@ -71,6 +71,13 @@ const SHOTS = [
     openAlbumArt: true,
     sizes: ['wide', 'narrow'],
   },
+  {
+    id: 11,
+    route: '/settings',
+    theme: 'light',
+    fakeUpdate: true,
+    sizes: ['wide', 'narrow'],
+  },
 ];
 
 const CHROME_CANDIDATES = [
@@ -220,6 +227,14 @@ const describe = state =>
       ? 'player shown, no audio element yet'
       : 'no player yet';
 
+// Announces an app update as if a new version were installed while music
+// plays, so the settings banner and menu badges show.
+const setUpdateAvailable = available =>
+  page.evaluate(available => {
+    const app = document.querySelector('lit-musicdb');
+    app.updates.setAvailable(available ? () => {} : undefined);
+  }, available);
+
 const openAlbumArt = async () => {
   const art = await page.waitForSelector('>>> [data-testid="album-art"]', {
     timeout: 10000,
@@ -344,6 +359,7 @@ try {
         await page.evaluate(y => window.scrollTo(0, y), shot.scroll);
       }
       if (shot.openAlbumArt) await openAlbumArt();
+      if (shot.fakeUpdate) await setUpdateAvailable(true);
       await sleep(shot.settle ?? 1500);
       const file = resolve(
         OUTPUT,
@@ -352,6 +368,7 @@ try {
       await page.screenshot({ path: file, type: 'webp', quality: 85 });
       log(`  saved ${file}`);
       if (shot.openAlbumArt) await page.keyboard.press('Escape');
+      if (shot.fakeUpdate) await setUpdateAvailable(false);
     }
   }
   log(`Done: ${count} screenshots saved`);

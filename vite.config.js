@@ -183,6 +183,13 @@ export default defineConfig(({ mode }) => {
               label: 'All artists starting with the same letter',
             },
             {
+              src: '/assets/screenshot-11.webp',
+              sizes: '1920x1040',
+              type: 'image/webp',
+              form_factor: 'wide',
+              label: 'Settings announcing a new version, ready to update',
+            },
+            {
               src: '/assets/screenshot-1-xs.webp',
               sizes: '651x951',
               type: 'image/webp',

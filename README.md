@@ -12,6 +12,7 @@ JSMusicDB targets current browsers only and uses the web platform directly inste
 - Scrobbling to Last.fm, ReplayGain support and automatic recovery when a stream stalls.
 - Light, dark and system themes. With the dynamic theme on, the accent colour follows the album art, also in the browser or app title bar.
 - Installable on desktop and mobile, with shortcuts for previous, play/pause and next track.
+- Updates itself: new versions are installed in the background and applied once no music is playing. Until then, a dot on the settings icon and a banner in the settings let you update right away.
 
 ## What's new in 4.x
 
@@ -91,6 +92,10 @@ These are taken with the screenshot script described [below](#screenshots-for-th
 
 ![The playlists page, showing loved tracks from Last.fm](public/assets/screenshot-6.webp)
 
+#### Update available
+
+![The settings page in light mode with a banner announcing a new version and an Update now button, and a dot on the settings icon in the side bar](public/assets/screenshot-11.webp)
+
 ### Mobile
 
 <table>
@@ -105,6 +110,9 @@ These are taken with the screenshot script described [below](#screenshots-for-th
     <td align="center"><img src="public/assets/screenshot-6-xs.webp" width="200" alt="The playlists page on a phone" /><br />Playlists</td>
     <td align="center"><img src="public/assets/screenshot-9-xs.webp" width="200" alt="The enlarged album art with the playing track on a phone in light mode" /><br />Album art (light)</td>
     <td align="center"><img src="public/assets/screenshot-10-xs.webp" width="200" alt="The enlarged album art with the playing track on a phone in dark mode" /><br />Album art (dark)</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="public/assets/screenshot-11-xs.webp" width="200" alt="The settings page on a phone with a banner announcing a new version and a dot on the menu button" /><br />Update available</td>
   </tr>
 </table>
 
