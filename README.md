@@ -280,8 +280,8 @@ These are taken with the screenshot script described [below](#screenshots-for-th
   </tr>
   <tr>
     <th>Mobile</th>
-    <td align="center"><img src="public/assets/screenshot-playing-light-xs.webp" width="200" alt="The now playing screen with large album art over a spectrum analyzer on a phone, in light mode" /></td>
-    <td align="center"><img src="public/assets/screenshot-playing-dark-xs.webp" width="200" alt="The now playing screen with large album art over a spectrum analyzer on a phone, in dark mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-playing-light-xs.webp" width="200" alt="The now playing screen with large album art on a phone, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-playing-dark-xs.webp" width="200" alt="The now playing screen with large album art on a phone, in dark mode" /></td>
   </tr>
 </table>
 

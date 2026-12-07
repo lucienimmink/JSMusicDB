@@ -330,13 +330,7 @@ export default css`
     align-items: center;
     justify-content: center;
   }
-  @media (min-width: 576px) {
-    .wrapper {
-      --panel-inset: 0.5rem;
-      --panel-padding: 0.5rem;
-      --controls-height: 85px;
-      --toggle-space: 2rem;
-    }
+  @media (min-width: 768px) {
     #visualisation.active {
       display: block;
       width: 100vw;
@@ -345,6 +339,14 @@ export default css`
       canvas {
         display: block;
       }
+    }
+  }
+  @media (min-width: 576px) {
+    .wrapper {
+      --panel-inset: 0.5rem;
+      --panel-padding: 0.5rem;
+      --controls-height: 85px;
+      --toggle-space: 2rem;
     }
     .image-wrapper {
       min-height: 0;
