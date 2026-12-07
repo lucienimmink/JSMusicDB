@@ -8,7 +8,6 @@ export default css`
     height: 100%;
     color: var(--primary, default);
     text-decoration: none;
-
     &:hover {
       color: var(--primary-hover, var(--primary, default));
     }
@@ -39,19 +38,13 @@ export default css`
       justify-content: var(--menu-content-justify, flex-start);
     }
   }
-  .letter {
+  .letter,
+  .letter:hover {
     color: var(--letter-color, default);
-
-    &:hover {
-      color: var(--letter-color, default);
-    }
   }
-  .text {
+  .text,
+  .text:hover {
     color: var(--text-color, default);
-
-    &:hover {
-      color: var(--text-color, default);
-    }
   }
   .menu {
     padding: 15px;

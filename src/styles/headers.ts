@@ -19,7 +19,6 @@ export default css`
     .header {
       top: 0;
       color: var(--text-color);
-      font-weight: 700;
       transition: none;
       height: auto !important;
       cursor: pointer;
@@ -29,15 +28,8 @@ export default css`
     .header {
       top: 100px;
     }
-    .virtual-scroll {
-      .header {
-        top: 0;
-      }
-    }
-    .album-details {
-      .header {
-        top: 209px;
-      }
+    .album-details .header {
+      top: 209px;
     }
   }
 `;

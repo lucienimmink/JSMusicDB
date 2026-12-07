@@ -1,10 +1,6 @@
 import { css } from 'lit';
 
 export default css`
-  ::-moz-selection {
-    background-color: var(--primary);
-    color: var(--letter-color);
-  }
   ::selection {
     background-color: var(--primary);
     color: var(--letter-color);
@@ -28,7 +24,6 @@ export default css`
     justify-content: center;
     width: 36px;
     height: 36px;
-
     &:hover {
       background: var(--hover-bg);
     }
@@ -39,9 +34,6 @@ export default css`
       outline: 2px solid var(--focus-ring);
       outline-offset: 2px;
     }
-    @media (min-width: 576px) {
-      padding: 0;
-    }
   }
   svg {
     width: 25px;
@@ -50,8 +42,8 @@ export default css`
   h1 {
     background: var(--background2-seethrough);
     color: var(--text-color);
-    margin: 0px;
-    padding: 0px;
+    margin: 0;
+    padding: 0 0 0 1rem;
     white-space: nowrap;
     text-overflow: ellipsis;
     overflow: hidden;
@@ -59,7 +51,6 @@ export default css`
     align-items: center;
     height: 50px;
     font-weight: 700;
-    padding-left: 1rem;
     div {
       height: 100%;
       padding: 0 1rem;
@@ -93,7 +84,7 @@ export default css`
   progress-spinner {
     display: inline-block;
     flex-grow: 0;
-    margin: 25px -14px 0px 0px;
+    margin: 25px -14px 0 0;
     font-size: 0.875rem;
   }
   .md-up {

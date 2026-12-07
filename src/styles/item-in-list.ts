@@ -17,8 +17,7 @@ export default css`
     width: 50px;
     height: 50px;
     margin-right: 0.75rem;
-    flex-grow: 0;
-    flex-shrink: 0;
+    flex: none;
     border: 1px solid var(--background2);
     border-radius: var(--radius-small);
   }

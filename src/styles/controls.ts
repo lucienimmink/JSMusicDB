@@ -8,7 +8,6 @@ export default css`
     align-items: center;
     gap: 0.5rem;
     padding-inline-end: 0.5rem;
-
     .btn {
       display: flex;
       align-items: center;
@@ -26,6 +25,12 @@ export default css`
       opacity: 1;
       svg {
         width: 24px;
+      }
+      @media (min-width: 576px) {
+        width: 58px;
+        svg {
+          width: 33px;
+        }
       }
       & + .btn {
         margin: 0;
@@ -61,16 +66,6 @@ export default css`
             var(--primary) 80%,
             var(--letter-color)
           );
-        }
-      }
-    }
-  }
-  @media (min-width: 576px) {
-    .controls {
-      .btn {
-        width: 58px;
-        svg {
-          width: 33px;
         }
       }
     }

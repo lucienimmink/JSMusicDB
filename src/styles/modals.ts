@@ -3,20 +3,14 @@ import { css } from 'lit';
 export default css`
   .modal-wrapper {
     position: fixed;
-    width: 100%;
-    height: 100%;
-    top: 0;
-    left: 0;
+    inset: 0;
     z-index: 1000;
   }
   .modal-backdrop {
     position: absolute;
     backdrop-filter: blur(2px);
     background: var(--background2-seethrough);
-    width: 100%;
-    height: 100%;
-    top: 0;
-    left: 0;
+    inset: 0;
     z-index: 1000;
   }
   .modal {
@@ -38,7 +32,7 @@ export default css`
     padding: 0.75rem 1rem;
     h2 {
       height: auto;
-      padding: 0px;
+      padding: 0;
       min-height: 40px;
       margin-top: 0;
     }

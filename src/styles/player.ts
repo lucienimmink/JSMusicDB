@@ -8,10 +8,6 @@ export default css`
     border-top: 1px solid var(--border-colour);
     box-shadow: 0 -1px 3px rgb(0 0 6 / 5%);
   }
-  ::-moz-selection {
-    background-color: var(--primary);
-    color: var(--letter-color);
-  }
   ::selection {
     background-color: var(--primary);
     color: var(--letter-color);
@@ -24,11 +20,9 @@ export default css`
     flex-direction: column;
     height: 100%;
   }
-
   .progress {
     flex: 0 0 auto;
   }
-
   .row {
     display: flex;
     flex-direction: row;
@@ -38,7 +32,6 @@ export default css`
     gap: 12px;
     padding-inline: 12px;
   }
-
   .art {
     flex: 0 0 auto;
     align-self: stretch;
@@ -52,7 +45,6 @@ export default css`
       border-radius: inherit;
     }
   }
-
   .details {
     color: var(--text-color);
     display: flex;
@@ -97,7 +89,6 @@ export default css`
       }
     }
   }
-
   .controls {
     flex: 0 0 auto;
     gap: 6px;
@@ -139,7 +130,6 @@ export default css`
       }
     }
   }
-
   .error {
     display: flex;
     flex: 1 1 auto;

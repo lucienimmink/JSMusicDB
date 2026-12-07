@@ -15,74 +15,54 @@ export default css`
   .xxl-up-flex {
     display: none;
   }
-  .md-up {
-    @media (min-width: 576px) {
+  @media (min-width: 576px) {
+    .md-up {
       display: block;
     }
-  }
-  .md-up-inline {
-    @media (min-width: 576px) {
+    .md-up-inline {
       display: inline;
     }
-  }
-  .md-up-flex {
-    @media (min-width: 576px) {
+    .md-up-flex {
       display: flex;
     }
-  }
-  .lg-up {
-    @media (min-width: 768px) {
-      display: block;
-    }
-  }
-  .lg-up-inline {
-    @media (min-width: 768px) {
-      display: inline;
-    }
-  }
-  .lg-up-flex {
-    @media (min-width: 768px) {
-      display: flex;
-    }
-  }
-  .xl-up {
-    @media (min-width: 1024px) {
-      display: block;
-    }
-  }
-  .xl-up-inline {
-    @media (min-width: 1024px) {
-      display: inline;
-    }
-  }
-  .xl-up-flex {
-    @media (min-width: 1024px) {
-      display: flex;
-    }
-  }
-  .xxl-up {
-    @media (min-width: 1400px) {
-      display: block;
-    }
-  }
-  .xxl-up-inline {
-    @media (min-width: 1400px) {
-      display: inline;
-    }
-  }
-  .xxl-up-flex {
-    @media (min-width: 1400px) {
-      display: flex;
-    }
-  }
-  .sm-only {
-    @media (min-width: 576px) {
+    .sm-only {
       display: none;
     }
   }
-  .lg-down {
-    @media (min-width: 1024px) {
+  @media (min-width: 768px) {
+    .lg-up {
+      display: block;
+    }
+    .lg-up-inline {
+      display: inline;
+    }
+    .lg-up-flex {
+      display: flex;
+    }
+  }
+  @media (min-width: 1024px) {
+    .xl-up {
+      display: block;
+    }
+    .xl-up-inline {
+      display: inline;
+    }
+    .xl-up-flex {
+      display: flex;
+    }
+    .lg-down {
       display: none;
+    }
+  }
+  @media (min-width: 1400px) {
+    .xxl-up {
+      display: block;
+    }
+    .xxl-up-inline {
+      display: inline;
+    }
+    .xxl-up-flex {
+      display: flex;
     }
   }
   .sr-only {

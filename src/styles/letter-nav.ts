@@ -1,10 +1,6 @@
 import { css } from 'lit';
 
 export default css`
-  ::-moz-selection {
-    background-color: var(--letter-color);
-    color: var(--primary);
-  }
   ::selection {
     background-color: var(--letter-color);
     color: var(--primary);
@@ -15,8 +11,7 @@ export default css`
     height: 50px;
     flex-wrap: wrap;
     padding-left: 0;
-    margin-top: 0;
-    margin-bottom: 0;
+    margin-block: 0;
     list-style: none;
     view-transition-name: letter-nav-list;
   }
@@ -37,9 +32,7 @@ export default css`
     display: block;
     height: 100%;
   }
-  .active {
-    app-link {
-      background-color: var(--letter-background-active);
-    }
+  .active app-link {
+    background-color: var(--letter-background-active);
   }
 `;

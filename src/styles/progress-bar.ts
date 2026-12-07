@@ -7,6 +7,10 @@ export default css`
     position: relative;
     background: var(--progress-background);
     overflow: hidden;
+    .text {
+      font-variant-numeric: tabular-nums;
+      font-family: inherit;
+    }
   }
   .progress-bar {
     background: var(--primary);
@@ -23,24 +27,14 @@ export default css`
   }
   .progress-buffered-bar {
     opacity: 0.3;
-    transform: translateX(calc(-100% + var(--progress-perc, 0%)));
-    transition: transform 0.1666666s linear;
-  }
-  .progress {
-    .text {
-      font-variant-numeric: tabular-nums;
-      font-family: inherit;
-    }
   }
   @keyframes pulsate-animation {
-    0% {
+    0%,
+    100% {
       opacity: 0.5;
     }
     50% {
       opacity: 1;
-    }
-    100% {
-      opacity: 0.5;
     }
   }
 `;

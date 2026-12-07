@@ -24,9 +24,8 @@ export default css`
   .header {
     z-index: 2;
   }
-
-  @media (min-width: 1024px) {
-    album-details {
+  album-details {
+    @media (min-width: 1024px) {
       position: fixed;
       width: 100vw;
       z-index: 3;

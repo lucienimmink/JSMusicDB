@@ -8,9 +8,6 @@ export default css`
     transition: opacity 0.2s ease-in-out;
     background: var(--background-album-art);
   }
-  ::-moz-selection {
-    background-color: var(--primary);
-  }
   ::selection {
     background-color: var(--primary);
   }

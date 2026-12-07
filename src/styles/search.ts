@@ -9,7 +9,6 @@ export default css`
     margin: 0 0 20px;
     padding: 0;
     width: 100%;
-
     li {
       display: block;
       height: 70px;
@@ -45,7 +44,6 @@ export default css`
     display: flex;
     flex-direction: column;
     max-width: calc(100vw - 80px);
-
     .artist,
     .album {
       display: block;
@@ -63,7 +61,6 @@ export default css`
     min-height: 60px;
     width: 100%;
     cursor: pointer;
-
     &:hover {
       background: var(--hover-bg);
     }

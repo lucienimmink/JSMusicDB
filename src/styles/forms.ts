@@ -41,7 +41,6 @@ export default css`
       var(--text-color) 10%,
       var(--background)
     );
-
     option {
       background-color: var(--background3);
       color: var(--text-color);
@@ -59,7 +58,6 @@ export default css`
     border-radius: 25%;
     background-color: transparent;
     cursor: pointer;
-
     &::before {
       content: '';
       position: absolute;
@@ -109,7 +107,6 @@ export default css`
     background: transparent;
     color: var(--primary);
     cursor: pointer;
-
     &::-webkit-slider-runnable-track {
       height: var(--range-track);
       border-radius: 999px;
@@ -144,7 +141,6 @@ export default css`
       border-radius: 50%;
       background-color: var(--primary);
     }
-
     + output {
       accent-color: var(--primary);
       background: var(--button-bg);

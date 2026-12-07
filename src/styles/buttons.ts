@@ -11,10 +11,17 @@ export default css`
     cursor: pointer;
     text-align: center;
     vertical-align: middle;
-
     &:focus-visible {
       outline: 2px solid var(--focus-ring);
       outline-offset: 2px;
+    }
+    & + .btn {
+      margin-left: 1rem;
+    }
+    &.disabled,
+    &[disabled] {
+      pointer-events: none;
+      opacity: 0.5;
     }
   }
   .btn-min-width {
@@ -28,7 +35,6 @@ export default css`
     border: 1px solid transparent;
     background-color: var(--primary);
     color: var(--letter-color);
-
     &:hover {
       background-color: color-mix(in srgb, var(--primary), currentColor 10%);
     }
@@ -40,7 +46,6 @@ export default css`
     border: 1px solid transparent;
     background-color: var(--button-bg);
     color: var(--text-color);
-
     &:hover {
       background-color: var(--button-hover-bg);
     }
@@ -55,16 +60,12 @@ export default css`
     border: 0;
     background-color: transparent;
   }
+  .btn-transparent:hover {
+    border: 0;
+    color: var(--primary-hover);
+  }
   .btn-link {
     text-decoration: none;
-  }
-  .btn-transparent {
-    &:hover {
-      border: 0;
-      color: var(--primary-hover);
-    }
-  }
-  .btn-link {
     &:hover,
     &:focus {
       text-decoration: underline;
@@ -76,20 +77,9 @@ export default css`
   .btn .icon {
     display: inline-block;
     vertical-align: inherit;
-
     svg {
       display: block;
       height: 1rem;
-    }
-  }
-  .btn {
-    & + .btn {
-      margin-left: 1rem;
-    }
-    &.disabled,
-    &[disabled] {
-      pointer-events: none;
-      opacity: 0.5;
     }
   }
   .btn-close {

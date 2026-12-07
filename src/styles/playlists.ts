@@ -14,7 +14,18 @@ export default css`
   }
   .playlists {
     width: 100%;
-
+    @media (min-width: 768px) {
+      width: 30%;
+      ul {
+        position: sticky;
+        top: 0;
+      }
+    }
+    @media (min-width: 1024px) {
+      ul {
+        top: 100px;
+      }
+    }
     .header {
       height: 60px;
       border-top: 1px solid transparent;
@@ -31,7 +42,6 @@ export default css`
       min-height: 59px;
       align-items: center;
       border-bottom: 1px solid var(--border-colour);
-
       app-link {
         display: flex;
         color: var(--primary);
@@ -40,7 +50,6 @@ export default css`
         height: 59px;
         width: 100%;
         padding-left: 1rem;
-
         &:hover {
           background: var(--hover-bg);
           .btn-refresh {
@@ -78,7 +87,6 @@ export default css`
   }
   .playlist {
     width: 100%;
-
     li {
       display: flex;
       flex-direction: row;
@@ -87,10 +95,9 @@ export default css`
       padding: 0.5rem 1rem;
       min-height: 60px;
       width: 100%;
-
       &.header {
         display: block;
-        padding: 1.85rem 1rem 0px;
+        padding: 1.85rem 1rem 0;
         height: auto;
       }
       &.header:hover,
@@ -117,7 +124,6 @@ export default css`
       flex-direction: column;
       width: 100%;
       padding: 1rem;
-
       .alert {
         color: var(--error-color);
         background: rgb(from var(--error-bg) r g b / 15%);
@@ -145,23 +151,6 @@ export default css`
     margin: 4rem auto 0;
     @media (min-width: 768px) {
       margin: calc(50vh - 106px) auto 0;
-    }
-  }
-  @media (min-width: 768px) {
-    .playlists {
-      width: 30%;
-      ul {
-        position: sticky;
-        top: 0;
-      }
-    }
-  }
-  @media (min-width: 1024px) {
-    .playlists {
-      ul {
-        position: sticky;
-        top: 100px;
-      }
     }
   }
 `;

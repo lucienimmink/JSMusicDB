@@ -10,10 +10,7 @@ export default css`
   .login {
     background: var(--background);
     position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    inset: 0;
     z-index: 100;
   }
   .alert {
@@ -29,7 +26,6 @@ export default css`
   .row {
     display: flex;
     flex-direction: column;
-    align-items: left;
     padding: 0.5rem 0;
     margin: 0 1rem;
     &.buttons {

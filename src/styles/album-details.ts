@@ -79,12 +79,10 @@ export default css`
     font-size: 1.5rem;
     span {
       -webkit-background-clip: text !important;
-      -moz-background-clip: text !important;
       background-clip: text !important;
       -webkit-text-fill-color: transparent;
       background: linear-gradient(90deg, var(--primary), var(--text-color));
       display: inline-block;
-
       &::selection {
         -webkit-text-fill-color: var(--letter-color);
       }
@@ -100,26 +98,21 @@ export default css`
     & + h4 {
       margin-top: 0.3rem;
     }
+    span {
+      display: none;
+    }
+  }
+  h3,
+  h4 {
     .muted svg {
       width: 1rem;
       position: relative;
       top: 3px;
       transition: all 0.1s ease-in-out;
     }
-    span {
-      display: none;
-    }
   }
   h3 .muted svg {
-    width: 1rem;
-    position: relative;
-    top: 3px;
-    transition: all 0.1s ease-in-out;
-  }
-  h3 {
-    .muted svg {
-      top: 2px;
-    }
+    top: 2px;
   }
   dialog {
     border: 0;
@@ -132,7 +125,6 @@ export default css`
     transition: opacity 0.2s ease-in-out;
     outline: none;
     &.album-art-modal {
-      border: 0;
       background: transparent;
       box-shadow: none;
       overflow: hidden;
@@ -158,8 +150,7 @@ export default css`
       }
     }
     album-art {
-      margin-right: 0;
-      margin-left: 0;
+      margin-inline: 0;
       display: block;
       max-width: 97vw;
       max-height: 97vw;
@@ -181,13 +172,11 @@ export default css`
       justify-content: center;
       align-items: center;
       gap: 1rem;
-
       .playing {
         display: flex;
         gap: 1rem;
         align-items: center;
         overflow: hidden;
-
         .title {
           color: var(--primary);
           overflow: hidden;
@@ -213,7 +202,6 @@ export default css`
           &:hover {
             color: var(--primary);
             background-color: var(--background3);
-            outline: none;
           }
           &:focus-visible {
             outline: 2px solid var(--primary);
@@ -241,11 +229,9 @@ export default css`
     }
   }
   @media (orientation: landscape) {
-    dialog {
-      album-art {
-        max-width: 90vh;
-        max-height: 90vh;
-      }
+    dialog album-art {
+      max-width: 90vh;
+      max-height: 90vh;
     }
   }
   @media (min-width: 1024px) {
@@ -263,7 +249,6 @@ export default css`
       .now-playing {
         margin-top: 0.75rem;
         grid-template-columns: 40px 1fr 95px;
-
         .title {
           font-size: 1.5rem;
         }
@@ -279,12 +264,9 @@ export default css`
         margin-right: 0.5rem;
       }
     }
-
-    h3 {
-      .muted {
-        opacity: 0;
-        animation: h3muted;
-      }
+    h3 .muted {
+      opacity: 0;
+      animation: h3muted;
     }
     @keyframes h3muted {
       to {
@@ -303,18 +285,9 @@ export default css`
         font-size: 2.5rem;
       }
     }
-    h3,
-    h4 {
-      font-size: 1.5rem;
-      overflow: hidden;
-    }
     h3 {
+      font-size: 1.5rem;
       animation: h3;
-    }
-    h4 {
-      span {
-        display: inline;
-      }
     }
     @keyframes h3 {
       to {
@@ -329,13 +302,12 @@ export default css`
       }
     }
     h4 {
-      transform-origin: center top;
-      font-size: 1rem;
       animation: h4-text;
       height: 1.3rem;
       overflow: visible;
-    }
-    h4 {
+      span {
+        display: inline;
+      }
       & + h4 {
         height: 2.5rem;
       }

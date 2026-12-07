@@ -1,10 +1,6 @@
 import { css } from 'lit';
 
 export default css`
-  ::-moz-selection {
-    background-color: var(--primary);
-    color: var(--letter-color);
-  }
   ::selection {
     background-color: var(--primary);
     color: var(--letter-color);
@@ -16,10 +12,8 @@ export default css`
     box-sizing: border-box;
     padding: 0.5rem 1rem;
     min-height: 60px;
-    border-left: 1px solid transparent;
-    border-right: 1px solid transparent;
+    border-inline: 1px solid transparent;
     border-bottom: 1px solid var(--border-colour);
-
     &:not(.album-track):hover {
       background-color: var(--hover-bg);
     }
@@ -27,7 +21,6 @@ export default css`
       background-color: var(--primary-subtle) !important;
       color: var(--primary);
       font-weight: 700;
-
       .num svg {
         width: 15px;
       }
@@ -81,9 +74,7 @@ export default css`
     display: block;
     margin-top: 6px;
   }
-  .active {
-    .if-active {
-      display: inline;
-    }
+  .active .if-active {
+    display: inline;
   }
 `;

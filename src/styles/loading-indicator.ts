@@ -34,11 +34,9 @@ export const loadingIndicator = css`
       animation-delay: 800ms;
     }
   }
-
   ::slotted(*) {
     margin-block-end: 0.5em;
     text-align: center;
-
     font-variant-numeric: tabular-nums;
     font-family: inherit;
   }
@@ -75,7 +73,6 @@ export const progressSpinner = css`
     div {
       animation: lds-roller 1.2s cubic-bezier(0.5, 0, 0.5, 1) infinite;
       transform-origin: 40px 40px;
-
       &:after {
         content: ' ';
         display: block;
@@ -179,11 +176,9 @@ export const progressBar = css`
     height: 6px;
     display: block;
     position: relative;
-    background: transparent;
     width: 100%;
     flex-grow: 1;
     background: var(--background);
-    position: relative;
     div {
       position: absolute;
       height: 6px;

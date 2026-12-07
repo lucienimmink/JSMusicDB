@@ -37,7 +37,6 @@ export default css`
       text-decoration: none;
       display: block;
       cursor: pointer;
-
       border-radius: var(--radius-small);
 
       &:hover {

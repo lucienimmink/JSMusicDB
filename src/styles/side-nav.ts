@@ -23,33 +23,26 @@ export default css`
     padding: 0.5rem 0 0;
     height: calc(100vh - 100px);
     border-right: 1px solid var(--border-colour);
-
     li.title {
       position: sticky;
       background: var(--background2-seethrough);
       top: 0;
       app-region: no-drag;
     }
-    li {
-      span {
-        display: none;
-      }
+    li span {
+      display: none;
     }
   }
-  .player {
-    ul {
-      height: calc(100vh - 100px - 81px);
-    }
+  .player ul {
+    height: calc(100vh - 100px - 81px);
   }
   app-link {
     --menu-content-justify: center;
-
     display: block;
     color: var(--text-color);
     margin: 2px 6px;
     border-radius: var(--radius-small);
     position: relative;
-
     &:hover {
       background-color: var(--hover-bg);
     }
@@ -64,14 +57,11 @@ export default css`
   svg {
     width: 20px;
   }
-  .active {
-    app-link {
-      font-weight: 700;
-      background-color: var(--button-bg);
-
-      &:hover {
-        background-color: var(--button-hover-bg);
-      }
+  .active app-link {
+    font-weight: 700;
+    background-color: var(--button-bg);
+    &:hover {
+      background-color: var(--button-hover-bg);
     }
   }
   .full {
@@ -83,17 +73,16 @@ export default css`
     position: fixed;
     transition: opacity 0.2s ease-in-out;
     z-index: 100;
-
     &.open {
       opacity: 1;
-      pointer-events: all;
+      pointer-events: auto;
     }
     &.dragging {
       opacity: var(--menu-progress);
-      pointer-events: all;
+      pointer-events: auto;
       transition: none;
     }
-    &:before {
+    &::before {
       content: '';
       display: block;
       position: absolute;
@@ -110,7 +99,6 @@ export default css`
     z-index: 101;
     transform: translateX(calc(-100% - 1px));
     view-transition-name: full-side-nav-list;
-
     &.open {
       transform: translateX(0);
     }
@@ -129,11 +117,9 @@ export default css`
       height: 100%;
       width: 100%;
     }
-    li {
-      span {
-        display: inline-block;
-        margin-left: 0.75rem;
-      }
+    li span {
+      display: inline-block;
+      margin-left: 0.75rem;
     }
   }
   h1 {
@@ -143,7 +129,6 @@ export default css`
     height: 50px;
     align-items: center;
     color: var(--text-color);
-
     div {
       height: 100%;
       padding-top: 0;
@@ -166,7 +151,6 @@ export default css`
       height: 36px;
       border-radius: var(--radius-small);
       justify-content: center;
-
       &:hover {
         background: var(--hover-bg);
       }
@@ -180,7 +164,6 @@ export default css`
     }
     @media (min-width: 576px) {
       padding-inline: 10px;
-
       button {
         margin-right: 0;
       }

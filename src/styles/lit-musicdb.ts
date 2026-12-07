@@ -17,8 +17,7 @@ export default css`
   }
   letter-nav {
     position: fixed;
-    left: 0;
-    right: 0;
+    inset-inline: 0;
     top: 50px;
     z-index: 2;
     display: none;
@@ -55,9 +54,8 @@ export default css`
   }
   lit-player {
     position: fixed;
+    inset-inline: 0;
     bottom: 0;
-    left: 0;
-    right: 0;
     height: 81px;
     box-sizing: border-box;
     z-index: 2;
@@ -72,10 +70,7 @@ export default css`
     color: var(--text-color);
     z-index: 101;
     position: fixed;
-    left: 0;
-    right: 0;
-    top: 0;
-    bottom: 0;
+    inset: 0;
     display: flex;
     flex-direction: column;
     justify-content: center;

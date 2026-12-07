@@ -10,52 +10,12 @@ export default css`
     padding: 0;
     width: 100%;
     > a {
-      display: flex;
-      min-height: 75px;
-      border-bottom: 1px solid var(--border-colour);
-      box-sizing: border-box;
-      width: 100%;
-      display: flex;
-      padding: 10px 1rem;
       text-decoration: none;
       color: var(--text-color, #fff);
-
-      > div {
-        position: relative;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-      }
       &:hover {
         background: var(--hover-bg);
       }
     }
-  }
-  li {
-    display: flex;
-    min-height: 75px;
-    border-bottom: 1px solid var(--border-colour);
-    box-sizing: border-box;
-    width: 100%;
-    padding: 10px 1rem;
-    transition:
-      filter 0.2s ease-in-out,
-      opacity 0.2s ease-in-out;
-    &.dummy {
-      filter: blur(4px);
-      opacity: 0.8;
-    }
-    > div {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-    }
-    > a:hover {
-      background: var(--hover-bg);
-    }
-  }
-  ol {
     .album-art,
     album-art {
       margin-right: 1rem;
@@ -99,6 +59,33 @@ export default css`
       position: absolute;
       top: -8px;
       right: -1px;
+    }
+  }
+  ol > a,
+  li {
+    display: flex;
+    min-height: 75px;
+    border-bottom: 1px solid var(--border-colour);
+    box-sizing: border-box;
+    width: 100%;
+    padding: 10px 1rem;
+    > div {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+  }
+  li {
+    transition:
+      filter 0.2s ease-in-out,
+      opacity 0.2s ease-in-out;
+    &.dummy {
+      filter: blur(4px);
+      opacity: 0.8;
+    }
+    > a:hover {
+      background: var(--hover-bg);
     }
   }
   .grid {

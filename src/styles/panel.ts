@@ -46,9 +46,7 @@ export default css`
   }
   .panel-info {
     position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
+    inset: auto 0 0;
     padding: var(--radius-medium);
     margin: var(--radius-small);
     border-radius: var(--radius-medium);

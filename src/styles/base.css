@@ -67,15 +67,8 @@ html {
   }
 }
 
-body {
-  &:has(dialog[open]) {
-    overflow: hidden;
-  }
-}
-
-::-moz-selection {
-  background-color: var(--primary);
-  color: var(--letter-color);
+body:has(dialog[open]) {
+  overflow: hidden;
 }
 
 ::selection {
@@ -134,19 +127,16 @@ body {
     animation-timing-function: ease-in;
     opacity: 0;
   }
-
   30% {
     transform: translate(60px, 0);
     animation-timing-function: linear;
     opacity: 1;
   }
-
   70% {
     transform: translate(120px, 0);
     animation-timing-function: ease-out;
     opacity: 1;
   }
-
   100% {
     transform: translate(180px, 0);
     opacity: 0;
