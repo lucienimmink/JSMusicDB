@@ -9,8 +9,8 @@ describe('Encryption.hex_md5', () => {
       '9e107d9d372bb6826bd81d3542a419d6',
     ],
     [
-      'api_keyabcmethodauth.getSessiontoken123secret',
-      '4663363f172b3dfc6da1fff707bd6ee2',
+      'md5 input with mixed words and 42 digits',
+      'c8ff9fd9fd61bb29355ea830d67b45a1',
     ],
     ['Björk – Jóga 🎵 日本語', '5932b6f174d6369c128a0350938d1272'],
   ])('hashes %j', (input, expected) => {
