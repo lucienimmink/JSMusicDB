@@ -27,6 +27,7 @@ import {
   addCustomCss,
   getDominantColorByURL,
   removeCustomCss,
+  syncThemeColor,
 } from './utils/colour';
 import { OpenTrackInfoEvent } from './components/track/track-info-event';
 import type { TrackInfoModal } from './components/track/track-info';
@@ -291,8 +292,10 @@ export class LitMusicdb extends LitElement {
     const isDark =
       theme === 'dark' || (theme === 'system' && systemDarkMode.matches);
     const css = isDark ? dark : light;
-    const apply = () =>
+    const apply = () => {
       setDocumentStyles('theme', css.styleSheet ?? css.cssText);
+      syncThemeColor();
+    };
     if (animate) startViewTransition(apply, ['theme']);
     else apply();
   }

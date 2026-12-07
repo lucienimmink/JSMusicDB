@@ -41,10 +41,27 @@ export function addCustomCss(colors: { rgba: RGBColor }): void {
   const { rgba } = colors;
   const colour = `rgb(${rgba.r} ${rgba.g} ${rgba.b})`;
   setDocumentStyles('accent', `:root { --dynamic-accent: ${colour}; }`);
-  document
-    .querySelector('[name="theme-color"]')
-    ?.setAttribute('content', colour);
+  syncThemeColor();
 }
 export function removeCustomCss(): void {
   setDocumentStyles('accent', undefined);
+  syncThemeColor();
+}
+export function syncThemeColor(): void {
+  const probe = document.createElement('span');
+  probe.hidden = true;
+  probe.style.color = 'var(--primary)';
+  document.body.append(probe);
+  const primary = getComputedStyle(probe).color;
+  probe.remove();
+  const context = document.createElement('canvas').getContext('2d');
+  if (!primary || !context) return;
+  context.fillStyle = primary;
+  context.fillRect(0, 0, 1, 1);
+  const [r, g, b] = context.getImageData(0, 0, 1, 1).data;
+  for (const meta of document.querySelectorAll<HTMLMetaElement>(
+    'meta[name="theme-color"]',
+  )) {
+    meta.content = `rgb(${r} ${g} ${b})`;
+  }
 }
