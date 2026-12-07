@@ -2197,8 +2197,8 @@ packages:
   flat-cache@6.1.23:
     resolution: {integrity: sha512-f++BY9pTk+983xK1FLzlLpmM0i0z+jHmx3QESGkURMXujQZz1k5wzwX6hjnQ8goaD0B+sYnDK1yZ6MTyZfUaqA==}
 
-  flatted@3.6.0:
-    resolution: {integrity: sha512-1Szo+c/GCm/cKBovrfT0Wpqw7fiqZg/xzlZtLtvWlYyvT4zUGZTS8Qo3sXPQ0nWqMg3N4nEFL2Ukzrjnsopwbg==}
+  flatted@3.6.1:
+    resolution: {integrity: sha512-y+dSAAo8rcx1/R6Z3XbZkNN2bou7nx+EhemVqSpklBZdLCxJbtCG4WnuGXrDanpFht8umbN0+4BLlf8wtDoLhg==}
 
   for-each@0.3.5:
     resolution: {integrity: sha512-dKx12eRCVIzqCxFGplyFKJMPvLEWgmNtUrpTiJIR5u97zEhRG8ySrtboPHZXx7daLxQVrl643cTzbab2tkQjxg==}
@@ -2845,6 +2845,17 @@ packages:
             archive: tarball
             bin:
               node: bin/node
+            integrity: sha256-MQLjPCOBZj/+n8pWJ9Pe0ZTju3qvKMojQmFVSRuqHWk=
+            type: binary
+            url: https://unofficial-builds.nodejs.org/download/release/v26.14.0/node-v26.14.0-linux-arm64-musl.tar.gz
+          targets:
+            - cpu: arm64
+              os: linux
+              libc: musl
+        - resolution:
+            archive: tarball
+            bin:
+              node: bin/node
             integrity: sha256-/J3B/lA9AWc4QVRI6FFNFjottjK6EKlhhb/GGPQBUgw=
             type: binary
             url: https://unofficial-builds.nodejs.org/download/release/v26.14.0/node-v26.14.0-linux-x64-musl.tar.gz
@@ -3102,8 +3113,8 @@ packages:
     engines: {node: '>=10'}
     hasBin: true
 
-  serialize-javascript@7.1.4:
-    resolution: {integrity: sha512-FqlEuoTq/zRmA4Lg6aOqyH3lCHbUtCB0bmHCeFniX2GBdDqMJM3FwdvEhlE5Pim1dlt2FfBdVPmUNNiGhhKqpw==}
+  serialize-javascript@7.1.5:
+    resolution: {integrity: sha512-8YxzXvpSvNitephSjF3hUd6xaNJJx8IPXFldxorGn38OqGkRzzSjtzoa2R5BD54jZrZ7kIb3df+oeOzWXEQ+bw==}
     engines: {node: '>=20.0.0'}
 
   set-function-length@1.2.2:
@@ -3236,19 +3247,19 @@ packages:
     resolution: {integrity: sha512-b/8GRMdnY4cqkfCLyaFpTGIv1qwfi3oT0mWaepwT++6Z/ZrYehNfZZ2JDKVLKGhNoEkS3IIB1ELtCT0XS5DtOA==}
     engines: {node: '>=20.0.0'}
 
-  tinyexec@1.4.0:
-    resolution: {integrity: sha512-PV6lIcJQh57aFeJDwx16JNHmgFRh5xguzallrDW1qe8nAghYgr5MKz2K5k7wEyV/ygZhdnIAP8+HZSarHPBCsg==}
+  tinyexec@1.5.0:
+    resolution: {integrity: sha512-3ceVRkbEofk74zXCqiwhSlbxt62E8qveDnmC7Fn1d9FZ1cIgk1/fcZWzq+vBpWg+GRpQ8jbzDCFS/ZasEbkp6w==}
     engines: {node: '>=18'}
 
   tinyglobby@0.2.17:
     resolution: {integrity: sha512-wXR/dYpcqKmfWpEdZjiKJOwCNFndD0DMnrW/cYjVGttEkBfVgcLFHoNrlj47mjOVic9yyNu65alsgF4NQyTa2g==}
     engines: {node: '>=12.0.0'}
 
-  tldts-core@7.6.4:
-    resolution: {integrity: sha512-QywQ9lgQyZMuc3NVlqmuxHOhlwirSdvgD/vDLvX8dZYcYgy1cdri5rY/TXDHcF4J3VBSdJLcJNIJI6zGJ7jE+w==}
+  tldts-core@7.6.5:
+    resolution: {integrity: sha512-dcPNRMXwCKhW3IEuq3Z+plhj5O47f0YnAT66YG1TlYcha3pMySDOKI8ywUJI2QNpOWLRAzAVrNuZD3qzDeK+IQ==}
 
-  tldts@7.6.4:
-    resolution: {integrity: sha512-wp+ZdvQyov404xynNcjbXoJyeGM28W/aCwMmry/rJ+Y0SsObukJYkWwuxWGbNpIjeqMaEbNUtXPNtPPfI5cTFA==}
+  tldts@7.6.5:
+    resolution: {integrity: sha512-S0E8vCrjPG/ZkkCcE+7j8lgTmTUlhMqEGJ00mnYA4xZs5UY1sVfj2Vhh9X3vL4r2aW09/Okx7T43iBb0CbJykA==}
     hasBin: true
 
   to-regex-range@5.0.1:
@@ -3326,8 +3337,8 @@ packages:
   undici-types@8.9.0:
     resolution: {integrity: sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==}
 
-  undici@7.30.4:
-    resolution: {integrity: sha512-6Rm9gfqCSduFg96dw2p7LwBtT67I8b+5/qYOY9o9+CPdbfs8sEiNvXs7FTn8d7TW5ykMsk+aWE/jIYhDnmNOWg==}
+  undici@7.30.5:
+    resolution: {integrity: sha512-i3Q7zyqV+qOwVSWUtILr0mXTQt0oUevFobbyCKiQ2MZKgYufbel4+RtdTcfvFt89g0kIaLkTzuYsNZNrUNnwHA==}
     engines: {node: '>=20.18.1'}
 
   unicode-canonical-property-names-ecmascript@2.0.1:
@@ -4787,7 +4798,7 @@ snapshots:
 
   '@rollup/plugin-terser@1.1.0(rollup@4.70.0)':
     dependencies:
-      serialize-javascript: 7.1.4
+      serialize-javascript: 7.1.5
       smob: 1.6.2
       terser: 5.51.4
     optionalDependencies:
@@ -5677,10 +5688,10 @@ snapshots:
   flat-cache@6.1.23:
     dependencies:
       cacheable: 2.5.0
-      flatted: 3.6.0
+      flatted: 3.6.1
       hookified: 1.15.1
 
-  flatted@3.6.0: {}
+  flatted@3.6.1: {}
 
   for-each@0.3.5:
     dependencies:
@@ -6037,7 +6048,7 @@ snapshots:
       saxes: 6.0.0
       symbol-tree: 3.2.4
       tough-cookie: 6.1.0
-      undici: 7.30.4
+      undici: 7.30.5
       w3c-xmlserializer: 5.0.0
       webidl-conversions: 8.0.1
       whatwg-mimetype: 5.0.0
@@ -6128,7 +6139,7 @@ snapshots:
     dependencies:
       picomatch: 4.0.7
       string-argv: 0.4.0
-      tinyexec: 1.4.0
+      tinyexec: 1.5.0
     optionalDependencies:
       yaml: 2.9.1
 
@@ -6516,7 +6527,7 @@ snapshots:
 
   semver@7.8.6: {}
 
-  serialize-javascript@7.1.4: {}
+  serialize-javascript@7.1.5: {}
 
   set-function-length@1.2.2:
     dependencies:
@@ -6674,18 +6685,18 @@ snapshots:
 
   tinybench@6.2.5: {}
 
-  tinyexec@1.4.0: {}
+  tinyexec@1.5.0: {}
 
   tinyglobby@0.2.17:
     dependencies:
       fdir: 6.5.0(picomatch@4.0.7)
       picomatch: 4.0.7
 
-  tldts-core@7.6.4: {}
+  tldts-core@7.6.5: {}
 
-  tldts@7.6.4:
+  tldts@7.6.5:
     dependencies:
-      tldts-core: 7.6.4
+      tldts-core: 7.6.5
 
   to-regex-range@5.0.1:
     dependencies:
@@ -6693,7 +6704,7 @@ snapshots:
 
   tough-cookie@6.1.0:
     dependencies:
-      tldts: 7.6.4
+      tldts: 7.6.5
 
   tr46@6.0.0:
     dependencies:
@@ -6783,7 +6794,7 @@ snapshots:
 
   undici-types@8.9.0: {}
 
-  undici@7.30.4: {}
+  undici@7.30.5: {}
 
   unicode-canonical-property-names-ecmascript@2.0.1: {}
 
@@ -6870,7 +6881,7 @@ snapshots:
       picomatch: 4.0.7
       std-env: 4.3.0
       tinybench: 6.2.5
-      tinyexec: 1.4.0
+      tinyexec: 1.5.0
       tinyglobby: 0.2.17
       vite: 8.4.1(@types/node@26.6.11)(terser@5.51.4)(yaml@2.9.1)
       why-is-node-running: 3.2.1
