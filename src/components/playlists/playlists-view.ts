@@ -115,6 +115,7 @@ const renderPlaylistSelector = (
       class="sm-only"
       @change=${view.onSwitchPlaylist}
       id="playlist-selector"
+      name="playlist"
       aria-label="Choose playlist"
     >
       <option disabled selected>Choose playlist</option>
@@ -131,7 +132,11 @@ const renderArtistSelector = (view: PlaylistsViewModel) => html`
       <li class="header">Create artist radio</li>
       <li class="no-hover artist-selector">
         <label for="selectArtist" class="md-up">Start with this artist:</label>
-        <select id="selectArtist" @change=${view.onGenerateArtistRadio}>
+        <select
+          id="selectArtist"
+          name="artist"
+          @change=${view.onGenerateArtistRadio}
+        >
           <option disabled selected>Select an artist from the list</option>
           ${view.artists.map(
             (artist: Artist) =>
@@ -178,7 +183,12 @@ const renderPastePlaylistSelector = (view: PlaylistsViewModel) => html`
           ${renderPastePlaylistError(view.pasteError)}
           <div>
             <label for="playlist-name" class="md-up">Name your playlist:</label>
-            <input type="text" id="playlist-name" placeholder="playlist name" />
+            <input
+              type="text"
+              id="playlist-name"
+              name="playlistName"
+              placeholder="playlist name"
+            />
           </div>
           <div>
             <label for="playlist-paste" class="md-up"
@@ -186,6 +196,7 @@ const renderPastePlaylistSelector = (view: PlaylistsViewModel) => html`
             >
             <textarea
               id="playlist-paste"
+              name="playlistJson"
               rows="10"
               placeholder="paste your JSON playlist"
             ></textarea>

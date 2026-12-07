@@ -205,6 +205,7 @@ export class SideNav extends LitElement {
                         type="search"
                         placeholder="Search for"
                         id="search"
+                        name="query"
                         @focus="${() => {
                           this.hasFocus = true;
                         }}"

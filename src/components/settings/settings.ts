@@ -210,6 +210,7 @@ export class SettingsNav extends LitElement {
         <label>
           Number of tracks in a generated playlist
           <input
+            name="playlistSize"
             type="number"
             inputmode="numeric"
             min=${PLAYLIST_SIZE.min}
@@ -311,6 +312,7 @@ export class SettingsNav extends LitElement {
     return html`<p>
       <label>
         <input
+          name=${setting}
           type="checkbox"
           ?checked=${this.settings?.[setting]}
           @click="${(e: Event) => this._toggle(setting, e)}"
@@ -346,6 +348,7 @@ export class SettingsNav extends LitElement {
         <p>
           <label>
             <input
+              name="dynamicTheme"
               type="checkbox"
               @click="${(e: Event) => this._toggle('dynamicTheme', e)}"
               ?checked=${this.settings?.dynamicTheme}
@@ -356,6 +359,8 @@ export class SettingsNav extends LitElement {
         <p class="radio-group">
           <label>
             <input
+              name="theme"
+              value="light"
               type="radio"
               @click="${(e: Event) => this._toggle('theme', e, 'light')}"
               .checked=${this.settings?.theme === 'light'}
@@ -364,6 +369,8 @@ export class SettingsNav extends LitElement {
           </label>
           <label>
             <input
+              name="theme"
+              value="dark"
               type="radio"
               @click="${(e: Event) => this._toggle('theme', e, 'dark')}"
               .checked=${this.settings?.theme === 'dark'}
@@ -372,6 +379,8 @@ export class SettingsNav extends LitElement {
           </label>
           <label>
             <input
+              name="theme"
+              value="system"
               type="radio"
               @click="${(e: Event) => this._toggle('theme', e, 'system')}"
               .checked=${this.settings?.theme === 'system'}
@@ -407,6 +416,7 @@ export class SettingsNav extends LitElement {
         <p>
           <label>
             <input
+              name="visual"
               type="checkbox"
               @click="${(e: Event) => this._toggle('visual', e)}"
               .checked=${this.settings?.visual}
@@ -420,6 +430,7 @@ export class SettingsNav extends LitElement {
                 <p>
                   <label>
                     <input
+                      name="classicVis"
                       type="checkbox"
                       @click="${(e: Event) => this._toggle('classicVis', e)}"
                       .checked=${this.settings?.classicVis}
@@ -430,6 +441,7 @@ export class SettingsNav extends LitElement {
                 <p>
                   <label>
                     <input
+                      name="smallArt"
                       type="checkbox"
                       @click="${(e: Event) => this._toggle('smallArt', e)}"
                       .checked=${this.settings?.smallArt}
@@ -449,6 +461,7 @@ export class SettingsNav extends LitElement {
         <h2 class="header">RSS Feed for showing upcoming releases</h2>
         <p>
           <input
+            name="feed"
             type="url"
             placeholder="RSS feed URL for upcoming releases. Leave empty to disable."
             .value=${this.settings?.feed || ''}
