@@ -1,4 +1,5 @@
 import type { Track } from '../components/musicdb';
+import type { SlideDirection } from '../utils/animations';
 import { TypedEventTarget } from './typed-event-target';
 
 export const PLAY_PLAYER = 'play-player';
@@ -13,6 +14,8 @@ export type PlayerTrack = Track;
 export interface PlayerTrackUpdate {
   track: PlayerTrack;
   type?: PlayerUpdateType;
+  /** Which way the titles slide when a track starts playing. */
+  direction?: SlideDirection;
 }
 
 export interface PlayerEvents {

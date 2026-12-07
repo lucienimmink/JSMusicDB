@@ -15,12 +15,16 @@ import container from '../../styles/container';
 import frostedGlass from '../../styles/frosted-glass';
 import responsive from '../../styles/responsive';
 import smallMuted from '../../styles/small-muted';
+import motion from '../../styles/motion';
 import {
   navigationContext,
   playerContext,
   settingsContext,
 } from '../../services/contexts';
-import type { PlayerTrackUpdate } from '../../services/player-service';
+import {
+  PLAY_PLAYER_START,
+  type PlayerTrackUpdate,
+} from '../../services/player-service';
 import { ServiceConsumer } from '../../services/service-consumer';
 import { getSettingByName } from '../../utils/settings';
 import { startViewTransition } from '../../utils/view-transitions';
@@ -30,7 +34,9 @@ import { hqIcon } from '../icons/hq';
 import musicdb from '../musicdb';
 import '../track/track';
 import { seekFraction, setSeekHover } from '../../utils/seekbar';
+import { keyed } from 'lit/directives/keyed.js';
 import { styleMap } from 'lit/directives/style-map.js';
+import { slideInClass, type SlideDirection } from '../../utils/animations';
 import { playIcon } from '../icons/play';
 import { pauseIcon } from '../icons/pause';
 import { timesIcon } from '../icons/times';
@@ -71,6 +77,9 @@ export class AlbumDetails extends LitElement {
   track: any;
   @state()
   private heroArt: string | null = null;
+  @state()
+  private titleKey = 0;
+  private titleDirection: SlideDirection = 'up';
 
   static readonly SCROLLOFFSET = 160;
 
@@ -100,6 +109,7 @@ export class AlbumDetails extends LitElement {
       albumDetails,
       smallMuted,
       responsive,
+      motion,
     ];
   }
 
@@ -172,9 +182,13 @@ export class AlbumDetails extends LitElement {
   }
 
   private latestTrack: PlayerTrackUpdate['track'] | null = null;
-  _updatePlayer = ({ track }: PlayerTrackUpdate) => {
+  _updatePlayer = ({ track, type, direction }: PlayerTrackUpdate) => {
     this.latestTrack = track;
     if (!this.showNowPlayingInAlbumOverlay || !this._isModalOpen()) return;
+    if (type === PLAY_PLAYER_START) {
+      this.titleDirection = direction ?? 'up';
+      this.titleKey++;
+    }
     this.track = { ...track };
   };
   private _isModalOpen() {
@@ -263,7 +277,16 @@ export class AlbumDetails extends LitElement {
               <span class="small"
                 >${this.track?.isPlaying ? html`playing` : `paused`}</span
               >
-              <span class="title">${this.track?.title}</span>
+              ${keyed(
+                this.titleKey,
+                html`<span
+                  class="title ${slideInClass(
+                    this.titleKey,
+                    this.titleDirection,
+                  )}"
+                  >${this.track?.title}</span
+                >`,
+              )}
             </div>
             ${this._renderTime()}
           </div>

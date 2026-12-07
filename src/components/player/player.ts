@@ -490,6 +490,7 @@ export class Album extends LitElement {
     this.playback.value?.publishTrackUpdate({
       track: track,
       type: PLAY_PLAYER_START,
+      direction: this.titleDirection,
     });
     this.playback.value?.publishTrackChange({
       track: track,
