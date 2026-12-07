@@ -6,10 +6,11 @@ export interface UpdateEvents {
 
 /**
  * Tells the UI that a new app version is installed but the reload into it is
- * on hold, and lets the user start that reload.
+ * on hold, and lets the user start that reload or ask for a check right away.
  */
 export class UpdateService extends TypedEventTarget<UpdateEvents> {
   private apply: (() => void) | undefined;
+  private checker: (() => Promise<void>) | undefined;
 
   get available() {
     return this.apply !== undefined;
@@ -25,6 +26,16 @@ export class UpdateService extends TypedEventTarget<UpdateEvents> {
 
   applyUpdate() {
     this.apply?.();
+  }
+
+  /** Set once the service worker is registered; until then a check does nothing. */
+  setChecker(check: (() => Promise<void>) | undefined) {
+    this.checker = check;
+  }
+
+  /** Asks the server for a new version. A found update is announced as usual. */
+  async checkForUpdate() {
+    await this.checker?.();
   }
 }
 

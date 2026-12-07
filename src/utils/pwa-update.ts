@@ -131,8 +131,9 @@ function fakeUpdateInDev(updates: UpdateService) {
 }
 
 /**
- * Registers the service worker, checks for new versions while the app runs,
- * and reloads into a new version once that will not disturb the user.
+ * Registers the service worker, checks for new versions while the app runs
+ * (every hour, when it comes back to the foreground and when the settings page
+ * opens), and reloads into a new version once that will not disturb the user.
  */
 export async function initPwaUpdates(
   player: PlayerService,
@@ -147,6 +148,7 @@ export async function initPwaUpdates(
     onNeedReload: () => scheduler.requestReload(),
     onRegisteredSW(swUrl, registration) {
       if (!registration) return;
+      updates?.setChecker(() => checkForUpdate(swUrl, registration));
       setInterval(
         () => void checkForUpdate(swUrl, registration),
         UPDATE_CHECK_INTERVAL,

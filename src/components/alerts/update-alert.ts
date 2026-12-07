@@ -14,6 +14,8 @@ export default class UpdateAlert extends LitElement {
     updateContext,
     (updates, signal) => {
       this.available = updates.available;
+      // Runs each time the settings page opens: look for a new version now.
+      void updates.checkForUpdate();
       updates.on(
         'available-change',
         ({ available }) => (this.available = available),

@@ -51,3 +51,38 @@ describe('<update-alert>', () => {
     expect(alert.shadowRoot!.querySelector('.alert')).toBeNull();
   });
 });
+
+describe('<update-alert> update check', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it('checks for a new version each time the settings page opens', async () => {
+    const root = new TestRoot();
+    const updates = new UpdateService();
+    const check = vi.fn(async () => {});
+    updates.setChecker(check);
+    new ContextProvider(root, {
+      context: updateContext,
+      initialValue: updates,
+    });
+    document.body.append(root);
+    const shadow = root.attachShadow({ mode: 'open' });
+
+    const alert = document.createElement('update-alert') as UpdateAlert;
+    shadow.append(alert);
+    await alert.updateComplete;
+    expect(check).toHaveBeenCalledOnce();
+
+    alert.remove();
+    shadow.append(alert);
+    await alert.updateComplete;
+    expect(check).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('UpdateService.checkForUpdate', () => {
+  it('does nothing before the service worker is registered', async () => {
+    await expect(new UpdateService().checkForUpdate()).resolves.toBeUndefined();
+  });
+});
