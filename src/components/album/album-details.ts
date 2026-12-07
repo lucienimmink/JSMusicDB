@@ -273,7 +273,11 @@ export class AlbumDetails extends LitElement {
 
   private _renderButtons() {
     return html`<h4>
-      <button class="btn btn-primary" @click=${this._playAlbum}>
+      <button
+        class="btn btn-primary"
+        data-testid="play-album"
+        @click=${this._playAlbum}
+      >
         Play <span>album</span>
       </button>
       <button class="btn btn-secondary" @click=${this._queueAlbum}>
@@ -340,6 +344,7 @@ export class AlbumDetails extends LitElement {
             ?static=${true}
             dimension="190"
             part="album-art"
+            data-testid="album-art"
             @art=${this._heroArt}
             @click=${this._openModal}
           ></album-art>

@@ -10,6 +10,11 @@ export default defineConfig(({ mode }) => {
       : 'http://localhost:5173/';
   const scope = id;
   return {
+    server: {
+      watch: {
+        ignored: ['**/.screenshots-profile/**'],
+      },
+    },
     build: {
       target: 'esnext',
       entry: 'index.html',
@@ -136,18 +141,78 @@ export default defineConfig(({ mode }) => {
               sizes: '1920x1040',
               type: 'image/webp',
               form_factor: 'wide',
+              label:
+                'Home with recently listened tracks and recently added albums',
             },
             {
               src: '/assets/screenshot-2.webp',
               sizes: '1920x1040',
               type: 'image/webp',
               form_factor: 'wide',
+              label: 'Album details in dark mode',
+            },
+            {
+              src: '/assets/screenshot-3.webp',
+              sizes: '1920x1040',
+              type: 'image/webp',
+              form_factor: 'wide',
+              label: 'Now playing with a spectrum analyzer',
+            },
+            {
+              src: '/assets/screenshot-7.webp',
+              sizes: '1920x1040',
+              type: 'image/webp',
+              form_factor: 'wide',
+              label: 'Now playing with classic LEDs in dark mode',
+            },
+            {
+              src: '/assets/screenshot-10.webp',
+              sizes: '1920x1040',
+              type: 'image/webp',
+              form_factor: 'wide',
+              label: 'Now playing in the album art view in dark mode',
+            },
+            {
+              src: '/assets/screenshot-4.webp',
+              sizes: '1920x1040',
+              type: 'image/webp',
+              form_factor: 'wide',
+              label: 'All artists starting with the same letter',
+            },
+            {
+              src: '/assets/screenshot-1-xs.webp',
+              sizes: '651x951',
+              type: 'image/webp',
+              form_factor: 'narrow',
+              label: 'Home with recently listened tracks',
             },
             {
               src: '/assets/screenshot-3-xs.webp',
               sizes: '651x951',
               type: 'image/webp',
               form_factor: 'narrow',
+              label: 'Now playing with a spectrum analyzer',
+            },
+            {
+              src: '/assets/screenshot-2-xs.webp',
+              sizes: '651x951',
+              type: 'image/webp',
+              form_factor: 'narrow',
+              label: 'Album details in dark mode',
+            },
+            {
+              src: '/assets/screenshot-9-xs.webp',
+              sizes: '651x951',
+              type: 'image/webp',
+              form_factor: 'narrow',
+              label: 'Now playing in the album art view',
+            },
+            {
+              src: '/assets/screenshot-6-xs.webp',
+              sizes: '651x951',
+              type: 'image/webp',
+              form_factor: 'narrow',
+              label: 'Playlists',
             },
           ],
         },
