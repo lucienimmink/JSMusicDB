@@ -3,8 +3,10 @@ import { css } from 'lit';
 export default css`
   :host {
     --player-accent: var(--primary);
-    background: var(--background2-seethrough);
-    backdrop-filter: blur(12px) saturate(1.2);
+    background: var(--panel-info-background);
+    backdrop-filter: var(--panel-info-filter);
+    color: var(--text-color);
+    text-shadow: 0 1px 2px light-dark(transparent, rgb(0 0 0 / 0.4));
     border-top: 1px solid var(--border-colour);
     box-shadow: 0 -1px 3px rgb(0 0 6 / 5%);
   }

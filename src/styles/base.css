@@ -28,15 +28,9 @@
 
   --letter-color: contrast-color(var(--primary));
 
-  --panel-info-tint: #2e2e32;
   --panel-info-filter: blur(15px) saturate(2);
   --panel-info-opacity: 0.6;
   --panel-info-background: linear-gradient(
-    to top,
-    rgb(from var(--panel-info-tint) r g b / 55%),
-    rgb(from var(--panel-info-tint) r g b / 45%)
-  );
-  --panel-themed-background: linear-gradient(
     to top,
     light-dark(
       rgb(from var(--background2) r g b / 75%),

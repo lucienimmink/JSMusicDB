@@ -66,7 +66,8 @@ describe('<lit-musicdb>', () => {
     );
   }, 20000);
 
-  afterAll(() => {
+  afterAll(async () => {
+    await import('./components/player/player');
     app.remove();
     vi.unstubAllGlobals();
   });

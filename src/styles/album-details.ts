@@ -161,9 +161,6 @@ export default css`
       cursor: pointer;
     }
     .now-playing {
-      --panel-info-background: var(--panel-themed-background);
-      color: var(--text-color);
-      text-shadow: 0 1px 2px light-dark(transparent, rgb(0 0 0 / 0.4));
       box-sizing: border-box;
       border-radius: var(--radius-small) var(--radius-small) 0 0;
       margin: 0.75rem 0 0;

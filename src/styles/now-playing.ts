@@ -6,7 +6,6 @@ export default css`
     transition: accent-color 1ms;
   }
   .wrapper {
-    --panel-info-background: var(--panel-themed-background);
     color: var(--text-color);
     background: var(--background);
     position: fixed;
@@ -304,8 +303,6 @@ export default css`
     padding: var(--radius-large) calc(var(--radius-large) * 2);
     border-radius: var(--radius-large);
     box-sizing: border-box;
-    color: var(--text-color);
-    text-shadow: 0 1px 2px light-dark(transparent, rgb(0 0 0 / 0.4));
     h4 {
       font-size: 4rem;
     }

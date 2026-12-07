@@ -57,7 +57,6 @@ export default css`
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      color: white;
       font-weight: 700;
       line-height: 1.3;
     }
