@@ -262,6 +262,7 @@ export class SettingsNav extends LitElement {
       <p>
         ListenBrainz token:
         <input
+          name="listenbrainzToken"
           type="password"
           aria-label="ListenBrainz token"
           placeholder="ListenBrainz token for scrobbling. Leave empty to disable."
