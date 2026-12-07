@@ -1,63 +1,128 @@
 # JSMusicDB
 
-A music player and database written using LIT and TypeScript. Using modern JavaScript to reduce the normal framework overhead JSMusicDB is less than 120KB while zipped.
+A music player and library browser for your own music collection, built with [Lit](https://lit.dev) and TypeScript as an installable web app (PWA). It plays music from a [node-mp3stream](https://github.com/lucienimmink/node-mp3stream) server and uses Last.fm, ListenBrainz, MusicBrainz and fanart.tv for scrobbling, playlists and artwork.
+
+JSMusicDB targets current browsers only and uses the web platform directly instead of polyfills or a large framework. The code needed to start the app is about 57 KB gzipped; everything else is loaded when it's needed.
+
+## Features
+
+- Browse your library by letter, artist, album and year, or search it. Long lists scroll endlessly with sticky headers.
+- A now playing screen with a spectrum analyzer or classic LEDs, and a compact or large album art layout.
+- Playlists: the current playlist, loved and most played tracks from Last.fm, random tracks, radio by preference, artist radio, pasted playlists and your ListenBrainz _Weekly Jams_.
+- Scrobbling to Last.fm, ReplayGain support and automatic recovery when a stream stalls.
+- Light, dark and system themes. With the dynamic theme on, the accent colour follows the album art, also in the browser or app title bar.
+- Installable on desktop and mobile, with shortcuts for previous, play/pause and next track.
+
+## What's new in 4.x
+
+### Server connection (4.0)
+
+- Talks to node-mp3stream through a fully typed client, generated from the [node-mp3stream OpenAPI spec](https://github.com/lucienimmink/node-mp3stream-openapi-spec) (included as the `api-spec` git submodule).
+- Access tokens are refreshed automatically, and the live event stream reconnects by itself.
+- Library scans show their progress in the header.
+- Streams that stall are recovered without stopping playback.
+- Artist lookups on MusicBrainz are retried when they're rate-limited.
+
+### Look and feel
+
+- A new design inspired by GNOME's libadwaita: new icons, rounded corners and frosted glass panels that follow the light and dark theme.
+- A redesigned now playing screen: the track details, album art, progress bar and controls share one glass panel, with the controls centered.
+- A new seek bar with a hover preview, used in every view.
+- On album pages, the album art fills the header as a faint, blurred background. Clicking the art opens it larger, with the playing track underneath.
+- Switching theme is animated with a view transition, and track titles slide in when the track changes.
+- Albums spanning several discs show the disc number in the current playlist.
+
+### Playlists
+
+- All radio-style playlists share one generator, show how many tracks they contain, and the playlist size can be set in the settings.
+- Add a ListenBrainz token in the settings to get your _Weekly Jams_ playlist.
+
+### Under the hood
+
+- Fully type-safe, without `any` or `@ts-ignore`.
+- State is shared through `@lit/context` services instead of a custom event bus. Data loading uses `@lit/task` and animations use `@lit-labs/motion`.
+- Built for current browsers, using platform features such as URLPattern, view transitions, `AbortSignal.timeout` and the Media Session API. Old polyfills are removed.
+- Faster startup: the code needed to start is about 30% smaller, startup checks run in parallel, and the other views are downloaded one by one while the browser is idle.
+- Built with Vite 8 and TypeScript 7 on Node.js 26, using pnpm. Production builds include source maps.
 
 ## Screenshots
 
+These are taken with the screenshot script described [below](#screenshots-for-the-readme-and-app-manifest).
+
 ### Desktop
 
-#### Light mode
+#### Home
 
-![Screenshot of JSMusicDB in light mode](https://www.jsmusicdb.com/assets/screenshot-1.webp 'Screenshot of JSMusicDB in light mode')
+![The home page in light mode, with recently listened tracks, recently added albums and the player bar](public/assets/screenshot-1.webp)
 
-#### Dark mode
+#### Album
 
-![Screenshot of JSMusicDB in dark mode](https://www.jsmusicdb.com/assets/screenshot-2.webp 'Screenshot of JSMusicDB in dark mode')
+![An album page in dark mode, with the blurred album art behind the album details and the playing track highlighted](public/assets/screenshot-2.webp)
 
-#### Mini album details on scroll
+#### Compact album header on scroll
 
-![Screenshot of JSMusicDB showing Mini album details on scroll](https://www.jsmusicdb.com/assets/screenshot-8.webp 'Screenshot of JSMusicDB showing Mini album details on scroll')
+![A scrolled album page in dark mode, with the compact album header above the track list](public/assets/screenshot-8.webp)
 
-#### Now playing screen with a spectrum analyzer
+#### Album art with the playing track (light)
 
-![Screenshot of JSMusicDB showing the now-playing screen](https://www.jsmusicdb.com/assets/screenshot-3.webp 'Screenshot of JSMusicDB showing the now-playing screen')
+![The enlarged album art in light mode, with the playing track and its progress underneath](public/assets/screenshot-9.webp)
 
-#### Now playing screen with classic LEDs
+#### Album art with the playing track (dark)
 
-![Screenshot of JSMusicDB showing the Now playing screen with classic LEDs](https://www.jsmusicdb.com/assets/screenshot-7.webp 'Screenshot of JSMusicDB showing the Now playing screen with classic LEDs')
+![The enlarged album art in dark mode, with the playing track and its progress underneath](public/assets/screenshot-10.webp)
 
-#### Now playing in the album art view
+#### Now playing with a spectrum analyzer
 
-![Screenshot of JSMusicDB showing the now playing bar in the album art view in light mode](https://www.jsmusicdb.com/assets/screenshot-9.webp 'Screenshot of JSMusicDB showing the now playing bar in the album art view in light mode')
+![The now playing screen in light mode, with a spectrum analyzer above a glass panel holding the album art, track details and controls](public/assets/screenshot-3.webp)
 
-![Screenshot of JSMusicDB showing the now playing bar in the album art view in dark mode](https://www.jsmusicdb.com/assets/screenshot-10.webp 'Screenshot of JSMusicDB showing the now playing bar in the album art view in dark mode')
+#### Now playing with classic LEDs
 
-#### All artists start with the same letter
+![The now playing screen in dark mode, with a classic LED-style analyzer](public/assets/screenshot-7.webp)
 
-![Screenshot of JSMusicDB letter view](https://www.jsmusicdb.com/assets/screenshot-4.webp 'Screenshot of JSMusicDB letter view')
+#### Artists by letter
 
-#### Endless list of all albums
+![All artists starting with the letter D, shown as a grid of artist photos](public/assets/screenshot-4.webp)
 
-![Screenshot of JSMusicDB albums view](https://www.jsmusicdb.com/assets/screenshot-5.webp 'Screenshot of JSMusicDB albums view')
+#### All albums
 
-#### Various playlists
+![The endless list of all albums, grouped by artist](public/assets/screenshot-5.webp)
 
-![Screenshot of JSMusicDB playlist view](https://www.jsmusicdb.com/assets/screenshot-6.webp 'Screenshot of JSMusicDB playlist view')
+#### Playlists
+
+![The playlists page, showing loved tracks from Last.fm](public/assets/screenshot-6.webp)
 
 ### Mobile
 
-![Screenshot of JSMusicDB in light mode](https://www.jsmusicdb.com/assets/screenshot-1-xs.webp 'Screenshot of JSMusicDB in light mode')
-![Screenshot of JSMusicDB in dark mode](https://www.jsmusicdb.com/assets/screenshot-2-xs.webp 'Screenshot of JSMusicDB in dark mode')
-![Screenshot of JSMusicDB showing the now-playing screen](https://www.jsmusicdb.com/assets/screenshot-3-xs.webp 'Screenshot of JSMusicDB showing the now-playing screen')
-![Screenshot of JSMusicDB letter view](https://www.jsmusicdb.com/assets/screenshot-4-xs.webp 'Screenshot of JSMusicDB letter view')
-![Screenshot of JSMusicDB albums view](https://www.jsmusicdb.com/assets/screenshot-5-xs.webp 'Screenshot of JSMusicDB albums view')
-![Screenshot of JSMusicDB playlist view](https://www.jsmusicdb.com/assets/screenshot-6-xs.webp 'Screenshot of JSMusicDB playlist view')
-![Screenshot of JSMusicDB showing the now playing bar in the album art view in light mode](https://www.jsmusicdb.com/assets/screenshot-9-xs.webp 'Screenshot of JSMusicDB showing the now playing bar in the album art view in light mode')
-![Screenshot of JSMusicDB showing the now playing bar in the album art view in dark mode](https://www.jsmusicdb.com/assets/screenshot-10-xs.webp 'Screenshot of JSMusicDB showing the now playing bar in the album art view in dark mode')
+<table>
+  <tr>
+    <td align="center"><img src="public/assets/screenshot-1-xs.webp" width="200" alt="The home page on a phone" /><br />Home</td>
+    <td align="center"><img src="public/assets/screenshot-2-xs.webp" width="200" alt="An album page on a phone in dark mode" /><br />Album</td>
+    <td align="center"><img src="public/assets/screenshot-3-xs.webp" width="200" alt="The now playing screen on a phone" /><br />Now playing</td>
+    <td align="center"><img src="public/assets/screenshot-4-xs.webp" width="200" alt="Artists starting with the letter D on a phone" /><br />Artists by letter</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="public/assets/screenshot-5-xs.webp" width="200" alt="The list of all albums on a phone" /><br />All albums</td>
+    <td align="center"><img src="public/assets/screenshot-6-xs.webp" width="200" alt="The playlists page on a phone" /><br />Playlists</td>
+    <td align="center"><img src="public/assets/screenshot-9-xs.webp" width="200" alt="The enlarged album art with the playing track on a phone in light mode" /><br />Album art (light)</td>
+    <td align="center"><img src="public/assets/screenshot-10-xs.webp" width="200" alt="The enlarged album art with the playing track on a phone in dark mode" /><br />Album art (dark)</td>
+  </tr>
+</table>
 
-## API keys
+## Getting started
 
-Add the following to your local `.env` file to use last.fm and fanart
+You need Node.js 26 (see `.nvmrc`), pnpm and a running [node-mp3stream](https://github.com/lucienimmink/node-mp3stream) server.
+
+```sh
+git clone --recurse-submodules https://github.com/lucienimmink/JSMusicDB.git
+cd JSMusicDB
+pnpm install
+```
+
+If you cloned without `--recurse-submodules`, run `git submodule update --init` to fetch the API spec.
+
+### API keys
+
+Add the following to your local `.env` file to use Last.fm and fanart.tv. These values are built into the app's JavaScript, so anyone using your build can read them; don't put other secrets in `VITE_` variables.
 
 ```ruby
 VITE_LASTFM_APIKEY=[your key]
@@ -67,11 +132,19 @@ VITE_FANART_APIKEY=[your key]
 
 ## Development server
 
-Run `npm run start` for a dev server. Navigate to `http://localhost:5173/`. The app will automatically reload if you change any of the source files.
+Run `pnpm start` for a dev server. Navigate to `http://localhost:5173/`. The app will automatically reload if you change any of the source files.
 
 ## Build
 
-Run `npm run build` to build the project. The build artifacts will be stored in the `dist/` directory.
+Run `pnpm build` to build the project. The build artifacts will be stored in the `dist/` directory.
+
+## Checks
+
+Run `pnpm validate` before you push. It lints the API spec, checks that the generated API client is up to date, type-checks, lints and formats the code, runs the tests and checks the security rules. Run `pnpm test` for just the tests.
+
+## API client
+
+The node-mp3stream client types in `src/api/node-mp3stream/generated/` are generated from the spec in `api-spec/`. After updating the submodule, run `pnpm spec:generate` to regenerate them.
 
 ## Screenshots for the README and app manifest
 
