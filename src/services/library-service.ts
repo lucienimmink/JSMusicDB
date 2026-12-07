@@ -1,11 +1,8 @@
 import { TypedEventTarget } from './typed-event-target';
 
 export interface LibraryEvents {
-  /** The music collection data was reloaded; views should re-read it. */
   refresh: Record<string, never>;
-  /** The server reported progress of a running library scan. */
   'scan-progress': Record<string, never>;
-  /** A library scan finished; the collection should be refreshed. */
   'scan-finished': Record<string, never>;
   'sse-change': { connected: boolean };
 }

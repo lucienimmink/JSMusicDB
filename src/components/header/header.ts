@@ -196,7 +196,6 @@ export class Header extends LitElement {
     }
   }
   private async _loadDetails(artist: string, album: string) {
-    // Attributes rendered from an undefined value arrive as "undefined".
     const isSet = (value: string) => !!value && value !== 'undefined';
     let mdb;
     try {
@@ -208,7 +207,6 @@ export class Header extends LitElement {
     this.art = isSet(artist) ? mdb.artists[artist] : null;
     this.alb = isSet(album) ? mdb.albums[`${artist}|${album}`] : null;
   }
-  /** The search term while the search results are shown, otherwise undefined. */
   private get searchQuery(): string | undefined {
     const raw = /^\/search\/([^/?#]+)/.exec(this.route)?.[1];
     if (!raw) return undefined;

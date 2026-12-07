@@ -26,10 +26,8 @@ export class TrackInList extends LitElement {
   showAlbum: boolean;
   @property({ type: Boolean, reflect: true })
   isActive: boolean;
-  /** Show the disc before the track number of a multi-disc release. */
   @property({ type: Boolean })
   showDisc: boolean;
-  /** Times played, shown after the title when set. */
   @property({ type: Number })
   playcount: number | undefined;
 
@@ -60,9 +58,6 @@ export class TrackInList extends LitElement {
       this.track = { ...track };
       return;
     }
-    // Rows for other tracks only need to render when they stop being the
-    // active row; skipping the rest avoids re-rendering every row on every
-    // playback tick.
     if (
       this.track &&
       (this.isActive || this.track.isPlaying || this.track.isPaused)
@@ -100,9 +95,6 @@ export class TrackInList extends LitElement {
           : nothing
       }`;
   }
-  // On an album page the discs have their own headers; elsewhere, unless
-  // turned off, a track of a multi-disc release shows its disc before the
-  // track number.
   private get _showsDisc() {
     return (
       this.showDisc && this.context !== 'album' && hasMoreDiscs(this.track)

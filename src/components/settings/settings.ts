@@ -134,7 +134,6 @@ export class SettingsNav extends LitElement {
     this.stats.parsed = PARSED_DATE_FORMATTER.format(date);
     this.requestUpdate();
   }
-  /** Sets `prop` to `value`, or toggles it when no value is given. */
   private async _toggle<K extends SettingName>(
     prop: K,
     _event: Event,
@@ -184,7 +183,6 @@ export class SettingsNav extends LitElement {
   private _clearImageCache() {
     clear(createStore('album-art-db', 'album-art-store'));
   }
-  /** Shows the value while dragging; it is saved on change. */
   private _showRecentlyListenedLimit(e: Event) {
     const value = (e.target as HTMLInputElement).value;
     this.settings = { ...this.settings, recentlyListenedLimit: value };
@@ -197,7 +195,6 @@ export class SettingsNav extends LitElement {
   }
   private async _setPlaylistSize(e: Event) {
     const input = e.target as HTMLInputElement;
-    // min, max and step="1" in the markup do the validation
     if (!input.checkValidity() || input.value === '') return;
     await this.settingsService.value?.set(
       'playlistSize',

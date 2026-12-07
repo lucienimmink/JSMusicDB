@@ -53,7 +53,6 @@ export default class Link extends LitElement {
   linkClick(event: Event) {
     event.preventDefault();
     window.history.pushState({ path: this.href }, '', this.href);
-    // navigating scrolls to the top (in its view transition, see LitMusicdb)
     if (this.href) this.navigation.value?.navigate(this.href);
     else window.scrollTo(0, 0);
   }

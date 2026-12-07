@@ -17,7 +17,6 @@ const MAX = 100;
 
 interface SearchResults<T> {
   list: T[];
-  /** More results exist than are shown. */
   overflow: boolean;
 }
 

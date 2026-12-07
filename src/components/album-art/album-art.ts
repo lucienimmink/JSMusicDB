@@ -308,7 +308,6 @@ export class AlbumArt extends LitElement {
       return art.includes('/data/cache/');
     }
   }
-  /** Cached art that must be refetched: empty or pointing at stale caches. */
   private isUnusableCachedArt(art: string) {
     return this.isEmptyArt(art) || this.isStaleCachedMp3StreamArt(art);
   }
@@ -325,7 +324,6 @@ export class AlbumArt extends LitElement {
   async getArt(key: ArtKey) {
     return await get(this.artKey(key), this.customStore);
   }
-  /** Drops cached art and its source URL so they are fetched again. */
   private async forgetArt(key: ArtKey) {
     const cacheKey = this.artKey(key);
     delete sharedCache[cacheKey];
@@ -343,7 +341,6 @@ export class AlbumArt extends LitElement {
     let art = '';
     let isDefault = false;
     if (!album) {
-      // let's resize those larger artist arts we get; using face detection to crop to their faces
       try {
         let remoteURL = await get(`remoteURL-${artist}`, this.customStore);
         if (!remoteURL) {
@@ -377,7 +374,6 @@ export class AlbumArt extends LitElement {
         }
       }
     } else {
-      // let's resize those larger album arts we get.
       try {
         let remoteURL = await get(
           `remoteURL-${artist}-${album}`,

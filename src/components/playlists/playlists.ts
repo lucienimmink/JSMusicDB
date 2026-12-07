@@ -117,7 +117,6 @@ export class LetterNav extends LitElement {
   protected async willUpdate(
     _changedProperties: PropertyValues<this>,
   ): Promise<void> {
-    // a playlist from storage (or a fresh one) can carry stale play flags
     if (_changedProperties.has('playlist')) {
       this._markCurrentTrack(this.playback.value?.currentTrack);
     }
@@ -302,9 +301,6 @@ export class LetterNav extends LitElement {
     }
   };
   _update({ track: current }: PlayerTrackUpdate) {
-    // Playback progress reaches the playing row through its own listener, so
-    // only rebuild the list (and re-layout the virtualizer) when the current
-    // track or its play state changes.
     const syncedState = `${current?.id}|${current?.isPlaying}|${current?.isPaused}`;
     if (
       this.playlist === this.syncedPlaylist &&
@@ -317,11 +313,6 @@ export class LetterNav extends LitElement {
       this.requestUpdate();
     }
   }
-  /**
-   * Marks `current` as the only playing (or paused) track of the shown
-   * playlist. Tracks whose state changes become new objects, so recycled rows
-   * of the virtualizer pick the change up.
-   */
   private _markCurrentTrack(current: Track | undefined) {
     const playlist = this.playlist;
     this.syncedPlaylist = playlist;
@@ -380,7 +371,6 @@ export class LetterNav extends LitElement {
         this.showStartArtistSelection = false;
         this.showPastePlaylistSelection = false;
         this.playlist = null;
-      // this._setActivePlaylist('current');
     }
   }
   _loadPlaylist() {

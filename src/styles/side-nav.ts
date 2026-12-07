@@ -88,7 +88,6 @@ export default css`
       opacity: 1;
       pointer-events: all;
     }
-    /* follows the finger while the menu is swiped (see side-nav.ts) */
     &.dragging {
       opacity: var(--menu-progress);
       pointer-events: all;

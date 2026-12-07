@@ -16,7 +16,6 @@ vi.mock('../utils/settings', () => ({
   }),
 }));
 
-/** Test tracks only need the fields a test looks at. */
 const fakeTrack = (fields: Partial<PlayerTrack>) => fields as PlayerTrack;
 
 const createController = (): PlayerController => ({

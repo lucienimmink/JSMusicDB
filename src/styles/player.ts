@@ -1,13 +1,5 @@
 import { css } from 'lit';
 
-/*
- * Player bar, styled after a libadwaita bottom toolbar:
- * - flat, slightly raised surface with a hairline top border
- * - circular flat buttons, with the play/pause button as a
- *   "suggested-action" (accent filled) circular button
- * - a "heading" title and a dimmed subtitle
- * - the shared seekbar (styles/seekbar.ts) as a slim line along the top
- */
 export default css`
   :host {
     --player-accent: var(--primary);
@@ -33,7 +25,6 @@ export default css`
     height: 100%;
   }
 
-  /* the shared seekbar (styles/seekbar.ts) along the top edge */
   .progress {
     flex: 0 0 auto;
   }
@@ -48,7 +39,6 @@ export default css`
     padding-inline: 12px;
   }
 
-  /* album art: full-height cover, flush with the bar's left and bottom edges */
   .art {
     flex: 0 0 auto;
     align-self: stretch;
@@ -63,7 +53,6 @@ export default css`
     }
   }
 
-  /* track title + subtitle */
   .details {
     color: var(--text-color);
     display: flex;
@@ -109,7 +98,6 @@ export default css`
     }
   }
 
-  /* controls: circular buttons (see controls.ts), sized for the bar */
   .controls {
     flex: 0 0 auto;
     gap: 6px;
@@ -122,7 +110,6 @@ export default css`
       &.play {
         width: 48px;
       }
-      /* .controls .btn sets display: flex, which outranks .lg-up */
       &.lg-up {
         display: none;
         @media (min-width: 768px) {

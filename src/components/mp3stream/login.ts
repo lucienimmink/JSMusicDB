@@ -95,7 +95,6 @@ export class LetterNav extends LitElement {
       this.token = authentication.jwt;
       await setAuthenticationTokens(authentication);
       await setServer(this.server);
-      // ok, this is quick and dirty; need better solution
       // eslint-disable-next-line no-self-assign
       location.href = location.href;
     } else {

@@ -52,6 +52,8 @@ export class AlbumDetails extends LitElement {
   showNowPlayingInAlbumOverlay: boolean;
   @state()
   track: any;
+  @state()
+  private heroArt: string | null = null;
 
   static readonly SCROLLOFFSET = 160;
 
@@ -113,13 +115,6 @@ export class AlbumDetails extends LitElement {
   protected willUpdate(changed: PropertyValues<this>) {
     if (changed.has('artist') || changed.has('album')) void this.getDetails();
   }
-  /**
-   * The jumbotron shrinks with a scroll-driven animation on the root scroller.
-   * When the page stops being scrollable (a short album) that timeline goes
-   * inactive and the animations keep their last progress, leaving the
-   * jumbotron small. Restarting them resyncs them with the current scroll
-   * position, so a page without a scrollbar shows the default size.
-   */
   resetScrollAnimations() {
     for (const animation of this.shadowRoot?.getAnimations() ?? []) {
       animation.cancel();
@@ -148,13 +143,6 @@ export class AlbumDetails extends LitElement {
     e.preventDefault();
     this.dispatchEvent(new Event('queue'));
   }
-  /*
-   * Opening and closing run in a view transition. Both arts are exported as
-   * the album-art part, which view-transitions.css names; while the overlay
-   * is open the hero drops the name (see album-details styles), so the art
-   * grows into the overlay and shrinks back into the hero. The overlay art
-   * loads up front (no-lazy) so there is an image to grow into.
-   */
   @eventOptions({ passive: true })
   _openModal() {
     if (this.latestTrack) this.track = { ...this.latestTrack };
@@ -169,9 +157,9 @@ export class AlbumDetails extends LitElement {
   private _heroArt(e: CustomEvent<{ art: string }>) {
     e.stopPropagation();
     const { isDefault } = e.currentTarget as AlbumArt;
+    this.heroArt = isDefault ? null : e.detail.art;
     this.dispatchEvent(new AlbumArtEvent(isDefault ? null : e.detail.art));
   }
-  /** Escape: close through the transition instead of instantly. */
   private _cancelModal(e: Event) {
     e.preventDefault();
     this._closeModal();
@@ -183,7 +171,6 @@ export class AlbumDetails extends LitElement {
   private latestTrack: PlayerTrackUpdate['track'] | null = null;
   _updatePlayer = ({ track }: PlayerTrackUpdate) => {
     this.latestTrack = track;
-    // The progress is only rendered inside the open album art modal.
     if (!this.showNowPlayingInAlbumOverlay || !this._isModalOpen()) return;
     this.track = { ...track };
   };
@@ -217,7 +204,6 @@ export class AlbumDetails extends LitElement {
     </div>`;
   }
 
-  // Same seekbar as the player bar (styles/seekbar.ts).
   private _renderProgressBar() {
     return html`<div
       class="progress"
@@ -329,6 +315,17 @@ export class AlbumDetails extends LitElement {
   render() {
     return html`
       <div class="jumbotron">
+        ${
+          this.heroArt
+            ? html`<div
+                class="backdrop"
+                aria-hidden="true"
+                style=${styleMap({
+                  backgroundImage: `url("${this.heroArt.replaceAll('"', '%22')}")`,
+                })}
+              ></div>`
+            : nothing
+        }
         <div class="container ${this.albumDetails?.dummy ? 'dummy ' : ''}">
           <album-art
             artist="${

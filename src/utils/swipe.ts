@@ -2,53 +2,28 @@ import { nothing } from 'lit';
 import { Directive, directive, PartType } from 'lit/directive.js';
 import type { ElementPart, PartInfo } from 'lit/directive.js';
 
-/**
- * Swipe gestures on Pointer Events.
- *
- * A `SwipeRecognizer` is an `EventListenerObject`: add it for `pointerdown`,
- * `pointermove`, `pointerup` and `pointercancel` (the `swipe()` directive does
- * that for an element in a Lit template). Surfaces that should swipe need a
- * CSS `touch-action` that leaves the swiped axis to the page, e.g.
- * `pan-y pinch-zoom` for horizontal swipes: the browser keeps scrolling and
- * zooming natively and sends `pointercancel` when it takes a gesture over.
- *
- * Recognizers can be nested. The first one (innermost, since pointer events
- * bubble) that accepts a gesture claims the pointer, and every other
- * recognizer ignores it from then on.
- */
-
 export type SwipeAxis = 'x' | 'y';
 
 export interface SwipeState {
   axis: SwipeAxis;
-  /** Distance moved since the pointer went down, in CSS pixels. */
   dx: number;
   dy: number;
 }
 
 export interface SwipeEnd extends SwipeState {
-  /** Velocity at release, in CSS pixels per millisecond. */
   vx: number;
   vy: number;
 }
 
 export interface SwipeOptions {
-  /**
-   * Called once the gesture has a direction. Return true to claim it; the
-   * recognizer then reports moves and the end of the gesture.
-   */
   accept: (state: SwipeState, event: PointerEvent) => boolean;
   move?: (state: SwipeState) => void;
   end?: (state: SwipeEnd) => void;
-  /** The gesture was taken over by the browser or another pointer. */
   cancel?: () => void;
 }
 
-/** Movement (px) before a gesture gets a direction; below it it's a tap. */
 export const SWIPE_SLOP = 10;
-/** Only the last part of the gesture counts towards its release velocity. */
 const VELOCITY_WINDOW = 100;
-/** Never swipe while dragging these, or inside an open dialog. */
 const IGNORE = 'input[type="range"], [data-swipe-ignore], dialog[open]';
 
 const claimed = new Map<number, SwipeRecognizer>();
@@ -82,7 +57,6 @@ export class SwipeRecognizer implements EventListenerObject {
     }
   }
 
-  /** Every pointer event type the recognizer needs. */
   static readonly events = [
     'pointerdown',
     'pointermove',
@@ -178,7 +152,6 @@ const sample = (event: PointerEvent): Sample => ({
   y: event.clientY,
 });
 
-/** True when a swipe went far or fast enough along `axis` to count. */
 export const isFling = (
   { dx, dy, vx, vy }: SwipeEnd,
   axis: SwipeAxis,
@@ -200,7 +173,6 @@ class SwipeDirective extends Directive {
     }
   }
 
-  // The argument only types the directive; update() does the work.
   render(recognizer: SwipeRecognizer) {
     void recognizer;
     return nothing;
@@ -221,5 +193,4 @@ class SwipeDirective extends Directive {
   }
 }
 
-/** Element directive: `<div ${swipe(recognizer)}>`. */
 export const swipe = directive(SwipeDirective);

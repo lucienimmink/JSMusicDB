@@ -63,7 +63,6 @@ export class LetterNav extends LitElement {
           setLastFMUserName(this.username);
           this.hasSK = true;
 
-          // ok, this is quick and dirty; need better solution
           // eslint-disable-next-line no-self-assign
           location.href = location.href;
         });
@@ -77,7 +76,6 @@ export class LetterNav extends LitElement {
     setSk('dummy').then(() => {
       setLastFMUserName('mdb-skipped');
       this.hasSK = true;
-      // ok, this is quick and dirty; need better solution
       // eslint-disable-next-line no-self-assign
       location.href = location.href;
     });

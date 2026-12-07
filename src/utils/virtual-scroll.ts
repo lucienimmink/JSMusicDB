@@ -15,21 +15,10 @@ export const handleScroll = (scroller: any, index = 0) => {
 };
 
 export interface StickyHeaderState {
-  /** Index (in the virtualizer's items) of the header that owns the top row. */
   index: number | undefined;
-  /** Negative offset (px) so the next header can push the pinned one away. */
   offset: number;
 }
 
-/**
- * Works out which section header belongs in the pinned slot above a
- * lit-virtualizer list. The virtualizer positions its rows absolutely, so
- * `position: sticky` on the rows themselves can't work; instead the list
- * renders one pinned header and asks this function what it should show.
- *
- * Every rendered row must carry `data-index` (its index in `items`) and header
- * rows must have the `header` class.
- */
 export const findStickyHeader = <T>(
   virtualizer: Element | null | undefined,
   pinned: HTMLElement | null | undefined,
@@ -41,7 +30,6 @@ export const findStickyHeader = <T>(
   const pinnedTop = pinned.getBoundingClientRect().top;
   const pinnedHeight =
     pinned.querySelector<HTMLElement>('.header')?.offsetHeight ?? 0;
-  // A row "reaches" the pinned slot once its top is at (or above) the slot.
   const threshold = pinnedTop + 1;
 
   let current: { index: number; top: number } | undefined;
@@ -64,7 +52,6 @@ export const findStickyHeader = <T>(
 
   let index = current?.index;
   if (index === undefined && Number.isFinite(firstRendered)) {
-    // The owning header is above everything rendered: walk back in the data.
     for (let i = firstRendered; i >= 0; i--) {
       if (isHeader(items[i])) {
         index = i;
@@ -77,13 +64,6 @@ export const findStickyHeader = <T>(
   return { index, offset: overlap < 0 ? overlap : 0 };
 };
 
-/**
- * Keeps a pinned section header in sync with a window-scrolled
- * lit-virtualizer in the host's render root. The host renders the slot with
- * `renderPinned()` as the first child of the list, right before the
- * `<lit-virtualizer>`, and calls `update` from the virtualizer's
- * `visibilityChanged` and `rangeChanged` events.
- */
 export class StickyHeaderController<
   T,
   H extends T,
@@ -110,7 +90,6 @@ export class StickyHeaderController<
     this.frame = 0;
   }
 
-  /** Recomputes the pinned header on the next frame. */
   update = () => {
     if (this.frame) return;
     this.frame = requestAnimationFrame(() => {
@@ -129,14 +108,12 @@ export class StickyHeaderController<
     });
   };
 
-  /** The header item currently in the pinned slot. */
   get header(): H | undefined {
     if (this.index === undefined) return undefined;
     const item = this.items()[this.index];
     return item !== undefined && this.isHeader(item) ? item : undefined;
   }
 
-  /** Renders the pinned slot; `content` renders the inside of a header row. */
   renderPinned(content: (header: H) => unknown, onClick: () => void) {
     const header = this.header;
     return html`<li class="pinned-header">

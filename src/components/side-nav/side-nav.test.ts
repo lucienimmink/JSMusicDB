@@ -21,7 +21,6 @@ const mount = async () => {
     initialValue: navigation,
   });
   document.body.append(root);
-  // The menu lives in a shadow root, like it does inside <lit-musicdb>.
   const shadow = root.attachShadow({ mode: 'open' });
   const nav = document.createElement('side-nav') as SideNav;
   nav.full = true;

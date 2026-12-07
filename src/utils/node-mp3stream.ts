@@ -20,8 +20,6 @@ import { sessionService } from '../services/session-service';
 
 export const MINIMALSTREAMVERSION = '6.0.0';
 
-// The refresh token was rejected: tokens are already cleared, so send the
-// user back to the login screen just like a manual reset does.
 onSessionExpired(() => sessionService.serverReset());
 
 export const canLogin = async (server: string) => {
@@ -117,14 +115,14 @@ const _arrayBufferToBase64 = (buffer: ArrayBuffer) =>
 const _semver = (v1: string, v2: string) => {
   const v1s = v1.split('.');
   const v2s = v2.split('.');
-  if (Number(v1s[0]) > Number(v2s[0])) return true; // major
+  if (Number(v1s[0]) > Number(v2s[0])) return true;
   if (Number(v1s[0]) === Number(v2s[0]) && Number(v1s[1]) > Number(v2s[1]))
-    return true; // minor
+    return true;
   if (
     Number(v1s[0]) === Number(v2s[0]) &&
     Number(v1s[1]) === Number(v2s[1]) &&
     Number(v1s[2]) >= Number(v2s[2])
   )
-    return true; // minor
+    return true;
   return false;
 };

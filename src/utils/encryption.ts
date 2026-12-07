@@ -9,7 +9,6 @@ export class Encryption {
     let x: number;
     for (let i = 0; i < input.length; i++) {
       x = input.charCodeAt(i);
-      // tslint:disable-next-line:no-bitwise
       output += hex_tab.charAt((x >>> 4) & 0x0f) + hex_tab.charAt(x & 0x0f);
     }
     return output;
@@ -24,33 +23,27 @@ export class Encryption {
     let y: number;
 
     while (++i < input.length) {
-      /* Decode utf-16 surrogate pairs */
       x = input.charCodeAt(i);
       y = i + 1 < input.length ? input.charCodeAt(i + 1) : 0;
       if (0xd800 <= x && x <= 0xdbff && 0xdc00 <= y && y <= 0xdfff) {
-        // tslint:disable-next-line:no-bitwise
         x = 0x10000 + ((x & 0x03ff) << 10) + (y & 0x03ff);
         i++;
       }
 
-      /* Encode output as utf-8 */
       if (x <= 0x7f) {
         output += String.fromCharCode(x);
       } else if (x <= 0x7ff) {
-        // tslint:disable-next-line:no-bitwise
         output += String.fromCharCode(
           0xc0 | ((x >>> 6) & 0x1f),
           0x80 | (x & 0x3f),
         );
       } else if (x <= 0xffff) {
-        // tslint:disable-next-line:no-bitwise
         output += String.fromCharCode(
           0xe0 | ((x >>> 12) & 0x0f),
           0x80 | ((x >>> 6) & 0x3f),
           0x80 | (x & 0x3f),
         );
       } else if (x <= 0x1fffff) {
-        // tslint:disable-next-line:no-bitwise
         output += String.fromCharCode(
           0xf0 | ((x >>> 18) & 0x07),
           0x80 | ((x >>> 12) & 0x3f),
@@ -64,16 +57,12 @@ export class Encryption {
   private binl2rstr(input: any) {
     let output = '';
     for (let i = 0; i < input.length * 32; i += 8) {
-      // tslint:disable-next-line:no-bitwise
       output += String.fromCharCode((input[i >> 5] >>> (i % 32)) & 0xff);
     }
     return output;
   }
   private binl_md5(x: any, len: number) {
-    /* append padding */
-    // tslint:disable-next-line:no-bitwise
     x[len >> 5] |= 0x80 << (len % 32);
-    // tslint:disable-next-line:no-bitwise
     x[(((len + 64) >>> 9) << 4) + 14] = len;
 
     let a = 1732584193;
@@ -163,13 +152,11 @@ export class Encryption {
     return [a, b, c, d];
   }
   private rstr2binl(input: string) {
-    // tslint:disable-next-line:no-bitwise
     const output = Array(input.length >> 2);
     for (let i = 0; i < output.length; i++) {
       output[i] = 0;
     }
     for (let i = 0; i < input.length * 8; i += 8) {
-      // tslint:disable-next-line:no-bitwise
       output[i >> 5] |= (input.charCodeAt(i / 8) & 0xff) << (i % 32);
     }
     return output;
@@ -182,33 +169,25 @@ export class Encryption {
     );
   }
   private md5_ff(a: any, b: any, c: any, d: any, x: any, s: any, t: any) {
-    // tslint:disable-next-line:no-bitwise
     return this.md5_cmn((b & c) | (~b & d), a, b, x, s, t);
   }
   private md5_gg(a: any, b: any, c: any, d: any, x: any, s: any, t: any) {
-    // tslint:disable-next-line:no-bitwise
     return this.md5_cmn((b & d) | (c & ~d), a, b, x, s, t);
   }
 
   private md5_hh(a: any, b: any, c: any, d: any, x: any, s: any, t: any) {
-    // tslint:disable-next-line:no-bitwise
     return this.md5_cmn(b ^ c ^ d, a, b, x, s, t);
   }
 
   private md5_ii(a: any, b: any, c: any, d: any, x: any, s: any, t: any) {
-    // tslint:disable-next-line:no-bitwise
     return this.md5_cmn(c ^ (b | ~d), a, b, x, s, t);
   }
   private safe_add(x: any, y: any) {
-    // tslint:disable-next-line:no-bitwise
     const lsw = (x & 0xffff) + (y & 0xffff);
-    // tslint:disable-next-line:no-bitwise
     const msw = (x >> 16) + (y >> 16) + (lsw >> 16);
-    // tslint:disable-next-line:no-bitwise
     return (msw << 16) | (lsw & 0xffff);
   }
   private bit_rol(num: number, cnt: number) {
-    // tslint:disable-next-line:no-bitwise
     return (num << cnt) | (num >>> (32 - cnt));
   }
 }

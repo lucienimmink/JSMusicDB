@@ -17,7 +17,6 @@ import './../app-link/app-link';
 import './../artist/artist-in-list';
 import type { Artist, Letter } from '../musicdb';
 
-/** A row in the virtual list: a letter header or an artist. */
 interface LetterHeader {
   header: string;
   artists: number;

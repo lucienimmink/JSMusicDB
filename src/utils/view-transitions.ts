@@ -1,10 +1,3 @@
-/*
- * Starts a view transition around `callback`, or just runs it where view
- * transitions are unavailable. `types` name the transition for CSS
- * (`:active-view-transition-type(...)`); a browser without types support
- * runs the callback without a transition rather than animate it the
- * default way.
- */
 export const startViewTransition = (
   callback: () => void | Promise<void>,
   types?: string[],

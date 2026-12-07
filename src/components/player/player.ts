@@ -67,15 +67,10 @@ const FOURMINUTES = 4 * ONEMINUTE;
 const STREAM_STALL_TIMEOUT_MS = 15000;
 const MAX_STREAM_STALL_RECOVERIES = 2;
 
-// How often (in seconds of playback) the resume position is written to
-// IndexedDB. Pausing and leaving the page always write it.
 const POSITION_PERSIST_INTERVAL = 5;
 
-// Gain (dB) for tracks without ReplayGain info: treated as a modern, loud
-// master, so they line up with the boosted older recordings.
 const UNTAGGED_GAIN = -11;
 
-/** Converts a ReplayGain value in dB to a linear amplitude factor. */
 const dbToGain = (db: number) => Math.pow(10, db / 20);
 
 @customElement('lit-player')
@@ -112,7 +107,6 @@ export class Album extends LitElement {
 
   private audioContext?: AudioContext;
   private audioSource?: MediaElementAudioSourceNode;
-  /** Applies ReplayGain between the audio source and the speakers. */
   private gainNode?: GainNode;
   private streamStallTimer?: number;
   private playbackGeneration = 0;
@@ -240,7 +234,6 @@ export class Album extends LitElement {
     window.removeEventListener('pagehide', this._flushPosition);
     document.removeEventListener('visibilitychange', this._flushPosition);
     this._flushPosition();
-    // Keep this.audioSource: an <audio> element can only get one source node.
     this.playback.value?.setAudioSource(undefined);
   }
   private _setAudioSource(source: MediaElementAudioSourceNode | undefined) {
@@ -370,7 +363,6 @@ export class Album extends LitElement {
     const url = this.track?.source?.url;
     if (!url) throw new Error('The current track has no media source');
     const resource = await createMediaResource(server, url, 'browser');
-    // The audio element GETs this capability URL; POST only creates it.
     return resolveMediaResourceUrl(resource.url, server);
   }
   private async _handlePlaybackStart(
@@ -469,7 +461,6 @@ export class Album extends LitElement {
   _onloadstart() {
     const track = this.track;
     if (!track) return;
-    // now that we have the art, we can set the media session
     let imageType;
     let artlocation;
     if (this.art) {
@@ -561,8 +552,6 @@ export class Album extends LitElement {
         track.buffered.end =
           buffered.end(buffered.length !== 0 ? buffered.length - 1 : 0) * 1000;
         this.playback.value?.publishTrackUpdate({ track: track });
-        // timeupdate re-renders while playing; this keeps the buffered bar
-        // moving while paused too.
         this.requestUpdate();
       }
       if (player.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
@@ -701,7 +690,6 @@ export class Album extends LitElement {
     }
   }
   async _previous() {
-    // always get current playlist from cache first before changing track
     const playlist = await getCurrentPlaylist();
     this.playlist = playlist;
     if (!playlist) return;
@@ -719,7 +707,6 @@ export class Album extends LitElement {
     this._play(0, track);
   }
   async _next() {
-    // always get current playlist from cache first before changing track
     const playlist = await getCurrentPlaylist();
     this.playlist = playlist;
     if (!playlist) return;
@@ -835,8 +822,6 @@ export class Album extends LitElement {
           ? this.track?.album?.albumGain
           : this.track?.trackGain,
       );
-      // a missing gain comes through as 0; never boost past 0 dB, so a
-      // positive gain can't clip
       this.gain = Math.min(
         Number.isFinite(tagged) && tagged !== 0 ? tagged : UNTAGGED_GAIN,
         0,

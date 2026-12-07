@@ -18,7 +18,6 @@ import '../album/album-in-list';
 import musicdb from '../musicdb';
 import type { Album, Year } from '../musicdb';
 
-/** A row in the virtual list: a year header or one of its albums. */
 interface YearHeader {
   header: number;
   albums: number;

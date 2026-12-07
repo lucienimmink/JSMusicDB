@@ -17,8 +17,6 @@ export default css`
       content-visibility: auto;
     }
 
-    /* One header pinned above the virtualized rows (see findStickyHeader):
-       the rows themselves are absolutely positioned, so they can't stick. */
     li.pinned-header {
       position: sticky;
       top: 49px;

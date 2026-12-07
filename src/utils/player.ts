@@ -34,28 +34,22 @@ export type PlaylistType =
   | 'loved'
   | 'top'
   | 'pasted'
-  /** ListenBrainz Weekly Jams. */
   | 'weekly-jams'
-  /** Albums queued after each other. */
   | 'playlist';
 
 export interface Playlist {
   name: string;
   tracks: Track[];
   type: PlaylistType;
-  /** Position of the current track in `tracks` (or `shuffledIndices`). */
   index?: number;
   shuffledIndices?: number[];
   max?: number;
   username?: string;
-  /** Escaped artist name the radio started from. */
   artist?: string;
-  /** Last.fm play counts by track id ('top' playlists only). */
   playcounts?: Record<string, number>;
   album?: Album;
 }
 
-/** What a playlist generator needs to build (or continue) a playlist. */
 export type PlaylistRequest = Partial<
   Pick<Playlist, 'max' | 'username' | 'artist' | 'album'>
 >;
@@ -66,8 +60,6 @@ export const setCurrentPlaylist = (playlist: Playlist) =>
   set(CURRENT_PLAYLIST, playlist);
 
 export const getNextPlaylist = (playlist: Playlist): Promise<Playlist> => {
-  // 'random-pref' (tracks by preference) was removed; a saved one continues
-  // as radio by preference
   const type =
     (playlist.type as string) === 'random-pref' ? 'radio-pref' : playlist.type;
   switch (type) {
@@ -105,7 +97,6 @@ export const getIsShuffled = () => {
 };
 export const getTrackById = async (id: string) => {
   const mdb = await musicdb;
-  // The core returns an empty Track when the id is unknown.
   const track = mdb.getTrackById(id);
   if (!track.id) {
     throw new Error(`Track with id ${id} not found`);
@@ -131,11 +122,6 @@ export const getNewPlaylistForRandom = async (
 };
 export type Rotation = 'high' | 'medium' | 'low';
 
-/**
- * The rotation a radio slot plays, for a 1-based position: high on the 1st
- * song and every 3rd after it, medium every 5th after the 1st, low
- * otherwise. High wins when both are due.
- */
 export const rotationForPosition = (position: number): Rotation =>
   (position - 1) % 3 === 0
     ? 'high'
@@ -152,16 +138,9 @@ const RADIO_ROTATIONS: Record<
   medium: { maxDuration: 6 * MINUTE, fallbacks: ['medium', 'low'] },
   low: { maxDuration: 6 * MINUTE, fallbacks: ['low'] },
 };
-/** Top artists in the collection: 1–10 are high, 11–25 medium rotation. */
 const HIGH_ROTATION_ARTISTS = 10;
 const MEDIUM_ROTATION_ARTISTS = 25;
 
-/**
- * Radio by preference, built from the user's last.fm top artists of the last
- * 3 months. High and medium rotation play on schedule (see
- * `rotationForPosition`); the rest of the collection is filler. A slot with
- * no eligible track falls back to the next lower rotation.
- */
 export const getNewPlaylistForRadioPref = async (
   playlist: PlaylistRequest,
 ): Promise<Playlist> => {
@@ -204,16 +183,9 @@ export const getNewPlaylistForRadioPref = async (
 
   return newPlaylist;
 };
-/** A track is popular when it is in its artist's top 50 on last.fm. */
 const POPULAR_TRACKS_PER_ARTIST = 50;
-/** Artists tried per rotation for a slot, to bound last.fm requests. */
 const MAX_ARTISTS_PER_SLOT = 10;
 
-/**
- * Looks up, once per artist, which of their tracks in the collection are
- * popular with all last.fm listeners. `null` when last.fm could not be
- * asked, so the radio does not go silent when last.fm is down.
- */
 const _popularTracksLookup = (mdb: MusicDB) => {
   const cache = new Map<Artist, Promise<Track[] | null>>();
   return (artist: Artist) => {
@@ -251,11 +223,9 @@ const _getRadioTrack = async (
       getPopular,
     );
     if (track) return track;
-    // nothing eligible in this rotation: try the next one down
   }
   return undefined;
 };
-/** A random popular, eligible track by one of `artists`. */
 const _getPopularTrack = async (
   artists: Artist[],
   playlist: Playlist,
@@ -273,13 +243,6 @@ const _getPopularTrack = async (
   }
   return undefined;
 };
-/**
- * Artist radio: a popular high rotation track (at most 15 minutes) by the
- * chosen artist, or any of their tracks when none is popular, then a chain where each track is a popular track by an
- * artist similar to the previous one, with medium or low rotation length (at
- * most 6 minutes). The playlist ends when no similar artist has a popular,
- * short enough track left.
- */
 export const getNewPlaylistForRadio = async (
   playlist: PlaylistRequest,
 ): Promise<Playlist> => {
@@ -305,7 +268,6 @@ export const getNewPlaylistForRadio = async (
       RADIO_ROTATIONS.high.maxDuration,
       getPopular,
     )) ??
-    // no popular track by the chosen artist: start with any of theirs
     _sample(
       startArtist.albums
         .flatMap((album: Album) => album.tracks)
@@ -345,13 +307,7 @@ export const getNewPlaylistForRadio = async (
   }
   return newPlaylist;
 };
-/** How many of the last tracks' artists the radio tries not to repeat. */
 const RECENT_ARTISTS = 5;
-/**
- * A popular medium or low rotation track by one of `similar`, preferring
- * artists that did not play in the last few tracks; undefined when none is
- * left.
- */
 const _getSimilarRadioTrack = async (
   similar: Artist[],
   playlist: Playlist,
@@ -369,7 +325,6 @@ const _getSimilarRadioTrack = async (
       getPopular,
     );
     if (track) return track;
-    // nothing eligible among these artists
   }
   return undefined;
 };
@@ -439,10 +394,6 @@ export const getTopTracksForUser = async (
     playcounts,
   };
 };
-/**
- * The latest ListenBrainz Weekly Jams, without the tracks that are not in the
- * collection.
- */
 export const getNewPlaylistForWeeklyJams = async (): Promise<Playlist> => {
   const mdb = await musicdb;
   playerService.setPlaylistLength(0);

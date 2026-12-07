@@ -1,19 +1,5 @@
 import { css } from 'lit';
 
-/*
- * Breakpoints:
- *   sm   0 – 575px
- *   md   576 – 767px
- *   lg   768 – 1023px
- *   xl   1024 – 1399px
- *   xxl  1400px and up
- *
- * These are the only widths media queries may use, app-wide. They are
- * literals because var() does not work in @media and @custom-media has not
- * shipped in all browsers yet.
- *
- * .<size>-up(-inline|-flex) shows an element from that breakpoint up.
- */
 export default css`
   .md-up,
   .md-up-inline,

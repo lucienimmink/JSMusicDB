@@ -5,7 +5,6 @@ import { findStickyHeader } from './virtual-scroll';
 type Item = { header: string } | { name: string };
 const isHeader = (item: Item) => 'header' in item;
 
-// A: 0..3, B: 4..7, C: 8..9
 const items: Item[] = [
   { header: 'A' },
   { name: 'a1' },
@@ -21,7 +20,6 @@ const items: Item[] = [
 
 const rect = (top: number) => ({ top }) as DOMRect;
 
-/** Renders rows `[index, top]` into a fake virtualizer, plus a pinned slot. */
 const setup = (rows: [number, number][], pinnedTop = 100, height = 60) => {
   const virtualizer = document.createElement('div');
   for (const [index, top] of rows) {
@@ -74,7 +72,6 @@ describe('findStickyHeader', () => {
       [7, 90],
       [8, 140],
     ]);
-    // next header at 140, pinned slot spans 100..160 → pushed up by 20px
     expect(findStickyHeader(virtualizer, pinned, items, isHeader)).toEqual({
       index: 4,
       offset: -20,

@@ -21,7 +21,6 @@ const lastfm = vi.hoisted(() => ({
   getSimilairArtists: vi.fn<(name: string) => Promise<any>>(async () => ({
     similarartists: { artist: [] },
   })),
-  // no `toptracks`: as if last.fm could not be asked, so nothing is filtered
   getArtistTopTracks: vi.fn<(name: string, limit?: number) => Promise<any>>(
     async () => ({}),
   ),
@@ -48,7 +47,6 @@ import {
 } from './player';
 
 const MINUTE = 60 * 1000;
-/** An artist with one album of tracks, one per given length in minutes. */
 const addArtist = (name: string, minutes: number[]) => {
   const artist: any = { name, albums: [] };
   const album = {
@@ -72,7 +70,7 @@ describe('radio by preference', () => {
       rotationForPosition(i + 1),
     );
     expect(slots).toEqual([
-      'high', // high wins over medium
+      'high',
       'low',
       'low',
       'high',
@@ -93,9 +91,7 @@ describe('radio by preference', () => {
   it('takes high from the top 10, medium from 11–25, and limits lengths', async () => {
     mdb.artists = {};
     const top = Array.from({ length: 30 }, (_, i) => `top${i + 1}`);
-    // 8 minutes fits high rotation only, 5 minutes fits every rotation
     top.forEach(name => addArtist(name, [5, 5, 5, 8, 8, 8]));
-    // filler is never longer than 6 minutes
     addArtist('filler', [5, 5, 5, 5, 5, 5, 5, 5, 8]);
     lastfm.getTopArtists.mockResolvedValueOnce({
       topartists: { artist: top.map(name => ({ name })) },
@@ -153,7 +149,6 @@ describe('radio by preference', () => {
       username: 'listener',
     });
 
-    // star's hit, filler's anthem; then nothing popular is left to play
     expect(tracks.map(track => track.title)).toEqual(['hit', 'anthem']);
     lastfm.getArtistTopTracks.mockImplementation(async () => ({}));
   });
@@ -175,7 +170,6 @@ describe('radio by preference', () => {
 });
 
 describe('artist radio', () => {
-  /** last.fm similar artists, by artist name. */
   const similarTo = (map: Record<string, string[]>) =>
     lastfm.getSimilairArtists.mockImplementation(async (name: string) => ({
       similarartists: {
@@ -238,7 +232,6 @@ describe('artist radio', () => {
       max: 3,
     });
 
-    // after b, start played 1 track ago, so c is picked
     expect(tracks.map(artistOf)).toEqual(['start', 'b', 'c']);
   });
 
@@ -271,7 +264,6 @@ describe('artist radio', () => {
       max: 10,
     });
 
-    // start's hit, b's single; then nothing popular is left to play
     expect(tracks.map(track => track.title)).toEqual(['hit', 'single']);
     lastfm.getArtistTopTracks.mockImplementation(async () => ({}));
   });
@@ -288,7 +280,6 @@ describe('artist radio', () => {
       max: 10,
     });
 
-    // the 20 minute track is too long for high rotation
     expect(tracks.map(track => track.id)).toEqual(['start-1']);
     lastfm.getArtistTopTracks.mockImplementation(async () => ({}));
   });

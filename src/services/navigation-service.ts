@@ -8,7 +8,6 @@ export interface NowPlayingTitle {
 }
 
 export interface NavigationEvents {
-  /** The app should route to `path`. */
   navigate: { path: string };
   'menu-request': { action: MenuAction };
   'title-change': NowPlayingTitle;
@@ -28,12 +27,10 @@ export class NavigationService extends TypedEventTarget<NavigationEvents> {
     super();
   }
 
-  /** Routes the app to `path`. Callers manage browser history themselves. */
   navigate(path: string) {
     this.emit('navigate', { path });
   }
 
-  /** Routes to the album of `track`, replacing the current history entry. */
   showTrackAlbum(track: TrackLocation) {
     const { artist, album, id } = track;
     const path = `/letter/${artist?.letter?.escapedLetter}/artist/${artist?.escapedName}/album/${album?.escapedName}`;
@@ -45,7 +42,6 @@ export class NavigationService extends TypedEventTarget<NavigationEvents> {
     this.emit('menu-request', { action });
   }
 
-  /** Locks page scrolling while an overlay is open (not on now playing). */
   setScrollLocked(locked: boolean) {
     const html = this.root();
     if (!html || html.classList.contains('np')) return;

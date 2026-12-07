@@ -1,29 +1,16 @@
 import { css } from 'lit';
 
-/*
- * Seekbar shared by the player bar and the now-playing panel in the album
- * art modal. Use it after styles/progress-bar.ts, with the markup
- * .progress > .track > .progress-bar(s).
- *
- * A slim accent line: the .progress box keeps its 4px layout height and the
- * visible .track grows upward over its surroundings on hover, so nothing else
- * moves. --hover-x and data-hover-time are set from the pointer position by
- * setSeekHover (utils/seekbar.ts); the marker and tooltip are CSS.
- */
 export default css`
   .progress {
     --track-height: 4px;
     height: 4px;
     overflow: visible;
     background: none;
-    /* a hit area taller than the 4px line */
     &::before {
       content: '';
       position: absolute;
       inset: -6px 0 -4px;
     }
-    /* hover time tooltip, sized to its text and kept fully on screen at both
-       ends (the clamp leaves room for the widest, HH:mm:ss, text) */
     &::after {
       content: attr(data-hover-time);
       position: absolute;
@@ -55,7 +42,6 @@ export default css`
     overflow: hidden;
     background: var(--progress-background);
     transition: height 0.15s ease-out;
-    /* hover position marker */
     &::after {
       content: '';
       position: absolute;

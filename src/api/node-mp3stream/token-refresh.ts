@@ -11,11 +11,6 @@ import { normalizeApiError } from './errors';
 const refreshesInFlight = new Map<string, Promise<string | undefined>>();
 const sessionExpiredListeners = new Set<() => void>();
 
-/**
- * Registers a listener that is called when the stored session can no longer
- * be refreshed (missing, expired or revoked refresh token). The stored tokens
- * have already been cleared when listeners run.
- */
 export const onSessionExpired = (listener: () => void) => {
   sessionExpiredListeners.add(listener);
   return () => {
@@ -34,8 +29,6 @@ const expireSession = async () => {
   }
 };
 
-// Refresh tokens rotate, so two tabs refreshing with the same token would
-// make one of them fail. Serialize refreshes across tabs when possible.
 const withRefreshLock = async <T>(
   baseUrl: string,
   task: () => Promise<T>,
@@ -49,7 +42,6 @@ const performRefresh = async (
   baseUrl: string,
   rejectedJwt?: string,
 ): Promise<string | undefined> => {
-  // Another tab (or an earlier refresh) may already have rotated the tokens.
   const currentJwt = await getJwt();
   if (rejectedJwt && currentJwt && currentJwt !== rejectedJwt) {
     return currentJwt;
@@ -66,8 +58,6 @@ const performRefresh = async (
     body: { refreshToken },
   });
   if (response.status === 400 || response.status === 401) {
-    // The refresh token is invalid, expired or revoked: the user has to log
-    // in again. Transient failures (5xx, network) keep the stored tokens.
     await expireSession();
     return undefined;
   }

@@ -157,7 +157,6 @@ export class LitMusicdb extends LitElement {
     this.settings.on('change', change => this._doToggleSetting(change), {
       signal,
     });
-    // the system theme follows the OS, with the same crossfade as a switch
     systemDarkMode.addEventListener(
       'change',
       async () => {
@@ -173,17 +172,11 @@ export class LitMusicdb extends LitElement {
       signal,
     });
   }
-  /** Hero art of the album page being shown; null on other pages. */
   private albumArt: string | null = null;
   private _setAlbumArt = (event: AlbumArtEvent) => {
     this.albumArt = event.art;
     void this._updateAccent();
   };
-  /**
-   * While a player is active it sets the accent from the playing track.
-   * Otherwise the album page's art sets it (with the dynamic accent colour
-   * setting on), and every other page uses the default accent.
-   */
   private async _updateAccent() {
     if (this.showPlayer) return;
     const art = this.albumArt;
@@ -192,7 +185,6 @@ export class LitMusicdb extends LitElement {
       return;
     }
     getDominantColorByURL(art, rgba => {
-      // the page or player may have changed while the colour was computed
       if (this.showPlayer || this.albumArt !== art) return;
       addCustomCss({ rgba });
     });
@@ -268,13 +260,10 @@ export class LitMusicdb extends LitElement {
   }
   protected _changeUrl(url = '/') {
     if (this.route === url) {
-      // a link to the page already shown still scrolls back to the top
       window.scrollTo(0, 0);
       return;
     }
     this.route = url;
-    // an album page reports its art once shown; until then the accent stays,
-    // so going from album to album does not flash the default accent
     this.albumArt = null;
     if (!url.includes('/album/')) void this._updateAccent();
     this.letter = url.split('/letter/')?.[1]?.split('/')[0];
@@ -283,8 +272,6 @@ export class LitMusicdb extends LitElement {
     const outlet = this.outlet;
     if (outlet) outlet.style.viewTransitionName = 'outlet';
 
-    // scroll inside the transition, so the old view (with the clicked album
-    // art where it was on screen) is captured before the jump to the top
     const navigate = async () => {
       window.scrollTo(0, 0);
       await this.appRouter.goto(url);
@@ -300,14 +287,11 @@ export class LitMusicdb extends LitElement {
   }
   async _getTheme(animate = false) {
     const theme = await getSettingByName('theme');
-    // the system theme is resolved here rather than by a media query in CSS,
-    // so an OS switch can be crossfaded like any other theme switch
     const isDark =
       theme === 'dark' || (theme === 'system' && systemDarkMode.matches);
     const css = isDark ? dark : light;
     const apply = () =>
       setDocumentStyles('theme', css.styleSheet ?? css.cssText);
-    // a switch crossfades the whole page (see view-transitions.css)
     if (animate) startViewTransition(apply, ['theme']);
     else apply();
   }
@@ -315,7 +299,6 @@ export class LitMusicdb extends LitElement {
     if (setting === 'theme') {
       void this._getTheme(true);
     }
-    // the accent is theme independent (the themes derive --primary from it)
     if (setting === 'dynamicTheme') {
       void this._updateAccent();
     }

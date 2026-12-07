@@ -17,7 +17,6 @@ import '../album/album-in-list';
 import musicdb from '../musicdb';
 import type { Album, Artist, Letter } from '../musicdb';
 
-/** A row in the virtual list: an artist header or one of their albums. */
 interface ArtistHeader {
   header: string;
   albums: number;

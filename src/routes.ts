@@ -13,7 +13,7 @@ const renderCallback = (
   controller: LitMusicdb,
 ) => {
   const pattern = new URLPattern({ pathname: url });
-  if (!pattern.test(controller?.route, location.origin)) return; // only do the lifting if needed
+  if (!pattern.test(controller?.route, location.origin)) return;
   navigationService.requestMenu('close');
   const htmlElement = document.querySelector('html');
   if (url === '/playing') {
@@ -21,7 +21,6 @@ const renderCallback = (
   } else {
     htmlElement?.classList.remove('np');
   }
-  // remove the transtion for now-playing and playlists routes
   const outletElement =
     controller.shadowRoot?.querySelector<HTMLElement>('#outlet');
   if (outletElement) {
@@ -88,7 +87,6 @@ export default (controller: LitMusicdb) =>
     },
     {
       name: 'album',
-      // path: '/letter/:letter/artist:artist',
       pattern: new URLPattern({
         pathname: '/letter/:letter/artist/:artist/album/:album',
       }),

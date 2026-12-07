@@ -52,7 +52,6 @@ describe('track-in-list playback updates', () => {
       await settle(rows);
     }
 
-    // One render per tick, plus one when the row becomes active.
     expect(renders.get(rows[3])).toBe(21);
     expect(rows.filter(row => renders.has(row) && row !== rows[3])).toEqual([]);
   });

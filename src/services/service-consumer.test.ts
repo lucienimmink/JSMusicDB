@@ -12,7 +12,6 @@ import { ServiceConsumer } from './service-consumer';
 import { OpenTrackInfoEvent } from '../components/track/track-info';
 import '../components/track/track';
 
-/** Test tracks only need the fields a test looks at. */
 const fakeTrack = (fields: Partial<PlayerTrack>) => fields as PlayerTrack;
 
 class TrackStatus extends LitElement {

@@ -30,7 +30,6 @@ const listen = (target: EventTarget, recognizer: SwipeRecognizer) => {
   }
 };
 
-/** Drags a pointer from `from` through `path` points, 16ms apart. */
 const drag = (
   target: Element,
   from: [number, number],
@@ -133,7 +132,6 @@ describe('SwipeRecognizer', () => {
     expect(innerY.spies.end).toHaveBeenCalledOnce();
     expect(outerAny.spies.end).not.toHaveBeenCalled();
 
-    // sideways: the inner one declines, so the outer one gets it
     drag(inner, [0, 0], [[60, 0]]);
     expect(innerY.spies.end).toHaveBeenCalledOnce();
     expect(outerAny.spies.end).toHaveBeenCalledOnce();

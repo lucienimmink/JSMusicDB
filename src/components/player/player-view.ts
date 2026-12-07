@@ -119,9 +119,6 @@ const renderArt = (player: PlayerViewModel, track: Track) => html`
   </app-link>
 `;
 
-// The bar's layout height never changes: the visible track is absolutely
-// positioned and grows over the page on hover. --hover-x and data-hover-time
-// are set by onSeekHover; the marker and tooltip are drawn in CSS from them.
 const renderProgressBar = (player: PlayerViewModel, track: Track) => html`
   <div
     class="progress"

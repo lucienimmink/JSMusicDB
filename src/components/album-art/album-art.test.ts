@@ -44,7 +44,6 @@ describe('album-art caching', () => {
   });
 
   it('refetches artist art when the cache holds a Cloudinary URL without an image', async () => {
-    // Written by older versions when no provider found an image.
     store.set('Empty Cache', `${ARTBASE},w_300,h_300,c_thumb,g_faces/`);
     fetchArt.fetchArtForArtist.mockResolvedValue(
       'https://images.example/artist.jpg',

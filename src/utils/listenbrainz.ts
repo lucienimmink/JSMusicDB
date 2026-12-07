@@ -226,7 +226,6 @@ const LISTENBRAINZ_API_ROOT = 'https://api.listenbrainz.org/1';
 const JSPF_PLAYLIST_EXTENSION = 'https://musicbrainz.org/doc/jspf#playlist';
 const WEEKLY_JAMS_PATCH = 'weekly-jams';
 
-/** A track of a ListenBrainz playlist, as JSPF describes it. */
 export interface ListenBrainzPlaylistTrack {
   title: string;
   creator: string;
@@ -270,7 +269,6 @@ async function getJSON<T>(path: string, token: string): Promise<T> {
   return (await response.json()) as T;
 }
 
-/** The ListenBrainz user the token belongs to. */
 export async function getListenBrainzUserName(token: string): Promise<string> {
   const { valid, user_name } = await getJSON<{
     valid?: boolean;
@@ -289,7 +287,6 @@ const isWeeklyJams = (playlist: JSPFPlaylist) =>
     ?.algorithm_metadata?.source_patch === WEEKLY_JAMS_PATCH ||
   /weekly jams/i.test(playlist.title ?? '');
 
-/** The most recent Weekly Jams playlist ListenBrainz created for the user. */
 export async function getWeeklyJams(
   token: string,
 ): Promise<ListenBrainzPlaylist> {

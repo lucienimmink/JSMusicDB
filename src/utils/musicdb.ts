@@ -3,7 +3,6 @@ import { get, set } from 'idb-keyval';
 export const RECENTLYPLAYED = 'recentlyplayed';
 
 export const setRecentlyPlayed = async (recentlyPlayed: any) => {
-  // only store if the incoming data is correct
   if (recentlyPlayed?.length > 0) return set(RECENTLYPLAYED, recentlyPlayed);
 };
 export const getRecentlyPlayed = async (): Promise<any[]> => {

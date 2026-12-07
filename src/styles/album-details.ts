@@ -12,10 +12,24 @@ export default css`
     overflow: hidden;
     transition: all 0.1s ease-in-out;
     border-bottom: 1px solid var(--border-colour);
+    position: relative;
+    isolation: isolate;
     @media (min-width: 1024px) {
       padding: 2rem;
       animation: jumbotron;
     }
+  }
+  .backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-size: cover;
+    background-position: center;
+    filter: blur(24px) saturate(1.2);
+    transform: scale(1.2);
+    transform-origin: center !important;
+    opacity: 0.12;
+    pointer-events: none;
   }
   album-art {
     flex: 0 0 125px;
@@ -26,17 +40,11 @@ export default css`
     margin-right: 1rem;
     border: 1px solid var(--background);
     border-radius: var(--radius-large);
+    box-shadow: var(--card-shadow);
     transition: all 0.1s ease-in-out;
     cursor: pointer;
-    /*
-     * The view-transition-name comes from the document (view-transitions.css,
-     * via the album-art part): names set inside a shadow root do not take
-     * part in a document view transition. While the overlay is open its art
-     * carries the name; !important lets this shadow rule beat the document's.
-     */
     &:has(~ dialog[open]) {
       view-transition-name: none !important;
-      visibility: hidden;
     }
     @media (min-width: 1024px) {
       margin-left: -42px;
@@ -128,7 +136,6 @@ export default css`
       border: 0;
       background: transparent;
       box-shadow: none;
-      /* never scroll: the seekbar's hit area reaches past the modal's edge */
       overflow: hidden;
     }
     &[open] {

@@ -70,8 +70,9 @@
   },
   "lint-staged": {
     "*.ts": [
-      "pnpm run lint",
-      "pnpm run format"
+      "node node_modules/prettier/bin/prettier.cjs --check",
+      "node node_modules/eslint/bin/eslint.js --fix",
+      "node node_modules/prettier/bin/prettier.cjs --write"
     ]
   },
   "name": "jsmusicdb",

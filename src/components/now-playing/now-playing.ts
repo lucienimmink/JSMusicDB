@@ -66,24 +66,15 @@ export class NowPlaying extends LitElement {
   classicVis: boolean;
   @state()
   isBottomShown: boolean;
-  /** How far the playlist is up (0–1) while it follows a finger. */
   @state()
   private playlistProgress: number | undefined;
-  /** Horizontal offset (px) of the album art strip while swiped or sliding. */
   @state()
   private artOffset: number | undefined;
-  /** The art strip animates to `artOffset` instead of following a finger. */
   @state()
   private artSettling = false;
   private playlistFrom = 0;
   private artWidth = 0;
-  /** A sideways swipe on the art that is claimed but does nothing. */
   private artSwipeLocked = false;
-  /**
-   * After a slide, the track that was swiped away. The player keeps
-   * reporting it until the new track actually plays; those reports are
-   * ignored so the art doesn't jump back.
-   */
   private leftTrackId: string | undefined;
   private leftTrackTimer: number | undefined;
   @state()
@@ -179,21 +170,18 @@ export class NowPlaying extends LitElement {
     this.visualizer?.destroy();
     this.visualizer = undefined;
   }
-  // see the :host rule in styles/now-playing.ts
   private _onAccentChange = (event: TransitionEvent) => {
     if (event.target !== this || event.propertyName !== 'accent-color') return;
     this._doApplyAccentColorToVisualizer();
   };
   _doApplyAccentColorToVisualizer() {
     if (this.classicVis) return;
-    // the theme's --primary, as resolved by CSS
     const color = getComputedStyle(this).accentColor;
     this.visualizer?.registerGradient('accentColor', {
       bgColor: 'transparent',
       dir: 'h',
       colorStops: [color],
     });
-    // and apply it
     this.visualizer?.setOptions({
       gradient: 'accentColor',
     });
@@ -300,21 +288,15 @@ export class NowPlaying extends LitElement {
     });
     this.playlist = playlist;
   }
-  /**
-   * The track `offset` places away from the current one, in play order (the
-   * shuffled order when shuffling), or undefined when there is none.
-   */
   private _getNeighbour(offset: -1 | 1): Track | undefined {
     const playlist = this.playlist;
     const track = this.track;
     if (!playlist || !track) return undefined;
-    // the shuffled order is unknown until the player has made it
     if (this.isShuffled && !playlist.shuffledIndices) return undefined;
     const order = this.isShuffled
       ? (playlist.shuffledIndices ?? []).map(index => playlist.tracks[index])
       : playlist.tracks;
     let position = playlist.index ?? 0;
-    // the stored position can lag behind or be off; find the track instead
     if (order[position]?.id !== track.id) {
       position = order.findIndex(item => item?.id === track.id);
     }
@@ -395,9 +377,7 @@ export class NowPlaying extends LitElement {
   _toggleView() {
     this.isBottomShown = !this.isBottomShown;
   }
-  // ----- playlist: follows the finger up and down -----
 
-  /** Distance (px) the top part travels between hidden and shown. */
   private get playlistTravel() {
     return Math.max(window.innerHeight - 135, 1);
   }
@@ -414,8 +394,6 @@ export class NowPlaying extends LitElement {
     this.isBottomShown = Math.abs(vy) >= 0.3 ? vy < 0 : progress >= 0.5;
   }
 
-  // ----- album art: previous / next strip follows the finger -----
-
   private _artElement(position: 'previous' | 'current' | 'next') {
     const elements = {
       previous: this.previousArtElements,
@@ -424,18 +402,15 @@ export class NowPlaying extends LitElement {
     }[position];
     return elements?.[0];
   }
-  /** The neighbouring art is rendered and visible (mobile, big art). */
   private _canSlide(direction: 'previous' | 'next') {
     return (
       !this.artSettling &&
-      // the player hasn't caught up with the previous slide yet
       this.leftTrackId === undefined &&
       (this._artElement(direction)?.getClientRects().length ?? 0) > 0
     );
   }
   private _moveArt(dx: number) {
     const direction = dx > 0 ? 'previous' : 'next';
-    // rubber band when there is nothing to swipe to
     this.artOffset = this._canSlide(direction) ? dx : dx / 4;
   }
   private _endArtDrag(end: SwipeEnd) {
@@ -446,10 +421,8 @@ export class NowPlaying extends LitElement {
       return;
     }
     this._settleArt(0, () => this._resetArt());
-    // no neighbour on screen (wide layout, end of the playlist): still skip
     if (flung) direction === 'previous' ? this._previous() : this._next();
   }
-  /** Animates the strip to `offset`, then calls `done`. */
   private _settleArt(offset: number, done: () => void) {
     this.artSettling = true;
     this.artOffset = offset;
@@ -462,10 +435,8 @@ export class NowPlaying extends LitElement {
       done();
     };
     current?.addEventListener('transitionend', finish);
-    // reduced motion or an interrupted transition never fires transitionend
     window.setTimeout(finish, 350);
   }
-  /** Slides the neighbouring art in, then switches track. */
   private async _slideArt(direction: 'previous' | 'next') {
     this.artWidth = this._artElement('current')?.offsetWidth || this.artWidth;
     this._settleArt(
@@ -473,11 +444,8 @@ export class NowPlaying extends LitElement {
       () => {
         const target = this._getNeighbour(direction === 'next' ? 1 : -1);
         if (target && this.track) {
-          // show the track we slid to right away: the player only reports
-          // it once the audio plays, which can take a while
           this._clearLeftTrack();
           this.leftTrackId = this.track.id;
-          // the player gets the last word if the new track never starts
           this.leftTrackTimer = window.setTimeout(
             () => this._clearLeftTrack(),
             10_000,
@@ -504,10 +472,6 @@ export class NowPlaying extends LitElement {
     this.leftTrackId = undefined;
   }
 
-  /**
-   * Album art: sideways drags the previous / next art along, up or down drags
-   * the playlist. It claims both axes, so it never opens the menu.
-   */
   private readonly artSwipe = new SwipeRecognizer({
     accept: ({ axis }) => {
       if (axis === 'y') {
@@ -515,7 +479,6 @@ export class NowPlaying extends LitElement {
         return true;
       }
       this.artWidth = this._artElement('current')?.offsetWidth ?? 0;
-      // still claimed while busy, so the swipe doesn't open the menu instead
       this.artSwipeLocked = this.artSettling || this.leftTrackId !== undefined;
       return true;
     },
@@ -532,7 +495,6 @@ export class NowPlaying extends LitElement {
       if (this.artOffset !== undefined && !this.artSettling) this._resetArt();
     },
   });
-  /** Controls: only up / down; sideways swipes still open the menu. */
   private readonly controlsSwipe = new SwipeRecognizer({
     accept: ({ axis }) => {
       if (axis !== 'y') return false;

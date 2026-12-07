@@ -12,12 +12,6 @@ import { fetchWithTimeout } from '../../utils/fetch';
 import { getServer } from '../../utils/node-mp3stream';
 import { setLastParsed } from '../../utils/settings';
 
-/*
- * musicdbcore declares the links between its models as nullable, because a
- * model exists before it is linked. In a parsed
- * collection every track has an album and artist, every album an artist and
- * every artist a letter, so the app works with these linked model types.
- */
 export interface Letter extends Omit<
   CoreLetter,
   'artists' | 'sortAndReturnArtistsBy'
@@ -68,11 +62,8 @@ type CoreLookups =
   | 'searchAlbum'
   | 'searchTrack';
 
-/** musicdbcore, typed with the linked models. */
 export interface MusicDB extends Omit<musicdbcore, CoreLookups> {
-  /** Keyed by escaped artist name. */
   artists: Record<string, Artist>;
-  /** Keyed by `${artist}|${album}` escaped names. */
   albums: Record<string, Album>;
   tracks: Record<string, Track>;
   letters: Record<string, Letter>;
@@ -96,7 +87,6 @@ export interface MusicDB extends Omit<musicdbcore, CoreLookups> {
   searchTrack(query: string): Track[];
 }
 
-/** The collection file node-mp3stream serves: flat rows or a tree. */
 type SourceCollection = SourceJson[] | { tree: SourceTree };
 
 const mdb = new musicdbcore() as unknown as MusicDB;

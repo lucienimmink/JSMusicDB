@@ -29,8 +29,6 @@ export const normalizeApiError = async (
   fallback: string,
   parsedBody?: unknown,
 ): Promise<NodeMp3StreamApiError> => {
-  // openapi-typesafe-fetch consumes the response body to populate `data`/`error`, so
-  // prefer the already-parsed body and never clone a used response.
   let details: unknown = parsedBody;
   if (details === undefined && !response.bodyUsed) {
     try {

@@ -3,14 +3,6 @@ import type { ReactiveController, ReactiveControllerHost } from 'lit';
 
 type Host = ReactiveControllerHost & HTMLElement;
 
-/**
- * Consumes a service provided through `@lit/context` and (re)attaches the
- * host's listeners to it.
- *
- * `setup` runs whenever the service is provided: on every connect and when
- * the provider swaps the instance. Listeners registered with the given
- * `signal` are removed when the host disconnects or before `setup` runs again.
- */
 export class ServiceConsumer<T> implements ReactiveController {
   private readonly consumer: ContextConsumer<Context<unknown, T>, Host>;
   private abortController: AbortController | undefined;
@@ -28,7 +20,6 @@ export class ServiceConsumer<T> implements ReactiveController {
     });
   }
 
-  /** The provided service, or `undefined` while the host is not connected. */
   get value(): T | undefined {
     return this.consumer.value;
   }

@@ -1,9 +1,5 @@
 import { css } from 'lit';
 
-/*
- * Media controls, styled after libadwaita: circular flat buttons, with the
- * play/pause button as a circular "suggested-action" (accent filled) button.
- */
 export default css`
   .controls {
     display: flex;

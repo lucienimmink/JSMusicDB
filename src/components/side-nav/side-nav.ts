@@ -35,21 +35,15 @@ export class SideNav extends LitElement {
   @state()
   hasScrobbleCache: boolean;
   query: string;
-  /** How far the menu is open (0–1) while it follows a finger. */
   @state()
   private dragProgress: number | undefined;
   @query('.slide-menu')
   private panel?: HTMLElement;
   private panelWidth = 300;
   private dragFrom = 0;
-  /**
-   * Opens and closes the full menu with a horizontal swipe anywhere in the
-   * app; the menu follows the finger and settles by distance or velocity.
-   */
   private readonly menuSwipe = new SwipeRecognizer({
     accept: ({ axis, dx }) => {
       if (!this.full || axis !== 'x') return false;
-      // closed: only a swipe to the right opens it
       if (!this.open && dx <= 0) return false;
       this.panelWidth = this.panel?.getBoundingClientRect().width || 300;
       this.dragFrom = this.open ? 1 : 0;
@@ -142,7 +136,6 @@ export class SideNav extends LitElement {
     e.preventDefault();
     this.query = this.shadowRoot?.querySelector('input')?.value || '';
     const path = `/search/${this.query}`;
-    // should use router here
     window.history.pushState({ path }, '', path);
     this.navigation.value?.setScrollLocked(false);
     this.navigation.value?.navigate(path);

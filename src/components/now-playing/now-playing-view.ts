@@ -22,12 +22,9 @@ import { formatClock } from '../../utils/time';
 
 interface NowPlayingViewModel {
   track: Track | null;
-  /** Neighbours in play order; undefined at either end of the playlist. */
   previousTrack: Track | undefined;
   nextTrack: Track | undefined;
-  /** 0–1 while the playlist follows a finger. */
   playlistProgress: number | undefined;
-  /** Offset (px) of the album art strip while it is swiped or sliding. */
   artOffset: number | undefined;
   artSettling: boolean;
   hasCanvas: boolean;
@@ -67,11 +64,6 @@ const renderBackdrop = (track: Track) =>
 
 type ArtPosition = 'previous' | 'current' | 'next';
 
-/**
- * Previous, current and next art, keyed by track: after a swipe the element
- * that showed the next (or previous) art becomes the current one, so its
- * image stays on screen instead of loading again.
- */
 const renderArtStrip = (player: PlayingViewModel) => {
   const arts: { track: Track; position: ArtPosition }[] = [
     ...(player.previousTrack
@@ -86,7 +78,6 @@ const renderArtStrip = (player: PlayingViewModel) => {
   const isUnique = new Set(ids).size === ids.length;
   return repeat(
     arts,
-    // a track can be its own neighbour in a repeating playlist
     ({ track, position }) => (isUnique ? track.id : position),
     ({ track, position }) => renderArt(player, track, position),
   );
@@ -321,7 +312,6 @@ const renderNothingPlaying = () => html`
   </div>
 `;
 
-/** The view model once a track is loaded. */
 interface PlayingViewModel extends NowPlayingViewModel {
   track: Track;
 }

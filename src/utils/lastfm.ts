@@ -10,7 +10,6 @@ const USERNAME = 'lastfm-username';
 
 const encryption = new Encryption();
 
-// Anonymous methods
 export const getSimilairArtists = (artist: any) => {
   const params = new URLSearchParams();
   params.set('api_key', LASTFMAPIKEY);
@@ -26,7 +25,6 @@ export const getSimilairArtists = (artist: any) => {
     .catch(e => e);
 };
 
-/** An artist's most played tracks across all last.fm listeners. */
 export const getArtistTopTracks = (artist: string, limit = 50) => {
   const params = new URLSearchParams();
   params.set('api_key', LASTFMAPIKEY);
@@ -137,7 +135,6 @@ export const removeLastFMLink = async () => {
   return true;
 };
 
-// protected method
 export const toggleLoved = async (track: any, isLoved = true) => {
   const sk: any = await get(SK);
   if (!sk) {
@@ -264,7 +261,6 @@ export const scrobbleTrack = async (track: any) => {
   const settings: any = await getSettings();
   const manualScrobble = settings?.manualScrobble;
 
-  // offline
   if (manualScrobble) {
     let scrobbleList: any = await getScrobbleCache();
     if (!scrobbleList) {
@@ -278,7 +274,6 @@ export const scrobbleTrack = async (track: any) => {
     });
     return setScrobbleCache(scrobbleList);
   }
-  // online
   const sk: any = await get(SK);
   if (!sk) {
     throw Error('No sign key');
@@ -312,7 +307,6 @@ export const scrobbleTrack = async (track: any) => {
   }).then(response => response.json().catch(e => e));
 };
 
-// private methods
 const _signAuthentication = (user: string, password: string): string =>
   encryption.hex_md5(
     `api_key${LASTFMAPIKEY}methodauth.getMobileSessionpassword${password}username${user}${LASTFMSECRET}`,

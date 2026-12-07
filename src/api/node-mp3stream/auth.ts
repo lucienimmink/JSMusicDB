@@ -22,8 +22,6 @@ export const setAuthenticationTokens = async ({
   jwt,
   refreshToken,
 }: AuthenticationTokens) => {
-  // Write both tokens in one transaction so a rotated refresh token is never
-  // stored without its matching JWT (or vice versa).
   await setMany([
     [JWT, jwt],
     [REFRESH_TOKEN, refreshToken],

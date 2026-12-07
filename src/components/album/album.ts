@@ -91,8 +91,6 @@ export class TracksInAlbum extends LitElement {
     if (!track?.id) return;
     const isNewTrack = track.id !== this.currentTrackId;
     this.currentTrackId = track.id;
-    // Measuring layout on every playback tick is costly; follow the track
-    // when playback moves to another one.
     if (this.followTrack && isNewTrack && (track.isPlaying || track.isPaused)) {
       this._scrollToCurrentTrack();
     }
@@ -150,8 +148,6 @@ export class TracksInAlbum extends LitElement {
   }
   protected updated() {
     if (this.albumRendered) {
-      // The new album may not need a scrollbar: bring the jumbotron back to
-      // its default size before deciding whether a track must be scrolled to.
       this.albumRendered = false;
       this.albumDetailsElement?.resetScrollAnimations();
     }
@@ -170,7 +166,6 @@ export class TracksInAlbum extends LitElement {
       );
       if (trackIndex !== -1) startIndex = trackIndex;
     }
-    // sort before
     this._sort(this.albumDetails);
     await setCurrentPlaylist({
       name: `${

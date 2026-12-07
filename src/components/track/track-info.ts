@@ -10,10 +10,6 @@ import buttons from '../../styles/buttons';
 import type { Track } from '../musicdb';
 import { formatClock } from '../../utils/time';
 
-/**
- * Asks the app to show the track info modal. Bubbles out of shadow roots so
- * any track row can request it.
- */
 export class OpenTrackInfoEvent extends Event {
   static readonly eventName = 'open-track-info';
   constructor(readonly track: Track) {

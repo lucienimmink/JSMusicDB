@@ -1,10 +1,5 @@
 import { css } from 'lit';
 
-/*
- * Each setting is one row: its text on one line, its control(s) after it.
- * Text fields fill the rest of the row and wrap below the text when the row
- * gets too narrow.
- */
 export default css`
   p {
     margin: 0.5rem 1rem 0.75rem;
@@ -51,7 +46,6 @@ export default css`
     width: auto;
     min-width: 0;
   }
-  /* a short number: stays after its label, which wraps its own text instead */
   label:has(> input[type='number']) {
     flex-wrap: nowrap;
   }
@@ -70,13 +64,11 @@ export default css`
       font-variant-numeric: tabular-nums;
     }
   }
-  /* md and up: compact controls instead of filling the row */
   @media (min-width: 576px) {
     label:has(> input[type='range']),
     label:has(> input[type='number']) {
       flex-grow: 0;
     }
-    /* the slider and its value stay after the label text */
     label:has(> input[type='range']) {
       flex-wrap: nowrap;
     }

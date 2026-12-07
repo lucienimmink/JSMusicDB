@@ -5,14 +5,9 @@ export const PLAY_PLAYER = 'play-player';
 export const PLAY_PLAYER_START = 'play-player-start';
 export const PAUSE_PLAYER = 'pause-player';
 
-/** Why a track update was published. */
 export type PlayerUpdateType =
   typeof PLAY_PLAYER | typeof PLAY_PLAYER_START | typeof PAUSE_PLAYER;
 
-/**
- * A musicdbcore track. The player keeps its runtime state (`isPlaying`,
- * `position`, `buffered`, …) on the track itself.
- */
 export type PlayerTrack = Track;
 
 export interface PlayerTrackUpdate {
@@ -21,24 +16,16 @@ export interface PlayerTrackUpdate {
 }
 
 export interface PlayerEvents {
-  /**
-   * Playback state of the current track changed. Published on every audio
-   * `timeupdate` and `progress`, so listeners must stay cheap.
-   */
   'track-update': PlayerTrackUpdate;
-  /** The current track started, paused or was (re)announced. */
   'track-change': PlayerTrackUpdate;
   'shuffle-change': { isShuffled: boolean };
   'error-change': { hasError: boolean };
-  /** The player is visible (a playlist was started) or stopped. */
   'active-change': { active: boolean };
   'playlist-loading': Record<string, never>;
   'playlist-loaded': Record<string, never>;
-  /** Number of tracks collected so far while generating a playlist. */
   'playlist-length-change': { length: number };
 }
 
-/** Implemented by the element that owns the `<audio>` element. */
 export interface PlayerController {
   startCurrentPlaylist(): void;
   togglePlayPause(): void;
@@ -66,18 +53,13 @@ export class PlayerService extends TypedEventTarget<PlayerEvents> {
   get hasError() {
     return this._hasError;
   }
-  /** The track that was last published by the player. */
   get currentTrack() {
     return this._currentTrack;
   }
-  /** Web Audio source of the playing `<audio>` element, for visualizers. */
   get audioSource() {
     return this._audioSource;
   }
 
-  /**
-   * Routes player commands to `controller` until `signal` aborts.
-   */
   attachController(controller: PlayerController, signal: AbortSignal) {
     if (signal.aborted) return;
     this.controller = controller;
@@ -90,12 +72,6 @@ export class PlayerService extends TypedEventTarget<PlayerEvents> {
     );
   }
 
-  // Commands -----------------------------------------------------------------
-
-  /**
-   * Shows the player and starts the stored current playlist. A player that is
-   * not mounted yet starts the stored playlist itself once it is created.
-   */
   startCurrentPlaylist() {
     this._setActive(true);
     this.controller?.startCurrentPlaylist();
@@ -118,8 +94,6 @@ export class PlayerService extends TypedEventTarget<PlayerEvents> {
   toggleShuffle() {
     this.controller?.toggleShuffle();
   }
-
-  // State published by the player ----------------------------------------------
 
   publishTrackUpdate(update: PlayerTrackUpdate) {
     this._currentTrack = update.track;

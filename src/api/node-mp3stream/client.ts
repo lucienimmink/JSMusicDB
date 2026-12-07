@@ -16,8 +16,6 @@ export const createNodeMp3StreamClient = ({
     baseUrl,
   });
 
-  // fetch() consumes the request body, so keep an unread copy of every
-  // request around in case it has to be retried after a token refresh.
   const retryableRequests = new WeakMap<Request, Request>();
 
   const authMiddleware: Middleware = {

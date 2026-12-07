@@ -36,8 +36,6 @@ export default css`
     }
   }
   select {
-    /* opaque: the native option list doesn't show what's behind a
-       see-through select, and would fall back to a white background */
     background-color: color-mix(
       in srgb,
       var(--text-color) 10%,
@@ -49,7 +47,6 @@ export default css`
       color: var(--text-color);
     }
   }
-  /* checkboxes and radios, drawn from the theme colours */
   input[type='checkbox'],
   input[type='radio'] {
     appearance: none;
@@ -63,7 +60,6 @@ export default css`
     background-color: transparent;
     cursor: pointer;
 
-    /* the check mark or dot, shown when checked */
     &::before {
       content: '';
       position: absolute;
@@ -94,7 +90,6 @@ export default css`
       border-radius: 50%;
     }
   }
-  /* forced colours: the system draws the controls */
   @media (forced-colors: active) {
     input[type='checkbox'],
     input[type='radio'] {
@@ -104,11 +99,6 @@ export default css`
       }
     }
   }
-  /*
-   * The slider, drawn from the theme colours too. In Chrome the filled part
-   * is the thumb's border-image, stretched to the left and clipped by the
-   * input; Firefox has ::-moz-range-progress for it.
-   */
   input[type='range'] {
     --range-thumb: 1.25rem;
     --range-track: 4px;

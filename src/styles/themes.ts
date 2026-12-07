@@ -4,13 +4,7 @@ export const light = css`
   :root {
     color-scheme: light;
 
-    /* libadwaita blue 4: AA contrast (4.5:1) as text on every light background */
     --primary: var(--dynamic-primary, #1a5fb4);
-    /*
-     * The album accent (set as --dynamic-accent), darkened until it is AA
-     * readable on every light background. Derived here so it changes in the
-     * same style update as the theme, not after it.
-     */
     --dynamic-primary: oklch(
       from var(--dynamic-accent) min(l, 0.46) min(c, 0.2) h
     );
@@ -20,7 +14,6 @@ export const light = css`
     --letter-background-hover: var(--darken);
     --letter-background-active: var(--darken30);
 
-    /* window_bg, sidebar_bg / headerbar_bg, popover_bg */
     --background: #fafafb;
     --background2: #ebebed;
     --background3: #ffffff;
@@ -46,7 +39,6 @@ export const dark = css`
     color-scheme: dark;
 
     --primary: var(--dynamic-primary, #78aeed);
-    /* the album accent, lightened until it is AA readable on every dark background */
     --dynamic-primary: oklch(
       from var(--dynamic-accent) max(l, 0.78) min(c, 0.2) h
     );
@@ -56,7 +48,6 @@ export const dark = css`
     --letter-background-hover: var(--lighten);
     --letter-background-active: var(--lighten30);
 
-    /* window_bg, sidebar_bg / headerbar_bg, popover_bg */
     --background: #222226;
     --background2: #2e2e32;
     --background3: #36363a;

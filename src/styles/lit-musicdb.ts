@@ -1,8 +1,6 @@
 import { css } from 'lit';
 
 export default css`
-  /* horizontal swipes are ours (menu, now playing); the browser keeps
-     vertical scrolling and pinch-zoom */
   main {
     touch-action: pan-y pinch-zoom;
   }

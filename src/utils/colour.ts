@@ -37,11 +37,6 @@ export function getDominantColorByURL(url: string, cb: ColorCallback): void {
   );
   clone.src = url;
 }
-/**
- * Sets the album's dominant colour as the accent. It is theme independent:
- * the themes derive the readable --primary from it, so a theme switch moves
- * the accent in the same style update as every other colour.
- */
 export function addCustomCss(colors: { rgba: RGBColor }): void {
   const { rgba } = colors;
   const colour = `rgb(${rgba.r} ${rgba.g} ${rgba.b})`;

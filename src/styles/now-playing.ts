@@ -1,12 +1,6 @@
 import { css } from 'lit';
 
 export default css`
-  /*
-   * The visualizer draws in the accent colour. A canvas can't use
-   * var(--primary), so the host resolves it here; the 1ms transition fires a
-   * transitionend whenever it changes (theme, OS theme, album accent), which
-   * is when now-playing redraws the visualizer with it.
-   */
   :host {
     accent-color: var(--primary);
     transition: accent-color 1ms;
@@ -85,8 +79,6 @@ export default css`
     right: 0px;
     height: calc(100vh - 129px);
     overflow-y: auto;
-    /* hidden right below .top (its bottom edge is at 100vh - 50px, this
-       starts at 50px), so both move as one */
     transform: translateY(calc(100vh - 100px));
     transition: transform 0.2s ease-in-out;
   }
@@ -98,14 +90,12 @@ export default css`
       transform: translateY(calc(35px));
     }
   }
-  /* the playlist follows the finger (see now-playing.ts) */
   .dragging-playlist {
     .top {
       transform: translateY(calc(var(--playlist-progress) * (135px - 100vh)));
       transition: none;
     }
     .bottom {
-      /* same distance as .top, from just below it */
       transform: translateY(
         calc(100vh - 100px + var(--playlist-progress) * (135px - 100vh))
       );
@@ -113,7 +103,6 @@ export default css`
     }
   }
   .image-wrapper {
-    /* both axes are swipes here (see now-playing.ts) */
     touch-action: none;
     flex-grow: 1;
     position: relative;
@@ -139,7 +128,6 @@ export default css`
     transform: translateX(100%);
     z-index: 2;
   }
-  /* previous / current / next art move as one strip (see now-playing.ts) */
   .art-moving,
   .art-settling {
     .current-album-art {
@@ -161,8 +149,6 @@ export default css`
     }
   }
   .controls-wrapper {
-    /* above the art strip (z-index 1–2), so the seekbar's hover-time
-       tooltip isn't drawn under the album art */
     position: relative;
     z-index: 3;
     touch-action: none;
@@ -197,7 +183,6 @@ export default css`
     height: 100%;
     display: none;
   }
-  /* time + seek bar, styled after a libadwaita GtkScale */
   .time-controls {
     --time-padding-block: 0px;
     display: flex;
@@ -216,9 +201,6 @@ export default css`
     font-family: inherit;
     opacity: var(--dim-opacity);
   }
-  /* the shared seekbar (styles/seekbar.ts), as a rounded line centred
-     between the times; on hover it grows to exactly their height (same font
-     size, so 1lh is their line box, plus their block padding) */
   .progress {
     flex-grow: 1;
     .track {
@@ -248,7 +230,6 @@ export default css`
     font-weight: 400;
     font-size: 1rem;
   }
-  /* subtitle: dimmed text, links only take the accent on hover */
   .text-details {
     --now-playing-accent: var(--primary);
     h5 {
@@ -273,7 +254,6 @@ export default css`
         }
       }
     }
-    /* sits in the strip below the buttons, clear of the play button */
     .btn-toggle {
       position: absolute;
       bottom: -20px;
@@ -432,7 +412,6 @@ export default css`
         }
       }
     }
-    /* keeps the time readable over the visualisation */
     .time-controls {
       --time-padding-block: 2px;
     }
@@ -442,7 +421,6 @@ export default css`
       padding-inline: 8px;
       border-radius: 999px;
     }
-    /* small art only applies here; small screens ignore the setting */
     .smallArt {
       .previous-album-art,
       .next-album-art {
@@ -489,15 +467,12 @@ export default css`
     .album-art {
       position: relative;
     }
-    /* the current art spans the full width here; its neighbours sit one
-       full width to either side, off screen until the art is swiped */
     .previous-album-art,
     .next-album-art {
       position: absolute;
       inset: 0;
     }
   }
-  /* notihng is playing */
   h3 {
     font-weight: 400;
   }
