@@ -7,6 +7,17 @@ export default css`
   }
   .wrapper {
     color: var(--text-color);
+    --panel-info-background: linear-gradient(
+      to top,
+      light-dark(
+        rgb(from var(--background2) r g b / 75%),
+        rgb(from var(--background2) r g b / 55%)
+      ),
+      light-dark(
+        rgb(from var(--background2) r g b / 65%),
+        rgb(from var(--background2) r g b / 45%)
+      )
+    );
     background: var(--background);
     position: fixed;
     top: 50px;
@@ -312,17 +323,6 @@ export default css`
     padding: var(--radius-large) calc(var(--radius-large) * 2);
     border-radius: var(--radius-large);
     box-sizing: border-box;
-    --panel-info-background: linear-gradient(
-      to top,
-      light-dark(
-        rgb(from var(--background2) r g b / 75%),
-        rgb(from var(--background2) r g b / 55%)
-      ),
-      light-dark(
-        rgb(from var(--background2) r g b / 65%),
-        rgb(from var(--background2) r g b / 45%)
-      )
-    );
     color: var(--text-color);
     text-shadow: 0 1px 2px light-dark(transparent, rgb(0 0 0 / 0.4));
     h4 {
@@ -421,38 +421,142 @@ export default css`
       padding-inline: 8px;
       border-radius: 999px;
     }
+    .wrapper:not(.smallArt) {
+      --big-art-inset: 0.5rem;
+      --big-art-padding: 0.5rem;
+      --big-art-toggle-space: 2rem;
+      --big-art-panel-height: calc(85px + 2 * var(--big-art-padding));
+      .image-wrapper {
+        min-height: 0;
+        max-height: calc(
+          100vh -
+            50px - var(--big-art-panel-height) - var(--big-art-toggle-space)
+        );
+      }
+      .controls-wrapper,
+      .controls-wrapper.classic-vis {
+        box-sizing: border-box;
+        height: var(--big-art-panel-height);
+        max-height: none;
+        flex-shrink: 0;
+        display: flex;
+        flex-direction: column;
+        margin: 0 var(--big-art-inset) var(--big-art-toggle-space);
+        padding: var(--big-art-padding) calc(var(--big-art-padding) * 2);
+        border-radius: var(--radius-large);
+        background: var(--panel-info-background);
+        box-shadow: 0 2px 8px rgb(0 0 0 / 0.2);
+        isolation: isolate;
+        &::before {
+          content: '';
+          position: absolute;
+          inset: 0;
+          z-index: -1;
+          border-radius: inherit;
+          backdrop-filter: var(--panel-info-filter);
+          opacity: var(--panel-info-opacity);
+        }
+      }
+      .details-wrapper {
+        flex-grow: 1;
+      }
+      .time {
+        background: var(--background3);
+        opacity: 1;
+      }
+      .controls .btn-toggle {
+        bottom: calc(-1 * (var(--big-art-padding) + 0.25rem + 18px));
+      }
+    }
     .smallArt {
+      --small-art-size: 200px;
+      --small-art-inset: 0.5rem;
+      --small-art-padding: 1rem;
+      --small-art-controls: 85px;
+      --small-art-gap: 0.5rem;
+      --small-art-toggle-space: 2rem;
+      --small-art-text-start: calc(
+        var(--small-art-inset) + var(--small-art-padding) +
+          var(--small-art-size) + calc(var(--radius-large) * 2)
+      );
+      --small-art-panel-bottom: calc(
+        -1 * (var(--small-art-controls) + var(--small-art-gap))
+      );
       .previous-album-art,
       .next-album-art {
         display: none;
       }
-      .controls-wrapper {
-        height: 85px;
-        max-height: 85px;
+      .controls-wrapper,
+      .controls-wrapper.classic-vis {
+        height: var(--small-art-controls);
+        max-height: var(--small-art-controls);
+        margin: 0 calc(var(--small-art-inset) + var(--small-art-padding))
+          calc(var(--small-art-gap) + var(--small-art-toggle-space))
+          var(--small-art-text-start);
+        padding: 0;
+        background: none;
+        display: flex;
+        flex-direction: column;
+      }
+      .details-wrapper {
+        flex-grow: 1;
+      }
+      .time {
+        background: var(--background3);
+        opacity: 1;
+      }
+      .text-details {
+        display: none;
+      }
+      .controls:not(.controls-meta) {
+        margin-left: calc(
+          var(--small-art-inset) +
+            var(--small-art-padding) - var(--small-art-text-start)
+        );
+        pointer-events: none;
+        .btn {
+          pointer-events: auto;
+        }
+      }
+      .controls-meta {
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+      }
+      .controls .btn-toggle {
+        bottom: calc(-1 * (var(--small-art-gap) + 0.25rem + 18px));
       }
       .current-album-art {
-        height: 200px;
-        width: 200px;
+        height: var(--small-art-size);
+        width: var(--small-art-size);
         margin: 0;
-        bottom: 0.5rem;
-        left: 0.5rem;
+        bottom: calc(var(--small-art-panel-bottom) + var(--small-art-padding));
+        left: calc(var(--small-art-inset) + var(--small-art-padding));
         position: absolute;
         padding: 0;
-        border: 1px solid var(--background2);
-        border-radius: var(--radius-large);
+        border-radius: calc(var(--radius-large) / 2);
         overflow: hidden;
         box-shadow: var(--card-shadow);
         cursor: pointer;
         pointer-events: all;
+        > album-art {
+          border-radius: inherit;
+        }
       }
       canvas {
         height: calc(100vh - 50px);
       }
       .floating-text-details {
         display: flex;
-      }
-      .text-details {
-        opacity: 0;
+        left: var(--small-art-inset);
+        right: var(--small-art-inset);
+        bottom: var(--small-art-panel-bottom);
+        height: calc(var(--small-art-size) + 2 * var(--small-art-padding));
+        padding-left: calc(
+          var(--small-art-text-start) - var(--small-art-inset)
+        );
+        padding-bottom: calc(var(--small-art-controls) + var(--small-art-gap));
       }
     }
     .bottom {

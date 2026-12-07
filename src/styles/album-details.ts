@@ -38,7 +38,6 @@ export default css`
     height: 125px;
     max-height: 125px;
     margin-right: 1rem;
-    border: 1px solid var(--background);
     border-radius: var(--radius-large);
     box-shadow: var(--card-shadow);
     transition: all 0.1s ease-in-out;
