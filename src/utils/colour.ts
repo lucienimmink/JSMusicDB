@@ -1,4 +1,3 @@
-import { FastAverageColor } from 'fast-average-color';
 import { setDocumentStyles } from './document-styles';
 
 export interface RGBColor {
@@ -15,7 +14,8 @@ export function getDominantColorByURL(url: string, cb: ColorCallback): void {
   clone.crossOrigin = 'Anonymous';
   clone.addEventListener(
     'load',
-    () => {
+    async () => {
+      const { FastAverageColor } = await import('fast-average-color');
       const canvas = document.createElement('canvas');
       const context = canvas.getContext('2d');
       canvas.width = clone.width;

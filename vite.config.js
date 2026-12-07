@@ -1,6 +1,5 @@
 import { defineConfig } from 'vite';
 import version from 'vite-plugin-package-version';
-import preload from 'vite-plugin-preload';
 import { VitePWA } from 'vite-plugin-pwa';
 
 // https://vitejs.dev/config/
@@ -32,10 +31,6 @@ export default defineConfig(({ mode }) => {
           },
         },
       },
-      preload({
-        shouldPreload: bundle =>
-          bundle.type !== 'chunk' || bundle.name !== 'audioMotion-analyzer',
-      }),
       version(),
       VitePWA({
         devOptions: {

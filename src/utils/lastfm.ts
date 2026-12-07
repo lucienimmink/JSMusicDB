@@ -1,14 +1,16 @@
 import { del, get, set } from 'idb-keyval';
 import { Encryption } from './encryption';
 import { fetchWithTimeout } from './fetch';
+import { SK } from './lastfm-session';
 import { getScrobbleCache, getSettings, setScrobbleCache } from './settings';
 
 export const LASTFMAPIKEY = import.meta.env.VITE_LASTFM_APIKEY;
 export const LASTFMSECRET = import.meta.env.VITE_LASTFM_SECRET;
-const SK = 'sk';
 const USERNAME = 'lastfm-username';
 
 const encryption = new Encryption();
+
+export { getSK, setSk } from './lastfm-session';
 
 export const getSimilairArtists = (artist: any) => {
   const params = new URLSearchParams();
@@ -115,12 +117,6 @@ export const getTopTracks = (user: string, max = 100, period = '3month') => {
   )
     .then(response => response.json().catch(e => e))
     .catch(e => e);
-};
-export const getSK = () => {
-  return get(SK);
-};
-export const setSk = (sk: string) => {
-  return set(SK, sk);
 };
 export const getLastFMUserName = () => {
   return get(USERNAME);

@@ -9,7 +9,7 @@ import {
   type PlayerTrackUpdate,
 } from './player-service';
 import { ServiceConsumer } from './service-consumer';
-import { OpenTrackInfoEvent } from '../components/track/track-info';
+import { OpenTrackInfoEvent } from '../components/track/track-info-event';
 import '../components/track/track';
 
 const fakeTrack = (fields: Partial<PlayerTrack>) => fields as PlayerTrack;

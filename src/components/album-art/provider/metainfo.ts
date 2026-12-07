@@ -1,5 +1,5 @@
 import { fetchWithTimeout, sleep } from '../../../utils/fetch';
-import { LASTFMAPIKEY } from '../../../utils/lastfm';
+const LASTFMAPIKEY = import.meta.env.VITE_LASTFM_APIKEY;
 
 const MUSICBRAINZ_MAX_ATTEMPTS = 3;
 const MUSICBRAINZ_RETRY_DELAY = 1000;

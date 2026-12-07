@@ -9,7 +9,7 @@ import { pauseIcon } from '../icons/pause';
 import { playIcon } from '../icons/play';
 import { infoIcon } from '../icons/info';
 import buttons from '../../styles/buttons';
-import { OpenTrackInfoEvent } from './track-info';
+import { OpenTrackInfoEvent } from './track-info-event';
 import type { Track } from '../musicdb';
 import { formatClock } from '../../utils/time';
 import { hasMoreDiscs } from './disc-view';

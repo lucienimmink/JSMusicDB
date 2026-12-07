@@ -10,18 +10,7 @@ import buttons from '../../styles/buttons';
 import type { Track } from '../musicdb';
 import { formatClock } from '../../utils/time';
 
-export class OpenTrackInfoEvent extends Event {
-  static readonly eventName = 'open-track-info';
-  constructor(readonly track: Track) {
-    super(OpenTrackInfoEvent.eventName, { bubbles: true, composed: true });
-  }
-}
-
-declare global {
-  interface HTMLElementEventMap {
-    [OpenTrackInfoEvent.eventName]: OpenTrackInfoEvent;
-  }
-}
+export { OpenTrackInfoEvent } from './track-info-event';
 
 @customElement('track-info-modal')
 export class TrackInfoModal extends LitElement {

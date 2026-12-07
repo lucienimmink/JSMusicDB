@@ -53,6 +53,7 @@ describe('<lit-musicdb>', () => {
       },
     });
     vi.stubGlobal('MediaMetadata', class {});
+    vi.stubGlobal('requestIdleCallback', () => 0);
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => new Response('{}', { status: 404 })),
@@ -96,7 +97,10 @@ describe('<lit-musicdb>', () => {
     app.session.serverReset();
     await app.updateComplete;
 
-    expect(app.shadowRoot.querySelector('mp3stream-login')).toBeTruthy();
+    await customElements.whenDefined('mp3stream-login');
+    const login = app.shadowRoot.querySelector('mp3stream-login');
+    await login.updateComplete;
+    expect(login.shadowRoot).toBeTruthy();
     expect(sideNavs()).toHaveLength(0);
   });
 });

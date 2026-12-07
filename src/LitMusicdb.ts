@@ -3,39 +3,33 @@ import { LitElement, html, nothing } from 'lit';
 import { customElement, query, state } from 'lit/decorators.js';
 import { provide } from '@lit/context';
 import './components/album-art/album-art';
-import './components/alerts/release-alert';
 import './components/app-link/app-link';
 import './components/header/header';
-import './components/last-fm/login';
 import './components/letter-nav/letter-nav';
 import './components/loading-indicator/loading-indicator';
 import './components/loading-indicator/progress-bar';
 import './components/loading-indicator/progress-spinner';
-import './components/mp3stream/login';
 import './components/side-nav/side-nav';
-import './components/track/track-info';
 import musicdb, { refresh, updateAndRefresh } from './components/musicdb';
-import './components/player/player';
 import router from './routes';
 import litMusicdb from './styles/lit-musicdb';
 import { dark, light } from './styles/themes';
 import { fadeOutOnRemove } from './utils/animations';
-import { getSK } from './utils/lastfm';
+import { getSK } from './utils/lastfm-session';
 import { launchQueue } from './utils/launch-queue';
 import { getJwt } from './utils/node-mp3stream';
 import { setDocumentStyles } from './utils/document-styles';
 import { startViewTransition } from './utils/view-transitions';
 import { getSettingByName } from './utils/settings';
+import { preloadWhenIdle } from './utils/idle-preload';
 import { AlbumArtEvent } from './components/album/album-art-event';
 import {
   addCustomCss,
   getDominantColorByURL,
   removeCustomCss,
 } from './utils/colour';
-import {
-  OpenTrackInfoEvent,
-  type TrackInfoModal,
-} from './components/track/track-info';
+import { OpenTrackInfoEvent } from './components/track/track-info-event';
+import type { TrackInfoModal } from './components/track/track-info';
 import {
   libraryContext,
   navigationContext,
@@ -61,8 +55,6 @@ const systemDarkMode = window.matchMedia('(prefers-color-scheme: dark)');
 
 @customElement('lit-musicdb')
 export class LitMusicdb extends LitElement {
-  @query('track-info-modal')
-  private trackInfoModal!: TrackInfoModal | null;
   @query('#outlet')
   private outlet!: HTMLElement | null;
   @provide({ context: playerContext })
@@ -188,8 +180,12 @@ export class LitMusicdb extends LitElement {
       addCustomCss({ rgba });
     });
   }
-  private _openTrackInfo = (event: OpenTrackInfoEvent) => {
-    this.trackInfoModal?.open(event.track);
+  private _openTrackInfo = async ({ track }: OpenTrackInfoEvent) => {
+    await import('./components/track/track-info');
+    const modal =
+      this.shadowRoot?.querySelector<TrackInfoModal>('track-info-modal');
+    await modal?.updateComplete;
+    modal?.open(track);
   };
   private _handlePopState = (event: PopStateEvent) => {
     this._changeUrl(event.state?.path);
@@ -221,12 +217,10 @@ export class LitMusicdb extends LitElement {
       this.loading = false;
     }
   }
-  private async _initSettingsAndThemes() {
-    const start = await getSettingByName('playliststate');
-    if (start) {
+  private async _resumePlaylist() {
+    if (await getSettingByName('playliststate')) {
       this.player.startCurrentPlaylist();
     }
-    await this._getTheme();
   }
   private async _initLastFM() {
     const sk = await getSK();
@@ -240,13 +234,30 @@ export class LitMusicdb extends LitElement {
   }
   private async _init() {
     this._initServiceWorkerRefresh();
-    await this._initLastFM();
-    await this._initToken();
-    await this.initMusicDB();
-    await this._initSettingsAndThemes();
+    void this._getTheme();
+    await Promise.all([
+      this._initLastFM(),
+      this._initToken(),
+      this.initMusicDB(),
+    ]);
+    await this._resumePlaylist();
     launchQueue();
     this._changeUrl(window.location.pathname);
     this.loading = false;
+    void preloadWhenIdle([
+      ...this.appRouter.routes.map(
+        ({ enter }) =>
+          () =>
+            enter?.({}),
+      ),
+      () => import('./components/player/player'),
+      () => import('./components/track/track-info'),
+    ]);
+  }
+  protected willUpdate() {
+    if (!this.hasSK) void import('./components/last-fm/login');
+    if (!this.hasToken) void import('./components/mp3stream/login');
+    if (this.showPlayer) void import('./components/player/player');
   }
   protected _changeUrl(url = '/') {
     if (this.route === url) {

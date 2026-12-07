@@ -77,7 +77,10 @@ export default (controller: LitMusicdb) =>
         );
       },
       enter: async () => {
-        await import('./components/artist/artist');
+        await Promise.all([
+          import('./components/artist/artist'),
+          import('./components/alerts/release-alert'),
+        ]);
         return true;
       },
     },
