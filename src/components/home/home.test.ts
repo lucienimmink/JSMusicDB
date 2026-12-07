@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({
   feed: 'https://feed.example/rss',
+  listenbrainzToken: '',
+  cache: new Map<string, unknown>(),
   responses: [] as Array<{
     resolve: (xml: string) => void;
     reject: (error: Error) => void;
@@ -15,8 +17,10 @@ vi.mock('../../utils/settings', () => ({
     name === 'feed'
       ? state.feed
       : name === 'recentlyListenedLimit'
-        ? 7
-        : undefined,
+        ? '4'
+        : name === 'listenbrainzToken'
+          ? state.listenbrainzToken
+          : undefined,
 }));
 vi.mock('../../utils/node-mp3stream', () => ({
   getJwt: async () => 'jwt',
@@ -30,10 +34,21 @@ vi.mock('../../utils/lastfm', () => ({
   getLastFMUserName: async () => 'mdb-skipped',
   getRecentlyListened: async () => ({ recenttracks: { track: [] } }),
 }));
-vi.mock('../../utils/musicdb', () => ({
-  DUMMY_TRACK: {},
-  getRecentlyPlayed: async () => [],
-  setRecentlyPlayed: async () => {},
+vi.mock('../../utils/listenbrainz', () => ({
+  getRecentListens: async () => [
+    {
+      listened_at: Math.floor(Date.now() / 1000) - 600,
+      track_metadata: {
+        artist_name: 'Sirenia',
+        track_name: 'Addiction No. 1',
+        release_name: 'Riddles, Ruins & Revelations',
+      },
+    },
+  ],
+}));
+vi.mock('idb-keyval', () => ({
+  get: async (key: string) => state.cache.get(key),
+  set: async (key: string, value: unknown) => void state.cache.set(key, value),
 }));
 vi.mock('../musicdb', () => ({
   default: Promise.resolve({
@@ -122,5 +137,39 @@ describe('<home-nav> release feed', () => {
     await home.updateComplete;
     expect(releaseLinks(home)).toHaveLength(1);
     expect(releaseLinks(home)[0]).toContain('Newer');
+  });
+});
+
+describe('<home-nav> recently listened', () => {
+  beforeEach(() => {
+    state.feed = '';
+    state.responses = [];
+    state.cache.clear();
+  });
+  afterEach(() => {
+    document.body.innerHTML = '';
+    state.listenbrainzToken = '';
+  });
+
+  const rows = (home: InstanceType<typeof HomeNav>) =>
+    [...home.shadowRoot!.querySelectorAll('li:not(.dummy) .details')].map(row =>
+      row.textContent?.replace(/\s+/g, ' ').trim(),
+    );
+
+  it('shows nothing without Last.fm or ListenBrainz', async () => {
+    const home = await mount();
+    await flush();
+    await home.updateComplete;
+    expect(rows(home)).toEqual([]);
+  });
+
+  it('shows ListenBrainz listens when Last.fm is not linked', async () => {
+    state.listenbrainzToken = 'lb-token';
+    const home = await mount();
+    await flush();
+    await home.updateComplete;
+    expect(rows(home)).toEqual([
+      'Sirenia • Addiction No. 1 Riddles, Ruins & Revelations',
+    ]);
   });
 });

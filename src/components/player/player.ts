@@ -439,6 +439,7 @@ export class Album extends LitElement {
         );
       }
       this.hasScrobbled = true;
+      this.playback.value?.publishScrobble(track, this.isLoved);
     }
   }
   _onloadstart() {

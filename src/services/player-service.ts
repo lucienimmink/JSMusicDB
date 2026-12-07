@@ -18,6 +18,8 @@ export interface PlayerTrackUpdate {
 export interface PlayerEvents {
   'track-update': PlayerTrackUpdate;
   'track-change': PlayerTrackUpdate;
+  /** The player scrobbled the track to Last.fm and/or ListenBrainz. */
+  scrobble: { track: PlayerTrack; loved: boolean; listenedAt: number };
   'shuffle-change': { isShuffled: boolean };
   'error-change': { hasError: boolean };
   'active-change': { active: boolean };
@@ -102,6 +104,13 @@ export class PlayerService extends TypedEventTarget<PlayerEvents> {
   publishTrackChange(update: PlayerTrackUpdate) {
     this._currentTrack = update.track;
     this.emit('track-change', update);
+  }
+  publishScrobble(
+    track: PlayerTrack,
+    loved = false,
+    listenedAt = Math.floor(Date.now() / 1000),
+  ) {
+    this.emit('scrobble', { track, loved, listenedAt });
   }
   setAudioSource(source: MediaElementAudioSourceNode | undefined) {
     this._audioSource = source;

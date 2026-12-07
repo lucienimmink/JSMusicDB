@@ -14,21 +14,18 @@ import {
 import type { PlayerTrackUpdate } from '../../services/player-service';
 import { ServiceConsumer } from '../../services/service-consumer';
 import type { SettingChange } from '../../services/settings-service';
-import { getLastFMUserName, getRecentlyListened } from '../../utils/lastfm';
-import {
-  DUMMY_TRACK,
-  getRecentlyPlayed,
-  setRecentlyPlayed,
-} from '../../utils/musicdb';
+import type { RecentTrack } from '../../utils/recently-played';
 import { getJwt, getRSSFeed, getServer } from '../../utils/node-mp3stream';
 import { parseReleaseFeed, type Release } from '../../utils/release-feed';
-import { DEFAULT_SETTINGS, getSettingByName } from '../../utils/settings';
+import { getSettingByName } from '../../utils/settings';
 import { cdSVG } from '../icons/cd';
 import { lovedHeartIcon } from '../icons/heart';
 import { hqIcon } from '../icons/hq';
 import musicdb from '../musicdb';
 
 import '../album/album-in-grid';
+import '../album-art/album-art';
+import { RecentlyPlayedController } from './recently-played-controller';
 import { LOCALE, getRelativeTime } from '../../utils/date';
 
 const DATE_TIME_FORMATTER = new Intl.DateTimeFormat(LOCALE, {
@@ -39,19 +36,14 @@ const DATE_TIME_FORMATTER = new Intl.DateTimeFormat(LOCALE, {
 @customElement('home-nav')
 export class HomeNav extends LitElement {
   @state()
-  recenttracks: Array<any>;
-  @state()
   recentAdded: Array<any>;
   @state()
   newReleases: Release[];
   private feedRequest = 0;
-  private pollTimer: number | undefined;
   @state()
   currentTrack: any = null;
-  @state()
-  recentlyListenedLimit = DEFAULT_SETTINGS.recentlyListenedLimit;
+  private readonly recent = new RecentlyPlayedController(this);
 
-  private readonly INTERVAL = 1000 * 9;
   private readonly LATEST_ADDITIONS = 12;
 
   static get styles() {
@@ -59,7 +51,6 @@ export class HomeNav extends LitElement {
   }
   constructor() {
     super();
-    this.recenttracks = [];
     this.recentAdded = [];
     this.newReleases = [];
   }
@@ -87,43 +78,30 @@ export class HomeNav extends LitElement {
       playback.on('track-change', update => this._updatePlayer(update), {
         signal,
       });
+      playback.on(
+        'scrobble',
+        ({ track, loved, listenedAt }) =>
+          this.recent.addListen({
+            artist: track.trackArtist,
+            title: track.title,
+            album: track.album?.name ?? '',
+            loved,
+            listenedAt,
+          }),
+        { signal },
+      );
     },
   );
   connectedCallback() {
     super.connectedCallback();
 
     void this._init();
-    void this._loadRecentTracks();
-  }
-  disconnectedCallback() {
-    super.disconnectedCallback();
-    if (this.pollTimer !== undefined) {
-      window.clearTimeout(this.pollTimer);
-      this.pollTimer = undefined;
-    }
   }
   async _init() {
     const mdb = await musicdb;
     if (!this.isConnected) return;
     this.recentAdded = mdb.getLatestAdditions(this.LATEST_ADDITIONS);
-    this.recentlyListenedLimit = await getSettingByName(
-      'recentlyListenedLimit',
-    );
     await this._updateFeed();
-  }
-  private async _loadRecentTracks() {
-    const name = await getLastFMUserName();
-    if (!this.isConnected || name === 'mdb-skipped') return;
-
-    try {
-      this._setDummyData();
-      this.recenttracks = await getRecentlyPlayed();
-      if (this.isConnected) await this._updateRecentlyPlayed(name);
-    } catch (error) {
-      console.error('Unable to load recently played tracks:', error);
-    } finally {
-      if (this.isConnected) this._poll(name);
-    }
   }
   _updatePlayer({ track }: PlayerTrackUpdate) {
     this.currentTrack = track;
@@ -153,43 +131,6 @@ export class HomeNav extends LitElement {
     ]);
     return parseReleaseFeed(feed, mdb);
   }
-  _poll(name: string) {
-    this.pollTimer = window.setTimeout(async () => {
-      try {
-        if (this.isConnected) await this._updateRecentlyPlayed(name);
-      } catch (error) {
-        console.error('Unable to update recently played tracks:', error);
-      } finally {
-        if (this.isConnected) this._poll(name);
-      }
-    }, this.INTERVAL);
-  }
-  async _updateRecentlyPlayed(name: string) {
-    let lastFMTracks = [];
-    if (name !== 'mdb-skipped') {
-      const { recenttracks } = await getRecentlyListened(
-        name,
-        this.recentlyListenedLimit,
-      );
-      lastFMTracks = recenttracks?.track;
-    }
-    const tracks = lastFMTracks?.filter((track: any) => {
-      if (track['@attr']?.nowplaying) {
-        return false;
-      }
-      return true;
-    });
-    if (tracks) {
-      await setRecentlyPlayed(tracks);
-      this.recenttracks = tracks;
-    }
-  }
-  _setDummyData() {
-    this.recenttracks = [];
-    for (let i = 0; i < 7; i++) {
-      this.recenttracks.push(DUMMY_TRACK);
-    }
-  }
   _formatDate(dateString: string, track: any = null) {
     const date = new Date(Number(dateString) * 1000);
     if (dateString === '0') {
@@ -206,10 +147,7 @@ export class HomeNav extends LitElement {
       >
     `;
   }
-  _onError(e: Event) {
-    (e.currentTarget as HTMLImageElement).src =
-      `data:image/svg+xml;base64,${btoa(cdSVG)}`;
-  }
+
   private _renderCurrentTrack() {
     return html`<li>
       <div>
@@ -234,42 +172,70 @@ export class HomeNav extends LitElement {
       <span class="time">${this._formatDate('0', this.currentTrack)}</span>
     </li>`;
   }
-  private _renderRecentTrack(track: any) {
-    return html`<li class="${track.dummy ? 'dummy ' : ''}">
+  private _renderRecentTrack(track: RecentTrack) {
+    const label = `${track.artist} • ${track.title}`;
+    return html`<li class="${track.dummy ? 'dummy' : ''}">
       <div>
-        <img
-          src="${track?.image?.[2]?.['#text']}"
-          class="album-art"
-          alt="${track.artist.name} • ${track.name}"
-          @error="${this._onError}"
-          crossorigin="anonymous"
-        />
         ${
-          track.loved === '1'
+          track.dummy
+            ? html`<img
+                src="data:image/svg+xml;base64,${btoa(cdSVG)}"
+                class="album-art"
+                alt=""
+              />`
+            : html`<album-art
+                artist=${track.artist}
+                album=${track.album}
+                mbid=${track.mbid ?? ''}
+                dimension="70"
+                static
+              ></album-art>`
+        }
+        ${
+          track.loved
             ? html`<span class="heart">${lovedHeartIcon}</span>`
             : nothing
         }
       </div>
       <span class="details">
         <span>
-          ${track.artist.name} • ${track.name}
+          ${label}
           <br />
-          <span class="small muted">${track.album['#text']}</span>
+          <span class="small muted">${track.album}</span>
         </span>
       </span>
       <span class="time">
-        ${this._formatDate(track?.date?.uts || '0', track)}
+        ${this._formatDate(String(track.listenedAt || 0), track)}
       </span>
     </li>`;
   }
+  /**
+   * The track that is playing has its own row at the top; once it has been
+   * scrobbled it also shows up as a listen, so that copy is left out.
+   */
+  private _isCurrentListen(track: RecentTrack) {
+    const current = this.currentTrack;
+    if (!current || track.dummy) return false;
+    const same = (a?: string, b?: string) =>
+      a?.trim().toLowerCase() === b?.trim().toLowerCase();
+    const window = (Number(current.duration) || 600_000) / 1000 + 60;
+    return (
+      same(current.trackArtist, track.artist) &&
+      same(current.title, track.title) &&
+      Date.now() / 1000 - track.listenedAt < window
+    );
+  }
   private _renderRecentTracks() {
-    if (!this.recenttracks?.length && !this.currentTrack) return nothing;
+    const tracks = this.recent.tracks
+      .filter(track => !this._isCurrentListen(track))
+      .slice(0, this.recent.limit);
+    if (!tracks.length && !this.currentTrack) return nothing;
 
     return html`<div class="container">
       <h2 class="header">Recently listened</h2>
       <ol>
         ${this.currentTrack ? this._renderCurrentTrack() : nothing}
-        ${this.recenttracks.map(track => this._renderRecentTrack(track))}
+        ${tracks.map(track => this._renderRecentTrack(track))}
       </ol>
     </div>`;
   }

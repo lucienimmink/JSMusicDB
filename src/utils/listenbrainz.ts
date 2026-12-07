@@ -319,3 +319,41 @@ export async function getWeeklyJams(
     })),
   };
 }
+
+export interface ListenBrainzListen {
+  listened_at: number;
+  track_metadata: {
+    artist_name: string;
+    track_name: string;
+    release_name?: string;
+    mbid_mapping?: {
+      caa_id?: number;
+      caa_release_mbid?: string;
+      release_mbid?: string;
+    };
+  };
+}
+
+const userNames = new Map<string, Promise<string>>();
+
+/** The token's user name, looked up once per token. */
+export function getCachedListenBrainzUserName(token: string): Promise<string> {
+  let userName = userNames.get(token);
+  if (!userName) {
+    userName = getListenBrainzUserName(token);
+    userNames.set(token, userName);
+    userName.catch(() => userNames.delete(token));
+  }
+  return userName;
+}
+
+export async function getRecentListens(
+  token: string,
+  count: number,
+): Promise<ListenBrainzListen[]> {
+  const user = await getCachedListenBrainzUserName(token);
+  const { payload } = await getJSON<{
+    payload?: { listens?: ListenBrainzListen[] };
+  }>(`/user/${encodeURIComponent(user)}/listens?count=${count}`, token);
+  return payload?.listens ?? [];
+}
