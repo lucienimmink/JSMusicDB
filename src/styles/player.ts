@@ -38,13 +38,14 @@ export default css`
     flex: 0 0 auto;
     align-self: stretch;
     width: 75px;
+    aspect-ratio: 1 / 1;
     margin-inline-start: -12px;
     overflow: hidden;
     album-art {
       display: block;
-      width: 100%;
-      height: 100%;
       border-radius: inherit;
+      width: 75px;
+      height: 75px;
     }
   }
   .details {
