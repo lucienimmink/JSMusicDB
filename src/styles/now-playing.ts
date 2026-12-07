@@ -218,6 +218,17 @@ export default css`
       padding-top: 1.5rem;
     }
   }
+  /* "nothing is playing": links with an inline icon */
+  app-link {
+    color: var(--primary);
+    .icon {
+      width: 20px;
+      margin: 0 0.25rem;
+      display: inline-block;
+      top: 5px;
+      position: relative;
+    }
+  }
   h4,
   h5 {
     margin: 0;

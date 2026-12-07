@@ -274,7 +274,7 @@ export class NowPlaying extends LitElement {
       showScaleY: false,
       reflexRatio: this.classicVis ? 0.035 : 0,
       maxFPS: 60,
-      maxDecibels: -27,
+      maxDecibels: -20.5,
     } as const;
   }
   async _updatePlaylist() {
