@@ -7,6 +7,7 @@ import progress from '../../styles/progress-bar';
 import seekbar from '../../styles/seekbar';
 import responsive from '../../styles/responsive';
 import smallMuted from '../../styles/small-muted';
+import motion from '../../styles/motion';
 import {
   navigationContext,
   playerContext,
@@ -149,6 +150,7 @@ export class Album extends LitElement {
       buttons,
       player,
       smallMuted,
+      motion,
     ];
   }
   constructor() {

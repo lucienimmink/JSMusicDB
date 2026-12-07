@@ -75,5 +75,16 @@ export default css`
     flex-direction: column;
     justify-content: center;
     align-items: center;
+    transition:
+      opacity 1s ease-out,
+      display 1s allow-discrete;
+    &[hidden] {
+      display: none;
+      opacity: 0;
+      pointer-events: none;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
   }
 `;

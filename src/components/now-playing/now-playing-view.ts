@@ -1,5 +1,4 @@
 import '@lit-labs/virtualizer';
-import { animate } from '@lit-labs/motion';
 import { html, nothing, type TemplateResult } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
 import { repeat } from 'lit/directives/repeat.js';
@@ -21,11 +20,16 @@ import type { Track } from '../musicdb';
 import type { Playlist } from '../../utils/player';
 import { swipe, type SwipeRecognizer } from '../../utils/swipe';
 import { formatClock } from '../../utils/time';
-import { slideIn, type SlideDirection } from '../../utils/animations';
+import {
+  fadeInClass,
+  slideInClass,
+  type SlideDirection,
+} from '../../utils/animations';
 
 interface NowPlayingViewModel {
   titleKey: number;
   titleDirection: SlideDirection;
+  artFadeKey: number;
   track: Track | null;
   previousTrack: Track | undefined;
   nextTrack: Track | undefined;
@@ -93,7 +97,11 @@ const renderArt = (
   track: Track,
   position: ArtPosition,
 ) =>
-  html`<div class="${position}-album-art album-art">
+  html`<div
+    class="${position}-album-art album-art ${
+      position === 'current' ? fadeInClass(player.artFadeKey) : ''
+    }"
+  >
     <album-art
       objectFit="contain"
       transparent
@@ -131,8 +139,10 @@ const renderFloatingText = (
   <div class="floating-text-details frosted-glass">
     ${keyed(
       titleKey,
-      html`<h4 ${animate(slideIn(titleDirection))}>${track.title}</h4>
-        <h5 ${animate(slideIn(titleDirection))}>
+      html`<h4 class=${slideInClass(titleKey, titleDirection)}>
+          ${track.title}
+        </h4>
+        <h5 class=${slideInClass(titleKey, titleDirection)}>
           <app-link
             inline
             href="/letter/${track.album.artist.letter.escapedLetter}/artist/${track.album.artist.escapedName}"
@@ -189,8 +199,10 @@ const renderTextDetails = (
   <div class="text-details">
     ${keyed(
       titleKey,
-      html`<h4 ${animate(slideIn(titleDirection))}>${track.title}</h4>
-        <h5 ${animate(slideIn(titleDirection))}>
+      html`<h4 class=${slideInClass(titleKey, titleDirection)}>
+          ${track.title}
+        </h4>
+        <h5 class=${slideInClass(titleKey, titleDirection)}>
           <app-link
             inline
             href="/letter/${track.album.artist.letter.escapedLetter}/artist/${track.album.artist.escapedName}"

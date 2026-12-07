@@ -15,11 +15,12 @@ import nowPlaying from '../../styles/now-playing';
 import progress from '../../styles/progress-bar';
 import seekbar from '../../styles/seekbar';
 import smallMuted from '../../styles/small-muted';
+import motion from '../../styles/motion';
 import { playerContext, settingsContext } from '../../services/contexts';
 import type { PlayerTrackUpdate } from '../../services/player-service';
 import { ServiceConsumer } from '../../services/service-consumer';
 import type { SettingChange } from '../../services/settings-service';
-import { fadeInArt, type SlideDirection } from '../../utils/animations';
+import { type SlideDirection } from '../../utils/animations';
 import {
   PAUSE_PLAYER,
   PLAY_PLAYER_START,
@@ -39,6 +40,8 @@ export class NowPlaying extends LitElement {
   @state()
   private titleKey = 0;
   private titleDirection: SlideDirection = 'up';
+  @state()
+  private artFadeKey = 0;
   @query('#visualisation')
   private visualisationCanvas!: HTMLCanvasElement | null;
   @queryAll('.previous-album-art')
@@ -127,6 +130,7 @@ export class NowPlaying extends LitElement {
       frostedGlass,
       nowPlaying,
       smallMuted,
+      motion,
     ];
   }
   constructor() {
@@ -336,7 +340,7 @@ export class NowPlaying extends LitElement {
   _previous() {
     if (this._canSlide('previous')) return void this._slideArt('previous');
     this._animateTitles('down');
-    fadeInArt(this._artElement('current'));
+    this.artFadeKey++;
     this.playback.value?.previous();
   }
   _togglePlayPause() {
@@ -348,7 +352,7 @@ export class NowPlaying extends LitElement {
   _next() {
     if (this._canSlide('next')) return void this._slideArt('next');
     this._animateTitles('up');
-    fadeInArt(this._artElement('current'));
+    this.artFadeKey++;
     this.playback.value?.next();
   }
   async _setPlaylist(track: Track) {
@@ -526,6 +530,7 @@ export class NowPlaying extends LitElement {
     return renderNowPlaying({
       titleKey: this.titleKey,
       titleDirection: this.titleDirection,
+      artFadeKey: this.artFadeKey,
       track: this.track,
       previousTrack: this._getNeighbour(-1),
       nextTrack: this._getNeighbour(1),

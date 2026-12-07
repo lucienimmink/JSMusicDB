@@ -1,14 +1,12 @@
 {
   "allowScripts": {
     "esbuild@0.25.12": true,
-    "pinst@3.0.0": true,
     "rs-module-lexer@2.8.0": true
   },
   "author": "Lucien Immink",
   "customElements": "dist/custom-elements.json",
   "dependencies": {
     "@addasoft/musicdbcore": "2.0.1",
-    "@lit-labs/motion": "^1.1.0",
     "@lit-labs/router": "^0.1.4",
     "@lit-labs/virtualizer": "^2.1.1",
     "@lit/context": "^1.1.6",
@@ -25,11 +23,8 @@
   "description": "Web standards music database and player",
   "devDependencies": {
     "@custom-elements-manifest/analyzer": "^0.11.0",
-    "@eslint/compat": "^2.1.1",
-    "@eslint/eslintrc": "^3.3.7",
     "@eslint/js": "^10.0.1",
     "@redocly/cli": "^2.87.0",
-    "@rollup/plugin-typescript": "^12.3.1",
     "@types/node": "^26.6.11",
     "@typescript-eslint/eslint-plugin": "^8.74.0",
     "@typescript-eslint/parser": "^8.74.0",
@@ -42,7 +37,6 @@
     "husky": "^9.1.7",
     "lint-staged": "^17.7.0",
     "openapi-typesafe": "1.0.0-rc.16",
-    "pinst": "^3.0.0",
     "prettier": "^3.10.2",
     "prettier-plugin-organize-imports": "^4.3.0",
     "puppeteer-core": "^26.0.0",
@@ -61,12 +55,6 @@
       "onFail": "download",
       "version": "^26.14.0"
     }
-  },
-  "eslintConfig": {
-    "extends": [
-      "@open-wc/eslint-config",
-      "eslint-config-prettier"
-    ]
   },
   "license": "MIT",
   "lint-staged": {

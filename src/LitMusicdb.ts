@@ -1,4 +1,3 @@
-import { animate } from '@lit-labs/motion';
 import { LitElement, html, nothing } from 'lit';
 import { customElement, query, state } from 'lit/decorators.js';
 import { provide } from '@lit/context';
@@ -14,7 +13,6 @@ import musicdb, { refresh, updateAndRefresh } from './components/musicdb';
 import router from './routes';
 import litMusicdb from './styles/lit-musicdb';
 import { dark, light } from './styles/themes';
-import { fadeOutOnRemove } from './utils/animations';
 import { getSK } from './utils/lastfm-session';
 import { launchQueue } from './utils/launch-queue';
 import { getJwt } from './utils/node-mp3stream';
@@ -350,14 +348,10 @@ export class LitMusicdb extends LitElement {
         }
         ${!this.hasSK ? html`<lastfm-login></lastfm-login>` : nothing}
         ${!this.hasToken ? html`<mp3stream-login></mp3stream-login>` : nothing}
-        ${
-          this.loading
-            ? html`<div class="loading-wrapper" ${animate(fadeOutOnRemove())}>
-                Loading...
-                <loading-indicator></loading-indicator>
-              </div>`
-            : nothing
-        }
+        <div class="loading-wrapper" ?hidden=${!this.loading}>
+          Loading...
+          <loading-indicator></loading-indicator>
+        </div>
       </main>
     `;
   }

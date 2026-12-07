@@ -5,6 +5,17 @@ export default css`
     position: fixed;
     inset: 0;
     z-index: 1000;
+    transition:
+      opacity 1s ease-out,
+      display 1s allow-discrete;
+    &[hidden] {
+      display: none;
+      opacity: 0;
+      pointer-events: none;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
   }
   .modal-backdrop {
     position: absolute;

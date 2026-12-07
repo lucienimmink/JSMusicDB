@@ -1,4 +1,3 @@
-import { animate } from '@lit-labs/motion';
 import { LitElement, html, nothing } from 'lit';
 import { customElement, query, state } from 'lit/decorators.js';
 import buttons from '../../styles/buttons';
@@ -6,7 +5,6 @@ import container from '../../styles/container';
 import headers from '../../styles/headers';
 import login from '../../styles/login';
 import modals from '../../styles/modals';
-import { fadeOutOnRemove } from '../../utils/animations';
 import {
   authenticate,
   canLogin,
@@ -121,7 +119,7 @@ export class LetterNav extends LitElement {
     this.showInfoModal = !this.showInfoModal;
   }
   private _renderModal() {
-    return html`<div class="modal-wrapper" ${animate(fadeOutOnRemove())}>
+    return html`<div class="modal-wrapper" ?hidden=${!this.showInfoModal}>
       <div class="modal-backdrop"></div>
       <div class="modal">
         <div class="modal-header">
@@ -246,7 +244,7 @@ export class LetterNav extends LitElement {
             `
           : nothing
       }
-      ${this.showInfoModal ? this._renderModal() : nothing}
+      ${this._renderModal()}
     `;
   }
 }

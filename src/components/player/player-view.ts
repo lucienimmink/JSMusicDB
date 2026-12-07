@@ -1,4 +1,3 @@
-import { animate } from '@lit-labs/motion';
 import { html, nothing, type TemplateResult } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
 import { styleMap } from 'lit/directives/style-map.js';
@@ -10,7 +9,7 @@ import { previousIcon } from '../icons/previous';
 import { randomIcon } from '../icons/random';
 import type { Track } from '../musicdb';
 import { renderDisc } from '../track/disc-view';
-import { slideIn, type SlideDirection } from '../../utils/animations';
+import { slideInClass, type SlideDirection } from '../../utils/animations';
 
 interface PlayerViewModel {
   titleKey: number;
@@ -93,10 +92,10 @@ const renderDetails = (
   <div class="details">
     ${keyed(
       titleKey,
-      html`<h4 ${animate(slideIn(titleDirection))}>
+      html`<h4 class=${slideInClass(titleKey, titleDirection)}>
           <span>${track.title}</span>
         </h4>
-        <h5 ${animate(slideIn(titleDirection))}>
+        <h5 class=${slideInClass(titleKey, titleDirection)}>
           <app-link
             inline
             href="/letter/${track.album.artist.letter.escapedLetter}/artist/${track.album.artist.escapedName}"
