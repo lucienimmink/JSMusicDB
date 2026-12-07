@@ -69,65 +69,65 @@ These are taken with the screenshot script described [below](#screenshots-for-th
 
 #### Home
 
-![The home page in light mode, with recently listened tracks, recently added albums and the player bar](public/assets/screenshot-1.webp)
+![The home page in light mode, with recently listened tracks, recently added albums and the player bar](public/assets/screenshot-home-light.webp)
 
 #### Album
 
-![An album page in dark mode, with the blurred album art behind the album details and the playing track highlighted](public/assets/screenshot-2.webp)
+![An album page in dark mode, with the blurred album art behind the album details and the playing track highlighted](public/assets/screenshot-album-dark.webp)
 
 #### Compact album header on scroll
 
-![A scrolled album page in dark mode, with the compact album header above the track list](public/assets/screenshot-8.webp)
+![A scrolled album page in dark mode, with the compact album header above the track list](public/assets/screenshot-album-scrolled-dark.webp)
 
 #### Album art with the playing track (light)
 
-![The enlarged album art in light mode, with the playing track and its progress underneath](public/assets/screenshot-9.webp)
+![The enlarged album art in light mode, with the playing track and its progress underneath](public/assets/screenshot-album-art-light.webp)
 
 #### Album art with the playing track (dark)
 
-![The enlarged album art in dark mode, with the playing track and its progress underneath](public/assets/screenshot-10.webp)
+![The enlarged album art in dark mode, with the playing track and its progress underneath](public/assets/screenshot-album-art-dark.webp)
 
 #### Now playing with a spectrum analyzer
 
-![The now playing screen in light mode, with a spectrum analyzer above a glass panel holding the album art, track details and controls](public/assets/screenshot-3.webp)
+![The now playing screen in light mode, with a spectrum analyzer above a glass panel holding the album art, track details and controls](public/assets/screenshot-playing-light.webp)
 
 #### Now playing with classic LEDs
 
-![The now playing screen in dark mode, with a classic LED-style analyzer](public/assets/screenshot-7.webp)
+![The now playing screen in dark mode, with a classic LED-style analyzer](public/assets/screenshot-playing-led-dark.webp)
 
 #### Artists by letter
 
-![All artists starting with the letter D, shown as a grid of artist photos](public/assets/screenshot-4.webp)
+![All artists starting with the letter D, shown as a grid of artist photos](public/assets/screenshot-letter-light.webp)
 
 #### All albums
 
-![The endless list of all albums, grouped by artist](public/assets/screenshot-5.webp)
+![The endless list of all albums, grouped by artist](public/assets/screenshot-albums-light.webp)
 
 #### Playlists
 
-![The playlists page, showing loved tracks from Last.fm](public/assets/screenshot-6.webp)
+![The playlists page, showing the current playlist](public/assets/screenshot-playlists-light.webp)
 
 #### Update available
 
-![The settings page in light mode with a banner announcing a new version and an Update now button, and a dot on the settings icon in the side bar](public/assets/screenshot-11.webp)
+![The settings page in light mode with a banner announcing a new version and an Update now button, and a dot on the settings icon in the side bar](public/assets/screenshot-update-light.webp)
 
 ### Mobile
 
 <table>
   <tr>
-    <td align="center"><img src="public/assets/screenshot-1-xs.webp" width="200" alt="The home page on a phone" /><br />Home</td>
-    <td align="center"><img src="public/assets/screenshot-2-xs.webp" width="200" alt="An album page on a phone in dark mode" /><br />Album</td>
-    <td align="center"><img src="public/assets/screenshot-3-xs.webp" width="200" alt="The now playing screen on a phone" /><br />Now playing</td>
-    <td align="center"><img src="public/assets/screenshot-4-xs.webp" width="200" alt="Artists starting with the letter D on a phone" /><br />Artists by letter</td>
+    <td align="center"><img src="public/assets/screenshot-home-light-xs.webp" width="200" alt="The home page on a phone" /><br />Home</td>
+    <td align="center"><img src="public/assets/screenshot-album-dark-xs.webp" width="200" alt="An album page on a phone in dark mode" /><br />Album</td>
+    <td align="center"><img src="public/assets/screenshot-playing-light-xs.webp" width="200" alt="The now playing screen on a phone" /><br />Now playing</td>
+    <td align="center"><img src="public/assets/screenshot-letter-light-xs.webp" width="200" alt="Artists starting with the letter D on a phone" /><br />Artists by letter</td>
   </tr>
   <tr>
-    <td align="center"><img src="public/assets/screenshot-5-xs.webp" width="200" alt="The list of all albums on a phone" /><br />All albums</td>
-    <td align="center"><img src="public/assets/screenshot-6-xs.webp" width="200" alt="The playlists page on a phone" /><br />Playlists</td>
-    <td align="center"><img src="public/assets/screenshot-9-xs.webp" width="200" alt="The enlarged album art with the playing track on a phone in light mode" /><br />Album art (light)</td>
-    <td align="center"><img src="public/assets/screenshot-10-xs.webp" width="200" alt="The enlarged album art with the playing track on a phone in dark mode" /><br />Album art (dark)</td>
+    <td align="center"><img src="public/assets/screenshot-albums-light-xs.webp" width="200" alt="The list of all albums on a phone" /><br />All albums</td>
+    <td align="center"><img src="public/assets/screenshot-playlists-light-xs.webp" width="200" alt="The playlists page on a phone" /><br />Playlists</td>
+    <td align="center"><img src="public/assets/screenshot-album-art-light-xs.webp" width="200" alt="The enlarged album art with the playing track on a phone in light mode" /><br />Album art (light)</td>
+    <td align="center"><img src="public/assets/screenshot-album-art-dark-xs.webp" width="200" alt="The enlarged album art with the playing track on a phone in dark mode" /><br />Album art (dark)</td>
   </tr>
   <tr>
-    <td align="center"><img src="public/assets/screenshot-11-xs.webp" width="200" alt="The settings page on a phone with a banner announcing a new version and a dot on the menu button" /><br />Update available</td>
+    <td align="center"><img src="public/assets/screenshot-update-light-xs.webp" width="200" alt="The settings page on a phone with a banner announcing a new version and a dot on the menu button" /><br />Update available</td>
   </tr>
 </table>
 
@@ -171,22 +171,22 @@ The node-mp3stream client types in `src/api/node-mp3stream/generated/` are gener
 
 ## Screenshots for the README and app manifest
 
-The screenshots in `public/assets/` are taken with `scripts/screenshots.mjs`. It drives your installed Chrome or Edge, plays an album from your own library and saves each view, in the theme set for it, as WebP: 1920×1040 for desktop and 651×951 (`-xs`) for mobile.
+The screenshots in `public/assets/` are taken with `scripts/screenshots.mjs`. It drives your installed Chrome or Edge, plays an album from your own library and saves each view in light and dark as WebP (`screenshot-<view>-<theme>.webp`): 1920×1040 for desktop and 651×951 (`-xs`) for mobile.
 
 1. Start the dev server with `pnpm start` and keep it running.
-2. Log in once: `pnpm screenshots --login` opens a Chrome window. Log in to your music server and Last.fm, then close the window. The session is kept in `.screenshots-profile/` (ignored by git), separate from your normal browser profile.
-3. Take the screenshots: `pnpm screenshots`. It runs headless with the sound muted and logs each step; a full run takes about a minute.
+2. Log in once: `pnpm screenshots --login` opens a Chrome window. Log in to your music server and Last.fm (or skip Last.fm); the window closes by itself once both are saved. The session is kept in `.screenshots-profile/` (ignored by git), separate from your normal browser profile.
+3. Take the screenshots: `pnpm screenshots`. It runs headless with the sound muted and logs each step; a full run takes about three minutes.
 
 Options:
 
-| Option            | Default                                | Purpose                                    |
-| ----------------- | -------------------------------------- | ------------------------------------------ |
-| `--album <path>`  | first album under _Recently added_     | Album to play, as shown in the address bar |
-| `--only 3,7`      | all screenshots                        | Retake only the listed screenshot numbers  |
-| `--url <url>`     | `http://localhost:5173`                | Where the app runs                         |
-| `--chrome <path>` | Chrome or Edge in the default location | Browser to use; `CHROME_PATH` works too    |
+| Option                | Default                                | Purpose                                    |
+| --------------------- | -------------------------------------- | ------------------------------------------ |
+| `--album <path>`      | first album under _Recently added_     | Album to play, as shown in the address bar |
+| `--only home,playing` | all screenshots                        | Retake only the listed views               |
+| `--url <url>`         | `http://localhost:5173`                | Where the app runs                         |
+| `--chrome <path>`     | Chrome or Edge in the default location | Browser to use; `CHROME_PATH` works too    |
 
-The list of screenshots, with their route, theme and settings, is the `SHOTS` array at the top of the script. The theme and the settings it changes are put back when it finishes. If you add or rename screenshots, also update the `screenshots` list of the manifest in `vite.config.js` and the images above.
+The list of screenshots, with their route, settings and sizes, is the `SHOTS` array at the top of the script. The theme and the settings it changes are put back when it finishes. If you add or rename screenshots, also update the `screenshots` list of the manifest in `vite.config.js` and the images above.
 
 ## PWA
 

@@ -21,63 +21,51 @@ const VIEWPORTS = {
   narrow: { width: 651, height: 951, suffix: '-xs' },
 };
 
+const THEMES = ['light', 'dark'];
+const BOTH = ['wide', 'narrow'];
+
+// Every view is taken in each theme. 'album' and 'artist' are replaced by the
+// album being played and its artist.
 const SHOTS = [
-  { id: 1, route: '/', theme: 'light', sizes: ['wide', 'narrow'] },
-  { id: 2, route: 'album', theme: 'dark', sizes: ['wide', 'narrow'] },
+  { name: 'home', route: '/', sizes: BOTH },
+  { name: 'album', route: 'album', sizes: BOTH },
+  { name: 'album-scrolled', route: 'album', scroll: 600, sizes: BOTH },
   {
-    id: 3,
+    name: 'album-art',
+    route: 'album',
+    settings: { showNowPlayingInAlbumOverlay: true },
+    openAlbumArt: true,
+    sizes: BOTH,
+  },
+  { name: 'artists', route: '/artists', sizes: BOTH },
+  { name: 'letter', route: '/letter/D', sizes: BOTH },
+  { name: 'albums', route: '/albums', sizes: BOTH },
+  { name: 'artist', route: 'artist', sizes: BOTH },
+  { name: 'years', route: '/years', sizes: BOTH },
+  { name: 'playlists', route: '/playlists/current', sizes: BOTH },
+  {
+    name: 'playing',
     route: '/playing',
-    theme: 'light',
-    settings: { classicVis: false },
+    settings: { smallArt: false, classicVis: false },
     settle: 3000,
-    sizes: ['wide', 'narrow'],
-  },
-  { id: 4, route: '/letter/D', theme: 'light', sizes: ['wide', 'narrow'] },
-  { id: 5, route: '/albums', theme: 'light', sizes: ['wide', 'narrow'] },
-  {
-    id: 6,
-    route: '/playlists/loved',
-    theme: 'light',
-    sizes: ['wide', 'narrow'],
+    sizes: BOTH,
   },
   {
-    id: 7,
+    name: 'playing-small-art',
     route: '/playing',
-    theme: 'dark',
-    settings: { classicVis: true },
+    settings: { smallArt: true, classicVis: false },
     settle: 3000,
     sizes: ['wide'],
   },
   {
-    id: 8,
-    route: 'album',
-    theme: 'dark',
-    scroll: 600,
+    name: 'playing-led',
+    route: '/playing',
+    settings: { smallArt: false, classicVis: true },
+    settle: 3000,
     sizes: ['wide'],
   },
-  {
-    id: 9,
-    route: 'album',
-    theme: 'light',
-    settings: { showNowPlayingInAlbumOverlay: true },
-    openAlbumArt: true,
-    sizes: ['wide', 'narrow'],
-  },
-  {
-    id: 10,
-    route: 'album',
-    theme: 'dark',
-    settings: { showNowPlayingInAlbumOverlay: true },
-    openAlbumArt: true,
-    sizes: ['wide', 'narrow'],
-  },
-  {
-    id: 11,
-    route: '/settings',
-    theme: 'light',
-    fakeUpdate: true,
-    sizes: ['wide', 'narrow'],
-  },
+  { name: 'settings', route: '/settings', sizes: BOTH },
+  { name: 'update', route: '/settings', fakeUpdate: true, sizes: BOTH },
 ];
 
 const CHROME_CANDIDATES = [
@@ -102,8 +90,6 @@ try {
   process.exit(1);
 }
 
-const sleep = ms => new Promise(done => setTimeout(done, ms));
-
 const started = Date.now();
 const log = message => {
   const elapsed = ((Date.now() - started) / 1000).toFixed(1).padStart(6);
@@ -119,16 +105,62 @@ const launch = headless =>
     args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio'],
   });
 
+const sleep = ms => new Promise(done => setTimeout(done, ms));
+
+// Reads the login keys the app keeps in IndexedDB (idb-keyval).
+const readLogins = page =>
+  page.evaluate(
+    () =>
+      new Promise(done => {
+        const request = indexedDB.open('keyval-store');
+        request.onupgradeneeded = () =>
+          request.result.createObjectStore('keyval');
+        request.onsuccess = () => {
+          const store = request.result
+            .transaction('keyval')
+            .objectStore('keyval');
+          const jwt = store.get('jwt');
+          const sk = store.get('sk');
+          sk.onsuccess = () =>
+            done({ server: !!jwt.result, lastfm: !!sk.result });
+          sk.onerror = () => done({ server: false, lastfm: false });
+        };
+        request.onerror = () => done({ server: false, lastfm: false });
+      }),
+  );
+
+const missingLogins = ({ server, lastfm }) =>
+  [!server && 'music server', !lastfm && 'Last.fm (or "Skip")'].filter(Boolean);
+
 if (options.login) {
   const browser = await launch(false);
   const [page] = await browser.pages();
   await page.goto(options.url);
   console.log(
-    'Log in to your music server and Last.fm, then close the browser window.',
+    'Log in to your music server and Last.fm (or skip Last.fm). The window closes by itself once both are saved.',
   );
   const chrome = browser.process();
-  if (chrome && chrome.exitCode === null) {
-    await new Promise(done => chrome.once('exit', done));
+  const closed = new Promise(done => {
+    if (!chrome || chrome.exitCode !== null) done();
+    else chrome.once('exit', done);
+  });
+  let missing = ['music server', 'Last.fm'];
+  let windowClosed = false;
+  void closed.then(() => (windowClosed = true));
+  while (!windowClosed) {
+    const logins = await readLogins(page).catch(() => null);
+    if (logins) {
+      missing = missingLogins(logins);
+      if (missing.length === 0) {
+        await browser.close();
+        break;
+      }
+    }
+    await Promise.race([closed, sleep(1000)]);
+  }
+  if (missing.length) {
+    console.error(`Window closed before logging in to: ${missing.join(', ')}.`);
+    process.exit(1);
   }
   console.log('Login saved.');
   process.exit(0);
@@ -154,12 +186,11 @@ const waitForApp = async () => {
 };
 
 const assertLoggedIn = async () => {
-  const needsLogin = await page.evaluate(() => {
-    const root = document.querySelector('lit-musicdb')?.shadowRoot;
-    return !!root?.querySelector('mp3stream-login, lastfm-login');
-  });
-  if (needsLogin) {
-    console.error('Not logged in: run "pnpm screenshots --login" first.');
+  const missing = missingLogins(await readLogins(page));
+  if (missing.length) {
+    console.error(
+      `Not logged in to ${missing.join(' and ')}: run "pnpm screenshots --login" first.`,
+    );
     await browser.close();
     process.exit(1);
   }
@@ -311,8 +342,16 @@ const startPlayback = async () => {
   log('Playback running');
 };
 
-const wanted = options.only?.split(',').map(Number);
-const shots = SHOTS.filter(({ id }) => !wanted || wanted.includes(id));
+const wanted = options.only?.split(',').map(name => name.trim());
+const unknown = wanted?.filter(name => !SHOTS.some(shot => shot.name === name));
+if (unknown?.length) {
+  console.error(
+    `Unknown screenshot ${unknown.join(', ')}; choose from ${SHOTS.map(({ name }) => name).join(', ')}.`,
+  );
+  await browser.close();
+  process.exit(1);
+}
+const shots = SHOTS.filter(({ name }) => !wanted || wanted.includes(name));
 
 log(`Loading ${options.url}`);
 await page.goto(options.url, { waitUntil: 'domcontentloaded' });
@@ -330,45 +369,50 @@ log('App ready and logged in');
 const original = await readSettings();
 const touched = new Set(['theme']);
 
-const total = shots.reduce((sum, shot) => sum + shot.sizes.length, 0);
+const total = shots.reduce(
+  (sum, shot) => sum + shot.sizes.length * THEMES.length,
+  0,
+);
 let count = 0;
 
 try {
   await pickAlbum();
   await startPlayback();
+  const artist = album.replace(/\/album\/[^/]+\/?$/, '');
+  const routes = { album, artist };
   for (const shot of shots) {
-    for (const size of shot.sizes) {
-      const viewport = VIEWPORTS[size];
-      count++;
-      const route = shot.route === 'album' ? album : shot.route;
-      log(
-        `[${count}/${total}] screenshot-${shot.id}${viewport.suffix}: ${route}, ${shot.theme}, ${viewport.width}x${viewport.height}`,
-      );
-      await page.setViewport({
-        width: viewport.width,
-        height: viewport.height,
-      });
-      await setSetting('theme', shot.theme);
-      for (const [setting, value] of Object.entries(shot.settings ?? {})) {
-        touched.add(setting);
-        await setSetting(setting, value);
+    for (const theme of THEMES) {
+      for (const size of shot.sizes) {
+        const viewport = VIEWPORTS[size];
+        const name = `screenshot-${shot.name}-${theme}${viewport.suffix}`;
+        const route = routes[shot.route] ?? shot.route;
+        count++;
+        log(
+          `[${count}/${total}] ${name}: ${route}, ${viewport.width}x${viewport.height}`,
+        );
+        await page.setViewport({
+          width: viewport.width,
+          height: viewport.height,
+        });
+        await setSetting('theme', theme);
+        for (const [setting, value] of Object.entries(shot.settings ?? {})) {
+          touched.add(setting);
+          await setSetting(setting, value);
+        }
+        await navigate('/');
+        await navigate(route);
+        if (shot.scroll) {
+          await page.evaluate(y => window.scrollTo(0, y), shot.scroll);
+        }
+        if (shot.openAlbumArt) await openAlbumArt();
+        if (shot.fakeUpdate) await setUpdateAvailable(true);
+        await sleep(shot.settle ?? 1500);
+        const file = resolve(OUTPUT, `${name}.webp`);
+        await page.screenshot({ path: file, type: 'webp', quality: 85 });
+        log(`  saved ${file}`);
+        if (shot.openAlbumArt) await page.keyboard.press('Escape');
+        if (shot.fakeUpdate) await setUpdateAvailable(false);
       }
-      await navigate('/');
-      await navigate(route);
-      if (shot.scroll) {
-        await page.evaluate(y => window.scrollTo(0, y), shot.scroll);
-      }
-      if (shot.openAlbumArt) await openAlbumArt();
-      if (shot.fakeUpdate) await setUpdateAvailable(true);
-      await sleep(shot.settle ?? 1500);
-      const file = resolve(
-        OUTPUT,
-        `screenshot-${shot.id}${viewport.suffix}.webp`,
-      );
-      await page.screenshot({ path: file, type: 'webp', quality: 85 });
-      log(`  saved ${file}`);
-      if (shot.openAlbumArt) await page.keyboard.press('Escape');
-      if (shot.fakeUpdate) await setUpdateAvailable(false);
     }
   }
   log(`Done: ${count} screenshots saved`);

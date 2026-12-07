@@ -199,7 +199,7 @@ export default (controller: LitMusicdb) =>
       render: () => {
         return renderCallback(
           html`<playlists-nav></playlists-nav>`,
-          '/letters',
+          '/playlists',
           controller,
         );
       },
