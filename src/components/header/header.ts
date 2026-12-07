@@ -3,7 +3,12 @@ import { html, LitElement, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import header from '../../styles/header';
 import responsive from '../../styles/responsive';
-import { libraryContext, navigationContext } from '../../services/contexts';
+import updateBadge from '../../styles/update-badge';
+import {
+  libraryContext,
+  navigationContext,
+  updateContext,
+} from '../../services/contexts';
 import type { NowPlayingTitle } from '../../services/navigation-service';
 import { ServiceConsumer } from '../../services/service-consumer';
 import { getJwt, getServer, setupStream } from '../../utils/node-mp3stream';
@@ -72,9 +77,23 @@ export class Header extends LitElement {
     },
   );
   private readonly library = new ServiceConsumer(this, libraryContext);
+  @state()
+  private updateAvailable = false;
+  protected readonly updates = new ServiceConsumer(
+    this,
+    updateContext,
+    (updates, signal) => {
+      this.updateAvailable = updates.available;
+      updates.on(
+        'available-change',
+        ({ available }) => (this.updateAvailable = available),
+        { signal },
+      );
+    },
+  );
 
   static get styles() {
-    return [responsive, header];
+    return [responsive, header, updateBadge];
   }
   constructor() {
     super();
@@ -87,6 +106,9 @@ export class Header extends LitElement {
     this.dynamicTitle = '';
     this.customWindowsControl =
       navigator?.windowControlsOverlay?.visible || false;
+  }
+  private get _menuLabel() {
+    return this.updateAvailable ? 'open menu (update available)' : 'open menu';
   }
   _toggleMenu = (e: Event) => {
     e.preventDefault();
@@ -231,11 +253,16 @@ export class Header extends LitElement {
       }"
     >
       <button
+        class="menu-toggle"
         @click=${this._toggleMenu}
-        title="open menu"
-        aria-label="open menu"
+        title="${this._menuLabel}"
+        aria-label="${this._menuLabel}"
       >
-        ${barsIcon}
+        ${barsIcon}${
+          this.updateAvailable
+            ? html`<i class="update-badge lg-down" aria-hidden="true"></i>`
+            : nothing
+        }
       </button>
       <div>
         ${

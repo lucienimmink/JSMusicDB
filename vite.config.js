@@ -42,6 +42,9 @@ export default defineConfig(({ mode }) => {
           enabled: mode === 'development',
         },
         registerType: 'autoUpdate',
+        // Registration happens in src/utils/pwa-update.ts, which defers the
+        // reload into a new version until no music is playing.
+        injectRegister: false,
         manifest: {
           name: 'JSMusicDB',
           short_name: 'JSDB',

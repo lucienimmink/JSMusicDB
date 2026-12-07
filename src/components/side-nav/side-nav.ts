@@ -3,7 +3,8 @@ import { customElement, property, query, state } from 'lit/decorators.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import responsive from '../../styles/responsive';
 import sideNav from '../../styles/side-nav';
-import { navigationContext } from '../../services/contexts';
+import updateBadge from '../../styles/update-badge';
+import { navigationContext, updateContext } from '../../services/contexts';
 import type { MenuAction } from '../../services/navigation-service';
 import { ServiceConsumer } from '../../services/service-consumer';
 import { getScrobbleCache } from '../../utils/settings';
@@ -34,6 +35,8 @@ export class SideNav extends LitElement {
   hasFocus: boolean;
   @state()
   hasScrobbleCache: boolean;
+  @state()
+  private updateAvailable = false;
   query: string;
   @state()
   private dragProgress: number | undefined;
@@ -72,8 +75,21 @@ export class SideNav extends LitElement {
     },
   );
 
+  protected readonly updates = new ServiceConsumer(
+    this,
+    updateContext,
+    (updates, signal) => {
+      this.updateAvailable = updates.available;
+      updates.on(
+        'available-change',
+        ({ available }) => (this.updateAvailable = available),
+        { signal },
+      );
+    },
+  );
+
   static get styles() {
-    return [responsive, forms, sideNav];
+    return [responsive, forms, sideNav, updateBadge];
   }
   constructor() {
     super();
@@ -264,8 +280,27 @@ export class SideNav extends LitElement {
               : nothing
           }
           <li class="${this.route === '/settings' ? 'active' : ''}">
-            <app-link href="/settings" title="Settings" menu flex
-              >${settingsIcon} <span>Settings</span></app-link
+            <app-link
+              href="/settings"
+              title="${
+                this.updateAvailable
+                  ? 'Settings (update available)'
+                  : 'Settings'
+              }"
+              menu
+              flex
+              ><span class="icon"
+                >${settingsIcon}${
+                  this.updateAvailable
+                    ? html`<i
+                        class="update-badge"
+                        role="img"
+                        aria-label="update available"
+                      ></i>`
+                    : nothing
+                }</span
+              >
+              <span>Settings</span></app-link
             >
           </li>
         </ul>

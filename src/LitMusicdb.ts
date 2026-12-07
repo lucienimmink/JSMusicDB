@@ -22,6 +22,7 @@ import { setDocumentStyles } from './utils/document-styles';
 import { startViewTransition } from './utils/view-transitions';
 import { getSettingByName } from './utils/settings';
 import { preloadWhenIdle } from './utils/idle-preload';
+import { initPwaUpdates } from './utils/pwa-update';
 import { AlbumArtEvent } from './components/album/album-art-event';
 import {
   addCustomCss,
@@ -37,6 +38,7 @@ import {
   playerContext,
   sessionContext,
   settingsContext,
+  updateContext,
 } from './services/contexts';
 import { LibraryService, libraryService } from './services/library-service';
 import {
@@ -50,6 +52,7 @@ import {
   settingsService,
   type SettingChange,
 } from './services/settings-service';
+import { UpdateService, updateService } from './services/update-service';
 import type { Routes } from '@lit-labs/router';
 
 const systemDarkMode = window.matchMedia('(prefers-color-scheme: dark)');
@@ -68,6 +71,8 @@ export class LitMusicdb extends LitElement {
   library: LibraryService = libraryService;
   @provide({ context: sessionContext })
   session: SessionService = sessionService;
+  @provide({ context: updateContext })
+  updates: UpdateService = updateService;
 
   @state()
   showPlayer: boolean;
@@ -235,6 +240,7 @@ export class LitMusicdb extends LitElement {
   }
   private async _init() {
     this._initServiceWorkerRefresh();
+    void initPwaUpdates(this.player, this.updates);
     void this._getTheme();
     await Promise.all([
       this._initLastFM(),

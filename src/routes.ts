@@ -110,13 +110,16 @@ export default (controller: LitMusicdb) =>
       path: '/settings',
       render: () => {
         return renderCallback(
-          html`<settings-nav></settings-nav>`,
+          html`<update-alert></update-alert><settings-nav></settings-nav>`,
           '/settings',
           controller,
         );
       },
       enter: async () => {
-        await import('./components/settings/settings');
+        await Promise.all([
+          import('./components/settings/settings'),
+          import('./components/alerts/update-alert'),
+        ]);
         return true;
       },
     },

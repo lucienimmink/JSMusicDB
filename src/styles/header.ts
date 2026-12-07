@@ -39,6 +39,13 @@ export default css`
     width: 25px;
     fill: currentColor;
   }
+  .menu-toggle {
+    position: relative;
+    .update-badge {
+      top: 4px;
+      right: 2px;
+    }
+  }
   h1 {
     background: var(--background2-seethrough);
     color: var(--text-color);

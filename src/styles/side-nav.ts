@@ -57,6 +57,11 @@ export default css`
   svg {
     width: 20px;
   }
+  ul li span.icon {
+    display: inline-flex;
+    position: relative;
+    margin: 0;
+  }
   .active app-link {
     font-weight: 700;
     background-color: var(--button-bg);

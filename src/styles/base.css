@@ -13,6 +13,12 @@
   --focus-ring: var(--primary);
   --dim-opacity: 0.7;
 
+  /* every colour change animates the same way; append to a transition list */
+  --colour-transition:
+    color 0.25s linear, background-color 0.25s linear,
+    border-color 0.25s linear, outline-color 0.25s linear, fill 0.25s linear,
+    stroke 0.25s linear;
+
   --primary-seethrough: rgb(from var(--primary) r g b / 90%);
   --primary-subtle: color-mix(in srgb, var(--primary) 10%, var(--background2));
   --darken: oklch(from var(--primary) calc(l - 0.1) c h);

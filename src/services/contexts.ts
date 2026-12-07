@@ -4,6 +4,7 @@ import type { NavigationService } from './navigation-service';
 import type { PlayerService } from './player-service';
 import type { SessionService } from './session-service';
 import type { SettingsService } from './settings-service';
+import type { UpdateService } from './update-service';
 
 export const playerContext = createContext<PlayerService>(
   Symbol('player-service'),
@@ -19,4 +20,7 @@ export const libraryContext = createContext<LibraryService>(
 );
 export const sessionContext = createContext<SessionService>(
   Symbol('session-service'),
+);
+export const updateContext = createContext<UpdateService>(
+  Symbol('update-service'),
 );
