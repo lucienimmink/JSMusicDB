@@ -9,7 +9,8 @@ JSMusicDB targets current browsers only and uses the web platform directly inste
 - Browse your library by letter, artist, album and year, or search it. Long lists scroll endlessly with sticky headers.
 - A now playing screen with a spectrum analyzer or classic LEDs, and a compact or large album art layout.
 - Playlists: the current playlist, loved and most played tracks from Last.fm, random tracks, radio by preference, artist radio, pasted playlists and your ListenBrainz _Weekly Jams_.
-- Scrobbling to Last.fm, ReplayGain support and automatic recovery when a stream stalls.
+- Scrobbling to Last.fm and ListenBrainz, ReplayGain support and automatic recovery when a stream stalls.
+- A home page with your recently listened tracks from Last.fm or ListenBrainz, recently added albums and new releases from an RSS feed.
 - Light, dark and system themes. With the dynamic theme on, the accent colour follows the album art, also in the browser or app title bar.
 - Installable on desktop and mobile, with shortcuts for previous, play/pause and next track.
 - Updates itself: new versions are installed in the background and applied once no music is playing. Until then, a dot on the settings icon and a banner in the settings let you update right away.
@@ -32,6 +33,20 @@ JSMusicDB targets current browsers only and uses the web platform directly inste
 - On album pages, the album art fills the header as a faint, blurred background. Clicking the art opens it larger, with the playing track underneath.
 - Switching theme is animated with a view transition, and track titles slide in when the track changes.
 - Albums spanning several discs show the disc number in the current playlist.
+
+### App updates (4.2)
+
+- New versions install in the background and are applied once no music is playing and the app is in the background or idle, so playback is never cut off.
+- The app checks for a new version every hour and each time it comes back to the foreground.
+- While an update waits, a dot on the settings icon (or the menu button on small screens) and a banner in the settings let you update right away.
+
+### Home page
+
+- _Recently listened_ also works with only a ListenBrainz token; Last.fm is used when it's linked.
+- The list is cached per account and shows at once. A track appears as soon as it's scrobbled, and is confirmed with Last.fm or ListenBrainz a few seconds later.
+- Instead of asking Last.fm every 9 seconds, the list is refreshed after a scrobble, when the app comes back to the foreground, and once a minute while it's visible, to pick up listens from other devices.
+- Album art in the list uses the app's own artwork lookup and cache, like everywhere else.
+- _New releases_ from the RSS feed show as soon as the feed loads and disappear when the feed is cleared. Artists with a dash in their name, such as Static-X, are matched, and only `http(s)` links from the feed are used.
 
 ### Playlists
 
