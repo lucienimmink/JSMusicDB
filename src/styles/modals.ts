@@ -107,10 +107,15 @@ export default css`
   }
   .modal-footer {
     display: grid;
+    gap: 0.5rem;
     padding: 0.75rem 1.5rem 1.5rem;
     .btn {
       border-radius: 9999px;
       padding: 0.5rem 1rem;
+      text-decoration: none;
+      & + .btn {
+        margin-left: 0;
+      }
     }
   }
 `;

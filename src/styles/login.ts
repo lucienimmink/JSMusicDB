@@ -184,6 +184,23 @@ export default css`
     opacity: var(--dim-opacity);
     text-align: start;
   }
+  .get-started {
+    margin: 0.5rem 0 0;
+    a {
+      color: var(--primary);
+      font-weight: 700;
+      text-decoration: none;
+      transition: var(--colour-transition);
+      &:hover {
+        text-decoration: underline;
+      }
+      &:focus-visible {
+        outline: 2px solid var(--focus-ring);
+        outline-offset: 2px;
+        border-radius: var(--radius-small);
+      }
+    }
+  }
   .actions {
     display: grid;
     justify-items: center;

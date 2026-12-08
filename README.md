@@ -45,7 +45,8 @@ JSMusicDB targets current browsers only and uses the web platform directly inste
 - The node-mp3stream and Last.fm sign-in screens are redesigned in the libadwaita style: the app icon, a title and description, and the fields as rows in a rounded list, with the field name moving up once you type.
 - Signing in uses round buttons, _Skip_ on the Last.fm screen included, and errors are announced to screen readers.
 - The fields tell password managers what they are, so saved logins fill in correctly.
-- The _What's this?_ explanation opens in a centred dialog that closes with its button or a click outside, and now says your credentials are stored only in node-mp3stream, never in JSMusicDB.
+- The _What's this?_ explanation is rewritten in plain language and opens in a centred dialog that closes with its button or a click outside. It says your credentials are stored only in node-mp3stream, never in JSMusicDB.
+- The sign-in screen and the _What's this?_ dialog link to the getting-started guide on the [website](https://www.arielext.org/).
 - On the dev server, `toggleLogin()` shows a sign-in screen without signing out (see [Development server](#development-server)).
 - The screenshots include both sign-in screens, filled in with an example account and taken before any music plays, so they show the default accent colour.
 

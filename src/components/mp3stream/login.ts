@@ -147,30 +147,31 @@ export class LetterNav extends LitElement {
           </button>
         </div>
         <div class="modal-body">
-          <p>Welcome to JSMusicDB!</p>
           <p>
-            In order to use this music player you need to provide credentials to
-            the streamer back-end you would like to use.
+            JSMusicDB plays the music you already own. Your music stays at home,
+            on your own computer or NAS, in a small free program called
+            node-mp3stream. JSMusicDB plays it from there, wherever you are.
           </p>
           <p>
-            JSMusicDB is compatible with
-            <a
-              href="//github.com/lucienimmink/node-mp3stream"
-              target="_blank"
-              rel="noopener"
-              >node-mp3stream</a
-            >, a nodejs based music streamer that you can install and run from
-            your own pc or NAS.
+            To sign in, use the username and password you chose in
+            node-mp3stream, and the address where it can be reached. They stay
+            with your own server: JSMusicDB never stores them.
           </p>
           <p>
-            Once installed just provide your username, password and streamer URL
-            as configured in node-mp3stream. Your credentials are stored only in
-            node-mp3stream, never in JSMusicDB.
+            New to this? Our website explains step by step how to set it up.
           </p>
         </div>
 
         <div class="modal-footer">
-          <button class="btn btn-primary" @click=${this._toggleInfo}>
+          <a
+            class="btn btn-primary"
+            href="https://www.arielext.org/"
+            target="_blank"
+            rel="noopener"
+          >
+            How to get started
+          </a>
+          <button class="btn btn-secondary" @click=${this._toggleInfo}>
             Got it
           </button>
         </div>
@@ -284,6 +285,15 @@ export class LetterNav extends LitElement {
                       </button>
                     </div>
                   </form>
+                  <p class="get-started">
+                    New to JSMusicDB?
+                    <a
+                      href="https://www.arielext.org/"
+                      target="_blank"
+                      rel="noopener"
+                      >How to get started</a
+                    >
+                  </p>
                 </div>
               </div>
             `
