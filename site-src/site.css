@@ -361,8 +361,13 @@ section {
     }
   }
 }
+/* The labels are what you click; the radios are invisible. They still get a
+   24×24 box, so audits don't count them as too small touch targets. */
 .theme-radio {
   position: absolute;
+  width: 24px;
+  height: 24px;
+  margin: 0;
   opacity: 0;
   pointer-events: none;
 }
@@ -613,8 +618,12 @@ section {
 /* ---------------------------------------------------------------
    Tour: view switcher with radio tabs
    --------------------------------------------------------------- */
+/* invisible, 24×24 like .theme-radio */
 .tour-radio {
   position: absolute;
+  width: 24px;
+  height: 24px;
+  margin: 0;
   opacity: 0;
   pointer-events: none;
 }
@@ -1175,5 +1184,11 @@ footer {
     display: flex;
     flex-wrap: wrap;
     gap: 1.25rem;
+  }
+  /* at least 24px high, the minimum touch target */
+  nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.5rem;
   }
 }

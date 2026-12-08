@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>JSMusicDB: free, self-hosted music player for your own collection</title>
+    <title>JSMusicDB: free, self-hosted music player</title>
     <meta
       name="description"
       content="Stream your own music collection from your PC or NAS to any device. JSMusicDB is a free, open source web music player with FLAC, Last.fm and ListenBrainz."
@@ -28,7 +28,7 @@
       content="A free, open source music player for your own collection. Stream from your own server to any device: no subscription, no algorithm."
     />
     <!-- made by `pnpm site:card` -->
-    <meta property="og:image" content="../public/assets/social-card.jpg" />
+    <meta property="og:image" content="./images/social-card.jpg" />
     <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -41,7 +41,7 @@
       name="twitter:description"
       content="A free, open source music player for your own collection. Stream from your own server to any device: no subscription, no algorithm."
     />
-    <meta name="twitter:image" content="../public/assets/social-card.jpg" />
+    <meta name="twitter:image" content="./images/social-card.jpg" />
     <meta name="twitter:image:alt" content="JSMusicDB playing an album, with the text: Your music. Your server. Everywhere." />
 
     <!-- Structured data for search engines; __SOCIAL_CARD__ and __VERSION__ are filled in by the build -->
@@ -72,7 +72,13 @@
             "screenshot": "__SOCIAL_CARD__",
             "isAccessibleForFree": true,
             "license": "https://opensource.org/licenses/MIT",
-            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD",
+              "availability": "https://schema.org/OnlineOnly",
+              "url": "https://www.jsmusicdb.com/"
+            },
             "featureList": [
               "Streams your own music collection from node-mp3stream",
               "Installable on desktop and mobile, with media keys",
@@ -98,7 +104,9 @@
             "@type": "Person",
             "@id": "__SITE_URL__#author",
             "name": "Lucien Immink",
-            "url": "https://github.com/lucienimmink"
+            "url": "https://github.com/lucienimmink",
+            "image": "https://github.com/lucienimmink.png",
+            "sameAs": ["https://github.com/lucienimmink"]
           },
           {
             "@type": "FAQPage",
@@ -147,10 +155,13 @@
     <link rel="icon" href="../public/assets/favicon-32x32.png" sizes="32x32" type="image/png" />
     <link rel="icon" href="../public/assets/favicon-16x16.png" sizes="16x16" type="image/png" />
     <link rel="apple-touch-icon" href="../public/assets/android-chrome-192x192.png" />
+    <!-- imagesrcset and imagesizes match the hero image, so the preload is the one it uses -->
     <link
       rel="preload"
       as="image"
       href="../public/assets/screenshot-playing-light.webp"
+      imagesrcset="./images/screenshot-playing-light-960.webp 960w, ../public/assets/screenshot-playing-light.webp 1920w"
+      imagesizes="(max-width: 1192px) calc(100vw - 40px), 1152px"
       media="(prefers-color-scheme: light)"
       fetchpriority="high"
     />
@@ -158,6 +169,8 @@
       rel="preload"
       as="image"
       href="../public/assets/screenshot-playing-dark.webp"
+      imagesrcset="./images/screenshot-playing-dark-960.webp 960w, ../public/assets/screenshot-playing-dark.webp 1920w"
+      imagesizes="(max-width: 1192px) calc(100vw - 40px), 1152px"
       media="(prefers-color-scheme: dark)"
       fetchpriority="high"
     />
@@ -198,7 +211,7 @@
     <header class="headerbar">
       <div class="container">
         <a class="brand" href="./" aria-label="JSMusicDB home">
-          <span class="app-icon"><img src="../public/assets/android-chrome-96x96.png" width="96" height="96" alt="" /></span>
+          <span class="app-icon"><img src="../public/assets/android-chrome-48x48.png" srcset="../public/assets/android-chrome-48x48.png 1x, ../public/assets/android-chrome-96x96.png 2x" width="48" height="48" alt="" /></span>
           JSMusicDB
         </a>
         <nav class="nav" aria-label="Main menu">
@@ -243,12 +256,12 @@
 
           <div class="hero-shots">
             <div class="window">
-              <img class="light-only" src="../public/assets/screenshot-playing-light.webp" width="1920" height="1040" fetchpriority="high" alt="The JSMusicDB now playing screen with large album art, a spectrum analyzer and a glass control panel, in light mode" />
-              <img class="dark-only" src="../public/assets/screenshot-playing-dark.webp" width="1920" height="1040" fetchpriority="high" alt="The JSMusicDB now playing screen with large album art, a spectrum analyzer and a glass control panel, in dark mode" />
+              <img class="light-only" src="../public/assets/screenshot-playing-light.webp" srcset="./images/screenshot-playing-light-960.webp 960w, ../public/assets/screenshot-playing-light.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" fetchpriority="high" alt="The JSMusicDB now playing screen with large album art, a spectrum analyzer and a glass control panel, in light mode" />
+              <img class="dark-only" src="../public/assets/screenshot-playing-dark.webp" srcset="./images/screenshot-playing-dark-960.webp 960w, ../public/assets/screenshot-playing-dark.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" fetchpriority="high" alt="The JSMusicDB now playing screen with large album art, a spectrum analyzer and a glass control panel, in dark mode" />
             </div>
             <div class="phone" aria-hidden="true">
-              <img class="light-only" src="../public/assets/screenshot-album-light-xs.webp" width="651" height="951" decoding="async" alt="" />
-              <img class="dark-only" src="../public/assets/screenshot-album-dark-xs.webp" width="651" height="951" decoding="async" alt="" />
+              <img class="light-only" src="./images/screenshot-album-light-xs-325.webp" srcset="./images/screenshot-album-light-xs-325.webp 325w, ../public/assets/screenshot-album-light-xs.webp 651w" sizes="224px" width="651" height="951" decoding="async" alt="" />
+              <img class="dark-only" src="./images/screenshot-album-dark-xs-325.webp" srcset="./images/screenshot-album-dark-xs-325.webp 325w, ../public/assets/screenshot-album-dark-xs.webp 651w" sizes="224px" width="651" height="951" decoding="async" alt="" />
             </div>
           </div>
 

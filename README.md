@@ -493,9 +493,14 @@ Run `pnpm site:build` to build it into `site/` (ignored by git). Copy that folde
 
 The page describes itself to search engines with a title and description, Open Graph and X (Twitter) tags, and JSON-LD structured data: the web app, its source code, its author and the FAQ. When you change a FAQ answer, change it in the JSON-LD in the `<head>` too.
 
-The preview image shown when someone shares the site, `public/assets/social-card.jpg` (1200×630), is made from the now playing screenshot by `pnpm site:card`, with your installed Chrome or Edge. Run it after retaking screenshots.
+The website's own images are in `site-src/images/`, made from the screenshots by `pnpm site:images` with your installed Chrome or Edge:
 
-To work on the page, open `site-src/index.html` in a browser. After retaking screenshots, rebuild the site to pick them up.
+- `social-card.jpg` (1200×630): the preview shown when someone shares the site,
+- smaller copies of the hero screenshots (`-960`, `-325`), so phones and the small phone mock-up don't download the full-size ones.
+
+They are kept out of `public/` so they don't end up in the app. To work on the page, open `site-src/index.html` in a browser. After retaking screenshots, run `pnpm site:images` and rebuild the site.
+
+The web server should also send `Strict-Transport-Security: max-age=31536000` (HSTS), which tells browsers to always use HTTPS. That is a response header, so it can't be set from the page itself.
 
 ## PWA
 

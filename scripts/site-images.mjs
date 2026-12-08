@@ -1,12 +1,15 @@
-// Renders the social card (the preview image that Facebook, LinkedIn,
-// Mastodon, Slack, Discord, X and others show when someone shares the
-// website) to public/assets/social-card.jpg: `pnpm site:card`.
+// Makes the website's own images in site-src/images/ from the screenshots in
+// public/assets/: `pnpm site:images`. Run it again after retaking screenshots.
+// It uses your installed Chrome or Edge, like scripts/screenshots.mjs.
 //
-// 1200×630 is the size every one of them accepts; JPEG because not all of them
-// accept WebP, and WhatsApp skips images over about 300 KB. Run it again after retaking the screenshots. It uses your
-// installed Chrome or Edge, like scripts/screenshots.mjs.
+// - social-card.jpg: the preview that Facebook, LinkedIn, Mastodon, Slack,
+//   Discord, X and others show when someone shares the website. 1200×630 is
+//   the size all of them accept; JPEG because not all of them accept WebP, and
+//   WhatsApp skips images over about 300 KB.
+// - smaller copies of the hero screenshots, so phones and the small phone
+//   mock-up don't download the full-size ones.
 import { existsSync } from 'node:fs';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -31,10 +34,20 @@ if (!executablePath) {
   process.exit(1);
 }
 
-const asset = name => pathToFileURL(resolve('public/assets', name)).href;
-const output = resolve('public/assets/social-card.jpg');
+const ASSETS = resolve('public/assets');
+const OUTPUT = resolve('site-src/images');
 
-const html = `<!doctype html>
+// Smaller copies: [source in public/assets, width]. The name gets -<width>.
+const RESIZE = [
+  ['screenshot-playing-light.webp', 960],
+  ['screenshot-playing-dark.webp', 960],
+  ['screenshot-album-light-xs.webp', 325],
+  ['screenshot-album-dark-xs.webp', 325],
+];
+
+const asset = name => pathToFileURL(join(ASSETS, name)).href;
+
+const card = `<!doctype html>
 <html><head><style>
   * { box-sizing: border-box; margin: 0; }
   body {
@@ -67,18 +80,48 @@ const html = `<!doctype html>
   <div class="shot"><img src="${asset('screenshot-playing-dark.webp')}" alt="" /></div>
 </body></html>`;
 
+await mkdir(OUTPUT, { recursive: true });
+
 // a file, not setContent(): about:blank may not load file:// images
-const folder = await mkdtemp(join(tmpdir(), 'social-card-'));
-const card = join(folder, 'card.html');
-await writeFile(card, html);
+const folder = await mkdtemp(join(tmpdir(), 'site-images-'));
+const cardFile = join(folder, 'card.html');
+await writeFile(cardFile, card);
 
 const browser = await puppeteer.launch({ executablePath, headless: true });
 try {
   const page = await browser.newPage();
   await page.setViewport({ width: 1200, height: 630, deviceScaleFactor: 1 });
-  await page.goto(pathToFileURL(card).href, { waitUntil: 'load' });
-  await page.screenshot({ path: output, type: 'jpeg', quality: 88 });
-  console.log(`Saved ${output}`);
+  await page.goto(pathToFileURL(cardFile).href, { waitUntil: 'load' });
+  const cardPath = join(OUTPUT, 'social-card.jpg');
+  await page.screenshot({ path: cardPath, type: 'jpeg', quality: 88 });
+  console.log(`Saved ${cardPath}`);
+
+  // Scaled down in a canvas. The image goes in as a data: URL, because a
+  // file:// image would make the canvas unreadable.
+  for (const [name, width] of RESIZE) {
+    const source = `data:image/webp;base64,${(await readFile(join(ASSETS, name))).toString('base64')}`;
+    const dataUrl = await page.evaluate(
+      async (source, width) => {
+        const image = new Image();
+        image.src = source;
+        await image.decode();
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = Math.round(
+          (image.naturalHeight * width) / image.naturalWidth,
+        );
+        const context = canvas.getContext('2d');
+        context.imageSmoothingQuality = 'high';
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL('image/webp', 0.85);
+      },
+      source,
+      width,
+    );
+    const path = join(OUTPUT, name.replace(/\.webp$/, `-${width}.webp`));
+    await writeFile(path, Buffer.from(dataUrl.split(',')[1], 'base64'));
+    console.log(`Saved ${path}`);
+  }
 } finally {
   await browser.close();
   await rm(folder, { recursive: true, force: true });

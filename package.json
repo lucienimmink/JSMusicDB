@@ -94,7 +94,7 @@
     "screenshots": "node scripts/screenshots.mjs",
     "security:check": "node scripts/check-security-invariants.mjs",
     "site:build": "node scripts/build-site.mjs",
-    "site:card": "node scripts/social-card.mjs",
+    "site:images": "node scripts/site-images.mjs",
     "spec:bundle": "redocly bundle api-spec/openapi.yaml --output .tmp/node-mp3stream.openapi.yaml",
     "spec:check": "node scripts/check-generated.mjs",
     "spec:generate": "pnpm run spec:bundle && openapi-typesafe .tmp/node-mp3stream.openapi.yaml --output src/api/node-mp3stream/generated/schema.d.ts && node scripts/write-api-manifest.mjs",
