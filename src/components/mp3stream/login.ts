@@ -1,8 +1,8 @@
 import { LitElement, html, nothing } from 'lit';
-import { customElement, query, state } from 'lit/decorators.js';
+import { customElement, property, query, state } from 'lit/decorators.js';
+import { CLOSE_LOGIN_PREVIEW } from '../../utils/login-preview';
 import buttons from '../../styles/buttons';
 import container from '../../styles/container';
-import headers from '../../styles/headers';
 import login from '../../styles/login';
 import modals from '../../styles/modals';
 import {
@@ -35,10 +35,13 @@ export class LetterNav extends LitElement {
   hasError: boolean;
   @state()
   showInfoModal: boolean;
+  /** Dev server only: shown while already signed in, see login-preview. */
+  @property({ type: Boolean })
+  preview: boolean;
   @state()
   versionError: boolean;
   static get styles() {
-    return [container, headers, login, buttons, modals, forms];
+    return [container, buttons, forms, modals, login];
   }
   constructor() {
     super();
@@ -47,6 +50,7 @@ export class LetterNav extends LitElement {
     this.token = '';
     this.server = '';
     this.hasError = false;
+    this.preview = false;
     this.showInfoModal = true;
     this.versionError = false;
 
@@ -115,20 +119,26 @@ export class LetterNav extends LitElement {
       payload,
     );
   }
+  _closePreview() {
+    this.dispatchEvent(
+      new Event(CLOSE_LOGIN_PREVIEW, { bubbles: true, composed: true }),
+    );
+  }
   _toggleInfo() {
     this.showInfoModal = !this.showInfoModal;
   }
   private _renderModal() {
     return html`<div class="modal-wrapper" ?hidden=${!this.showInfoModal}>
-      <div class="modal-backdrop"></div>
-      <div class="modal">
+      <div class="modal-backdrop" @click=${this._toggleInfo}></div>
+      <div
+        class="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="info-title"
+      >
         <div class="modal-header">
-          <h2 class="header">What's this?</h2>
-          <button
-            class="btn btn-transparent btn-icon"
-            aria-label="toggle information"
-            @click=${this._toggleInfo}
-          >
+          <h2 id="info-title">What's this?</h2>
+          <button aria-label="Close" @click=${this._toggleInfo}>
             ${timesIcon}
           </button>
         </div>
@@ -150,14 +160,14 @@ export class LetterNav extends LitElement {
           </p>
           <p>
             Once installed just provide your username, password and streamer URL
-            as configured in node-mp3stream. We do not store your credentials
-            anywhere.
+            as configured in node-mp3stream. Your credentials are stored only in
+            node-mp3stream, never in JSMusicDB.
           </p>
         </div>
 
         <div class="modal-footer">
           <button class="btn btn-primary" @click=${this._toggleInfo}>
-            Dismiss
+            Got it
           </button>
         </div>
       </div>
@@ -166,24 +176,44 @@ export class LetterNav extends LitElement {
   render() {
     return html`
       ${
-        !this.token
+        !this.token || this.preview
           ? html`
               <div class="login">
-                <div class="container">
-                  <h2 class="header">
-                    Login to node-mp3stream
-                    <button
-                      class="btn btn-transparent btn-icon"
-                      aria-label="toggle information"
-                      @click=${this._toggleInfo}
-                    >
-                      ${infoIcon}
-                    </button>
-                  </h2>
+                <div class="login-page">
+                  ${
+                    this.preview
+                      ? html`
+                          <div class="preview-banner">
+                            Preview: you are still signed in
+                            <button
+                              class="btn btn-flat"
+                              type="button"
+                              @click=${this._closePreview}
+                            >
+                              Close
+                            </button>
+                          </div>
+                        `
+                      : nothing
+                  }
+                  <div class="app-icon">
+                    <img src="/assets/android-chrome-192x192.png" alt="" />
+                  </div>
+                  <h1>Sign in to node-mp3stream</h1>
+                  <p class="description">
+                    Connect to your own music server to play your collection.
+                  </p>
+                  <button
+                    class="btn btn-flat info-button"
+                    type="button"
+                    @click=${this._toggleInfo}
+                  >
+                    ${infoIcon} What's this?
+                  </button>
                   ${
                     this.hasError
                       ? html`
-                          <div class="alert">
+                          <div class="alert" role="alert">
                             Please check your username and password
                           </div>
                         `
@@ -192,7 +222,7 @@ export class LetterNav extends LitElement {
                   ${
                     this.versionError
                       ? html`
-                          <div class="alert">
+                          <div class="alert" role="alert">
                             This node-mp3stream version is incompatible or does
                             not support token refresh. Please update the server.
                           </div>
@@ -200,42 +230,53 @@ export class LetterNav extends LitElement {
                       : nothing
                   }
                   <form @submit="${(e: Event) => this._onSubmit(e)}">
-                    <div class="row">
-                      <label for="username">Username: </label>
-                      <input
-                        type="text"
-                        placeholder="John Doe"
-                        required
-                        id="username"
-                        name="name"
-                        .value=${this.username}
-                      />
+                    <div class="boxed-list">
+                      <div class="entry-row">
+                        <input
+                          type="text"
+                          placeholder=" "
+                          required
+                          id="username"
+                          name="name"
+                          autocomplete="username"
+                          .value=${this.username}
+                        />
+                        <label for="username">Username</label>
+                      </div>
+                      <div class="entry-row">
+                        <input
+                          type="password"
+                          placeholder=" "
+                          required
+                          id="password"
+                          name="password"
+                          autocomplete="current-password"
+                          .value=${this.password}
+                        />
+                        <label for="password">Password</label>
+                      </div>
+                      <div class="entry-row">
+                        <input
+                          type="text"
+                          placeholder=" "
+                          required
+                          id="server"
+                          name="server"
+                          autocomplete="url"
+                          inputmode="url"
+                          spellcheck="false"
+                          .value=${this.server}
+                        />
+                        <label for="server">Server</label>
+                      </div>
                     </div>
-                    <div class="row">
-                      <label for="password">Password:</label>
-                      <input
-                        type="password"
-                        placeholder="Password"
-                        required
-                        id="password"
-                        name="password"
-                        .value=${this.password}
-                      />
-                    </div>
-                    <div class="row">
-                      <label for="server">Server:</label>
-                      <input
-                        type="text"
-                        placeholder="http://localhost"
-                        required
-                        id="server"
-                        name="server"
-                        .value=${this.server}
-                      />
-                    </div>
-                    <div class="row buttons">
-                      <button class="btn btn-primary" type="submit">
-                        Submit
+                    <p class="hint">
+                      The address of your node-mp3stream server, such as
+                      http://localhost
+                    </p>
+                    <div class="actions">
+                      <button class="btn btn-primary pill" type="submit">
+                        Sign in
                       </button>
                     </div>
                   </form>

@@ -381,6 +381,10 @@ VITE_FANART_APIKEY=[your key]
 
 Run `pnpm start` for a dev server. Navigate to `http://localhost:5173/`. The app will automatically reload if you change any of the source files.
 
+To work on a sign-in screen without signing out, call `toggleLogin()` (node-mp3stream) or `toggleLogin('lastfm')` in the browser console on the dev server. Call it again to close the screen.
+
+The preview shows a banner with a _Close_ button. Signing in from the preview really signs in; _Skip_ on the Last.fm screen only closes the preview. Production builds leave this out.
+
 ## Build
 
 Run `pnpm build` to build the project. The build artifacts will be stored in the `dist/` directory.

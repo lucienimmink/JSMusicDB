@@ -16,6 +16,11 @@ import { dark, light } from './styles/themes';
 import { getSK } from './utils/lastfm-session';
 import { launchQueue } from './utils/launch-queue';
 import { getJwt } from './utils/node-mp3stream';
+import {
+  CLOSE_LOGIN_PREVIEW,
+  initLoginPreview,
+  type LoginPreview,
+} from './utils/login-preview';
 import { setDocumentStyles } from './utils/document-styles';
 import { startViewTransition } from './utils/view-transitions';
 import { getSettingByName } from './utils/settings';
@@ -82,6 +87,10 @@ export class LitMusicdb extends LitElement {
   hasSK: boolean;
   @state()
   hasToken: boolean;
+  /** Dev server only: a sign-in screen shown without signing out. */
+  @state()
+  loginPreview: LoginPreview | null = null;
+  private stopLoginPreview: (() => void) | undefined;
 
   @state()
   route: string;
@@ -122,6 +131,13 @@ export class LitMusicdb extends LitElement {
     this.addEventListener(OpenTrackInfoEvent.eventName, this._openTrackInfo);
     this.addEventListener(AlbumArtEvent.eventName, this._setAlbumArt);
     this._listenToServices();
+    if (import.meta.env.DEV) {
+      this.stopLoginPreview = initLoginPreview(
+        () => this.loginPreview,
+        preview => (this.loginPreview = preview),
+      );
+      this.addEventListener(CLOSE_LOGIN_PREVIEW, this._closeLoginPreview);
+    }
     this._init();
   }
   disconnectedCallback() {
@@ -131,7 +147,13 @@ export class LitMusicdb extends LitElement {
     this.removeEventListener(AlbumArtEvent.eventName, this._setAlbumArt);
     this.listeners?.abort();
     this.listeners = undefined;
+    this.stopLoginPreview?.();
+    this.stopLoginPreview = undefined;
+    this.removeEventListener(CLOSE_LOGIN_PREVIEW, this._closeLoginPreview);
   }
+  private _closeLoginPreview = () => {
+    this.loginPreview = null;
+  };
   private _listenToServices() {
     this.listeners?.abort();
     this.listeners = new AbortController();
@@ -260,8 +282,10 @@ export class LitMusicdb extends LitElement {
     ]);
   }
   protected willUpdate() {
-    if (!this.hasSK) void import('./components/last-fm/login');
-    if (!this.hasToken) void import('./components/mp3stream/login');
+    if (!this.hasSK || this.loginPreview === 'lastfm')
+      void import('./components/last-fm/login');
+    if (!this.hasToken || this.loginPreview === 'mp3stream')
+      void import('./components/mp3stream/login');
     if (this.showPlayer) void import('./components/player/player');
   }
   protected _changeUrl(url = '/') {
@@ -346,8 +370,20 @@ export class LitMusicdb extends LitElement {
               `
             : nothing
         }
-        ${!this.hasSK ? html`<lastfm-login></lastfm-login>` : nothing}
-        ${!this.hasToken ? html`<mp3stream-login></mp3stream-login>` : nothing}
+        ${
+          !this.hasSK || this.loginPreview === 'lastfm'
+            ? html`<lastfm-login
+                ?preview=${this.hasSK && this.loginPreview === 'lastfm'}
+              ></lastfm-login>`
+            : nothing
+        }
+        ${
+          !this.hasToken || this.loginPreview === 'mp3stream'
+            ? html`<mp3stream-login
+                ?preview=${this.hasToken && this.loginPreview === 'mp3stream'}
+              ></mp3stream-login>`
+            : nothing
+        }
         <div class="loading-wrapper" ?hidden=${!this.loading}>
           Loading...
           <loading-indicator></loading-indicator>
