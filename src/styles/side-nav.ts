@@ -34,7 +34,7 @@ export default css`
     }
   }
   .player ul {
-    height: calc(100vh - 100px - 81px);
+    height: calc(100vh - 100px - 80px);
   }
   app-link {
     --menu-content-justify: center;

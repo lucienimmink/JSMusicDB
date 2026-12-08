@@ -29,16 +29,17 @@ export default css`
     display: flex;
     flex-direction: row;
     align-items: center;
-    flex: 1 1 auto;
-    min-height: 0;
+    flex: 0 0 75px;
+    height: 75px;
     gap: 12px;
     padding-inline: 12px;
   }
   .art {
     flex: 0 0 auto;
-    align-self: stretch;
+    align-self: flex-end;
+    display: block;
     width: 75px;
-    aspect-ratio: 1 / 1;
+    height: 75px;
     margin-inline-start: -12px;
     overflow: hidden;
     album-art {

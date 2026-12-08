@@ -56,7 +56,8 @@ export default css`
     position: fixed;
     inset-inline: 0;
     bottom: 0;
-    height: 81px;
+    /* 1px border + 4px progress bar + 75px row */
+    height: 80px;
     box-sizing: border-box;
     z-index: 2;
     view-transition-name: player;
