@@ -3,13 +3,149 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>JSMusicDB: your own music collection, everywhere</title>
+    <title>JSMusicDB: free, self-hosted music player for your own collection</title>
     <meta
       name="description"
-      content="JSMusicDB is a fast, installable music player for your own music collection. No subscription, no algorithm: your music, from your server."
+      content="Stream your own music collection from your PC or NAS to any device. JSMusicDB is a free, open source web music player with FLAC, Last.fm and ListenBrainz."
     />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="author" content="Lucien Immink" />
+    <meta name="application-name" content="JSMusicDB" />
     <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#fafafb" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#222226" media="(prefers-color-scheme: dark)" />
+    <!-- __SITE_URL__ is filled in by scripts/build-site.mjs -->
+    <link rel="canonical" href="__SITE_URL__" />
+
+    <!-- Open Graph: the preview when the page is shared (Facebook, LinkedIn, Mastodon, Slack, Discord) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="JSMusicDB" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:url" content="__SITE_URL__" />
+    <meta property="og:title" content="JSMusicDB: your music, your server, everywhere" />
+    <meta
+      property="og:description"
+      content="A free, open source music player for your own collection. Stream from your own server to any device: no subscription, no algorithm."
+    />
+    <!-- made by `pnpm site:card` -->
+    <meta property="og:image" content="../public/assets/social-card.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="JSMusicDB playing an album, with the text: Your music. Your server. Everywhere." />
+
+    <!-- X / Twitter; it falls back to the Open Graph tags for the rest -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="JSMusicDB: your music, your server, everywhere" />
+    <meta
+      name="twitter:description"
+      content="A free, open source music player for your own collection. Stream from your own server to any device: no subscription, no algorithm."
+    />
+    <meta name="twitter:image" content="../public/assets/social-card.jpg" />
+    <meta name="twitter:image:alt" content="JSMusicDB playing an album, with the text: Your music. Your server. Everywhere." />
+
+    <!-- Structured data for search engines; __SOCIAL_CARD__ and __VERSION__ are filled in by the build -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "__SITE_URL__#website",
+            "url": "__SITE_URL__",
+            "name": "JSMusicDB",
+            "description": "The website of JSMusicDB, a free, open source, self-hosted music player.",
+            "inLanguage": "en"
+          },
+          {
+            "@type": "WebApplication",
+            "@id": "__SITE_URL__#app",
+            "name": "JSMusicDB",
+            "url": "https://www.jsmusicdb.com/",
+            "description": "A fast, installable web music player (PWA) for your own music collection. It streams from your own node-mp3stream server on a PC or NAS, plays FLAC with ReplayGain and scrobbles to Last.fm and ListenBrainz.",
+            "applicationCategory": "MultimediaApplication",
+            "applicationSubCategory": "Music player",
+            "operatingSystem": "Any, in a current web browser",
+            "browserRequirements": "Requires a current browser and a node-mp3stream server.",
+            "softwareVersion": "__VERSION__",
+            "image": "__SOCIAL_CARD__",
+            "screenshot": "__SOCIAL_CARD__",
+            "isAccessibleForFree": true,
+            "license": "https://opensource.org/licenses/MIT",
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+            "featureList": [
+              "Streams your own music collection from node-mp3stream",
+              "Installable on desktop and mobile, with media keys",
+              "Last.fm and ListenBrainz scrobbling",
+              "Smart playlists, artist radio and ListenBrainz Weekly Jams",
+              "FLAC and ReplayGain per album",
+              "Light and dark themes with an accent colour from the album art",
+              "Updates in the background without interrupting the music"
+            ],
+            "author": { "@id": "__SITE_URL__#author" },
+            "sameAs": ["https://github.com/lucienimmink/JSMusicDB"]
+          },
+          {
+            "@type": "SoftwareSourceCode",
+            "name": "JSMusicDB",
+            "codeRepository": "https://github.com/lucienimmink/JSMusicDB",
+            "programmingLanguage": "TypeScript",
+            "license": "https://opensource.org/licenses/MIT",
+            "targetProduct": { "@id": "__SITE_URL__#app" },
+            "author": { "@id": "__SITE_URL__#author" }
+          },
+          {
+            "@type": "Person",
+            "@id": "__SITE_URL__#author",
+            "name": "Lucien Immink",
+            "url": "https://github.com/lucienimmink"
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "What does JSMusicDB cost?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Nothing. JSMusicDB and node-mp3stream are open source and free to use under the MIT license." }
+              },
+              {
+                "@type": "Question",
+                "name": "Do I have to host JSMusicDB myself?",
+                "acceptedAnswer": { "@type": "Answer", "text": "No. Just go to www.jsmusicdb.com and sign in to your own node-mp3stream server. Building and hosting your own copy is optional, for those who want to." }
+              },
+              {
+                "@type": "Question",
+                "name": "Where are my username and password stored?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Only in node-mp3stream, on your own server. JSMusicDB never stores your credentials." }
+              },
+              {
+                "@type": "Question",
+                "name": "Where does my music live?",
+                "acceptedAnswer": { "@type": "Answer", "text": "On your own PC or NAS. The app streams straight from your node-mp3stream server. Only if you link Last.fm or ListenBrainz are the tracks you play scrobbled there." }
+              },
+              {
+                "@type": "Question",
+                "name": "Does it work on my phone?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Yes. JSMusicDB is an installable web app (PWA) that adapts to any screen, with controls on your lock screen and your device's media keys." }
+              },
+              {
+                "@type": "Question",
+                "name": "Which browsers are supported?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Current versions of modern browsers. JSMusicDB uses the web platform directly, without heavy polyfills, which keeps it small and fast." }
+              },
+              {
+                "@type": "Question",
+                "name": "How do I get new versions?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Automatically. The app checks for updates every hour and whenever it comes back to the foreground, installs them in the background and applies them once no music is playing. Don't want to wait? A dot on the settings icon lets you update right away." }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+
     <link rel="icon" href="../public/assets/favicon-32x32.png" sizes="32x32" type="image/png" />
+    <link rel="icon" href="../public/assets/favicon-16x16.png" sizes="16x16" type="image/png" />
     <link rel="apple-touch-icon" href="../public/assets/android-chrome-192x192.png" />
     <link
       rel="preload"
@@ -95,7 +231,8 @@
             <span class="eyebrow">Open source music player</span>
             <h1>Your music.<br /><span class="accent-text">Your server.</span> Everywhere.</h1>
             <p class="lead dim-label">
-              JSMusicDB turns your own music collection into a fast, beautiful streaming service. No subscription, no
+              JSMusicDB is a free, self-hosted web music player that turns your own music collection into a fast,
+              beautiful streaming service. No subscription, no
               algorithm deciding what you hear: just your albums, in the quality you collected them in.
             </p>
             <div class="button-row">

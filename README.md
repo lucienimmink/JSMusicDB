@@ -482,7 +482,18 @@ Run `pnpm site:build` to build it into `site/` (ignored by git). Copy that folde
 - copies only the images and icons the page uses, into `site/images/` and `site/icons/`,
 - minifies the stylesheet into `site/css/`,
 - gives every file except `index.html` a content hash in its name, so the server can cache them for a long time (for example `Cache-Control: max-age=31536000, immutable`) while `index.html` itself is revalidated,
-- uses relative URLs, so the site also works from a sub folder.
+- uses relative URLs, so the site also works from a sub folder,
+- fills in the absolute URLs that search engines and social cards need (canonical URL, Open Graph and X image, structured data) and writes `robots.txt` and `sitemap.xml`. They point to the address where the website is published, set with `SITE_URL` in your local `.env` file:
+
+  ```ruby
+  SITE_URL=https://www.arielext.org/
+  ```
+
+  The build stops if `SITE_URL` is missing. `.env.local` or an environment variable (`SITE_URL=https://example.com/ pnpm site:build`) overrides it. It has no `VITE_` prefix, so it is never built into the app.
+
+The page describes itself to search engines with a title and description, Open Graph and X (Twitter) tags, and JSON-LD structured data: the web app, its source code, its author and the FAQ. When you change a FAQ answer, change it in the JSON-LD in the `<head>` too.
+
+The preview image shown when someone shares the site, `public/assets/social-card.jpg` (1200×630), is made from the now playing screenshot by `pnpm site:card`, with your installed Chrome or Edge. Run it after retaking screenshots.
 
 To work on the page, open `site-src/index.html` in a browser. After retaking screenshots, rebuild the site to pick them up.
 

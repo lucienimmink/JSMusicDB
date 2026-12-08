@@ -7,7 +7,20 @@
 // page only has a small inline script (viewer navigation), which stays as is.
 import { readFile, rm, writeFile } from 'node:fs/promises';
 import { extname, resolve } from 'node:path';
-import { build } from 'vite';
+import { build, loadEnv } from 'vite';
+
+// Where the website is published, from SITE_URL in .env (or .env.local, or the
+// environment, which wins): used for the canonical URL, the social card, the
+// structured data, robots.txt and sitemap.xml. It has no VITE_ prefix, so it
+// never ends up in the app's JavaScript.
+const env = loadEnv('production', process.cwd(), 'SITE_');
+if (!env.SITE_URL) {
+  console.error(
+    'SITE_URL is not set: add it to .env, for example SITE_URL=https://www.example.com/',
+  );
+  process.exit(1);
+}
+const SITE_URL = new URL(env.SITE_URL).href;
 
 const root = resolve('site-src');
 const outDir = resolve('site');
@@ -50,15 +63,52 @@ await build({
   },
 });
 
+const html = resolve(outDir, 'index.html');
+let page = await readFile(html, 'utf8');
+
 // Vite marks the stylesheet crossorigin, which is pointless for a same-origin
 // file and makes browsers refuse it when the page is opened from disk.
-const html = resolve(outDir, 'index.html');
+page = page.replace(
+  /(<link rel="stylesheet")\s+crossorigin(?:="[^"]*")?/g,
+  '$1',
+);
+
+// Social cards and search engines need absolute URLs: Vite gives the social
+// card a relative one (./images/social-card-<hash>.jpg).
+const absolute = path => new URL(path, SITE_URL).href;
+page = page.replace(
+  /(<meta (?:property="og:image"|name="twitter:image") content=")([^"]+)"/g,
+  (_, start, path) => `${start}${absolute(path)}"`,
+);
+const socialCard = page.match(
+  /<meta property="og:image" content="([^"]+)"/,
+)?.[1];
+if (!socialCard) throw new Error('No og:image in the built page');
+
+const { version } = JSON.parse(await readFile('package.json', 'utf8'));
+page = page
+  .replaceAll('__SITE_URL__', SITE_URL)
+  .replaceAll('__SOCIAL_CARD__', socialCard)
+  .replaceAll('__VERSION__', version);
+if (/__[A-Z_]+__/.test(page))
+  throw new Error('A placeholder in site-src/index.html was not filled in');
+await writeFile(html, page);
+
+// For search engines: crawl everything, and where the sitemap is.
 await writeFile(
-  html,
-  (await readFile(html, 'utf8')).replace(
-    /(<link rel="stylesheet")\s+crossorigin(?:="[^"]*")?/g,
-    '$1',
-  ),
+  resolve(outDir, 'robots.txt'),
+  `User-agent: *\nAllow: /\n\nSitemap: ${absolute('sitemap.xml')}\n`,
+);
+await writeFile(
+  resolve(outDir, 'sitemap.xml'),
+  `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>${SITE_URL}</loc>
+    <lastmod>${new Date().toISOString().slice(0, 10)}</lastmod>
+  </url>
+</urlset>
+`,
 );
 
 console.log(`\nThe website is in ${outDir}: copy that folder to the server.`);
