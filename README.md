@@ -486,7 +486,7 @@ Run `pnpm site:build` to build it into `site/` (ignored by git). Copy that folde
 - fills in the absolute URLs that search engines and social cards need (canonical URL, Open Graph and X image, structured data) and writes `robots.txt` and `sitemap.xml`. They point to the address where the website is published, set with `SITE_URL` in your local `.env` file:
 
   ```ruby
-  SITE_URL=https://www.arielext.org/
+  SITE_URL=https://www.example.com
   ```
 
   The build stops if `SITE_URL` is missing. `.env.local` or an environment variable (`SITE_URL=https://example.com/ pnpm site:build`) overrides it. It has no `VITE_` prefix, so it is never built into the app.
