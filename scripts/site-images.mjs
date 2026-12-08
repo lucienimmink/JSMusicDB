@@ -39,8 +39,8 @@ const OUTPUT = resolve('site-src/images');
 
 // Smaller copies: [source in public/assets, width]. The name gets -<width>.
 const RESIZE = [
-  ['screenshot-playing-light.webp', 960],
-  ['screenshot-playing-dark.webp', 960],
+  ['screenshot-playing-small-art-light.webp', 960],
+  ['screenshot-playing-small-art-dark.webp', 960],
   ['screenshot-album-light-xs.webp', 325],
   ['screenshot-album-dark-xs.webp', 325],
 ];
