@@ -456,6 +456,19 @@ Options:
 
 The list of screenshots, with their route, settings and sizes, is the `SHOTS` array at the top of the script. The sign-in screens are shown with `toggleLogin()`, so they need the dev server, and are filled in with the example account in `DUMMY_LOGIN` instead of your own. They are taken first, before any music plays: the script turns off _Save playlist state_ and reloads the app, so they show the default accent colour. The theme and the settings it changes are put back when it finishes. If you add or rename screenshots, also update the `screenshots` list of the manifest in `vite.config.js` and the images above.
 
+## Website
+
+The promotional website for JSMusicDB lives in `site-src/`: `index.html` and `site.css`, with the screenshots and icons taken straight from `public/assets/`. Everything works without JavaScript; a small inline script only adds previous/next navigation (buttons and arrow keys) to the screenshot viewer.
+
+Run `pnpm site:build` to build it into `site/` (ignored by git). Copy that folder to the web server as-is. The build, done by `scripts/build-site.mjs` with Vite:
+
+- copies only the images and icons the page uses, into `site/images/` and `site/icons/`,
+- minifies the stylesheet into `site/css/`,
+- gives every file except `index.html` a content hash in its name, so the server can cache them for a long time (for example `Cache-Control: max-age=31536000, immutable`) while `index.html` itself is revalidated,
+- uses relative URLs, so the site also works from a sub folder.
+
+To work on the page, open `site-src/index.html` in a browser. After retaking screenshots, rebuild the site to pick them up.
+
 ## PWA
 
 ![Build and deploy](https://github.com/lucienimmink/JSMusicDB/workflows/Build%20and%20deploy/badge.svg)
