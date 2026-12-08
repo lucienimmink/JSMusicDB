@@ -1,0 +1,1421 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>JSMusicDB: your own music collection, everywhere</title>
+    <meta
+      name="description"
+      content="JSMusicDB is a fast, installable music player for your own music collection. No subscription, no algorithm: your music, from your server."
+    />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="../public/assets/favicon-32x32.png" sizes="32x32" />
+    <style>
+      /* ---------------------------------------------------------------
+         Design tokens: the libadwaita palette, same as the app
+         --------------------------------------------------------------- */
+      :root {
+        color-scheme: light dark;
+
+        --accent-bg: #3584e4;
+        --accent: light-dark(#1a5fb4, #78aeed);
+        --accent-fg: #ffffff;
+
+        --background: light-dark(#fafafb, #222226);
+        --background2: light-dark(#ebebed, #2e2e32);
+        --background3: light-dark(#ffffff, #36363a);
+        --text-color: light-dark(rgb(0 0 6 / 80%), #ffffff);
+        --heading-color: light-dark(rgb(0 0 6 / 88%), #ffffff);
+        --border-colour: light-dark(rgb(0 0 6 / 15%), rgb(255 255 255 / 15%));
+        --dim-opacity: 0.7;
+
+        --radius-small: 6px;
+        --radius-medium: 9px;
+        --radius-large: 12px;
+
+        --hover-bg: color-mix(in srgb, currentColor 7%, transparent);
+        --active-bg: color-mix(in srgb, currentColor 16%, transparent);
+        --button-bg: color-mix(in srgb, currentColor 10%, transparent);
+        --button-hover-bg: color-mix(in srgb, currentColor 15%, transparent);
+        --button-active-bg: color-mix(in srgb, currentColor 30%, transparent);
+
+        --card-shadow:
+          0 0 0 1px light-dark(rgb(0 0 6 / 3%), rgb(0 0 6 / 9%)),
+          0 1px 3px 1px light-dark(rgb(0 0 6 / 7%), rgb(0 0 6 / 18%)),
+          0 2px 6px 2px light-dark(rgb(0 0 6 / 3%), rgb(0 0 6 / 9%));
+        --dialog-shadow:
+          0 1px 3px 1px light-dark(rgb(0 0 6 / 9%), rgb(0 0 6 / 36%)),
+          0 2px 14px 5px light-dark(rgb(0 0 6 / 15%), rgb(0 0 6 / 40%));
+
+        --glass-background: linear-gradient(
+          to top,
+          light-dark(rgb(from #ebebed r g b / 75%), rgb(from #2e2e32 r g b / 55%)),
+          light-dark(rgb(from #ebebed r g b / 65%), rgb(from #2e2e32 r g b / 45%))
+        );
+        --glass-filter: blur(15px) saturate(2);
+
+        --colour-transition:
+          color 0.25s linear, background-color 0.25s linear,
+          border-color 0.25s linear, outline-color 0.25s linear,
+          fill 0.25s linear, stroke 0.25s linear;
+
+        /* libadwaita's ease-out-cubic, for movement */
+        --ease-out: cubic-bezier(0.215, 0.61, 0.355, 1);
+        interpolate-size: allow-keywords;
+
+        --content-width: 72rem;
+        --font:
+          'Adwaita Sans', Cantarell, system-ui, 'Segoe UI', Roboto, Helvetica,
+          Arial, sans-serif;
+        --font-mono:
+          'Adwaita Mono', 'Source Code Pro', ui-monospace, 'Cascadia Code',
+          Consolas, monospace;
+      }
+
+      /* Theme choice without JavaScript: radio buttons + :has() */
+      :root:has(#theme-light:checked) {
+        color-scheme: light;
+      }
+      :root:has(#theme-dark:checked) {
+        color-scheme: dark;
+      }
+
+      /* Light/dark screenshots follow the chosen theme */
+      .dark-only {
+        display: none;
+      }
+      :root:has(#theme-dark:checked) {
+        .light-only {
+          display: none;
+        }
+        .dark-only {
+          display: block;
+        }
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:has(#theme-system:checked) {
+          .light-only {
+            display: none;
+          }
+          .dark-only {
+            display: block;
+          }
+        }
+      }
+
+      /* ---------------------------------------------------------------
+         Base
+         --------------------------------------------------------------- */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+        scroll-padding-top: 4.5rem;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        scrollbar-color: var(--accent) var(--background);
+        scrollbar-width: thin;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+        *,
+        *::before,
+        *::after,
+        ::details-content {
+          animation-duration: 0.01ms !important;
+          animation-delay: 0s !important;
+          transition-duration: 0.01ms !important;
+          transition-delay: 0s !important;
+        }
+      }
+      body {
+        margin: 0;
+        background: var(--background);
+        color: var(--text-color);
+        font-family: var(--font);
+        font-size: 1rem;
+        line-height: 1.55;
+        transition: var(--colour-transition);
+      }
+      ::selection {
+        background-color: var(--accent-bg);
+        color: var(--accent-fg);
+      }
+      img {
+        display: block;
+        max-width: 100%;
+        height: auto;
+      }
+      a {
+        color: var(--accent);
+        text-decoration: none;
+        transition: var(--colour-transition);
+        &:hover {
+          text-decoration: underline;
+        }
+      }
+      :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+        border-radius: var(--radius-small);
+      }
+      h1,
+      h2,
+      h3 {
+        color: var(--heading-color);
+        line-height: 1.2;
+        margin: 0;
+        transition: var(--colour-transition);
+      }
+      h1 {
+        font-size: clamp(2.25rem, 5vw, 3.75rem);
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+      h2 {
+        font-size: clamp(1.75rem, 3.5vw, 2.5rem);
+        font-weight: 800;
+        letter-spacing: -0.015em;
+      }
+      h3 {
+        font-size: 1.125rem;
+        font-weight: 700;
+      }
+      p {
+        margin: 0;
+      }
+      .dim-label {
+        opacity: var(--dim-opacity);
+      }
+      .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      .container {
+        width: min(100% - 2.5rem, var(--content-width));
+        margin-inline: auto;
+      }
+      section {
+        padding-block: clamp(4rem, 9vw, 7rem);
+      }
+      .section-head {
+        max-width: 44rem;
+        margin: 0 auto 3rem;
+        text-align: center;
+        display: grid;
+        gap: 0.875rem;
+        p {
+          font-size: 1.125rem;
+        }
+      }
+      .eyebrow {
+        color: var(--accent);
+        font-weight: 700;
+        font-size: 0.875rem;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        transition: var(--colour-transition);
+      }
+      .icon {
+        width: 1rem;
+        height: 1rem;
+        flex: none;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.5;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      /* ---------------------------------------------------------------
+         Buttons (libadwaita: flat, suggested-action, pill)
+         --------------------------------------------------------------- */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        min-height: 2.125rem;
+        padding: 0.3125rem 0.875rem;
+        border: 0;
+        border-radius: var(--radius-small);
+        font: inherit;
+        font-weight: 700;
+        line-height: 1.5;
+        cursor: pointer;
+        text-decoration: none;
+        color: var(--text-color);
+        background-color: var(--button-bg);
+        transition: var(--colour-transition);
+        &:hover {
+          text-decoration: none;
+          background-color: var(--button-hover-bg);
+        }
+        &:active {
+          background-color: var(--button-active-bg);
+        }
+      }
+      .btn.flat {
+        background-color: transparent;
+        &:hover {
+          background-color: var(--hover-bg);
+        }
+        &:active {
+          background-color: var(--active-bg);
+        }
+      }
+      .btn.suggested {
+        background-color: var(--accent-bg);
+        color: var(--accent-fg);
+        &:hover {
+          background-color: color-mix(in srgb, var(--accent-bg), white 10%);
+        }
+        &:active {
+          background-color: color-mix(in srgb, var(--accent-bg), black 20%);
+        }
+      }
+      .btn.pill {
+        border-radius: 9999px;
+        padding: 0.625rem 2rem;
+        font-size: 1.0625rem;
+      }
+
+      /* ---------------------------------------------------------------
+         Header bar (frosted glass, sticky)
+         --------------------------------------------------------------- */
+      .headerbar {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        background: var(--glass-background);
+        backdrop-filter: var(--glass-filter);
+        box-shadow: 0 1px 0 var(--border-colour);
+        transition: var(--colour-transition);
+        .container {
+          display: flex;
+          align-items: center;
+          gap: 1rem;
+          min-height: 3.25rem;
+        }
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 0.625rem;
+        color: var(--heading-color);
+        font-weight: 800;
+        font-size: 1.25rem;
+        &:hover {
+          text-decoration: none;
+        }
+      }
+      .app-icon {
+        display: grid;
+        place-items: center;
+        width: 2rem;
+        aspect-ratio: 1;
+        border-radius: 22%;
+        background: linear-gradient(160deg, #62a0ea, #1a5fb4);
+        box-shadow: var(--card-shadow);
+        img {
+          width: 85%;
+        }
+      }
+      .nav {
+        display: flex;
+        gap: 0.25rem;
+        margin-inline-start: auto;
+      }
+      @media (max-width: 860px) {
+        .nav {
+          display: none;
+        }
+        .theme-switch {
+          margin-inline-start: auto;
+        }
+      }
+
+      /* Linked toggle buttons for light / dark / system */
+      .theme-switch {
+        display: inline-flex;
+        padding: 0;
+        margin: 0;
+        border: 0;
+        label {
+          display: grid;
+          place-items: center;
+          width: 2.25rem;
+          height: 2.125rem;
+          cursor: pointer;
+          background-color: var(--button-bg);
+          transition: var(--colour-transition);
+          &:hover {
+            background-color: var(--button-hover-bg);
+          }
+          &:first-of-type {
+            border-radius: var(--radius-small) 0 0 var(--radius-small);
+          }
+          &:last-of-type {
+            border-radius: 0 var(--radius-small) var(--radius-small) 0;
+          }
+          & + label {
+            margin-inline-start: 1px;
+          }
+        }
+      }
+      .theme-radio {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+      }
+      :root:has(#theme-system:checked) label[for='theme-system'],
+      :root:has(#theme-light:checked) label[for='theme-light'],
+      :root:has(#theme-dark:checked) label[for='theme-dark'] {
+        background-color: var(--button-active-bg);
+      }
+      :root:has(#theme-system:focus-visible) label[for='theme-system'],
+      :root:has(#theme-light:focus-visible) label[for='theme-light'],
+      :root:has(#theme-dark:focus-visible) label[for='theme-dark'] {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      /* Banner (AdwBanner) */
+      .banner {
+        background: color-mix(in srgb, var(--accent-bg) 14%, var(--background));
+        transition: var(--colour-transition);
+        .container {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-wrap: wrap;
+          gap: 0.5rem 1rem;
+          min-height: 2.75rem;
+          padding-block: 0.375rem;
+          text-align: center;
+        }
+        strong {
+          color: var(--heading-color);
+        }
+      }
+
+      /* ---------------------------------------------------------------
+         Hero
+         --------------------------------------------------------------- */
+      .hero {
+        position: relative;
+        overflow: hidden;
+        padding-block: clamp(3.5rem, 8vw, 6rem) 0;
+        isolation: isolate;
+        &::before {
+          content: '';
+          position: absolute;
+          inset: -20% -10% auto;
+          height: 80%;
+          z-index: -1;
+          background:
+            radial-gradient(
+              closest-side at 30% 50%,
+              color-mix(in srgb, var(--accent-bg) 28%, transparent),
+              transparent
+            ),
+            radial-gradient(
+              closest-side at 75% 40%,
+              color-mix(in srgb, #c01c28 16%, transparent),
+              transparent
+            );
+          filter: blur(40px);
+        }
+      }
+      .hero-copy {
+        text-align: center;
+        max-width: 48rem;
+        margin-inline: auto;
+        display: grid;
+        gap: 1.25rem;
+        justify-items: center;
+        .lead {
+          font-size: clamp(1.125rem, 2vw, 1.3rem);
+          max-width: 40rem;
+        }
+      }
+      .accent-text {
+        color: var(--accent);
+        transition: var(--colour-transition);
+      }
+      .button-row {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.75rem;
+        margin-top: 0.5rem;
+      }
+      .hero-shots {
+        position: relative;
+        margin-top: clamp(2.5rem, 6vw, 4rem);
+        padding-bottom: clamp(3rem, 6vw, 5rem);
+      }
+      .window {
+        border-radius: var(--radius-large);
+        overflow: hidden;
+        background: var(--background2);
+        box-shadow: var(--dialog-shadow);
+        transition: var(--colour-transition);
+        img {
+          width: 100%;
+        }
+      }
+      .phone {
+        position: absolute;
+        right: clamp(-0.5rem, 2vw, 2rem);
+        bottom: 0;
+        width: clamp(8rem, 22%, 15rem);
+        border-radius: 1.75rem;
+        padding: 0.5rem;
+        background: light-dark(#ffffff, #36363a);
+        box-shadow: var(--dialog-shadow);
+        transition: var(--colour-transition);
+        img {
+          border-radius: 1.25rem;
+          width: 100%;
+        }
+      }
+      @media (max-width: 640px) {
+        .phone {
+          display: none;
+        }
+      }
+
+      /* Stats */
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+        gap: 1rem;
+        padding-block: 0 clamp(2rem, 5vw, 3rem);
+      }
+      .stat {
+        text-align: center;
+        padding: 1.25rem 1rem;
+        .value {
+          display: block;
+          font-size: 2rem;
+          font-weight: 800;
+          color: var(--accent);
+          transition: var(--colour-transition);
+        }
+      }
+
+      /* ---------------------------------------------------------------
+         Cards and boxed lists
+         --------------------------------------------------------------- */
+      .card {
+        background: var(--background3);
+        border-radius: var(--radius-large);
+        box-shadow: var(--card-shadow);
+        transition: var(--colour-transition);
+      }
+      .alt {
+        background: var(--background2);
+        transition: var(--colour-transition);
+      }
+      .features {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+        gap: 1rem;
+      }
+      .feature {
+        padding: 1.5rem;
+        display: grid;
+        align-content: start;
+        gap: 0.625rem;
+        p {
+          opacity: var(--dim-opacity);
+        }
+      }
+      .feature-icon {
+        display: grid;
+        place-items: center;
+        width: 2.75rem;
+        height: 2.75rem;
+        border-radius: var(--radius-medium);
+        color: var(--accent);
+        background: color-mix(in srgb, var(--accent-bg) 14%, transparent);
+        margin-bottom: 0.25rem;
+        transition: var(--colour-transition);
+        .icon {
+          width: 1.375rem;
+          height: 1.375rem;
+        }
+      }
+
+      .boxed-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        > li,
+        > details {
+          border-top: 1px solid var(--border-colour);
+          transition: var(--colour-transition);
+          &:first-child {
+            border-top: 0;
+          }
+        }
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 0.875rem 1.125rem;
+        min-height: 3.5rem;
+        .title {
+          font-weight: 600;
+          color: var(--heading-color);
+          transition: var(--colour-transition);
+        }
+        .subtitle {
+          font-size: 0.9375rem;
+          opacity: var(--dim-opacity);
+        }
+        .suffix {
+          margin-inline-start: auto;
+          flex: none;
+        }
+      }
+      .tag {
+        display: inline-block;
+        padding: 0.125rem 0.625rem;
+        border-radius: 9999px;
+        font-size: 0.8125rem;
+        font-weight: 700;
+        white-space: nowrap;
+        transition: var(--colour-transition);
+        &.yes {
+          color: light-dark(#1b8553, #8ff0a4);
+          background: light-dark(rgb(46 194 126 / 14%), rgb(46 194 126 / 20%));
+        }
+        &.no {
+          color: light-dark(#c30000, #ff938c);
+          background: light-dark(rgb(224 27 36 / 10%), rgb(224 27 36 / 20%));
+        }
+      }
+
+      /* Comparison */
+      .compare {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+        gap: 1.5rem;
+        max-width: 60rem;
+        margin-inline: auto;
+      }
+      .compare h3 {
+        padding: 0 0.25rem 0.625rem;
+      }
+
+      /* ---------------------------------------------------------------
+         Tour: view switcher with radio tabs
+         --------------------------------------------------------------- */
+      .tour-radio {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .view-switcher {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.25rem;
+        width: fit-content;
+        max-width: 100%;
+        margin: 0 auto 2rem;
+        padding: 0.25rem;
+        border-radius: var(--radius-medium);
+        background: var(--button-bg);
+        transition: var(--colour-transition);
+        label {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.5rem;
+          padding: 0.375rem 0.875rem;
+          border-radius: var(--radius-small);
+          font-weight: 700;
+          cursor: pointer;
+          transition:
+            var(--colour-transition),
+            box-shadow 0.25s var(--ease-out);
+          &:hover {
+            background-color: var(--hover-bg);
+          }
+        }
+      }
+      /* A panel animates in each time it goes from display: none to block */
+      @keyframes panel-in {
+        from {
+          opacity: 0;
+          transform: translateY(1rem) scale(0.985);
+        }
+      }
+      @keyframes caption-in {
+        from {
+          opacity: 0;
+          transform: translateY(0.5rem);
+        }
+      }
+      .tour-panel {
+        display: none;
+        animation: panel-in 0.4s var(--ease-out) both;
+        figcaption {
+          animation: caption-in 0.4s 0.1s var(--ease-out) both;
+          margin-top: 1.25rem;
+          text-align: center;
+          max-width: 40rem;
+          margin-inline: auto;
+          strong {
+            color: var(--heading-color);
+          }
+        }
+      }
+      .tour:has(#v-home:checked) [data-view='home'],
+      .tour:has(#v-album:checked) [data-view='album'],
+      .tour:has(#v-artists:checked) [data-view='artists'],
+      .tour:has(#v-playlists:checked) [data-view='playlists'],
+      .tour:has(#v-playing:checked) [data-view='playing'],
+      .tour:has(#v-settings:checked) [data-view='settings'] {
+        display: block;
+      }
+      .tour:has(#v-home:checked) label[for='v-home'],
+      .tour:has(#v-album:checked) label[for='v-album'],
+      .tour:has(#v-artists:checked) label[for='v-artists'],
+      .tour:has(#v-playlists:checked) label[for='v-playlists'],
+      .tour:has(#v-playing:checked) label[for='v-playing'],
+      .tour:has(#v-settings:checked) label[for='v-settings'] {
+        background: var(--background3);
+        color: var(--accent);
+        box-shadow: var(--card-shadow);
+      }
+      .tour:has(.tour-radio:focus-visible) .view-switcher {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      /* Theme demo: light and dark side by side */
+      .theme-demo {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+        gap: 1.5rem;
+        figure {
+          margin: 0;
+        }
+        figcaption {
+          margin-top: 0.75rem;
+          text-align: center;
+          font-weight: 600;
+        }
+      }
+
+      /* ---------------------------------------------------------------
+         Guide
+         --------------------------------------------------------------- */
+      .steps {
+        list-style: none;
+        margin: 0 auto;
+        padding: 0;
+        max-width: 52rem;
+        display: grid;
+        gap: 1rem;
+        counter-reset: step;
+      }
+      .step {
+        counter-increment: step;
+        position: relative;
+        display: grid;
+        gap: 0.625rem;
+        padding: 1.5rem 1.5rem 1.5rem 5rem;
+        &::before {
+          content: counter(step);
+          position: absolute;
+          top: 1.25rem;
+          left: 1.5rem;
+          display: grid;
+          place-items: center;
+          width: 2.5rem;
+          height: 2.5rem;
+          border-radius: 50%;
+          background: var(--accent-bg);
+          color: var(--accent-fg);
+          font-weight: 800;
+          font-size: 1.125rem;
+        }
+        > * {
+          min-width: 0;
+        }
+        > p:not(.actions) {
+          opacity: var(--dim-opacity);
+        }
+        > ul:not(.boxed-list) {
+          margin: 0;
+          padding-inline-start: 1.25rem;
+          opacity: var(--dim-opacity);
+        }
+        > h3 {
+          margin-top: 0.5rem;
+        }
+      }
+      @media (max-width: 480px) {
+        .step {
+          padding: 4.25rem 1.25rem 1.25rem;
+        }
+      }
+      pre,
+      code {
+        font-family: var(--font-mono);
+        font-size: 0.9em;
+      }
+      :not(pre) > code {
+        padding: 0.0625rem 0.375rem;
+        border-radius: var(--radius-small);
+        background: var(--button-bg);
+        transition: var(--colour-transition);
+      }
+      pre {
+        margin: 0.375rem 0 0;
+        padding: 0.875rem 1rem;
+        border-radius: var(--radius-medium);
+        background: light-dark(#f2f2f4, #1d1d20);
+        box-shadow: inset 0 0 0 1px var(--border-colour);
+        overflow-x: auto;
+        line-height: 1.6;
+        transition: var(--colour-transition);
+        code {
+          font-size: 0.875rem;
+        }
+        .prompt {
+          user-select: none;
+          opacity: 0.5;
+        }
+        .comment {
+          opacity: 0.55;
+        }
+      }
+      .note {
+        display: flex;
+        gap: 0.625rem;
+        align-items: flex-start;
+        padding: 0.75rem 1rem;
+        border-radius: var(--radius-medium);
+        background: color-mix(in srgb, var(--accent-bg) 10%, transparent);
+        font-size: 0.9375rem;
+        transition: var(--colour-transition);
+        .icon {
+          margin-top: 0.25rem;
+          color: var(--accent);
+        }
+      }
+      .login-mock {
+        margin-top: 0.5rem;
+        max-width: 24rem;
+        .row {
+          justify-content: space-between;
+        }
+        .field {
+          font-family: var(--font-mono);
+          font-size: 0.875rem;
+          opacity: var(--dim-opacity);
+        }
+      }
+
+      /* ---------------------------------------------------------------
+         FAQ: expander rows using <details>
+         --------------------------------------------------------------- */
+      /* Expanders open and close smoothly where ::details-content and
+         interpolate-size are supported; elsewhere they toggle instantly */
+      .expander {
+        &::details-content {
+          block-size: 0;
+          overflow-y: clip;
+          opacity: 0;
+          transition:
+            block-size 0.3s var(--ease-out),
+            opacity 0.3s var(--ease-out),
+            content-visibility 0.3s allow-discrete;
+        }
+        &[open]::details-content {
+          block-size: auto;
+          opacity: 1;
+        }
+        > summary {
+          list-style: none;
+          cursor: pointer;
+          &::-webkit-details-marker {
+            display: none;
+          }
+          .icon {
+            transition:
+              transform 0.3s var(--ease-out),
+              var(--colour-transition);
+          }
+        }
+        &[open] > summary .icon {
+          transform: rotate(90deg);
+        }
+        > :not(summary) {
+          transform: translateY(-0.375rem);
+          transition: transform 0.3s var(--ease-out);
+        }
+        &[open] > :not(summary) {
+          transform: none;
+        }
+      }
+
+      .faq {
+        max-width: 48rem;
+        margin-inline: auto;
+        summary {
+          list-style: none;
+          cursor: pointer;
+          transition: var(--colour-transition);
+          &::-webkit-details-marker {
+            display: none;
+          }
+          &:hover {
+            background-color: var(--hover-bg);
+          }
+        }
+        .answer {
+          margin: 0;
+          padding: 0 1.125rem 1.125rem;
+          opacity: var(--dim-opacity);
+        }
+      }
+
+      /* Advanced guide: an expander row that holds the self-hosting steps */
+      .advanced {
+        max-width: 52rem;
+        margin: 3rem auto 0;
+        > summary {
+          border-radius: var(--radius-large);
+          transition: var(--colour-transition);
+          &:hover {
+            background-color: color-mix(in srgb, var(--background3), currentColor 4%);
+          }
+          .title {
+            font-size: 1.0625rem;
+          }
+        }
+        &[open] > summary {
+          border-radius: var(--radius-large) var(--radius-large) 0 0;
+        }
+        .advanced-body {
+          display: grid;
+          gap: 1rem;
+          padding: 0 1rem 1rem;
+          > p {
+            padding: 0 0.25rem;
+            opacity: var(--dim-opacity);
+          }
+        }
+        .step {
+          background: var(--background);
+          box-shadow: none;
+          border: 1px solid var(--border-colour);
+        }
+      }
+
+      /* ---------------------------------------------------------------
+         Status page CTA + footer
+         --------------------------------------------------------------- */
+      .status-page {
+        text-align: center;
+        display: grid;
+        justify-items: center;
+        gap: 1.25rem;
+        .app-icon {
+          width: 8rem;
+          border-radius: 28%;
+          margin-bottom: 0.5rem;
+        }
+        p {
+          max-width: 34rem;
+          font-size: 1.125rem;
+        }
+      }
+      footer {
+        border-top: 1px solid var(--border-colour);
+        padding-block: 2rem;
+        font-size: 0.9375rem;
+        transition: var(--colour-transition);
+        .container {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 0.75rem 2rem;
+          justify-content: space-between;
+        }
+        nav {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 1.25rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Theme choice (CSS only): the labels live in the header bar -->
+    <input class="theme-radio" type="radio" name="theme" id="theme-system" checked aria-label="System theme" />
+    <input class="theme-radio" type="radio" name="theme" id="theme-light" aria-label="Light theme" />
+    <input class="theme-radio" type="radio" name="theme" id="theme-dark" aria-label="Dark theme" />
+
+    <!-- SVG icons (symbolic style) -->
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="i-sun" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3" /><path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3.05 3.05l1.06 1.06M11.89 11.89l1.06 1.06M3.05 12.95l1.06-1.06M11.89 4.11l1.06-1.06" /></symbol>
+      <symbol id="i-moon" viewBox="0 0 16 16"><path d="M13.5 9.5A5.5 5.5 0 0 1 6.5 2.5a5.5 5.5 0 1 0 7 7z" /></symbol>
+      <symbol id="i-auto" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" /><path d="M8 2v12a6 6 0 0 0 0-12z" fill="currentColor" /></symbol>
+      <symbol id="i-server" viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="5" rx="1.5" /><rect x="2" y="9" width="12" height="5" rx="1.5" /><path d="M5 4.5h.01M5 11.5h.01" /></symbol>
+      <symbol id="i-bolt" viewBox="0 0 16 16"><path d="M9 1.5 3.5 9H8l-1 5.5L12.5 7H8z" /></symbol>
+      <symbol id="i-devices" viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="10" height="7" rx="1" /><path d="M4 12.5h5" /><rect x="11" y="6.5" width="3.5" height="7" rx="1" /></symbol>
+      <symbol id="i-scrobble" viewBox="0 0 16 16"><path d="M2 8a6 6 0 1 0 1.8-4.3" /><path d="M2 2.5v3h3" /><path d="M8 5v3l2 1.5" /></symbol>
+      <symbol id="i-list" viewBox="0 0 16 16"><path d="M5.5 4h8M5.5 8h8M5.5 12h8" /><path d="M2.5 4h.01M2.5 8h.01M2.5 12h.01" /></symbol>
+      <symbol id="i-wave" viewBox="0 0 16 16"><path d="M2 7v2M4.5 5v6M7 2.5v11M9.5 5v6M12 6.5v3M14 7.5v1" /></symbol>
+      <symbol id="i-palette" viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13c1 0 1.5-.6 1.5-1.3 0-.9-.8-1.2-.8-2 0-.7.6-1.2 1.3-1.2h1.5a3 3 0 0 0 3-3c0-3-3-5.5-6.5-5.5z" /><circle cx="5" cy="7" r=".6" fill="currentColor" /><circle cx="7.5" cy="4.5" r=".6" fill="currentColor" /><circle cx="10.5" cy="5.5" r=".6" fill="currentColor" /></symbol>
+      <symbol id="i-update" viewBox="0 0 16 16"><path d="M13.5 8A5.5 5.5 0 1 1 11.9 4" /><path d="M13.5 2v3h-3" /><path d="M8 5.5v3l1.5 1" /></symbol>
+      <symbol id="i-home" viewBox="0 0 16 16"><path d="M2.5 7 8 2.5 13.5 7v6.5h-4v-4h-3v4h-4z" /></symbol>
+      <symbol id="i-disc" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" /><circle cx="8" cy="8" r="1.75" /></symbol>
+      <symbol id="i-people" viewBox="0 0 16 16"><circle cx="6" cy="5" r="2.5" /><path d="M1.5 14c0-2.5 2-4.5 4.5-4.5s4.5 2 4.5 4.5" /><path d="M10.5 2.6a2.5 2.5 0 0 1 0 4.8M12 9.8c1.5.6 2.5 2.2 2.5 4.2" /></symbol>
+      <symbol id="i-play" viewBox="0 0 16 16"><path d="M4.5 2.5v11l9-5.5z" /></symbol>
+      <symbol id="i-settings" viewBox="0 0 16 16"><path d="M2 4h7M12 4h2M2 8h2M7 8h7M2 12h9M14 12h0" /><circle cx="10.5" cy="4" r="1.5" /><circle cx="5.5" cy="8" r="1.5" /><circle cx="12.5" cy="12" r="1.5" /></symbol>
+      <symbol id="i-info" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" /><path d="M8 7.25V11.5M8 4.75h.01" /></symbol>
+      <symbol id="i-chevron" viewBox="0 0 16 16"><path d="m6 3.5 4.5 4.5L6 12.5" /></symbol>
+      <symbol id="i-code" viewBox="0 0 16 16"><path d="m5 4.5-3.5 3.5L5 11.5M11 4.5l3.5 3.5-3.5 3.5M9.5 2.5l-3 11" /></symbol>
+      <symbol id="i-lock" viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="7" rx="1.5" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" /></symbol>
+    </svg>
+
+    <header class="headerbar">
+      <div class="container">
+        <a class="brand" href="#top">
+          <span class="app-icon"><img src="../public/assets/android-chrome-96x96.png" width="96" height="96" alt="" /></span>
+          JSMusicDB
+        </a>
+        <nav class="nav" aria-label="Main menu">
+          <a class="btn flat" href="#features">Features</a>
+          <a class="btn flat" href="#tour">Tour</a>
+          <a class="btn flat" href="#get-started">Get started</a>
+          <a class="btn flat" href="#faq">FAQ</a>
+        </nav>
+        <fieldset class="theme-switch">
+          <legend class="visually-hidden">Theme</legend>
+          <label for="theme-system" title="System"><svg class="icon"><use href="#i-auto" /></svg><span class="visually-hidden">System</span></label>
+          <label for="theme-light" title="Light"><svg class="icon"><use href="#i-sun" /></svg><span class="visually-hidden">Light</span></label>
+          <label for="theme-dark" title="Dark"><svg class="icon"><use href="#i-moon" /></svg><span class="visually-hidden">Dark</span></label>
+        </fieldset>
+      </div>
+    </header>
+
+    <div class="banner" role="note">
+      <div class="container">
+        <span><strong>New in 4.2:</strong> updates install in the background and never interrupt your music.</span>
+        <a class="btn" href="https://www.jsmusicdb.com">Try it</a>
+      </div>
+    </div>
+
+    <main id="top">
+      <!-- HERO -->
+      <section class="hero">
+        <div class="container">
+          <div class="hero-copy">
+            <span class="eyebrow">Open source music player</span>
+            <h1>Your music.<br /><span class="accent-text">Your server.</span> Everywhere.</h1>
+            <p class="lead dim-label">
+              JSMusicDB turns your own music collection into a fast, beautiful streaming service. No subscription, no
+              algorithm deciding what you hear: just your albums, in the quality you collected them in.
+            </p>
+            <div class="button-row">
+              <a class="btn suggested pill" href="#get-started">Get started</a>
+              <a class="btn pill" href="#tour">Take the tour</a>
+            </div>
+          </div>
+
+          <div class="hero-shots">
+            <div class="window">
+              <img class="light-only" src="../public/assets/screenshot-playing-light.webp" width="1920" height="1040" alt="The JSMusicDB now playing screen with large album art, a spectrum analyzer and a glass control panel, in light mode" />
+              <img class="dark-only" src="../public/assets/screenshot-playing-dark.webp" width="1920" height="1040" alt="The JSMusicDB now playing screen with large album art, a spectrum analyzer and a glass control panel, in dark mode" />
+            </div>
+            <div class="phone" aria-hidden="true">
+              <img class="light-only" src="../public/assets/screenshot-album-light-xs.webp" width="651" height="951" alt="" />
+              <img class="dark-only" src="../public/assets/screenshot-album-dark-xs.webp" width="651" height="951" alt="" />
+            </div>
+          </div>
+
+          <div class="stats">
+            <div class="stat card"><span class="value">57 KB</span><span class="dim-label">to start up (gzipped)</span></div>
+            <div class="stat card"><span class="value">$0</span><span class="dim-label">per month, forever</span></div>
+            <div class="stat card"><span class="value">2</span><span class="dim-label">scrobbling services: Last.fm and ListenBrainz</span></div>
+            <div class="stat card"><span class="value">MIT</span><span class="dim-label">open source license</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- FEATURES -->
+      <section id="features" class="alt">
+        <div class="container">
+          <div class="section-head">
+            <span class="eyebrow">Why JSMusicDB</span>
+            <h2>Everything a streaming service does, with your own music</h2>
+            <p class="dim-label">Built on the modern web platform, designed with the calm and clarity of GNOME.</p>
+          </div>
+
+          <div class="features">
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon"><use href="#i-server" /></svg></span>
+              <h3>Your collection, your server</h3>
+              <p>Play your own music from your PC or NAS through node-mp3stream. Your files stay where they belong: with you.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon"><use href="#i-bolt" /></svg></span>
+              <h3>Fast and lightweight</h3>
+              <p>About 57 KB to start; everything else loads only when you need it. Long lists scroll endlessly and smoothly.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon"><use href="#i-devices" /></svg></span>
+              <h3>Install it on any device</h3>
+              <p>A real app on desktop and mobile, with media keys and shortcuts for previous, play/pause and next track.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon"><use href="#i-scrobble" /></svg></span>
+              <h3>Scrobbling built in</h3>
+              <p>Link Last.fm and ListenBrainz. Your home page shows what you recently listened to, from other devices too.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon"><use href="#i-list" /></svg></span>
+              <h3>Smart playlists</h3>
+              <p>Loved and most played tracks, random mixes, artist radio and your ListenBrainz <em>Weekly Jams</em>.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon"><use href="#i-wave" /></svg></span>
+              <h3>Sounds the way it should</h3>
+              <p>FLAC, ReplayGain per album and automatic recovery when a stream stalls, without stopping the music.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon"><use href="#i-palette" /></svg></span>
+              <h3>Colour that follows the music</h3>
+              <p>Light, dark or system. With the dynamic theme on, the accent colour follows the album art, even in the title bar.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon"><use href="#i-update" /></svg></span>
+              <h3>Updates without interruptions</h3>
+              <p>New versions install in the background and are only applied when no music is playing.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- COMPARISON -->
+      <section>
+        <div class="container">
+          <div class="section-head">
+            <span class="eyebrow">A fair comparison</span>
+            <h2>You decide what plays</h2>
+          </div>
+          <div class="compare">
+            <div>
+              <h3>JSMusicDB</h3>
+              <ul class="boxed-list card">
+                <li class="row"><div><div class="title">Your own files</div><div class="subtitle">In the quality you chose</div></div><span class="suffix tag yes">Yes</span></li>
+                <li class="row"><div><div class="title">Monthly cost</div><div class="subtitle">Open source under MIT</div></div><span class="suffix tag yes">None</span></li>
+                <li class="row"><div><div class="title">Albums disappear</div><div class="subtitle">Licenses never expire</div></div><span class="suffix tag yes">Never</span></li>
+                <li class="row"><div><div class="title">Last.fm &amp; ListenBrainz</div><div class="subtitle">Both at the same time</div></div><span class="suffix tag yes">Yes</span></li>
+              </ul>
+            </div>
+            <div>
+              <h3>A typical streaming service</h3>
+              <ul class="boxed-list card">
+                <li class="row"><div><div class="title">Your own files</div><div class="subtitle">Only what's in the catalogue</div></div><span class="suffix tag no">No</span></li>
+                <li class="row"><div><div class="title">Monthly cost</div><div class="subtitle">A subscription that keeps going up</div></div><span class="suffix tag no">Yes</span></li>
+                <li class="row"><div><div class="title">Albums disappear</div><div class="subtitle">When licenses expire</div></div><span class="suffix tag no">Sometimes</span></li>
+                <li class="row"><div><div class="title">Last.fm &amp; ListenBrainz</div><div class="subtitle">Depends on the service</div></div><span class="suffix tag no">Limited</span></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TOUR -->
+      <section id="tour" class="alt">
+        <div class="container tour">
+          <div class="section-head">
+            <span class="eyebrow">Tour</span>
+            <h2>A library you'll enjoy browsing</h2>
+            <p class="dim-label">Rounded corners, frosted glass panels and clear typography, inspired by GNOME's libadwaita. Pick a view.</p>
+          </div>
+
+          <input class="tour-radio" type="radio" name="view" id="v-home" checked />
+          <input class="tour-radio" type="radio" name="view" id="v-album" />
+          <input class="tour-radio" type="radio" name="view" id="v-artists" />
+          <input class="tour-radio" type="radio" name="view" id="v-playlists" />
+          <input class="tour-radio" type="radio" name="view" id="v-playing" />
+          <input class="tour-radio" type="radio" name="view" id="v-settings" />
+
+          <div class="view-switcher">
+            <label for="v-home"><svg class="icon"><use href="#i-home" /></svg>Home</label>
+            <label for="v-album"><svg class="icon"><use href="#i-disc" /></svg>Album</label>
+            <label for="v-artists"><svg class="icon"><use href="#i-people" /></svg>Artists</label>
+            <label for="v-playlists"><svg class="icon"><use href="#i-list" /></svg>Playlists</label>
+            <label for="v-playing"><svg class="icon"><use href="#i-play" /></svg>Now playing</label>
+            <label for="v-settings"><svg class="icon"><use href="#i-settings" /></svg>Settings</label>
+          </div>
+
+          <figure class="tour-panel" data-view="home">
+            <div class="window">
+              <picture class="light-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-home-light-xs.webp" /><img src="../public/assets/screenshot-home-light.webp" width="1920" height="1040" loading="lazy" alt="The home page with recently listened tracks and recently added albums, in light mode" /></picture>
+              <picture class="dark-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-home-dark-xs.webp" /><img src="../public/assets/screenshot-home-dark.webp" width="1920" height="1040" loading="lazy" alt="The home page with recently listened tracks and recently added albums, in dark mode" /></picture>
+            </div>
+            <figcaption><strong>Home.</strong> <span class="dim-label">What you recently listened to on Last.fm or ListenBrainz, your newest albums and new releases from an RSS feed.</span></figcaption>
+          </figure>
+
+          <figure class="tour-panel" data-view="album">
+            <div class="window">
+              <picture class="light-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-album-light-xs.webp" /><img src="../public/assets/screenshot-album-light.webp" width="1920" height="1040" loading="lazy" alt="An album page with the blurred album art as background and the track list, in light mode" /></picture>
+              <picture class="dark-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-album-dark-xs.webp" /><img src="../public/assets/screenshot-album-dark.webp" width="1920" height="1040" loading="lazy" alt="An album page with the blurred album art as background and the track list, in dark mode" /></picture>
+            </div>
+            <figcaption><strong>Album.</strong> <span class="dim-label">The album art fills the header as a soft, blurred background, with format, duration and album gain at a glance.</span></figcaption>
+          </figure>
+
+          <figure class="tour-panel" data-view="artists">
+            <div class="window">
+              <picture class="light-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-artists-light-xs.webp" /><img src="../public/assets/screenshot-artists-light.webp" width="1920" height="1040" loading="lazy" alt="An overview of all artists with artwork, in light mode" /></picture>
+              <picture class="dark-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-artists-dark-xs.webp" /><img src="../public/assets/screenshot-artists-dark.webp" width="1920" height="1040" loading="lazy" alt="An overview of all artists with artwork, in dark mode" /></picture>
+            </div>
+            <figcaption><strong>Artists.</strong> <span class="dim-label">Browse by letter, artist, album or year. Artwork comes from fanart.tv and MusicBrainz automatically.</span></figcaption>
+          </figure>
+
+          <figure class="tour-panel" data-view="playlists">
+            <div class="window">
+              <picture class="light-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-playlists-light-xs.webp" /><img src="../public/assets/screenshot-playlists-light.webp" width="1920" height="1040" loading="lazy" alt="Playlists: the current playlist, loved tracks, radio and Weekly Jams, in light mode" /></picture>
+              <picture class="dark-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-playlists-dark-xs.webp" /><img src="../public/assets/screenshot-playlists-dark.webp" width="1920" height="1040" loading="lazy" alt="Playlists: the current playlist, loved tracks, radio and Weekly Jams, in dark mode" /></picture>
+            </div>
+            <figcaption><strong>Playlists.</strong> <span class="dim-label">From your loved Last.fm tracks to artist radio and your weekly ListenBrainz mix. You set the length.</span></figcaption>
+          </figure>
+
+          <figure class="tour-panel" data-view="playing">
+            <div class="window">
+              <picture class="light-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-playing-light-xs.webp" /><img src="../public/assets/screenshot-playing-light.webp" width="1920" height="1040" loading="lazy" alt="Now playing with large album art, the spectrum analyzer and a glass control panel, in light mode" /></picture>
+              <picture class="dark-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-playing-dark-xs.webp" /><img src="../public/assets/screenshot-playing-dark.webp" width="1920" height="1040" loading="lazy" alt="Now playing with large album art, the spectrum analyzer and a glass control panel, in dark mode" /></picture>
+            </div>
+            <figcaption><strong>Now playing.</strong> <span class="dim-label">Choose a spectrum analyzer or classic LEDs, with large or compact album art. All controls share one glass panel.</span></figcaption>
+          </figure>
+
+          <figure class="tour-panel" data-view="settings">
+            <div class="window">
+              <picture class="light-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-settings-light-xs.webp" /><img src="../public/assets/screenshot-settings-light.webp" width="1920" height="1040" loading="lazy" alt="Settings with theme, scrobbling accounts and playlist options, in light mode" /></picture>
+              <picture class="dark-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-settings-dark-xs.webp" /><img src="../public/assets/screenshot-settings-dark.webp" width="1920" height="1040" loading="lazy" alt="Settings with theme, scrobbling accounts and playlist options, in dark mode" /></picture>
+            </div>
+            <figcaption><strong>Settings.</strong> <span class="dim-label">Theme, dynamic accent colour, scrobbling accounts and playlist size, neatly arranged in grouped lists.</span></figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <!-- THEMES -->
+      <section>
+        <div class="container">
+          <div class="section-head">
+            <span class="eyebrow">Light and dark</span>
+            <h2>Bright by day, calm at night</h2>
+            <p class="dim-label">JSMusicDB follows your system or your own preference, with a smooth transition. Try it yourself with the buttons in the top right.</p>
+          </div>
+          <div class="theme-demo">
+            <figure>
+              <div class="window"><img src="../public/assets/screenshot-album-art-light.webp" width="1920" height="1040" loading="lazy" alt="Large album art with the playing track underneath, in light mode" /></div>
+              <figcaption>Light</figcaption>
+            </figure>
+            <figure>
+              <div class="window"><img src="../public/assets/screenshot-album-art-dark.webp" width="1920" height="1040" loading="lazy" alt="Large album art with the playing track underneath, in dark mode" /></div>
+              <figcaption>Dark</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- GUIDE -->
+      <section id="get-started" class="alt">
+        <div class="container">
+          <div class="section-head">
+            <span class="eyebrow">Guide</span>
+            <h2>Get started in four steps</h2>
+            <p class="dim-label">Nothing to build or install for the player itself: run your music server, open JSMusicDB in your browser and press play.</p>
+          </div>
+
+          <ol class="steps">
+            <li class="step card">
+              <h3>Start your music server: node-mp3stream</h3>
+              <p>
+                JSMusicDB plays music from
+                <a href="https://github.com/lucienimmink/node-mp3stream">node-mp3stream</a>, a small Node.js streamer you run
+                on your own PC or NAS. Install it as described in its README, point it at your music folder and choose a
+                username and password. The server scans your collection; you'll see the progress live in the app.
+              </p>
+            </li>
+
+            <li class="step card">
+              <h3>Go to jsmusicdb.com</h3>
+              <p>Open JSMusicDB in any current browser, on your desktop or your phone.</p>
+              <p class="actions"><a class="btn suggested" href="https://www.jsmusicdb.com">Open www.jsmusicdb.com</a></p>
+            </li>
+
+            <li class="step card">
+              <h3>Sign in to your own server</h3>
+              <p>Enter the username and password you set up in node-mp3stream, and the address where your server can be reached.</p>
+              <ul class="boxed-list card login-mock" aria-label="Example of the sign-in screen">
+                <li class="row"><span class="title">Username</span><span class="field">John Doe</span></li>
+                <li class="row"><span class="title">Password</span><span class="field">••••••••</span></li>
+                <li class="row"><span class="title">Server</span><span class="field">http://localhost</span></li>
+              </ul>
+              <div class="note">
+                <svg class="icon"><use href="#i-info" /></svg>
+                <span>Your credentials are stored only in node-mp3stream, never in JSMusicDB. Your music streams straight from your own server to your browser.</span>
+              </div>
+            </li>
+
+            <li class="step card">
+              <h3>Make it yours</h3>
+              <p>
+                Link Last.fm and/or a ListenBrainz token in the settings, pick your theme and turn on the dynamic theme.
+                Then install the app with the install icon in your browser's address bar, or with
+                <em>Add to Home Screen</em> on your phone.
+              </p>
+            </li>
+          </ol>
+
+          <details class="advanced expander card">
+            <summary class="row">
+              <span class="feature-icon"><svg class="icon"><use href="#i-code" /></svg></span>
+              <span>
+                <span class="title">Advanced: build and host your own front-end</span><br />
+                <span class="subtitle">For developers who want to run their own copy of JSMusicDB</span>
+              </span>
+              <svg class="icon suffix"><use href="#i-chevron" /></svg>
+            </summary>
+            <div class="advanced-body">
+              <p>JSMusicDB is open source. If you'd rather not use www.jsmusicdb.com, you can build the player yourself and host it wherever you like. You still need node-mp3stream as described above.</p>
+              <ol class="steps">
+                <li class="step card">
+                  <h3>Have these ready</h3>
+                  <ul>
+                    <li><a href="https://nodejs.org/">Node.js 26</a> and <a href="https://pnpm.io/">pnpm</a></li>
+                    <li><a href="https://git-scm.com/">Git</a> to get the source code</li>
+                  </ul>
+                </li>
+
+                <li class="step card">
+                  <h3>Get JSMusicDB</h3>
+                  <p>Clone the repository, including the API spec, and install the dependencies:</p>
+                  <pre><code><span class="prompt">$ </span>git clone --recurse-submodules https://github.com/lucienimmink/JSMusicDB.git
+<span class="prompt">$ </span>cd JSMusicDB
+<span class="prompt">$ </span>pnpm install</code></pre>
+                  <p>Cloned without <code>--recurse-submodules</code>? Run <code>git submodule update --init</code>.</p>
+                </li>
+
+                <li class="step card">
+                  <h3>Add your API keys <span class="dim-label">(optional)</span></h3>
+                  <p>For Last.fm and artwork from fanart.tv, create a <code>.env</code> file in the project folder:</p>
+                  <pre><code>VITE_LASTFM_APIKEY=<span class="comment">your-key</span>
+VITE_LASTFM_SECRET=<span class="comment">your-secret</span>
+VITE_FANART_APIKEY=<span class="comment">your-key</span></code></pre>
+                  <div class="note">
+                    <svg class="icon"><use href="#i-info" /></svg>
+                    <span>These values are built into the app's JavaScript, so anyone using your build can read them. Don't put other secrets here.</span>
+                  </div>
+                </li>
+
+                <li class="step card">
+                  <h3>Run or host it</h3>
+                  <p>To try it on your own machine:</p>
+                  <pre><code><span class="prompt">$ </span>pnpm start   <span class="comment"># open http://localhost:5173/</span></code></pre>
+                  <p>To host it, make a production build and put the contents of <code>dist/</code> on a web server. Then sign in on your own address, just like on www.jsmusicdb.com.</p>
+                  <pre><code><span class="prompt">$ </span>pnpm build</code></pre>
+                </li>
+              </ol>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <!-- FAQ -->
+      <section id="faq">
+        <div class="container">
+          <div class="section-head">
+            <span class="eyebrow">Frequently asked questions</span>
+            <h2>Good to know</h2>
+          </div>
+          <div class="faq boxed-list card">
+            <details class="expander">
+              <summary class="row"><span class="title">What does JSMusicDB cost?</span><svg class="icon suffix"><use href="#i-chevron" /></svg></summary>
+              <p class="answer">Nothing. JSMusicDB and node-mp3stream are open source and free to use under the MIT license.</p>
+            </details>
+            <details class="expander">
+              <summary class="row"><span class="title">Do I have to host JSMusicDB myself?</span><svg class="icon suffix"><use href="#i-chevron" /></svg></summary>
+              <p class="answer">No. Just go to www.jsmusicdb.com and sign in to your own node-mp3stream server. Building and hosting your own copy is optional, for those who want to.</p>
+            </details>
+            <details class="expander">
+              <summary class="row"><span class="title">Where are my username and password stored?</span><svg class="icon suffix"><use href="#i-chevron" /></svg></summary>
+              <p class="answer">Only in node-mp3stream, on your own server. JSMusicDB never stores your credentials.</p>
+            </details>
+            <details class="expander">
+              <summary class="row"><span class="title">Where does my music live?</span><svg class="icon suffix"><use href="#i-chevron" /></svg></summary>
+              <p class="answer">On your own PC or NAS. The app streams straight from your node-mp3stream server. Only if you link Last.fm or ListenBrainz are the tracks you play scrobbled there.</p>
+            </details>
+            <details class="expander">
+              <summary class="row"><span class="title">Does it work on my phone?</span><svg class="icon suffix"><use href="#i-chevron" /></svg></summary>
+              <p class="answer">Yes. JSMusicDB is an installable web app (PWA) that adapts to any screen, with controls on your lock screen and your device's media keys.</p>
+            </details>
+            <details class="expander">
+              <summary class="row"><span class="title">Which browsers are supported?</span><svg class="icon suffix"><use href="#i-chevron" /></svg></summary>
+              <p class="answer">Current versions of modern browsers. JSMusicDB uses the web platform directly, without heavy polyfills, which keeps it small and fast.</p>
+            </details>
+            <details class="expander">
+              <summary class="row"><span class="title">How do I get new versions?</span><svg class="icon suffix"><use href="#i-chevron" /></svg></summary>
+              <p class="answer">Automatically. The app checks for updates every hour and whenever it comes back to the foreground, installs them in the background and applies them once no music is playing. Don't want to wait? A dot on the settings icon lets you update right away.</p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- CTA -->
+      <section class="alt">
+        <div class="container status-page">
+          <span class="app-icon"><img src="../public/assets/android-chrome-192x192.png" width="192" height="192" alt="" /></span>
+          <h2>Ready to hear your collection?</h2>
+          <p class="dim-label">Start node-mp3stream, go to www.jsmusicdb.com and play your first album in minutes.</p>
+          <div class="button-row">
+            <a class="btn suggested pill" href="https://www.jsmusicdb.com">
+              <svg class="icon"><use href="#i-play" /></svg>Open JSMusicDB
+            </a>
+            <a class="btn pill" href="https://github.com/lucienimmink/node-mp3stream">
+              <svg class="icon"><use href="#i-server" /></svg>node-mp3stream
+            </a>
+            <a class="btn pill" href="https://github.com/lucienimmink/JSMusicDB">
+              <svg class="icon"><use href="#i-code" /></svg>View on GitHub
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="container">
+        <span class="dim-label">JSMusicDB · open source under the MIT license</span>
+        <nav aria-label="Footer">
+          <a href="#features">Features</a>
+          <a href="#get-started">Get started</a>
+          <a href="https://github.com/lucienimmink/JSMusicDB">GitHub</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>
