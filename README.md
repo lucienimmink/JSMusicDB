@@ -40,6 +40,22 @@ JSMusicDB targets current browsers only and uses the web platform directly inste
 - The app checks for a new version every hour and each time it comes back to the foreground.
 - While an update waits, a dot on the settings icon (or the menu button on small screens) and a banner in the settings let you update right away.
 
+### Sign-in screens (4.3)
+
+- The node-mp3stream and Last.fm sign-in screens are redesigned in the libadwaita style: the app icon, a title and description, and the fields as rows in a rounded list, with the field name moving up once you type.
+- Signing in uses round buttons, _Skip_ on the Last.fm screen included, and errors are announced to screen readers.
+- The fields tell password managers what they are, so saved logins fill in correctly.
+- The _What's this?_ explanation opens in a centred dialog that closes with its button or a click outside, and now says your credentials are stored only in node-mp3stream, never in JSMusicDB.
+- On the dev server, `toggleLogin()` shows a sign-in screen without signing out (see [Development server](#development-server)).
+- The screenshots include both sign-in screens, filled in with an example account and taken before any music plays, so they show the default accent colour.
+
+### Website (4.3)
+
+- A new promotional website explains what JSMusicDB does, takes you on a tour of the app with screenshots in light and dark, and shows how to get started at [www.jsmusicdb.com](https://www.jsmusicdb.com), with a guide to building and hosting your own copy.
+- It follows the app's libadwaita style, with its own light, dark and system theme switch, and works without JavaScript.
+- Screenshots in the tour open larger in a viewer, with previous and next buttons and the arrow keys.
+- `pnpm site:build` builds it into `site/`, ready to copy to a web server (see [Website](#website)).
+
 ### Home page
 
 - _Recently listened_ also works with only a ListenBrainz token; Last.fm is used when it's linked.
