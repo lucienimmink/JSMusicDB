@@ -197,7 +197,7 @@
 
     <header class="headerbar">
       <div class="container">
-        <a class="brand" href="#top">
+        <a class="brand" href="./" aria-label="JSMusicDB home">
           <span class="app-icon"><img src="../public/assets/android-chrome-96x96.png" width="96" height="96" alt="" /></span>
           JSMusicDB
         </a>
@@ -209,9 +209,9 @@
         </nav>
         <fieldset class="theme-switch">
           <legend class="visually-hidden">Theme</legend>
-          <label for="theme-system" title="System"><svg class="icon"><use href="#i-auto" /></svg><span class="visually-hidden">System</span></label>
-          <label for="theme-light" title="Light"><svg class="icon"><use href="#i-sun" /></svg><span class="visually-hidden">Light</span></label>
-          <label for="theme-dark" title="Dark"><svg class="icon"><use href="#i-moon" /></svg><span class="visually-hidden">Dark</span></label>
+          <label for="theme-system" title="System"><svg class="icon" aria-hidden="true"><use href="#i-auto" /></svg><span class="visually-hidden">System</span></label>
+          <label for="theme-light" title="Light"><svg class="icon" aria-hidden="true"><use href="#i-sun" /></svg><span class="visually-hidden">Light</span></label>
+          <label for="theme-dark" title="Dark"><svg class="icon" aria-hidden="true"><use href="#i-moon" /></svg><span class="visually-hidden">Dark</span></label>
         </fieldset>
       </div>
     </header>
@@ -272,42 +272,42 @@
 
           <div class="features">
             <article class="feature card">
-              <span class="feature-icon"><svg class="icon"><use href="#i-server" /></svg></span>
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-server" /></svg></span>
               <h3>Your collection, your server</h3>
               <p>Play your own music from your PC or NAS through node-mp3stream. Your files stay where they belong: with you.</p>
             </article>
             <article class="feature card">
-              <span class="feature-icon"><svg class="icon"><use href="#i-bolt" /></svg></span>
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-bolt" /></svg></span>
               <h3>Fast and lightweight</h3>
               <p>About 57 KB to start; everything else loads only when you need it. Long lists scroll endlessly and smoothly.</p>
             </article>
             <article class="feature card">
-              <span class="feature-icon"><svg class="icon"><use href="#i-devices" /></svg></span>
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-devices" /></svg></span>
               <h3>Install it on any device</h3>
               <p>A real app on desktop and mobile, with media keys and shortcuts for previous, play/pause and next track.</p>
             </article>
             <article class="feature card">
-              <span class="feature-icon"><svg class="icon"><use href="#i-scrobble" /></svg></span>
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-scrobble" /></svg></span>
               <h3>Scrobbling built in</h3>
               <p>Link Last.fm and ListenBrainz. Your home page shows what you recently listened to, from other devices too.</p>
             </article>
             <article class="feature card">
-              <span class="feature-icon"><svg class="icon"><use href="#i-list" /></svg></span>
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-list" /></svg></span>
               <h3>Smart playlists</h3>
               <p>Loved and most played tracks, random mixes, artist radio and your ListenBrainz <em>Weekly Jams</em>.</p>
             </article>
             <article class="feature card">
-              <span class="feature-icon"><svg class="icon"><use href="#i-wave" /></svg></span>
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-wave" /></svg></span>
               <h3>Sounds the way it should</h3>
               <p>FLAC, ReplayGain per album and automatic recovery when a stream stalls, without stopping the music.</p>
             </article>
             <article class="feature card">
-              <span class="feature-icon"><svg class="icon"><use href="#i-palette" /></svg></span>
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-palette" /></svg></span>
               <h3>Colour that follows the music</h3>
               <p>Light, dark or system. With the dynamic theme on, the accent colour follows the album art, even in the title bar.</p>
             </article>
             <article class="feature card">
-              <span class="feature-icon"><svg class="icon"><use href="#i-update" /></svg></span>
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-update" /></svg></span>
               <h3>Updates without interruptions</h3>
               <p>New versions install in the background and are only applied when no music is playing.</p>
             </article>
@@ -362,12 +362,12 @@
           <input class="tour-radio" type="radio" name="view" id="v-settings" />
 
           <div class="view-switcher">
-            <label for="v-home"><svg class="icon"><use href="#i-home" /></svg>Home</label>
-            <label for="v-album"><svg class="icon"><use href="#i-disc" /></svg>Album</label>
-            <label for="v-artists"><svg class="icon"><use href="#i-people" /></svg>Artists</label>
-            <label for="v-playlists"><svg class="icon"><use href="#i-list" /></svg>Playlists</label>
-            <label for="v-playing"><svg class="icon"><use href="#i-play" /></svg>Now playing</label>
-            <label for="v-settings"><svg class="icon"><use href="#i-settings" /></svg>Settings</label>
+            <label for="v-home"><svg class="icon" aria-hidden="true"><use href="#i-home" /></svg>Home</label>
+            <label for="v-album"><svg class="icon" aria-hidden="true"><use href="#i-disc" /></svg>Album</label>
+            <label for="v-artists"><svg class="icon" aria-hidden="true"><use href="#i-people" /></svg>Artists</label>
+            <label for="v-playlists"><svg class="icon" aria-hidden="true"><use href="#i-list" /></svg>Playlists</label>
+            <label for="v-playing"><svg class="icon" aria-hidden="true"><use href="#i-play" /></svg>Now playing</label>
+            <label for="v-settings"><svg class="icon" aria-hidden="true"><use href="#i-settings" /></svg>Settings</label>
           </div>
 
           <figure class="tour-panel" data-view="home">
@@ -376,20 +376,20 @@
               <picture class="light-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-home-light-xs.webp" /><img src="../public/assets/screenshot-home-light.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="The home page with recently listened tracks and recently added albums, in light mode" /></picture>
               <picture class="dark-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-home-dark-xs.webp" /><img src="../public/assets/screenshot-home-dark.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="The home page with recently listened tracks and recently added albums, in dark mode" /></picture>
               </span>
-              <span class="zoom-hint" aria-hidden="true"><svg class="icon"><use href="#i-expand" /></svg></span>
+              <span class="zoom-hint" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-expand" /></svg></span>
             </button>
             <figcaption><strong>Home.</strong> <span class="dim-label">What you recently listened to on Last.fm or ListenBrainz, your newest albums and new releases from an RSS feed.</span></figcaption>
           </figure>
           <div class="viewer" id="viewer-home" popover role="dialog" aria-label="Home screenshot">
             <div class="viewer-bar">
               <span class="viewer-title">Home <span class="viewer-count">1 / 6</span></span>
-              <button class="viewer-close" type="button" popovertarget="viewer-home" popovertargetaction="hide" aria-label="Close"><svg class="icon"><use href="#i-close" /></svg></button>
+              <button class="viewer-close" type="button" popovertarget="viewer-home" popovertargetaction="hide" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close" /></svg></button>
             </div>
             <div class="viewer-image">
               <picture class="viewer-picture light-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-home-light-xs.webp" /><img src="../public/assets/screenshot-home-light.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="The home page with recently listened tracks and recently added albums, in light mode" /></picture>
               <picture class="viewer-picture dark-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-home-dark-xs.webp" /><img src="../public/assets/screenshot-home-dark.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="The home page with recently listened tracks and recently added albums, in dark mode" /></picture>
-              <button class="viewer-nav viewer-prev" type="button" popovertarget="viewer-settings" data-viewer-go="viewer-prev" aria-label="Previous: Settings"><svg class="icon"><use href="#i-chevron" /></svg></button>
-              <button class="viewer-nav viewer-next" type="button" popovertarget="viewer-album" data-viewer-go="viewer-next" aria-label="Next: Album"><svg class="icon"><use href="#i-chevron" /></svg></button>
+              <button class="viewer-nav viewer-prev" type="button" popovertarget="viewer-settings" data-viewer-go="viewer-prev" aria-label="Previous: Settings"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
+              <button class="viewer-nav viewer-next" type="button" popovertarget="viewer-album" data-viewer-go="viewer-next" aria-label="Next: Album"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
             </div>
             <p class="viewer-caption dim-label">What you recently listened to on Last.fm or ListenBrainz, your newest albums and new releases from an RSS feed.</p>
           </div>
@@ -400,20 +400,20 @@
               <picture class="light-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-album-light-xs.webp" /><img src="../public/assets/screenshot-album-light.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="An album page with the blurred album art as background and the track list, in light mode" /></picture>
               <picture class="dark-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-album-dark-xs.webp" /><img src="../public/assets/screenshot-album-dark.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="An album page with the blurred album art as background and the track list, in dark mode" /></picture>
               </span>
-              <span class="zoom-hint" aria-hidden="true"><svg class="icon"><use href="#i-expand" /></svg></span>
+              <span class="zoom-hint" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-expand" /></svg></span>
             </button>
             <figcaption><strong>Album.</strong> <span class="dim-label">The album art fills the header as a soft, blurred background, with format, duration and album gain at a glance.</span></figcaption>
           </figure>
           <div class="viewer" id="viewer-album" popover role="dialog" aria-label="Album screenshot">
             <div class="viewer-bar">
               <span class="viewer-title">Album <span class="viewer-count">2 / 6</span></span>
-              <button class="viewer-close" type="button" popovertarget="viewer-album" popovertargetaction="hide" aria-label="Close"><svg class="icon"><use href="#i-close" /></svg></button>
+              <button class="viewer-close" type="button" popovertarget="viewer-album" popovertargetaction="hide" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close" /></svg></button>
             </div>
             <div class="viewer-image">
               <picture class="viewer-picture light-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-album-light-xs.webp" /><img src="../public/assets/screenshot-album-light.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="An album page with the blurred album art as background and the track list, in light mode" /></picture>
               <picture class="viewer-picture dark-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-album-dark-xs.webp" /><img src="../public/assets/screenshot-album-dark.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="An album page with the blurred album art as background and the track list, in dark mode" /></picture>
-              <button class="viewer-nav viewer-prev" type="button" popovertarget="viewer-home" data-viewer-go="viewer-prev" aria-label="Previous: Home"><svg class="icon"><use href="#i-chevron" /></svg></button>
-              <button class="viewer-nav viewer-next" type="button" popovertarget="viewer-artists" data-viewer-go="viewer-next" aria-label="Next: Artists"><svg class="icon"><use href="#i-chevron" /></svg></button>
+              <button class="viewer-nav viewer-prev" type="button" popovertarget="viewer-home" data-viewer-go="viewer-prev" aria-label="Previous: Home"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
+              <button class="viewer-nav viewer-next" type="button" popovertarget="viewer-artists" data-viewer-go="viewer-next" aria-label="Next: Artists"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
             </div>
             <p class="viewer-caption dim-label">The album art fills the header as a soft, blurred background, with format, duration and album gain at a glance.</p>
           </div>
@@ -424,20 +424,20 @@
               <picture class="light-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-artists-light-xs.webp" /><img src="../public/assets/screenshot-artists-light.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="An overview of all artists with artwork, in light mode" /></picture>
               <picture class="dark-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-artists-dark-xs.webp" /><img src="../public/assets/screenshot-artists-dark.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="An overview of all artists with artwork, in dark mode" /></picture>
               </span>
-              <span class="zoom-hint" aria-hidden="true"><svg class="icon"><use href="#i-expand" /></svg></span>
+              <span class="zoom-hint" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-expand" /></svg></span>
             </button>
             <figcaption><strong>Artists.</strong> <span class="dim-label">Browse by letter, artist, album or year. Artwork comes from fanart.tv and MusicBrainz automatically.</span></figcaption>
           </figure>
           <div class="viewer" id="viewer-artists" popover role="dialog" aria-label="Artists screenshot">
             <div class="viewer-bar">
               <span class="viewer-title">Artists <span class="viewer-count">3 / 6</span></span>
-              <button class="viewer-close" type="button" popovertarget="viewer-artists" popovertargetaction="hide" aria-label="Close"><svg class="icon"><use href="#i-close" /></svg></button>
+              <button class="viewer-close" type="button" popovertarget="viewer-artists" popovertargetaction="hide" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close" /></svg></button>
             </div>
             <div class="viewer-image">
               <picture class="viewer-picture light-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-artists-light-xs.webp" /><img src="../public/assets/screenshot-artists-light.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="An overview of all artists with artwork, in light mode" /></picture>
               <picture class="viewer-picture dark-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-artists-dark-xs.webp" /><img src="../public/assets/screenshot-artists-dark.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="An overview of all artists with artwork, in dark mode" /></picture>
-              <button class="viewer-nav viewer-prev" type="button" popovertarget="viewer-album" data-viewer-go="viewer-prev" aria-label="Previous: Album"><svg class="icon"><use href="#i-chevron" /></svg></button>
-              <button class="viewer-nav viewer-next" type="button" popovertarget="viewer-playlists" data-viewer-go="viewer-next" aria-label="Next: Playlists"><svg class="icon"><use href="#i-chevron" /></svg></button>
+              <button class="viewer-nav viewer-prev" type="button" popovertarget="viewer-album" data-viewer-go="viewer-prev" aria-label="Previous: Album"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
+              <button class="viewer-nav viewer-next" type="button" popovertarget="viewer-playlists" data-viewer-go="viewer-next" aria-label="Next: Playlists"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
             </div>
             <p class="viewer-caption dim-label">Browse by letter, artist, album or year. Artwork comes from fanart.tv and MusicBrainz automatically.</p>
           </div>
@@ -448,20 +448,20 @@
               <picture class="light-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-playlists-light-xs.webp" /><img src="../public/assets/screenshot-playlists-light.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="Playlists: the current playlist, loved tracks, radio and Weekly Jams, in light mode" /></picture>
               <picture class="dark-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-playlists-dark-xs.webp" /><img src="../public/assets/screenshot-playlists-dark.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="Playlists: the current playlist, loved tracks, radio and Weekly Jams, in dark mode" /></picture>
               </span>
-              <span class="zoom-hint" aria-hidden="true"><svg class="icon"><use href="#i-expand" /></svg></span>
+              <span class="zoom-hint" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-expand" /></svg></span>
             </button>
             <figcaption><strong>Playlists.</strong> <span class="dim-label">From your loved Last.fm tracks to artist radio and your weekly ListenBrainz mix. You set the length.</span></figcaption>
           </figure>
           <div class="viewer" id="viewer-playlists" popover role="dialog" aria-label="Playlists screenshot">
             <div class="viewer-bar">
               <span class="viewer-title">Playlists <span class="viewer-count">4 / 6</span></span>
-              <button class="viewer-close" type="button" popovertarget="viewer-playlists" popovertargetaction="hide" aria-label="Close"><svg class="icon"><use href="#i-close" /></svg></button>
+              <button class="viewer-close" type="button" popovertarget="viewer-playlists" popovertargetaction="hide" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close" /></svg></button>
             </div>
             <div class="viewer-image">
               <picture class="viewer-picture light-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-playlists-light-xs.webp" /><img src="../public/assets/screenshot-playlists-light.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="Playlists: the current playlist, loved tracks, radio and Weekly Jams, in light mode" /></picture>
               <picture class="viewer-picture dark-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-playlists-dark-xs.webp" /><img src="../public/assets/screenshot-playlists-dark.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="Playlists: the current playlist, loved tracks, radio and Weekly Jams, in dark mode" /></picture>
-              <button class="viewer-nav viewer-prev" type="button" popovertarget="viewer-artists" data-viewer-go="viewer-prev" aria-label="Previous: Artists"><svg class="icon"><use href="#i-chevron" /></svg></button>
-              <button class="viewer-nav viewer-next" type="button" popovertarget="viewer-playing" data-viewer-go="viewer-next" aria-label="Next: Now playing"><svg class="icon"><use href="#i-chevron" /></svg></button>
+              <button class="viewer-nav viewer-prev" type="button" popovertarget="viewer-artists" data-viewer-go="viewer-prev" aria-label="Previous: Artists"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
+              <button class="viewer-nav viewer-next" type="button" popovertarget="viewer-playing" data-viewer-go="viewer-next" aria-label="Next: Now playing"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
             </div>
             <p class="viewer-caption dim-label">From your loved Last.fm tracks to artist radio and your weekly ListenBrainz mix. You set the length.</p>
           </div>
@@ -472,20 +472,20 @@
               <picture class="light-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-playing-light-xs.webp" /><img src="../public/assets/screenshot-playing-light.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="Now playing with large album art, the spectrum analyzer and a glass control panel, in light mode" /></picture>
               <picture class="dark-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-playing-dark-xs.webp" /><img src="../public/assets/screenshot-playing-dark.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="Now playing with large album art, the spectrum analyzer and a glass control panel, in dark mode" /></picture>
               </span>
-              <span class="zoom-hint" aria-hidden="true"><svg class="icon"><use href="#i-expand" /></svg></span>
+              <span class="zoom-hint" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-expand" /></svg></span>
             </button>
             <figcaption><strong>Now playing.</strong> <span class="dim-label">Choose a spectrum analyzer or classic LEDs, with large or compact album art. All controls share one glass panel.</span></figcaption>
           </figure>
           <div class="viewer" id="viewer-playing" popover role="dialog" aria-label="Now playing screenshot">
             <div class="viewer-bar">
               <span class="viewer-title">Now playing <span class="viewer-count">5 / 6</span></span>
-              <button class="viewer-close" type="button" popovertarget="viewer-playing" popovertargetaction="hide" aria-label="Close"><svg class="icon"><use href="#i-close" /></svg></button>
+              <button class="viewer-close" type="button" popovertarget="viewer-playing" popovertargetaction="hide" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close" /></svg></button>
             </div>
             <div class="viewer-image">
               <picture class="viewer-picture light-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-playing-light-xs.webp" /><img src="../public/assets/screenshot-playing-light.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="Now playing with large album art, the spectrum analyzer and a glass control panel, in light mode" /></picture>
               <picture class="viewer-picture dark-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-playing-dark-xs.webp" /><img src="../public/assets/screenshot-playing-dark.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="Now playing with large album art, the spectrum analyzer and a glass control panel, in dark mode" /></picture>
-              <button class="viewer-nav viewer-prev" type="button" popovertarget="viewer-playlists" data-viewer-go="viewer-prev" aria-label="Previous: Playlists"><svg class="icon"><use href="#i-chevron" /></svg></button>
-              <button class="viewer-nav viewer-next" type="button" popovertarget="viewer-settings" data-viewer-go="viewer-next" aria-label="Next: Settings"><svg class="icon"><use href="#i-chevron" /></svg></button>
+              <button class="viewer-nav viewer-prev" type="button" popovertarget="viewer-playlists" data-viewer-go="viewer-prev" aria-label="Previous: Playlists"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
+              <button class="viewer-nav viewer-next" type="button" popovertarget="viewer-settings" data-viewer-go="viewer-next" aria-label="Next: Settings"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
             </div>
             <p class="viewer-caption dim-label">Choose a spectrum analyzer or classic LEDs, with large or compact album art. All controls share one glass panel.</p>
           </div>
@@ -496,20 +496,20 @@
               <picture class="light-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-settings-light-xs.webp" /><img src="../public/assets/screenshot-settings-light.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="Settings with theme, scrobbling accounts and playlist options, in light mode" /></picture>
               <picture class="dark-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-settings-dark-xs.webp" /><img src="../public/assets/screenshot-settings-dark.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="Settings with theme, scrobbling accounts and playlist options, in dark mode" /></picture>
               </span>
-              <span class="zoom-hint" aria-hidden="true"><svg class="icon"><use href="#i-expand" /></svg></span>
+              <span class="zoom-hint" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-expand" /></svg></span>
             </button>
             <figcaption><strong>Settings.</strong> <span class="dim-label">Theme, dynamic accent colour, scrobbling accounts and playlist size, neatly arranged in grouped lists.</span></figcaption>
           </figure>
           <div class="viewer" id="viewer-settings" popover role="dialog" aria-label="Settings screenshot">
             <div class="viewer-bar">
               <span class="viewer-title">Settings <span class="viewer-count">6 / 6</span></span>
-              <button class="viewer-close" type="button" popovertarget="viewer-settings" popovertargetaction="hide" aria-label="Close"><svg class="icon"><use href="#i-close" /></svg></button>
+              <button class="viewer-close" type="button" popovertarget="viewer-settings" popovertargetaction="hide" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close" /></svg></button>
             </div>
             <div class="viewer-image">
               <picture class="viewer-picture light-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-settings-light-xs.webp" /><img src="../public/assets/screenshot-settings-light.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="Settings with theme, scrobbling accounts and playlist options, in light mode" /></picture>
               <picture class="viewer-picture dark-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-settings-dark-xs.webp" /><img src="../public/assets/screenshot-settings-dark.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="Settings with theme, scrobbling accounts and playlist options, in dark mode" /></picture>
-              <button class="viewer-nav viewer-prev" type="button" popovertarget="viewer-playing" data-viewer-go="viewer-prev" aria-label="Previous: Now playing"><svg class="icon"><use href="#i-chevron" /></svg></button>
-              <button class="viewer-nav viewer-next" type="button" popovertarget="viewer-home" data-viewer-go="viewer-next" aria-label="Next: Home"><svg class="icon"><use href="#i-chevron" /></svg></button>
+              <button class="viewer-nav viewer-prev" type="button" popovertarget="viewer-playing" data-viewer-go="viewer-prev" aria-label="Previous: Now playing"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
+              <button class="viewer-nav viewer-next" type="button" popovertarget="viewer-home" data-viewer-go="viewer-next" aria-label="Next: Home"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
             </div>
             <p class="viewer-caption dim-label">Theme, dynamic accent colour, scrobbling accounts and playlist size, neatly arranged in grouped lists.</p>
           </div>
@@ -584,7 +584,7 @@
                 </figure>
               </div>
               <div class="note">
-                <svg class="icon"><use href="#i-info" /></svg>
+                <svg class="icon" aria-hidden="true"><use href="#i-info" /></svg>
                 <span>Your credentials are stored only in node-mp3stream, never in JSMusicDB. Your music streams straight from your own server to your browser.</span>
               </div>
             </li>
@@ -601,12 +601,12 @@
 
           <details class="advanced expander card">
             <summary class="row">
-              <span class="feature-icon"><svg class="icon"><use href="#i-code" /></svg></span>
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-code" /></svg></span>
               <span>
                 <span class="title">Advanced: build and host your own front-end</span><br />
                 <span class="subtitle">For developers who want to run their own copy of JSMusicDB</span>
               </span>
-              <svg class="icon suffix"><use href="#i-chevron" /></svg>
+              <svg class="icon suffix" aria-hidden="true"><use href="#i-chevron" /></svg>
             </summary>
             <div class="advanced-body">
               <p>JSMusicDB is open source. If you'd rather not use www.jsmusicdb.com, you can build the player yourself and host it wherever you like. You still need node-mp3stream as described above.</p>
@@ -635,7 +635,7 @@
 VITE_LASTFM_SECRET=<span class="comment">your-secret</span>
 VITE_FANART_APIKEY=<span class="comment">your-key</span></code></pre>
                   <div class="note">
-                    <svg class="icon"><use href="#i-info" /></svg>
+                    <svg class="icon" aria-hidden="true"><use href="#i-info" /></svg>
                     <span>These values are built into the app's JavaScript, so anyone using your build can read them. Don't put other secrets here.</span>
                   </div>
                 </li>
@@ -662,31 +662,31 @@ VITE_FANART_APIKEY=<span class="comment">your-key</span></code></pre>
           </div>
           <div class="faq boxed-list card">
             <details class="expander">
-              <summary class="row"><span class="title">What does JSMusicDB cost?</span><svg class="icon suffix"><use href="#i-chevron" /></svg></summary>
+              <summary class="row"><span class="title">What does JSMusicDB cost?</span><svg class="icon suffix" aria-hidden="true"><use href="#i-chevron" /></svg></summary>
               <p class="answer">Nothing. JSMusicDB and node-mp3stream are open source and free to use under the MIT license.</p>
             </details>
             <details class="expander">
-              <summary class="row"><span class="title">Do I have to host JSMusicDB myself?</span><svg class="icon suffix"><use href="#i-chevron" /></svg></summary>
+              <summary class="row"><span class="title">Do I have to host JSMusicDB myself?</span><svg class="icon suffix" aria-hidden="true"><use href="#i-chevron" /></svg></summary>
               <p class="answer">No. Just go to www.jsmusicdb.com and sign in to your own node-mp3stream server. Building and hosting your own copy is optional, for those who want to.</p>
             </details>
             <details class="expander">
-              <summary class="row"><span class="title">Where are my username and password stored?</span><svg class="icon suffix"><use href="#i-chevron" /></svg></summary>
+              <summary class="row"><span class="title">Where are my username and password stored?</span><svg class="icon suffix" aria-hidden="true"><use href="#i-chevron" /></svg></summary>
               <p class="answer">Only in node-mp3stream, on your own server. JSMusicDB never stores your credentials.</p>
             </details>
             <details class="expander">
-              <summary class="row"><span class="title">Where does my music live?</span><svg class="icon suffix"><use href="#i-chevron" /></svg></summary>
+              <summary class="row"><span class="title">Where does my music live?</span><svg class="icon suffix" aria-hidden="true"><use href="#i-chevron" /></svg></summary>
               <p class="answer">On your own PC or NAS. The app streams straight from your node-mp3stream server. Only if you link Last.fm or ListenBrainz are the tracks you play scrobbled there.</p>
             </details>
             <details class="expander">
-              <summary class="row"><span class="title">Does it work on my phone?</span><svg class="icon suffix"><use href="#i-chevron" /></svg></summary>
+              <summary class="row"><span class="title">Does it work on my phone?</span><svg class="icon suffix" aria-hidden="true"><use href="#i-chevron" /></svg></summary>
               <p class="answer">Yes. JSMusicDB is an installable web app (PWA) that adapts to any screen, with controls on your lock screen and your device's media keys.</p>
             </details>
             <details class="expander">
-              <summary class="row"><span class="title">Which browsers are supported?</span><svg class="icon suffix"><use href="#i-chevron" /></svg></summary>
+              <summary class="row"><span class="title">Which browsers are supported?</span><svg class="icon suffix" aria-hidden="true"><use href="#i-chevron" /></svg></summary>
               <p class="answer">Current versions of modern browsers. JSMusicDB uses the web platform directly, without heavy polyfills, which keeps it small and fast.</p>
             </details>
             <details class="expander">
-              <summary class="row"><span class="title">How do I get new versions?</span><svg class="icon suffix"><use href="#i-chevron" /></svg></summary>
+              <summary class="row"><span class="title">How do I get new versions?</span><svg class="icon suffix" aria-hidden="true"><use href="#i-chevron" /></svg></summary>
               <p class="answer">Automatically. The app checks for updates every hour and whenever it comes back to the foreground, installs them in the background and applies them once no music is playing. Don't want to wait? A dot on the settings icon lets you update right away.</p>
             </details>
           </div>
@@ -700,14 +700,14 @@ VITE_FANART_APIKEY=<span class="comment">your-key</span></code></pre>
           <h2>Ready to hear your collection?</h2>
           <p class="dim-label">Start node-mp3stream, go to www.jsmusicdb.com and play your first album in minutes.</p>
           <div class="button-row">
-            <a class="btn suggested pill" href="https://www.jsmusicdb.com">
-              <svg class="icon"><use href="#i-play" /></svg>Open JSMusicDB
+            <a class="btn suggested pill" href="https://www.jsmusicdb.com" aria-label="Open JSMusicDB">
+              <svg class="icon" aria-hidden="true"><use href="#i-play" /></svg>Open JSMusicDB
             </a>
-            <a class="btn pill" href="https://github.com/lucienimmink/node-mp3stream">
-              <svg class="icon"><use href="#i-server" /></svg>node-mp3stream
+            <a class="btn pill" href="https://github.com/lucienimmink/node-mp3stream" aria-label="node-mp3stream on GitHub">
+              <svg class="icon" aria-hidden="true"><use href="#i-server" /></svg>node-mp3stream
             </a>
-            <a class="btn pill" href="https://github.com/lucienimmink/JSMusicDB">
-              <svg class="icon"><use href="#i-code" /></svg>View on GitHub
+            <a class="btn pill" href="https://github.com/lucienimmink/JSMusicDB" aria-label="View on GitHub: the JSMusicDB source code">
+              <svg class="icon" aria-hidden="true"><use href="#i-code" /></svg>View on GitHub
             </a>
           </div>
         </div>
