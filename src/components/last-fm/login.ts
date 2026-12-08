@@ -32,6 +32,9 @@ export class LetterNav extends LitElement {
   /** Dev server only: shown while already signed in, see login-preview. */
   @property({ type: Boolean })
   preview: boolean;
+  /** Dev server only: leaves out the banner of a preview. */
+  @property({ type: Boolean, attribute: 'hide-banner' })
+  hideBanner: boolean;
   static get styles() {
     return [container, buttons, forms, modals, login];
   }
@@ -42,6 +45,7 @@ export class LetterNav extends LitElement {
     this.hasSK = false;
     this.hasError = false;
     this.preview = false;
+    this.hideBanner = false;
     this.showInfoModal = false;
     getSK()
       .then((sk: unknown) => {
@@ -131,7 +135,7 @@ export class LetterNav extends LitElement {
               <div class="login">
                 <div class="login-page">
                   ${
-                    this.preview
+                    this.preview && !this.hideBanner
                       ? html`
                           <div class="preview-banner">
                             Preview: you are still signed in

@@ -193,6 +193,13 @@ export default defineConfig(({ mode }) => {
               label: 'Settings announcing a new version, ready to update',
             },
             {
+              src: '/assets/screenshot-login-light.webp',
+              sizes: '1920x1040',
+              type: 'image/webp',
+              form_factor: 'wide',
+              label: 'Sign in to your own node-mp3stream server',
+            },
+            {
               src: '/assets/screenshot-home-light-xs.webp',
               sizes: '651x951',
               type: 'image/webp',
@@ -226,6 +233,13 @@ export default defineConfig(({ mode }) => {
               type: 'image/webp',
               form_factor: 'narrow',
               label: 'Playlists',
+            },
+            {
+              src: '/assets/screenshot-login-dark-xs.webp',
+              sizes: '651x951',
+              type: 'image/webp',
+              form_factor: 'narrow',
+              label: 'Sign in to your own node-mp3stream server in dark mode',
             },
           ],
         },

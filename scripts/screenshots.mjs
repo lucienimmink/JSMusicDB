@@ -66,7 +66,16 @@ const SHOTS = [
   },
   { name: 'settings', route: '/settings', sizes: BOTH },
   { name: 'update', route: '/settings', fakeUpdate: true, sizes: BOTH },
+  { name: 'login', route: '/', login: 'mp3stream', sizes: BOTH },
+  { name: 'login-lastfm', route: '/', login: 'lastfm', sizes: BOTH },
 ];
+
+// Shown in the sign-in screens instead of the real account and server.
+const DUMMY_LOGIN = {
+  username: 'demo',
+  password: 'not-a-real-password',
+  server: 'https://music.example.com',
+};
 
 const CHROME_CANDIDATES = [
   options.chrome,
@@ -177,7 +186,7 @@ const waitForApp = async () => {
       const root = document.querySelector('lit-musicdb')?.shadowRoot;
       return (
         root &&
-        !root.querySelector('.loading-wrapper') &&
+        !root.querySelector('.loading-wrapper:not([hidden])') &&
         root.querySelector('side-nav, mp3stream-login, lastfm-login')
       );
     },
@@ -280,6 +289,55 @@ const openAlbumArt = async () => {
     .catch(() => log('  no now-playing bar in the album art view'));
 };
 
+// Shows a sign-in screen over the app without signing out, through the
+// dev-server-only toggleLogin(), and fills it with DUMMY_LOGIN.
+const showLogin = async kind => {
+  const tag = kind === 'lastfm' ? 'lastfm-login' : 'mp3stream-login';
+  const available = await page.evaluate(
+    () => typeof window.toggleLogin === 'function',
+  );
+  if (!available) {
+    throw new Error(
+      'toggleLogin() is missing: take the sign-in screenshots on the dev server (pnpm start)',
+    );
+  }
+  await page.evaluate(kind => window.toggleLogin(kind, false), kind);
+  await page.waitForFunction(
+    tag =>
+      document
+        .querySelector('lit-musicdb')
+        ?.shadowRoot?.querySelector(tag)
+        ?.shadowRoot?.querySelector('form'),
+    { timeout: 10000 },
+    tag,
+  );
+  // let the screen read the stored server first, so it is overwritten below
+  await sleep(500);
+  await page.evaluate(
+    async (tag, data) => {
+      const login = document
+        .querySelector('lit-musicdb')
+        .shadowRoot.querySelector(tag);
+      login.showInfoModal = false;
+      for (const [field, value] of Object.entries(data)) {
+        if (field in login) login[field] = value;
+      }
+      login.requestUpdate();
+      await login.updateComplete;
+      for (const [field, value] of Object.entries(data)) {
+        const input = login.shadowRoot.querySelector(`#${field}`);
+        if (input) input.value = value;
+      }
+      login.shadowRoot.activeElement?.blur();
+    },
+    tag,
+    DUMMY_LOGIN,
+  );
+  await page.mouse.move(0, 0);
+};
+
+const hideLogin = kind => page.evaluate(kind => window.toggleLogin(kind), kind);
+
 let album = options.album;
 
 const pickAlbum = async () => {
@@ -375,45 +433,81 @@ const total = shots.reduce(
 );
 let count = 0;
 
-try {
-  await pickAlbum();
-  await startPlayback();
-  const artist = album.replace(/\/album\/[^/]+\/?$/, '');
-  const routes = { album, artist };
-  for (const shot of shots) {
+const takeShot = async (shot, theme, size, routes = {}) => {
+  const viewport = VIEWPORTS[size];
+  const name = `screenshot-${shot.name}-${theme}${viewport.suffix}`;
+  const route = routes[shot.route] ?? shot.route;
+  count++;
+  log(
+    `[${count}/${total}] ${name}: ${route}, ${viewport.width}x${viewport.height}`,
+  );
+  await page.setViewport({
+    width: viewport.width,
+    height: viewport.height,
+  });
+  await setSetting('theme', theme);
+  for (const [setting, value] of Object.entries(shot.settings ?? {})) {
+    touched.add(setting);
+    await setSetting(setting, value);
+  }
+  // the sign-in screens cover the whole app, so they stay on the home page
+  if (!shot.login) {
+    await navigate('/');
+    await navigate(route);
+  }
+  if (shot.scroll) {
+    await page.evaluate(y => window.scrollTo(0, y), shot.scroll);
+  }
+  if (shot.openAlbumArt) await openAlbumArt();
+  if (shot.fakeUpdate) await setUpdateAvailable(true);
+  if (shot.login) await showLogin(shot.login);
+  await sleep(shot.settle ?? 1500);
+  const file = resolve(OUTPUT, `${name}.webp`);
+  await page.screenshot({ path: file, type: 'webp', quality: 85 });
+  log(`  saved ${file}`);
+  if (shot.openAlbumArt) await page.keyboard.press('Escape');
+  if (shot.fakeUpdate) await setUpdateAvailable(false);
+  if (shot.login) await hideLogin(shot.login);
+};
+
+const takeShots = async (list, routes) => {
+  for (const shot of list) {
     for (const theme of THEMES) {
       for (const size of shot.sizes) {
-        const viewport = VIEWPORTS[size];
-        const name = `screenshot-${shot.name}-${theme}${viewport.suffix}`;
-        const route = routes[shot.route] ?? shot.route;
-        count++;
-        log(
-          `[${count}/${total}] ${name}: ${route}, ${viewport.width}x${viewport.height}`,
-        );
-        await page.setViewport({
-          width: viewport.width,
-          height: viewport.height,
-        });
-        await setSetting('theme', theme);
-        for (const [setting, value] of Object.entries(shot.settings ?? {})) {
-          touched.add(setting);
-          await setSetting(setting, value);
-        }
-        await navigate('/');
-        await navigate(route);
-        if (shot.scroll) {
-          await page.evaluate(y => window.scrollTo(0, y), shot.scroll);
-        }
-        if (shot.openAlbumArt) await openAlbumArt();
-        if (shot.fakeUpdate) await setUpdateAvailable(true);
-        await sleep(shot.settle ?? 1500);
-        const file = resolve(OUTPUT, `${name}.webp`);
-        await page.screenshot({ path: file, type: 'webp', quality: 85 });
-        log(`  saved ${file}`);
-        if (shot.openAlbumArt) await page.keyboard.press('Escape');
-        if (shot.fakeUpdate) await setUpdateAvailable(false);
+        await takeShot(shot, theme, size, routes);
       }
     }
+  }
+};
+
+// The sign-in screens come first, before any music plays: with "Save playlist
+// state" off and the app reloaded, no playlist is resumed, so they show the
+// default accent colour instead of one taken from album art.
+const loginShots = shots.filter(shot => shot.login);
+const appShots = shots.filter(shot => !shot.login);
+
+const startWithoutMusic = async () => {
+  log('Turning off "Save playlist state" and reloading, so no music plays');
+  touched.add('playliststate');
+  await setSetting('playliststate', false);
+  await page.goto(options.url, { waitUntil: 'domcontentloaded' });
+  await waitForApp();
+  const state = await audioState();
+  if (state.found && !state.paused) {
+    throw new Error(`Music is playing (${describe(state)}), stopping`);
+  }
+};
+
+try {
+  if (loginShots.length) {
+    await startWithoutMusic();
+    await takeShots(loginShots);
+  }
+  if (appShots.length) {
+    await pickAlbum();
+    await startPlayback();
+    const artist = album.replace(/\/album\/[^/]+\/?$/, '');
+    await takeShots(appShots, { album, artist });
   }
   log(`Done: ${count} screenshots saved`);
 } catch (error) {

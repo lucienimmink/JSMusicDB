@@ -90,6 +90,8 @@ export class LitMusicdb extends LitElement {
   /** Dev server only: a sign-in screen shown without signing out. */
   @state()
   loginPreview: LoginPreview | null = null;
+  @state()
+  loginPreviewBanner = true;
   private stopLoginPreview: (() => void) | undefined;
 
   @state()
@@ -134,7 +136,10 @@ export class LitMusicdb extends LitElement {
     if (import.meta.env.DEV) {
       this.stopLoginPreview = initLoginPreview(
         () => this.loginPreview,
-        preview => (this.loginPreview = preview),
+        (preview, showBanner) => {
+          this.loginPreview = preview;
+          this.loginPreviewBanner = showBanner;
+        },
       );
       this.addEventListener(CLOSE_LOGIN_PREVIEW, this._closeLoginPreview);
     }
@@ -374,6 +379,7 @@ export class LitMusicdb extends LitElement {
           !this.hasSK || this.loginPreview === 'lastfm'
             ? html`<lastfm-login
                 ?preview=${this.hasSK && this.loginPreview === 'lastfm'}
+                ?hide-banner=${!this.loginPreviewBanner}
               ></lastfm-login>`
             : nothing
         }
@@ -381,6 +387,7 @@ export class LitMusicdb extends LitElement {
           !this.hasToken || this.loginPreview === 'mp3stream'
             ? html`<mp3stream-login
                 ?preview=${this.hasToken && this.loginPreview === 'mp3stream'}
+                ?hide-banner=${!this.loginPreviewBanner}
               ></mp3stream-login>`
             : nothing
         }

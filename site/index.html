@@ -820,16 +820,31 @@
           color: var(--accent);
         }
       }
-      .login-mock {
-        margin-top: 0.5rem;
-        max-width: 24rem;
-        .row {
-          justify-content: space-between;
+      /* The sign-in screenshots, side by side in phone frames */
+      .login-shots {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 13rem));
+        gap: 1.25rem;
+        margin: 0.5rem 0;
+        figure {
+          margin: 0;
         }
-        .field {
-          font-family: var(--font-mono);
+        figcaption {
+          margin-top: 0.5rem;
+          text-align: center;
           font-size: 0.875rem;
           opacity: var(--dim-opacity);
+        }
+      }
+      .phone-frame {
+        padding: 0.375rem;
+        border-radius: 1.5rem;
+        background: light-dark(#ffffff, #36363a);
+        box-shadow: var(--card-shadow);
+        transition: var(--colour-transition);
+        img {
+          width: 100%;
+          border-radius: 1.125rem;
         }
       }
 
@@ -1271,11 +1286,23 @@
             <li class="step card">
               <h3>Sign in to your own server</h3>
               <p>Enter the username and password you set up in node-mp3stream, and the address where your server can be reached.</p>
-              <ul class="boxed-list card login-mock" aria-label="Example of the sign-in screen">
-                <li class="row"><span class="title">Username</span><span class="field">John Doe</span></li>
-                <li class="row"><span class="title">Password</span><span class="field">••••••••</span></li>
-                <li class="row"><span class="title">Server</span><span class="field">http://localhost</span></li>
-              </ul>
+              <p>Next, JSMusicDB offers to link your Last.fm account. That's optional: you can skip it and link Last.fm or ListenBrainz later in the settings.</p>
+              <div class="login-shots">
+                <figure>
+                  <div class="phone-frame">
+                    <img class="light-only" src="../public/assets/screenshot-login-light-xs.webp" width="651" height="951" loading="lazy" alt="The node-mp3stream sign-in screen with username, password and server fields, filled in with an example account, in light mode" />
+                    <img class="dark-only" src="../public/assets/screenshot-login-dark-xs.webp" width="651" height="951" loading="lazy" alt="The node-mp3stream sign-in screen with username, password and server fields, filled in with an example account, in dark mode" />
+                  </div>
+                  <figcaption>Sign in to node-mp3stream</figcaption>
+                </figure>
+                <figure>
+                  <div class="phone-frame">
+                    <img class="light-only" src="../public/assets/screenshot-login-lastfm-light-xs.webp" width="651" height="951" loading="lazy" alt="The optional Last.fm sign-in screen with a Skip button, filled in with an example account, in light mode" />
+                    <img class="dark-only" src="../public/assets/screenshot-login-lastfm-dark-xs.webp" width="651" height="951" loading="lazy" alt="The optional Last.fm sign-in screen with a Skip button, filled in with an example account, in dark mode" />
+                  </div>
+                  <figcaption>Link Last.fm, or skip</figcaption>
+                </figure>
+              </div>
               <div class="note">
                 <svg class="icon"><use href="#i-info" /></svg>
                 <span>Your credentials are stored only in node-mp3stream, never in JSMusicDB. Your music streams straight from your own server to your browser.</span>
@@ -1285,7 +1312,7 @@
             <li class="step card">
               <h3>Make it yours</h3>
               <p>
-                Link Last.fm and/or a ListenBrainz token in the settings, pick your theme and turn on the dynamic theme.
+                Add a ListenBrainz token in the settings if you use it, pick your theme and turn on the dynamic theme.
                 Then install the app with the install icon in your browser's address bar, or with
                 <em>Add to Home Screen</em> on your phone.
               </p>

@@ -19,25 +19,40 @@ describe('login preview', () => {
 
     const start = () => {
       let preview: LoginPreview | null = null;
+      let banner = true;
       stop = initLoginPreview(
         () => preview,
-        value => (preview = value),
+        (value, showBanner) => {
+          preview = value;
+          banner = showBanner;
+        },
       );
-      return () => preview;
+      return () => ({ preview, banner });
     };
-    const toggleLogin = (kind?: LoginPreview) =>
+    const toggleLogin = (kind?: LoginPreview, showBanner?: boolean) =>
       (
-        window as unknown as { toggleLogin: (k?: LoginPreview) => void }
-      ).toggleLogin(kind);
+        window as unknown as {
+          toggleLogin: (k?: LoginPreview, b?: boolean) => void;
+        }
+      ).toggleLogin(kind, showBanner);
 
     it('adds window.toggleLogin', () => {
       const current = start();
       toggleLogin();
-      expect(current()).toBe('mp3stream');
+      expect(current()).toEqual({ preview: 'mp3stream', banner: true });
       toggleLogin('lastfm');
-      expect(current()).toBe('lastfm');
+      expect(current()).toEqual({ preview: 'lastfm', banner: true });
       toggleLogin('lastfm');
-      expect(current()).toBeNull();
+      expect(current().preview).toBeNull();
+    });
+
+    it('hides the banner when the second argument is false', () => {
+      const current = start();
+      toggleLogin('mp3stream', false);
+      expect(current()).toEqual({ preview: 'mp3stream', banner: false });
+      toggleLogin('mp3stream');
+      toggleLogin('mp3stream');
+      expect(current()).toEqual({ preview: 'mp3stream', banner: true });
     });
 
     it('cleans up', () => {

@@ -355,6 +355,46 @@ These are taken with the screenshot script described [below](#screenshots-for-th
   </tr>
 </table>
 
+### Sign in to node-mp3stream
+
+<table>
+  <tr>
+    <th></th>
+    <th>Light</th>
+    <th>Dark</th>
+  </tr>
+  <tr>
+    <th>Desktop</th>
+    <td align="center"><img src="public/assets/screenshot-login-light.webp" width="480" alt="The sign-in screen for node-mp3stream with username, password and server fields, filled in with example data, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-login-dark.webp" width="480" alt="The sign-in screen for node-mp3stream with username, password and server fields, filled in with example data, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th>Mobile</th>
+    <td align="center"><img src="public/assets/screenshot-login-light-xs.webp" width="200" alt="The sign-in screen for node-mp3stream on a phone, filled in with example data, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-login-dark-xs.webp" width="200" alt="The sign-in screen for node-mp3stream on a phone, filled in with example data, in dark mode" /></td>
+  </tr>
+</table>
+
+### Sign in to Last.fm
+
+<table>
+  <tr>
+    <th></th>
+    <th>Light</th>
+    <th>Dark</th>
+  </tr>
+  <tr>
+    <th>Desktop</th>
+    <td align="center"><img src="public/assets/screenshot-login-lastfm-light.webp" width="480" alt="The optional Last.fm sign-in screen with username and password fields and a Skip button, filled in with example data, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-login-lastfm-dark.webp" width="480" alt="The optional Last.fm sign-in screen with username and password fields and a Skip button, filled in with example data, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th>Mobile</th>
+    <td align="center"><img src="public/assets/screenshot-login-lastfm-light-xs.webp" width="200" alt="The optional Last.fm sign-in screen on a phone, filled in with example data, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-login-lastfm-dark-xs.webp" width="200" alt="The optional Last.fm sign-in screen on a phone, filled in with example data, in dark mode" /></td>
+  </tr>
+</table>
+
 ## Getting started
 
 You need Node.js 26 (see `.nvmrc`), pnpm and a running [node-mp3stream](https://github.com/lucienimmink/node-mp3stream) server.
@@ -381,7 +421,7 @@ VITE_FANART_APIKEY=[your key]
 
 Run `pnpm start` for a dev server. Navigate to `http://localhost:5173/`. The app will automatically reload if you change any of the source files.
 
-To work on a sign-in screen without signing out, call `toggleLogin()` (node-mp3stream) or `toggleLogin('lastfm')` in the browser console on the dev server. Call it again to close the screen.
+To work on a sign-in screen without signing out, call `toggleLogin()` (node-mp3stream) or `toggleLogin('lastfm')` in the browser console on the dev server. Call it again to close the screen. Pass `false` as the second argument, as in `toggleLogin('mp3stream', false)`, to leave out the preview banner, for example for screenshots.
 
 The preview shows a banner with a _Close_ button. Signing in from the preview really signs in; _Skip_ on the Last.fm screen only closes the preview. Production builds leave this out.
 
@@ -414,7 +454,7 @@ Options:
 | `--url <url>`         | `http://localhost:5173`                | Where the app runs                         |
 | `--chrome <path>`     | Chrome or Edge in the default location | Browser to use; `CHROME_PATH` works too    |
 
-The list of screenshots, with their route, settings and sizes, is the `SHOTS` array at the top of the script. The theme and the settings it changes are put back when it finishes. If you add or rename screenshots, also update the `screenshots` list of the manifest in `vite.config.js` and the images above.
+The list of screenshots, with their route, settings and sizes, is the `SHOTS` array at the top of the script. The sign-in screens are shown with `toggleLogin()`, so they need the dev server, and are filled in with the example account in `DUMMY_LOGIN` instead of your own. They are taken first, before any music plays: the script turns off _Save playlist state_ and reloads the app, so they show the default accent colour. The theme and the settings it changes are put back when it finishes. If you add or rename screenshots, also update the `screenshots` list of the manifest in `vite.config.js` and the images above.
 
 ## PWA
 
