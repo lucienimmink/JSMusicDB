@@ -24,14 +24,14 @@
   "devDependencies": {
     "@custom-elements-manifest/analyzer": "^0.11.0",
     "@eslint/js": "^10.0.1",
-    "@redocly/cli": "^2.87.0",
+    "@redocly/cli": "^2.88.0",
     "@types/node": "^26.6.11",
     "@typescript-eslint/eslint-plugin": "^8.75.0",
     "@typescript-eslint/parser": "^8.75.0",
     "@typescript/native": "npm:typescript@^7.0.2",
     "dotenv": "^18.0.10",
     "eslint": "^10.16.0",
-    "eslint-config-prettier": "^10.1.9",
+    "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-html": "8.2.1",
     "happy-dom": "^21.0.4",
     "husky": "^9.1.7",
@@ -41,7 +41,7 @@
     "prettier-plugin-organize-imports": "^4.3.0",
     "puppeteer-core": "^26.0.0",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "vite": "^8.4.1",
+    "vite": "^8.4.2",
     "vite-plugin-package-version": "^1.1.0",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2",
@@ -53,7 +53,7 @@
     "runtime": {
       "name": "node",
       "onFail": "download",
-      "version": "^26.14.0"
+      "version": "^26.15.0"
     }
   },
   "license": "MIT",
