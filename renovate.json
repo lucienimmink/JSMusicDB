@@ -1,6 +1,6 @@
 {
   "extends": ["config:recommended"],
-  "rangeStrategy": "replace",
+  "rangeStrategy": "bump",
   "packageRules": [
     {
       "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
