@@ -1,8 +1,22 @@
 import { css } from 'lit';
 
 export default css`
+  /* --app-top is the height of the fixed bars above the page: the header,
+     and on wide screens the letter bar. Pages offset their sticky headers by
+     it. Without the letter bar (the column browser is on, or open) it is
+     the header only. */
   main {
+    --app-top: 50px;
     touch-action: pan-y pinch-zoom;
+    @media (min-width: 1024px) {
+      --app-top: 100px;
+    }
+  }
+  main.no-letter-nav {
+    --app-top: 50px;
+    > letter-nav {
+      display: none;
+    }
   }
   main-header {
     height: 50px;
@@ -44,11 +58,29 @@ export default css`
       padding-bottom: 90px;
     }
     @media (min-width: 1024px) {
-      margin-top: 100px;
+      margin-top: var(--app-top);
       margin-left: 75px;
-      min-height: calc(100vh - 150px);
+      min-height: calc(100vh - var(--app-top) - 50px);
       &.player {
-        min-height: calc(100vh - 190px);
+        min-height: calc(100vh - var(--app-top) - 90px);
+      }
+    }
+  }
+  /* The column browser fills the height between the header and the player,
+     so its columns and playlist scroll on their own. */
+  #outlet.browse {
+    --browse-height: calc(100dvh - 50px);
+    height: var(--browse-height);
+    min-height: 0;
+    padding-bottom: 0;
+    box-sizing: border-box;
+    &.player {
+      --browse-height: calc(100dvh - 130px);
+    }
+    @media (min-width: 1024px) {
+      min-height: 0;
+      &.player {
+        min-height: 0;
       }
     }
   }

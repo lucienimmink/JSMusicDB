@@ -1,0 +1,683 @@
+import '@lit-labs/virtualizer';
+import type { LitVirtualizer } from '@lit-labs/virtualizer';
+import { Task } from '@lit/task';
+import { LitElement, html, nothing, type PropertyValues } from 'lit';
+import { customElement, property, query, state } from 'lit/decorators.js';
+import { ifDefined } from 'lit/directives/if-defined.js';
+import { styleMap } from 'lit/directives/style-map.js';
+import browse from '../../styles/browse';
+import buttons from '../../styles/buttons';
+import smallMuted from '../../styles/small-muted';
+import { libraryContext, navigationContext } from '../../services/contexts';
+import { ServiceConsumer } from '../../services/service-consumer';
+import {
+  browseUrl,
+  buildBrowseIndex,
+  type BrowseArtist,
+} from '../../utils/browse-index';
+import {
+  ListboxKeys,
+  firstOption,
+  type ListboxModel,
+} from '../../utils/listbox';
+import { pinAccentArt } from '../../utils/colour';
+import { playAlbum, sortAlbumTracks } from '../../utils/player';
+import {
+  DEFAULT_SETTINGS,
+  getSettingByName,
+  setSetting,
+} from '../../utils/settings';
+import musicdb from '../musicdb';
+import '../album-art/album-art';
+import '../app-link/app-link';
+import '../track/track';
+import '../jump-list/jump-list';
+import type { JumpEvent, JumpList } from '../jump-list/jump-list';
+import './browse-playlist';
+import type { BrowsePlaylist, PlayingAlbumEvent } from './browse-playlist';
+import type { AlbumArt } from '../album-art/album-art';
+import type { Album, Track } from '../musicdb';
+
+type Column = 'artists' | 'albums' | 'tracks';
+const COLUMNS: Column[] = ['artists', 'albums', 'tracks'];
+
+interface LetterHeading {
+  header: string;
+  count: number;
+}
+interface DiscHeading {
+  kind: 'disc';
+  disc: number;
+}
+type ArtistItem = BrowseArtist | LetterHeading;
+type TrackItem = Track | DiscHeading;
+
+const isLetter = (item: ArtistItem): item is LetterHeading => 'header' in item;
+const isDisc = (item: TrackItem): item is DiscHeading => 'kind' in item;
+const year = (album: Album) => Number(album.year) || 0;
+/** The panes' height, in percent of the viewport. */
+const SPLIT = { min: 15, max: 75, step: 2 } as const;
+const clampSplit = (split: number) =>
+  Math.round(Math.min(SPLIT.max, Math.max(SPLIT.min, split)));
+
+/** Artists with a heading before each letter, for the jump list. */
+const withLetters = (artists: BrowseArtist[]) => {
+  const items: ArtistItem[] = [];
+  let heading: LetterHeading | undefined;
+  for (const artist of artists) {
+    if (heading?.header !== artist.letter) {
+      heading = { header: artist.letter, count: 0 };
+      items.push(heading);
+    }
+    heading.count++;
+    items.push(artist);
+  }
+  return items;
+};
+
+/** Album tracks in play order, with a heading before each disc. */
+const withDiscs = (album: Album | undefined): TrackItem[] => {
+  if (!album) return [];
+  const tracks = sortAlbumTracks(album.tracks);
+  if (Object.keys(album.discs ?? {}).length < 2) return tracks;
+  const items: TrackItem[] = [];
+  let disc: number | undefined;
+  for (const track of tracks) {
+    if (track.disc !== disc) {
+      disc = track.disc;
+      items.push({ kind: 'disc', disc });
+    }
+    items.push(track);
+  }
+  return items;
+};
+
+/**
+ * The column browser: artists, their albums and the album's tracks side by
+ * side, with the current playlist below. The selection lives in the URL
+ * (`/browse/:artist/:album`), so the back button and links work.
+ */
+@customElement('browse-view')
+export class BrowseView extends LitElement {
+  /** The selected artist's key, from the route. */
+  @property()
+  artist = '';
+  /** The selected album's `escapedName`, from the route. */
+  @property()
+  album = '';
+  /** The keyboard position in each column, as an item index. */
+  @state()
+  private active: Record<Column, number> = {
+    artists: -1,
+    albums: -1,
+    tracks: -1,
+  };
+  @query('#artists')
+  private artistList?: LitVirtualizer;
+  /** The panes' height, in percent of the viewport; dragged and kept. */
+  @state()
+  private split: number = DEFAULT_SETTINGS.browseSplit;
+  @query('jump-list')
+  private jumplist?: JumpList;
+  @query('.columns')
+  private columns?: HTMLElement;
+  @query('browse-playlist')
+  private playlist?: BrowsePlaylist;
+  private readonly keys = new ListboxKeys();
+  /** Reveal the selection once the library has loaded. */
+  private revealSelection = true;
+
+  static get styles() {
+    return [buttons, smallMuted, browse];
+  }
+
+  private readonly index = new Task(this, {
+    task: async () => {
+      const mdb = await musicdb;
+      const artists = buildBrowseIndex(Object.values(mdb.albums));
+      return {
+        items: withLetters(artists),
+        letters: [...new Set(artists.map(({ letter }) => letter))],
+        byKey: new Map(artists.map(artist => [artist.key, artist])),
+      };
+    },
+    args: () => [],
+  });
+  protected readonly library = new ServiceConsumer(
+    this,
+    libraryContext,
+    (library, signal) => {
+      library.on('refresh', () => void this.index.run(), { signal });
+    },
+  );
+  private readonly navigation = new ServiceConsumer(this, navigationContext);
+
+  get selectedArtist(): BrowseArtist | undefined {
+    return this.index.value?.byKey.get(this.artist);
+  }
+  get selectedAlbum(): Album | undefined {
+    return this.selectedArtist?.albums.find(
+      ({ escapedName }) => escapedName === this.album,
+    );
+  }
+  private get artistItems(): ArtistItem[] {
+    return this.index.value?.items ?? [];
+  }
+  private get albums(): Album[] {
+    return this.selectedArtist?.albums ?? [];
+  }
+  private trackItems: TrackItem[] = [];
+
+  protected willUpdate(changed: PropertyValues<this>) {
+    // compute once per selection: sorting is not free on big albums
+    this.trackItems = withDiscs(this.selectedAlbum);
+    if (changed.has('artist') || changed.has('album')) {
+      this._syncActive();
+    }
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    void getSettingByName('browseSplit').then(split => {
+      if (Number.isFinite(split)) this.split = clampSplit(split);
+    });
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    // leaving the browser gives the accent back to the playing track
+    pinAccentArt(null);
+  }
+
+  protected updated(changed: PropertyValues<this>) {
+    if (changed.has('album') || changed.has('artist')) void this._pinAccent();
+    if (!this.index.value || !this.revealSelection) return;
+    this.revealSelection = false;
+    this._syncActive();
+    for (const column of COLUMNS) {
+      if (this.active[column] >= 0) {
+        this._reveal(column, this.active[column], 'center');
+      }
+    }
+  }
+
+  /** Puts the keyboard position on the selected artist and album. */
+  private _syncActive() {
+    const artistIndex = this.artistItems.findIndex(
+      item => !isLetter(item) && item.key === this.artist,
+    );
+    const albumIndex = this.albums.findIndex(
+      ({ escapedName }) => escapedName === this.album,
+    );
+    this.active = {
+      artists: artistIndex,
+      albums: albumIndex,
+      tracks: -1,
+    };
+  }
+
+  // Accent colour ----------------------------------------------------------
+
+  /** The selected album's art, once it has loaded. */
+  private get _selectedArt(): string | null {
+    const art = this.renderRoot.querySelector<AlbumArt>(
+      '#albums [aria-selected="true"] album-art',
+    );
+    if (!art || art.isDefault || !art.art || art.art.startsWith('data:')) {
+      return null;
+    }
+    return art.art;
+  }
+
+  /** The selected album sets the accent colour, playing or not. */
+  private async _pinAccent() {
+    if (!this.selectedAlbum) {
+      pinAccentArt(null);
+      return;
+    }
+    const art = this._selectedArt;
+    // its art may still be loading: its art event pins it then
+    if (!art || !(await getSettingByName('dynamicTheme'))) return;
+    pinAccentArt(art);
+  }
+
+  // Selecting --------------------------------------------------------------
+
+  private _go(path: string, replace: boolean) {
+    if (replace) history.replaceState({ path }, '', path);
+    else history.pushState({ path }, '', path);
+    this.navigation.value?.navigate(path);
+  }
+
+  /** Selecting an artist adds a history entry, so Back steps through them. */
+  private _selectArtist(artist: BrowseArtist) {
+    if (artist.key === this.artist) return;
+    this._go(browseUrl(artist.key), false);
+  }
+
+  /** Selecting an album replaces the entry: Back goes to the last artist. */
+  private _selectAlbum(album: Album) {
+    if (album.escapedName === this.album) return;
+    this._go(browseUrl(this.artist, album.escapedName), true);
+  }
+
+  /**
+   * While an album plays, the browser selects it: when the page opens and
+   * whenever the playing album changes. Browsing elsewhere in between is
+   * left alone.
+   */
+  private _selectPlayingAlbum({ album }: PlayingAlbumEvent) {
+    const artist = album.artist?.escapedName;
+    if (!artist) return;
+    if (artist === this.artist && album.escapedName === this.album) return;
+    this._go(browseUrl(artist, album.escapedName), true);
+  }
+
+  private async _playTrack(track: Track) {
+    const album = this.selectedAlbum;
+    if (!album) return;
+    await playAlbum(album, track);
+    await this.playlist?.refresh();
+  }
+
+  private _activate(column: Column, index: number) {
+    this.active = { ...this.active, [column]: index };
+    if (column === 'artists') {
+      const item = this.artistItems[index];
+      if (item && !isLetter(item)) this._selectArtist(item);
+    } else if (column === 'albums') {
+      const album = this.albums[index];
+      if (album) this._selectAlbum(album);
+    } else {
+      const item = this.trackItems[index];
+      if (item && !isDisc(item)) void this._playTrack(item);
+    }
+  }
+
+  // Keyboard ---------------------------------------------------------------
+
+  private _model(column: Column): ListboxModel {
+    switch (column) {
+      case 'artists': {
+        const items = this.artistItems;
+        return {
+          length: items.length,
+          isOption: i => !isLetter(items[i]),
+          labelAt: i => {
+            const item = items[i];
+            return isLetter(item) ? '' : item.name;
+          },
+        };
+      }
+      case 'albums': {
+        const albums = this.albums;
+        return {
+          length: albums.length,
+          isOption: () => true,
+          labelAt: i => albums[i].name,
+        };
+      }
+      case 'tracks': {
+        const items = this.trackItems;
+        return {
+          length: items.length,
+          isOption: i => !isDisc(items[i]),
+          labelAt: i => {
+            const item = items[i];
+            return isDisc(item) ? '' : item.title;
+          },
+        };
+      }
+    }
+  }
+
+  private _onKeydown(column: Column, event: KeyboardEvent) {
+    const model = this._model(column);
+    const action = this.keys.action(event, model, this.active[column]);
+    if (!action) return;
+    event.preventDefault();
+    const position = COLUMNS.indexOf(column);
+    switch (action.type) {
+      case 'move':
+        this.active = { ...this.active, [column]: action.index };
+        this._reveal(column, action.index);
+        break;
+      case 'activate':
+        this._activate(column, action.index);
+        if (column !== 'tracks') void this._focusColumn(COLUMNS[position + 1]);
+        break;
+      case 'next':
+        if (column === 'tracks') break;
+        if (this.active[column] >= 0) {
+          this._activate(column, this.active[column]);
+        }
+        void this._focusColumn(COLUMNS[position + 1]);
+        break;
+      case 'previous':
+        if (position > 0) void this._focusColumn(COLUMNS[position - 1]);
+        break;
+    }
+  }
+
+  private _list(column: Column) {
+    return this.renderRoot.querySelector<HTMLElement>(`#${column}`);
+  }
+
+  private async _focusColumn(column: Column) {
+    await this.updateComplete;
+    if (this.active[column] < 0) {
+      const first = firstOption(this._model(column));
+      if (first >= 0) this.active = { ...this.active, [column]: first };
+    }
+    this._list(column)?.focus();
+  }
+
+  private _reveal(
+    column: Column,
+    index: number,
+    block: ScrollLogicalPosition = 'nearest',
+  ) {
+    if (column === 'artists') {
+      this.artistList?.element(index)?.scrollIntoView({ block });
+      return;
+    }
+    this.renderRoot
+      .querySelector(`#${column}-${index}`)
+      ?.scrollIntoView({ block });
+  }
+
+  // The divider --------------------------------------------------------------
+
+  private _setSplit(split: number, save = true) {
+    this.split = clampSplit(split);
+    if (save) void setSetting('browseSplit', this.split);
+  }
+
+  /** Dragging the divider sets the panes' height; letting go keeps it. */
+  private _dragDivider(event: PointerEvent) {
+    if (event.button !== 0 || !this.columns) return;
+    event.preventDefault();
+    const handle = event.currentTarget as HTMLElement;
+    const top = this.columns.getBoundingClientRect().top;
+    handle.setPointerCapture(event.pointerId);
+    const controller = new AbortController();
+    const { signal } = controller;
+    handle.addEventListener(
+      'pointermove',
+      (move: PointerEvent) =>
+        this._setSplit(((move.clientY - top) / innerHeight) * 100, false),
+      { signal },
+    );
+    const end = () => {
+      controller.abort();
+      this._setSplit(this.split);
+    };
+    handle.addEventListener('pointerup', end, { signal });
+    handle.addEventListener('pointercancel', end, { signal });
+  }
+
+  private _dividerKeydown(event: KeyboardEvent) {
+    const next: Record<string, number> = {
+      ArrowUp: this.split - SPLIT.step,
+      ArrowDown: this.split + SPLIT.step,
+      PageUp: this.split - SPLIT.step * 5,
+      PageDown: this.split + SPLIT.step * 5,
+      Home: SPLIT.min,
+      End: SPLIT.max,
+    };
+    if (!(event.key in next)) return;
+    event.preventDefault();
+    this._setSplit(next[event.key]);
+  }
+
+  private _renderDivider() {
+    return html`<div
+      class="divider"
+      role="separator"
+      tabindex="0"
+      aria-orientation="horizontal"
+      aria-label="Resize the columns and the playlist"
+      aria-valuemin=${SPLIT.min}
+      aria-valuemax=${SPLIT.max}
+      aria-valuenow=${this.split}
+      title="Drag to resize, double-click to reset"
+      @pointerdown=${this._dragDivider}
+      @keydown=${this._dividerKeydown}
+      @dblclick=${() => this._setSplit(DEFAULT_SETTINGS.browseSplit)}
+    ></div>`;
+  }
+
+  // Jumping ----------------------------------------------------------------
+
+  private _jumpTo({ label: letter }: JumpEvent) {
+    const index = this.artistItems.findIndex(
+      item => isLetter(item) && item.header === letter,
+    );
+    if (index < 0) return;
+    this.artistList?.element(index)?.scrollIntoView({ block: 'start' });
+    this.active = { ...this.active, artists: index + 1 };
+    this._list('artists')?.focus();
+  }
+
+  // Rendering --------------------------------------------------------------
+
+  private _optionAttributes(column: Column, index: number, selected: boolean) {
+    return {
+      id: `${column}-${index}`,
+      selected: selected ? 'true' : 'false',
+      active: this.active[column] === index,
+    };
+  }
+
+  private _activeDescendant(column: Column) {
+    const index = this.active[column];
+    return index >= 0 ? `${column}-${index}` : undefined;
+  }
+
+  private _renderArtist = (item: ArtistItem, index: number) => {
+    if (isLetter(item)) {
+      return html`<div class="header letter" role="presentation">
+        <button
+          type="button"
+          tabindex="-1"
+          title="Jump to another letter"
+          @click=${() => this.jumplist?.open(item.header)}
+        >
+          ${item.header}
+        </button>
+        <span class="small muted">${item.count}</span>
+      </div>`;
+    }
+    const { id, selected, active } = this._optionAttributes(
+      'artists',
+      index,
+      item.key === this.artist,
+    );
+    return html`<div
+      role="option"
+      id=${id}
+      aria-selected=${selected}
+      ?data-active=${active}
+      @click=${() => this._activate('artists', index)}
+    >
+      <span class="name">${item.name}</span>
+      <span class="count small muted">${item.albums.length}</span>
+    </div>`;
+  };
+
+  private _renderArtists() {
+    return html`<section
+      class="column"
+      id="column-artists"
+      aria-labelledby="artists-title"
+    >
+      <div class="column-header">
+        <h2 id="artists-title">Artists</h2>
+      </div>
+      <lit-virtualizer
+        id="artists"
+        scroller
+        role="listbox"
+        tabindex="0"
+        aria-labelledby="artists-title"
+        aria-activedescendant=${ifDefined(this._activeDescendant('artists'))}
+        .items=${this.artistItems}
+        .renderItem=${this._renderArtist}
+        @keydown=${(e: KeyboardEvent) => this._onKeydown('artists', e)}
+      ></lit-virtualizer>
+      <jump-list
+        label="Jump to letter"
+        .labels=${this.index.value?.letters ?? []}
+        @jump=${this._jumpTo}
+      ></jump-list>
+    </section>`;
+  }
+
+  private _renderAlbum(album: Album, index: number) {
+    const { id, selected, active } = this._optionAttributes(
+      'albums',
+      index,
+      album.escapedName === this.album,
+    );
+    return html`<li
+      role="option"
+      id=${id}
+      aria-selected=${selected}
+      ?data-active=${active}
+      @click=${() => this._activate('albums', index)}
+    >
+      <album-art
+        artist=${this.selectedArtist?.name ?? ''}
+        album=${album.name}
+        mbid=${album.mbid}
+        dimension="80"
+        static
+      ></album-art>
+      <span class="details">
+        <span class="album-name">${album.name}</span>
+        <span class="small muted">${year(album) || nothing}</span>
+      </span>
+    </li>`;
+  }
+
+  private _renderAlbums() {
+    const artist = this.selectedArtist;
+    return html`<section
+      class="column"
+      id="column-albums"
+      aria-labelledby="albums-title"
+    >
+      <div class="column-header">
+        <h2 id="albums-title">${artist?.name ?? 'Albums'}</h2>
+      </div>
+      ${
+        artist
+          ? html`<ul
+              id="albums"
+              role="listbox"
+              tabindex="0"
+              aria-labelledby="albums-title"
+              aria-activedescendant=${ifDefined(
+                this._activeDescendant('albums'),
+              )}
+              @keydown=${(e: KeyboardEvent) => this._onKeydown('albums', e)}
+              @art=${() => void this._pinAccent()}
+            >
+              ${this.albums.map((album, index) =>
+                this._renderAlbum(album, index),
+              )}
+            </ul>`
+          : html`<p class="empty">Choose an artist</p>`
+      }
+    </section>`;
+  }
+
+  private _renderTrack(item: TrackItem, index: number) {
+    if (isDisc(item)) {
+      return html`<li class="header" role="presentation">
+        Disc ${item.disc}
+      </li>`;
+    }
+    const { id, active } = this._optionAttributes('tracks', index, false);
+    return html`<li
+      role="option"
+      class="track-option"
+      id=${id}
+      aria-selected="false"
+      ?data-active=${active}
+      @click=${() => this._activate('tracks', index)}
+    >
+      <track-in-list
+        .track=${item}
+        type="album"
+        context="album"
+        class="${item.isPlaying || item.isPaused ? 'active' : ''}"
+      ></track-in-list>
+    </li>`;
+  }
+
+  private _renderTracks() {
+    const album = this.selectedAlbum;
+    return html`<section
+      class="column"
+      id="column-tracks"
+      aria-labelledby="tracks-title"
+    >
+      <div class="column-header">
+        <h2 id="tracks-title">
+          ${
+            album
+              ? html`<app-link href=${album.url()} title="Open the album page"
+                  >${album.name}</app-link
+                >`
+              : 'Tracks'
+          }
+        </h2>
+      </div>
+      ${
+        album
+          ? html`<ul
+              id="tracks"
+              role="listbox"
+              tabindex="0"
+              aria-labelledby="tracks-title"
+              aria-activedescendant=${ifDefined(
+                this._activeDescendant('tracks'),
+              )}
+              @keydown=${(e: KeyboardEvent) => this._onKeydown('tracks', e)}
+            >
+              ${this.trackItems.map((item, index) =>
+                this._renderTrack(item, index),
+              )}
+            </ul>`
+          : html`<p class="empty">
+              ${this.selectedArtist ? 'Choose an album' : nothing}
+            </p>`
+      }
+    </section>`;
+  }
+
+  render() {
+    return html`<div
+        class="columns"
+        style=${styleMap({ '--split': String(this.split) })}
+      >
+        ${this._renderArtists()} ${this._renderAlbums()} ${this._renderTracks()}
+      </div>
+      ${this._renderDivider()}
+      <browse-playlist
+        exportparts="album-art"
+        @playing-album=${this._selectPlayingAlbum}
+      ></browse-playlist>
+      <p class="too-narrow">
+        Browsing with columns needs a wider window.
+        <app-link href="/artists">Go to Artists</app-link>
+      </p>`;
+  }
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'browse-view': BrowseView;
+  }
+}

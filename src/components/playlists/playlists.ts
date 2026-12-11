@@ -1,12 +1,14 @@
 import '@lit-labs/virtualizer';
 import { LitElement, PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import boxedList from '../../styles/boxed-list';
 import buttons from '../../styles/buttons';
 import container from '../../styles/container';
 import headers from '../../styles/headers';
 import playlists from '../../styles/playlists';
 import responsive from '../../styles/responsive';
 import smallMuted from '../../styles/small-muted';
+import trackList from '../../styles/track-list';
 import {
   navigationContext,
   playerContext,
@@ -123,9 +125,11 @@ export class LetterNav extends LitElement {
       container,
       smallMuted,
       responsive,
-      playlists,
       buttons,
       forms,
+      boxedList,
+      trackList,
+      playlists,
     ];
   }
   protected async willUpdate(

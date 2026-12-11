@@ -401,9 +401,6 @@ export default css`
     }
     .bottom .playlist {
       padding: 0 10vw;
-      track-in-list {
-        width: 80vw;
-      }
     }
     .album-art {
       position: relative;

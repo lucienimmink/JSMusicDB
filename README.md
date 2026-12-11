@@ -2,12 +2,12 @@
 
 **Your music collection, beautifully played, anywhere.** JSMusicDB is a fast, installable web app for the music you already own. Keep your files at home on your own computer or NAS with [node-mp3stream](https://github.com/lucienimmink/node-mp3stream), and play them from any browser, on your desktop or your phone. No subscription, no ads, no uploading your library to someone else's cloud.
 
-[Open www.jsmusicdb.com](https://www.jsmusicdb.com) · [What's new](CHANGELOG.md) · [Getting started](#getting-started)
+[Open www.jsmusicdb.com](https://www.jsmusicdb.com) · [What's new](docs/CHANGELOG.md) · [Getting started](#getting-started)
 
 ## Why JSMusicDB
 
 - **Your music, your server.** Stream your own files in full quality, FLAC included, with ReplayGain and automatic recovery when a stream stalls. Your sign-in stays with your own server; JSMusicDB never stores it.
-- **Made for browsing.** Explore your library by letter, artist, album and year, or search it. Albums get large artwork from MusicBrainz, fanart.tv, Deezer and more, and the accent colour follows the album that is playing.
+- **Made for browsing.** Explore your library by letter, artist, album and year, in a column browser with artists, albums and tracks side by side, or search it. Albums get large artwork from MusicBrainz, fanart.tv, Deezer and more, and the accent colour follows the album that is playing.
 - **A now playing screen to leave open.** A spectrum analyzer or classic LEDs, with large or compact album art, in light, dark or system theme.
 - **Playlists that write themselves.** Radio by preference, artist radio, random tracks, your loved and most played tracks from Last.fm and your ListenBrainz _Weekly Jams_. Or paste a list of tracks.
 - **Your listening history, where you want it.** Scrobble to Last.fm, ListenBrainz or both, and see what you played recently on the home page, next to recently added albums and new releases from an RSS feed.
@@ -20,10 +20,24 @@ JSMusicDB is a small, modern codebase that is pleasant to work on:
 - **The web platform first.** Built with [Lit](https://lit.dev) web components and TypeScript, for current browsers only: URLPattern, view transitions, the Media Session API and native events instead of polyfills or a large framework.
 - **Fast by design.** The code needed to start the app is about 57 KB gzipped; every other view is loaded when it is needed, or while the browser is idle.
 - **Fully type-safe**, without `any` or `@ts-ignore`, including a node-mp3stream client generated from its [OpenAPI spec](https://github.com/lucienimmink/node-mp3stream-openapi-spec).
-- **Simple state.** Shared services through `@lit/context` and typed native events, documented in [EVENTS.md](EVENTS.md).
+- **Simple state.** Shared services through `@lit/context` and typed native events, documented in [EVENTS.md](docs/EVENTS.md).
+- **A shared vocabulary.** [DOMAIN.md](docs/DOMAIN.md) explains the terms the app and its code use, from album artist to scrobble.
 - **Easy to run.** Vite, pnpm and Node.js 26: clone, `pnpm install`, `pnpm start`. Tests run with Vitest.
 
-See [Getting started](#getting-started) to run your own copy, and the [changelog](CHANGELOG.md) for everything that changed in each release.
+See [Getting started](#getting-started) to run your own copy, and the [changelog](docs/CHANGELOG.md) for everything that changed in each release.
+
+### Documentation
+
+The [`docs`](docs/) folder has the rest of the documentation:
+
+| Document                                    | What it covers                                                     |
+| ------------------------------------------- | ------------------------------------------------------------------ |
+| [Changelog](docs/CHANGELOG.md)              | What changed in each release.                                      |
+| [Domain language](docs/DOMAIN.md)           | The terms the app and its code use, from album artist to scrobble. |
+| [Application events](docs/EVENTS.md)        | The shared services, their commands and notifications.             |
+| [node-mp3stream server events](docs/SSE.md) | The live events node-mp3stream sends, such as scan progress.       |
+| [Plugins plan](docs/PLUGINS-PLAN.md)        | A proposal for plugins uploaded to node-mp3stream.                 |
+| [Code of conduct](docs/CODE_OF_CONDUCT.md)  | How we treat each other in this project.                           |
 
 ## Screenshots
 
@@ -186,6 +200,21 @@ These are taken with the screenshot script described [below](#screenshots-for-th
     <th>Mobile</th>
     <td align="center"><img src="public/assets/screenshot-artist-light-xs.webp" width="200" alt="All albums of one artist, shown as a grid of album covers on a phone, in light mode" /></td>
     <td align="center"><img src="public/assets/screenshot-artist-dark-xs.webp" width="200" alt="All albums of one artist, shown as a grid of album covers on a phone, in dark mode" /></td>
+  </tr>
+</table>
+
+### Browse with columns
+
+<table>
+  <tr>
+    <th></th>
+    <th>Light</th>
+    <th>Dark</th>
+  </tr>
+  <tr>
+    <th>Desktop</th>
+    <td align="center"><img src="public/assets/screenshot-browse-light.webp" width="480" alt="The column browser with album artists, albums and tracks side by side above the playing album and its tracks, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-browse-dark.webp" width="480" alt="The column browser with album artists, albums and tracks side by side above the playing album and its tracks, in dark mode" /></td>
   </tr>
 </table>
 

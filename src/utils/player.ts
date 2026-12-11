@@ -86,6 +86,30 @@ export const getNextPlaylist = (playlist: Playlist): Promise<Playlist> => {
 export const setCurrentTime = (time: number) => {
   return set(CURRENT_TIME, time);
 };
+
+/** Sorts album tracks in place: by disc, then by track number. */
+export const sortAlbumTracks = (tracks: Track[]) =>
+  tracks.sort((a, b) => a.disc - b.disc || a.number - b.number);
+
+/**
+ * Plays an album, from `track` or from its first track. The album page and the
+ * column browser share this, so playing an album works the same everywhere.
+ */
+export const playAlbum = async (album: Album, track?: Track) => {
+  sortAlbumTracks(album.tracks);
+  const index = track?.id
+    ? album.tracks.findIndex(albumTrack => albumTrack.id === track.id)
+    : 0;
+  await setCurrentPlaylist({
+    name: `${album.artist?.albumArtist || album.artist?.name} • ${album.name}`,
+    tracks: album.tracks,
+    index: Math.max(index, 0),
+    type: 'album',
+    album,
+  });
+  await setCurrentTime(0);
+  playerService.startCurrentPlaylist();
+};
 export const getCurrentTime = () => {
   return get<number | undefined>(CURRENT_TIME);
 };

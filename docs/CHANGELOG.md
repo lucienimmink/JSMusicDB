@@ -7,6 +7,56 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.4.0] - 2026-12-11
+
+### Added
+
+- A column browser for wide screens: album artists, albums and tracks side by
+  side, with the playlist underneath. Pick an artist to see their albums with
+  album art and year, pick an album to see its tracks, and pick a track to
+  play the album from that track. Browsing never changes the playlist, and
+  with nothing playing it stays empty. When an album is playing, its art and
+  details are shown above its tracks, including the file type and, with
+  ReplayGain on, the album gain; click the art to see it large, with what is
+  playing below it, just like on the album page. While an album plays, the
+  browser selects it when you open it and whenever the next album starts. With
+  "Dynamic accent colour" on, the selected album sets the accent colour, even
+  when something else is playing; leaving the page gives it back to the
+  playing track. Turn on "Browse with columns" in Settings › Appearance to add
+  _Browse_ to the menu; on wide screens it then takes the place of Letters,
+  Artists, Albums and Years, and the letter bar is no longer shown.
+- The column browser works with the keyboard: arrow keys, Home and End, and
+  type the first letters of a name to jump to it. The columns take a third of
+  the window to start with: drag the divider, or use the arrow keys on it, to
+  give the playlist more or less room, and the browser remembers where you
+  left it. Double-click the divider to reset it.
+- Screenshots of the column browser in the README and on the website.
+- A domain document, [docs/DOMAIN.md](DOMAIN.md), that explains the terms the
+  app and its code use.
+
+### Changed
+
+- The large album art, on the album page and in the column browser, has
+  rounded corners all round, also while it grows from the thumbnail. What is
+  playing below it is a rounded card with a shadow, so it stands out from the
+  art.
+- The documentation, apart from the README, is now in the `docs` folder.
+- Tracks on the album page, in playlists and in the now playing playlist are
+  shown in a rounded card, in the style of the rest of the app. Albums with
+  more than one disc get a card per disc, also in the column browser's
+  playlist.
+- The Playlists page is redesigned like Settings: the playlists in a sidebar
+  next to the chosen one, with its title, track count and a Refresh button
+  above its tracks. Artist radio and Paste playlist use the same rows as
+  Settings. On a phone, a row at the top picks the playlist.
+- Choosing a letter heading on Artists or Albums, or a year on Years, opens a
+  small popup to jump to another letter or year, instead of covering the page.
+  The page behind it is blurred while it is open, like behind the menu, and
+  the keyboard stays inside it. The letter or year you came from is
+  highlighted, and the popup grows to use the room the window has. On a phone
+  it opens from the bottom of the screen, within reach of your thumb, with
+  more room between the buttons on touch screens.
+
 ## [4.3.1] - 2026-12-11
 
 ### Added
@@ -763,7 +813,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v4.3.1...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v4.4.0...HEAD
+[4.4.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.3.1...v4.4.0
 [4.3.1]: https://github.com/lucienimmink/JSMusicDB/compare/v4.3.0...v4.3.1
 [4.3.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.2.1...v4.3.0
 [4.2.1]: https://github.com/lucienimmink/JSMusicDB/compare/v4.2.0...v4.2.1

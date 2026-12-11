@@ -4,13 +4,18 @@ import { styleMap } from 'lit/directives/style-map.js';
 import responsive from '../../styles/responsive';
 import sideNav from '../../styles/side-nav';
 import updateBadge from '../../styles/update-badge';
-import { navigationContext, updateContext } from '../../services/contexts';
+import {
+  navigationContext,
+  settingsContext,
+  updateContext,
+} from '../../services/contexts';
 import type { MenuAction } from '../../services/navigation-service';
 import { ServiceConsumer } from '../../services/service-consumer';
-import { getScrobbleCache } from '../../utils/settings';
+import { getScrobbleCache, getSettingByName } from '../../utils/settings';
 import { SwipeRecognizer } from '../../utils/swipe';
 import { albumsIcon } from '../icons/albums.js';
 import { artistsIcon } from '../icons/artists.js';
+import { browseIcon } from '../icons/browse.js';
 import { homeIcon } from '../icons/home.js';
 import { lettersIcon } from '../icons/letters.js';
 import { nowPlayingIcon } from '../icons/now-playing.js';
@@ -37,6 +42,9 @@ export class SideNav extends LitElement {
   hasScrobbleCache: boolean;
   @state()
   private updateAvailable = false;
+  /** The column browser has a menu entry only while its setting is on. */
+  @state()
+  private showBrowse = false;
   query: string;
   @state()
   private dragProgress: number | undefined;
@@ -83,6 +91,24 @@ export class SideNav extends LitElement {
       updates.on(
         'available-change',
         ({ available }) => (this.updateAvailable = available),
+        { signal },
+      );
+    },
+  );
+
+  protected readonly settings = new ServiceConsumer(
+    this,
+    settingsContext,
+    (settings, signal) => {
+      void getSettingByName('browseColumns').then(
+        on => (this.showBrowse = !!on),
+      );
+      settings.on(
+        'change',
+        change => {
+          if (change.setting === 'browseColumns')
+            this.showBrowse = change.value;
+        },
         { signal },
       );
     },
@@ -176,7 +202,7 @@ export class SideNav extends LitElement {
         }"
         style=${progress}
       >
-        <ul>
+        <ul class=${this.showBrowse ? 'has-browse' : ''}>
           ${
             this.full
               ? html`
@@ -228,7 +254,7 @@ export class SideNav extends LitElement {
             this.full
               ? html`
                   <li
-                    class="md-down ${this.route === '/letters' ? 'active' : ''}"
+                    class="md-down browsable ${this.route === '/letters' ? 'active' : ''}"
                   >
                     <app-link href="/letters" title="Letters" menu flex
                       >${lettersIcon} <span>Letters</span></app-link
@@ -237,17 +263,30 @@ export class SideNav extends LitElement {
                 `
               : nothing
           }
-          <li class="${this.route === '/artists' ? 'active' : ''}">
+          <li class="browsable ${this.route === '/artists' ? 'active' : ''}">
             <app-link href="/artists" title="Artists" menu flex
               >${artistsIcon} <span>Artists</span></app-link
             >
           </li>
-          <li class="${this.route === '/albums' ? 'active' : ''}">
+          ${
+            this.showBrowse
+              ? html`<li
+                  class="browse ${
+                    this.route.startsWith('/browse') ? 'active' : ''
+                  }"
+                >
+                  <app-link href="/browse" title="Browse" menu flex
+                    >${browseIcon} <span>Browse</span></app-link
+                  >
+                </li>`
+              : nothing
+          }
+          <li class="browsable ${this.route === '/albums' ? 'active' : ''}">
             <app-link href="/albums" title="Albums" menu flex
               >${albumsIcon} <span>Albums</span></app-link
             >
           </li>
-          <li class="${this.route === '/years' ? 'active' : ''}">
+          <li class="browsable ${this.route === '/years' ? 'active' : ''}">
             <app-link href="/years" title="Years" menu flex
               >${yearsIcon} <span>Years</span></app-link
             >

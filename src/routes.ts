@@ -26,6 +26,9 @@ const renderCallback = (
   return html;
 };
 
+// The column browser: /browse, /browse/:artist and /browse/:artist/:album.
+const BROWSE = '/browse{/:artist}?{/:album}?';
+
 // One template for every settings route, so moving between its pages keeps
 // the same element.
 const settings = (page = '') =>
@@ -115,6 +118,24 @@ export default (controller: LitMusicdb) =>
       },
       enter: async () => {
         await import('./components/album/album');
+        return true;
+      },
+    },
+    {
+      name: 'browse',
+      pattern: new URLPattern({ pathname: BROWSE }),
+      render: props =>
+        renderCallback(
+          html`<browse-view
+            exportparts="album-art"
+            .artist=${props.artist ?? ''}
+            .album=${props.album ?? ''}
+          ></browse-view>`,
+          BROWSE,
+          controller,
+        ),
+      enter: async () => {
+        await import('./components/browse/browse-view');
         return true;
       },
     },

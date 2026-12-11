@@ -1,4 +1,5 @@
 import { html, nothing, type TemplateResult } from 'lit';
+import { ifDefined } from 'lit/directives/if-defined.js';
 import { nowPlayingIcon } from '../icons/now-playing';
 import { redoIcon } from '../icons/redo';
 import { renderTrackInList } from '../track/track-in-list-view';
@@ -78,66 +79,89 @@ const getPlaylistOptions = (view: PlaylistsViewModel): PlaylistOption[] => {
   return options;
 };
 
+const rowText = (title: unknown, subtitle?: unknown) =>
+  html`<span class="row-text">
+    <span class="row-title">${title}</span>
+    ${subtitle ? html`<span class="row-subtitle">${subtitle}</span>` : nothing}
+  </span>`;
+
+/* A row of the navigation sidebar; the current playlist plays */
 const renderPlaylistOption = (
   view: PlaylistsViewModel,
-  { id, label, refreshable }: PlaylistOption,
+  { id, label }: PlaylistOption,
 ) => html`
-  <li class="${view.playlistId === id ? 'active' : ''}">
-    <app-link href="/playlists/${id}" flex>
-      ${label}
-      <span class="icon-note">${nowPlayingIcon}</span>
-      ${
-        refreshable && view.currentPlaylistId === id
-          ? html`<button
-              class="btn btn-small btn-primary btn-refresh"
-              aria-label="reload playlist"
-              title="reload playlist"
-              @click="${() => view.onReloadPlaylist(id)}"
-            >
-              <span class="icon">${redoIcon}</span>
-            </button>`
-          : ''
-      }
+  <li>
+    <app-link
+      href="/playlists/${id}"
+      text
+      flex
+      current=${ifDefined(view.playlistId === id ? 'page' : undefined)}
+    >
+      <span class="row">
+        ${rowText(label)}
+        ${
+          id === 'current'
+            ? html`<span class="row-suffix playing" title="Playing"
+                >${nowPlayingIcon}</span
+              >`
+            : nothing
+        }
+      </span>
     </app-link>
   </li>
 `;
 
+/* An AdwNavigationSplitView sidebar on wide screens; a combo row on phones */
 const renderPlaylistSelector = (
   view: PlaylistsViewModel,
   options: PlaylistOption[],
 ) => html`
-  <div class="playlists">
-    <ul class="md-up">
-      <li class="header">Playlists</li>
+  <nav class="sidebar" aria-labelledby="playlists-title">
+    <h2 class="sidebar-title" id="playlists-title">Playlists</h2>
+    <ul class="boxed-list navigation-list md-up">
       ${options.map(option => renderPlaylistOption(view, option))}
     </ul>
-    <select
-      class="sm-only"
-      @change=${view.onSwitchPlaylist}
-      id="playlist-selector"
-      name="playlist"
-      aria-label="Choose playlist"
-    >
-      <option disabled selected>Choose playlist</option>
-      ${options.map(
-        ({ id, label }) => html`<option value="${id}">${label}</option>`,
-      )}
-    </select>
-  </div>
+    <div class="boxed-list sm-only">
+      <label class="row">
+        ${rowText('Playlist')}
+        <select
+          @change=${view.onSwitchPlaylist}
+          id="playlist-selector"
+          name="playlist"
+        >
+          <option disabled ?selected=${!view.playlistId}>Choose</option>
+          ${options.map(
+            ({ id, label }) =>
+              html`<option value="${id}" ?selected=${view.playlistId === id}>
+                ${label}
+              </option>`,
+          )}
+        </select>
+      </label>
+    </div>
+  </nav>
 `;
 
-const renderArtistSelector = (view: PlaylistsViewModel) => html`
-  <div class="playlist">
-    <ul>
-      <li class="header">Create artist radio</li>
-      <li class="no-hover artist-selector">
-        <label for="selectArtist" class="md-up">Start with this artist:</label>
+/* A preferences group: a heading, then a boxed list */
+const renderGroup = (title: string, body: unknown) => html`
+  <section class="preferences-group">
+    <h3 class="group-title">${title}</h3>
+    ${body}
+  </section>
+`;
+
+const renderArtistSelector = (view: PlaylistsViewModel) =>
+  renderGroup(
+    'Create artist radio',
+    html`<div class="boxed-list">
+      <label class="row">
+        ${rowText('Start with this artist', 'Plays this artist and similar ones')}
         <select
           id="selectArtist"
           name="artist"
           @change=${view.onGenerateArtistRadio}
         >
-          <option disabled selected>Select an artist from the list</option>
+          <option disabled selected>Choose an artist</option>
           ${view.artists.map(
             (artist: Artist) =>
               html`<option value="${artist.escapedName}">
@@ -145,10 +169,9 @@ const renderArtistSelector = (view: PlaylistsViewModel) => html`
               </option>`,
           )}
         </select>
-      </li>
-    </ul>
-  </div>
-`;
+      </label>
+    </div>`,
+  );
 
 const renderPastePlaylistError = (pasteError: boolean) => {
   if (!pasteError) return nothing;
@@ -174,102 +197,114 @@ const renderPastePlaylistError = (pasteError: boolean) => {
   </div>`;
 };
 
-const renderPastePlaylistSelector = (view: PlaylistsViewModel) => html`
-  <div class="playlist">
-    <ul>
-      <li class="header">Paste playlist</li>
-      <li class="no-hover paste-playlist-selector">
-        <form @submit=${view.onImportPlaylist}>
-          ${renderPastePlaylistError(view.pasteError)}
-          <div>
-            <label for="playlist-name" class="md-up">Name your playlist:</label>
-            <input
-              type="text"
-              id="playlist-name"
-              name="playlistName"
-              placeholder="playlist name"
-            />
-          </div>
-          <div>
-            <label for="playlist-paste" class="md-up"
-              >Paste your playlist:</label
-            >
-            <textarea
-              id="playlist-paste"
-              name="playlistJson"
-              rows="10"
-              placeholder="paste your JSON playlist"
-            ></textarea>
-          </div>
-          <div>
-            <button class="btn btn-primary">Import playlist</button>
-          </div>
-        </form>
-      </li>
-    </ul>
+const renderPastePlaylistSelector = (view: PlaylistsViewModel) =>
+  renderGroup(
+    'Paste playlist',
+    html`<form class="paste-form" @submit=${view.onImportPlaylist}>
+      ${renderPastePlaylistError(view.pasteError)}
+      <div class="boxed-list">
+        <div class="entry-row">
+          <input
+            type="text"
+            id="playlist-name"
+            name="playlistName"
+            placeholder=" "
+            autocomplete="off"
+          />
+          <label for="playlist-name">Name</label>
+        </div>
+        <div class="entry-row textarea-row">
+          <textarea
+            id="playlist-paste"
+            name="playlistJson"
+            rows="8"
+            placeholder=" "
+            spellcheck="false"
+          ></textarea>
+          <label for="playlist-paste">Tracks, as JSON</label>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn btn-primary">Import playlist</button>
+      </div>
+    </form>`,
+  );
+
+const renderPlaylist = (
+  view: PlaylistsViewModel,
+  playlist: Playlist,
+  option: PlaylistOption | undefined,
+) => html`
+  <header class="page-header">
+    <div class="page-heading">
+      <h2 class="page-title">${playlist.name}</h2>
+      <p class="page-subtitle">
+        ${playlist.tracks.length}
+        track${playlist.tracks.length === 1 ? '' : 's'}
+      </p>
+    </div>
+    ${
+      option?.refreshable && view.currentPlaylistId === option.id
+        ? html`<button
+            class="btn btn-secondary btn-refresh"
+            title="Make a new playlist"
+            @click=${() => view.onReloadPlaylist(option.id)}
+          >
+            <span class="icon">${redoIcon}</span> Refresh
+          </button>`
+        : nothing
+    }
+  </header>
+  <div class="track-list">
+    <lit-virtualizer
+      .scrollTarget=${window}
+      .items=${playlist.tracks}
+      .renderItem=${(track: Track) =>
+        renderTrackInList(
+          track,
+          playlist.type ?? '',
+          view.onSetPlaylist,
+          playlist.type === 'top' ? playlist.playcounts?.[track.id] : undefined,
+        )}
+    >
+    </lit-virtualizer>
   </div>
 `;
 
 export const renderPlaylists = (view: PlaylistsViewModel): TemplateResult => {
   const options = getPlaylistOptions(view);
+  const option = options.find(({ id }) => id === view.playlistId);
   return html`
-    <div class="container">
+    <div class="split-view">
       ${renderPlaylistSelector(view, options)}
-      ${
-        view.playlist
-          ? html`
-              <div class="playlist">
-                <ul>
-                  <li class="header">
-                    ${view.playlist.name}
-                    <span class="small muted"
-                      >(${view.playlist.tracks.length})</span
-                    >
-                  </li>
-                  <lit-virtualizer
-                    .scrollTarget=${window}
-                    .items=${view.playlist.tracks}
-                    .renderItem=${(track: Track) =>
-                      renderTrackInList(
-                        track,
-                        view.playlist?.type ?? '',
-                        view.onSetPlaylist,
-                        view.playlist?.type === 'top'
-                          ? view.playlist.playcounts?.[track.id]
-                          : undefined,
-                      )}
-                  >
-                  </lit-virtualizer>
-                </ul>
-              </div>
-            `
-          : nothing
-      }
-      ${view.showStartArtistSelection ? renderArtistSelector(view) : nothing}
-      ${
-        view.showPastePlaylistSelection
-          ? renderPastePlaylistSelector(view)
-          : nothing
-      }
-      ${
-        view.loading
-          ? html`
-              <loading-indicator
-                ><div slot="text">
-                  Loading...
-                  ${
-                    view.newPlaylistLength
-                      ? html`${(
-                          (view.newPlaylistLength / view.max) *
-                          100
-                        ).toFixed()}%`
-                      : nothing
-                  }
-                </div></loading-indicator
-              >
-            `
-          : nothing
-      }
+      <section class="page">
+        ${view.playlist ? renderPlaylist(view, view.playlist, option) : nothing}
+        ${view.showStartArtistSelection ? renderArtistSelector(view) : nothing}
+        ${
+          view.showPastePlaylistSelection
+            ? renderPastePlaylistSelector(view)
+            : nothing
+        }
+        ${
+          view.loading
+            ? html`
+                <loading-indicator
+                  ><div slot="text">
+                    Loading...
+                    ${
+                      view.newPlaylistLength
+                        ? html`${(
+                            (view.newPlaylistLength / view.max) *
+                            100
+                          ).toFixed()}%`
+                        : nothing
+                    }
+                  </div></loading-indicator
+                >
+              `
+            : nothing
+        }
+      </section>
     </div>
   `;
 };

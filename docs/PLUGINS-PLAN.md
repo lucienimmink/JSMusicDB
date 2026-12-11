@@ -116,7 +116,7 @@ export function deactivate() {}
 
 ## node-mp3stream: storing and serving plugins
 
-New endpoints, added to the [OpenAPI spec](api-spec/openapi.yaml) first so
+New endpoints, added to the [OpenAPI spec](../api-spec/openapi.yaml) first so
 the typed client in JSMusicDB is generated from them:
 
 | Endpoint                             | What it does                                                         |

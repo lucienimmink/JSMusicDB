@@ -24,8 +24,9 @@ const VIEWPORTS = {
 const THEMES = ['light', 'dark'];
 const BOTH = ['wide', 'narrow'];
 
-// Every view is taken in each theme. 'album' and 'artist' are replaced by the
-// album being played and its artist.
+// Every view is taken in each theme. 'album', 'artist' and 'browse' are
+// replaced by the album being played, its artist and the column browser with
+// that album selected.
 const SHOTS = [
   { name: 'home', route: '/', sizes: BOTH },
   { name: 'album', route: 'album', sizes: BOTH },
@@ -41,6 +42,13 @@ const SHOTS = [
   { name: 'letter', route: '/letter/D', sizes: BOTH },
   { name: 'albums', route: '/albums', sizes: BOTH },
   { name: 'artist', route: 'artist', sizes: BOTH },
+  {
+    name: 'browse',
+    route: 'browse',
+    settings: { browseColumns: true },
+    // the column browser needs a wide window
+    sizes: ['wide'],
+  },
   { name: 'years', route: '/years', sizes: BOTH },
   { name: 'playlists', route: '/playlists/current', sizes: BOTH },
   {
@@ -532,7 +540,11 @@ try {
     await pickAlbum();
     await startPlayback();
     const artist = album.replace(/\/album\/[^/]+\/?$/, '');
-    await takeShots(appShots, { album, artist });
+    const browse = album.replace(
+      /^.*\/artist\/([^/]+)\/album\/([^/]+)\/?$/,
+      '/browse/$1/$2',
+    );
+    await takeShots(appShots, { album, artist, browse });
   }
   log(`Done: ${count} screenshots saved`);
 } catch (error) {

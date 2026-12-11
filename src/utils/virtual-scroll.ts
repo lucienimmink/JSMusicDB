@@ -114,7 +114,7 @@ export class StickyHeaderController<
     return item !== undefined && this.isHeader(item) ? item : undefined;
   }
 
-  renderPinned(content: (header: H) => unknown, onClick: () => void) {
+  renderPinned(content: (header: H) => unknown, onClick: (header: H) => void) {
     const header = this.header;
     return html`<li class="pinned-header">
       ${
@@ -122,7 +122,7 @@ export class StickyHeaderController<
           ? html`<div
               class="header"
               style=${styleMap({ transform: `translateY(${this.offset}px)` })}
-              @click=${onClick}
+              @click=${() => onClick(header)}
             >
               ${content(header)}
             </div>`

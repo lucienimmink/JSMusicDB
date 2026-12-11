@@ -305,15 +305,17 @@ const renderTop = (player: PlayingViewModel) => html`
 const renderBottom = ({ playlist, onSetPlaylist }: PlayingViewModel) => html`
   <div class="bottom">
     <div class="playlist">
-      ${playlist?.tracks.map(track =>
-        renderTrackInList(
-          track,
-          playlist.type,
-          onSetPlaylist,
-          undefined,
-          false,
-        ),
-      )}
+      <div class="track-list">
+        ${playlist?.tracks.map(track =>
+          renderTrackInList(
+            track,
+            playlist.type,
+            onSetPlaylist,
+            undefined,
+            false,
+          ),
+        )}
+      </div>
     </div>
   </div>
 `;

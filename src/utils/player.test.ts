@@ -35,6 +35,8 @@ const settings = vi.hoisted(() => ({
 }));
 vi.mock('./settings', () => settings);
 
+import { set } from 'idb-keyval';
+import { playerService } from '../services/player-service';
 import {
   getNewPlaylistForLovedTracks,
   getNewPlaylistForRadio,
@@ -42,7 +44,9 @@ import {
   getNewPlaylistForWeeklyJams,
   getNextPlaylist,
   getTopTracksForUser,
+  playAlbum,
   rotationForPosition,
+  sortAlbumTracks,
   type PlaylistType,
 } from './player';
 
@@ -367,5 +371,69 @@ describe('playlist generators', () => {
     await expect(
       getNewPlaylistForLovedTracks({ username: 'listener' }),
     ).rejects.toThrow('Last.fm is down');
+  });
+});
+
+describe('playing an album', () => {
+  const track = (id: string, disc: number, number: number): any => ({
+    id,
+    disc,
+    number,
+  });
+
+  it('sorts tracks by disc, then by number', () => {
+    const tracks = [
+      track('2-1', 2, 1),
+      track('1-2', 1, 2),
+      track('1-1', 1, 1),
+      track('2-10', 2, 10),
+    ];
+    expect(sortAlbumTracks(tracks).map(({ id }) => id)).toEqual([
+      '1-1',
+      '1-2',
+      '2-1',
+      '2-10',
+    ]);
+  });
+
+  it('stores the album as playlist, from the chosen track, and starts it', async () => {
+    const start = vi
+      .spyOn(playerService, 'startCurrentPlaylist')
+      .mockImplementation(() => {});
+    const album: any = {
+      name: 'Arrival',
+      artist: { name: 'ABBA', albumArtist: '' },
+      tracks: [track('b', 1, 2), track('a', 1, 1), track('c', 1, 3)],
+    };
+    vi.mocked(set).mockClear();
+
+    await playAlbum(album, album.tracks[0]);
+
+    const [[key, playlist], [timeKey, time]] = vi.mocked(set).mock.calls as [
+      [string, any],
+      [string, number],
+    ];
+    expect(key).toBe('current-playlist');
+    expect(playlist).toMatchObject({
+      name: 'ABBA • Arrival',
+      type: 'album',
+      index: 1,
+    });
+    expect(playlist.tracks.map(({ id }: any) => id)).toEqual(['a', 'b', 'c']);
+    expect([timeKey, time]).toEqual(['current-time', 0]);
+    expect(start).toHaveBeenCalledOnce();
+  });
+
+  it('starts from the first track when none is chosen', async () => {
+    vi.spyOn(playerService, 'startCurrentPlaylist').mockImplementation(
+      () => {},
+    );
+    vi.mocked(set).mockClear();
+    await playAlbum({
+      name: 'X',
+      artist: { name: 'Y' },
+      tracks: [track('a', 1, 1)],
+    } as any);
+    expect((vi.mocked(set).mock.calls[0][1] as any).index).toBe(0);
   });
 });

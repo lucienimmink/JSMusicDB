@@ -136,7 +136,7 @@ export default css`
   }
   @media (min-width: 1024px) {
     .sidebar {
-      top: calc(100px + 1.5rem);
+      top: calc(var(--app-top, 100px) + 1.5rem);
     }
   }
   .sr-only {

@@ -46,7 +46,8 @@ export default css`
       &:active {
         background-color: var(--active-bg);
       }
-      &:has(:disabled) {
+      /* a disabled control, not a disabled placeholder option */
+      &:has(:is(input, select, textarea, button):disabled) {
         cursor: default;
         opacity: 0.5;
         &:hover,

@@ -4,7 +4,6 @@ import { LitElement, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import container from '../../styles/container';
 import headers from '../../styles/headers';
-import jumplist from '../../styles/jumplist';
 import smallMuted from '../../styles/small-muted';
 import virtualScroll from '../../styles/virtual-scroll';
 import { libraryContext } from '../../services/contexts';
@@ -14,6 +13,8 @@ import {
   handleScroll,
 } from '../../utils/virtual-scroll';
 import musicdb from '../musicdb';
+import '../jump-list/jump-list';
+import type { JumpEvent, JumpList } from '../jump-list/jump-list';
 import './../app-link/app-link';
 import './../artist/artist-in-list';
 import type { Artist, Letter } from '../musicdb';
@@ -28,8 +29,6 @@ const isHeader = (item: ArtistListItem): item is LetterHeader =>
 
 @customElement('artists-nav')
 export class LetterNav extends LitElement {
-  @state()
-  showJumpList: boolean;
   @property()
   activeroute: string;
   @property({ type: Boolean })
@@ -60,15 +59,13 @@ export class LetterNav extends LitElement {
     isHeader,
   );
   static get styles() {
-    return [container, headers, jumplist, smallMuted, virtualScroll];
+    return [container, headers, smallMuted, virtualScroll];
   }
-  _handleJump = (e: Event, l: string) => {
-    e.preventDefault();
+  _handleJump = ({ label }: JumpEvent) => {
     const scroller = this.shadowRoot?.querySelector('lit-virtualizer');
     const index = this.artists.findIndex(
-      item => isHeader(item) && item.header === l,
+      item => isHeader(item) && item.header === label,
     );
-    this.showJumpList = false;
     handleScroll(scroller, index);
   };
 
@@ -82,29 +79,16 @@ export class LetterNav extends LitElement {
   constructor() {
     super();
     this.activeroute = '';
-    this.showJumpList = false;
     this.hasVisiblePlayer = false;
   }
+  private _openJumpList(current: string | number) {
+    this.renderRoot.querySelector<JumpList>('jump-list')?.open(current);
+  }
   private _renderJumplist() {
-    return html`<ul
-      class="jumplist ${this.showJumpList ? 'show ' : ''} ${
-        this.hasVisiblePlayer ? 'player' : ''
-      }"
-    >
-      ${this.letters.map(
-        (letter: Letter) => html`
-          <li>
-            <a
-              href="#"
-              @click="${(e: Event) => {
-                this._handleJump(e, letter.letter);
-              }}"
-              >${letter.letter}</a
-            >
-          </li>
-        `,
-      )}
-    </ul>`;
+    return html`<jump-list
+      .labels=${this.letters.map(({ letter }) => letter)}
+      @jump=${this._handleJump}
+    ></jump-list>`;
   }
 
   private _renderStickyHeader() {
@@ -112,9 +96,7 @@ export class LetterNav extends LitElement {
       header =>
         html`${header.header}
           <span class="small muted">(${header.artists})</span>`,
-      () => {
-        this.showJumpList = true;
-      },
+      header => this._openJumpList(header.header),
     );
   }
 
@@ -131,9 +113,7 @@ export class LetterNav extends LitElement {
               <li
                 class="header"
                 data-index=${index}
-                @click="${() => {
-                  this.showJumpList = true;
-                }}"
+                @click=${() => this._openJumpList(artist.header)}
               >
                 ${artist.header}
                 <span class="small muted">(${artist.artists})</span>

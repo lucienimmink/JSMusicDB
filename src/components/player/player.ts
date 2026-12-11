@@ -16,11 +16,7 @@ import {
 import { ServiceConsumer } from '../../services/service-consumer';
 import type { SettingChange } from '../../services/settings-service';
 import type { SlideDirection } from '../../utils/animations';
-import {
-  addCustomCss,
-  getDominantColorByURL,
-  removeCustomCss,
-} from '../../utils/colour';
+import { clearAccentArt, followAccentArt } from '../../utils/colour';
 import {
   announceNowPlaying,
   getLastFMUserName,
@@ -780,7 +776,7 @@ export class Album extends LitElement {
     this._onloadstart();
   }
   _setDynamicAccentColor() {
-    getDominantColorByURL(this.art, rgba => addCustomCss({ rgba }));
+    followAccentArt(this.art);
   }
   async _toggleSetting({ setting, value }: SettingChange) {
     switch (setting) {
@@ -789,7 +785,7 @@ export class Album extends LitElement {
         if (this.useDynamicAccentColor) {
           this._setDynamicAccentColor();
         } else {
-          removeCustomCss();
+          clearAccentArt();
         }
         break;
       case 'replaygain':

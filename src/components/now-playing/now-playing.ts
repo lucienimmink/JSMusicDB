@@ -15,6 +15,7 @@ import nowPlaying from '../../styles/now-playing';
 import progress from '../../styles/progress-bar';
 import seekbar from '../../styles/seekbar';
 import smallMuted from '../../styles/small-muted';
+import trackList from '../../styles/track-list';
 import motion from '../../styles/motion';
 import { playerContext, settingsContext } from '../../services/contexts';
 import type { PlayerTrackUpdate } from '../../services/player-service';
@@ -128,6 +129,7 @@ export class NowPlaying extends LitElement {
       buttons,
       controls,
       frostedGlass,
+      trackList,
       nowPlaying,
       smallMuted,
       motion,

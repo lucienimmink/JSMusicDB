@@ -11,7 +11,7 @@ export default css`
   ul {
     list-style: none;
     position: fixed;
-    top: 100px;
+    top: var(--app-top, 100px);
     left: 0;
     width: 74px;
     color: var(--text-color);
@@ -21,7 +21,7 @@ export default css`
     touch-action: pan-y pinch-zoom;
     margin: 0;
     padding: 0.5rem 0 0;
-    height: calc(100vh - 100px);
+    height: calc(100vh - var(--app-top, 100px));
     border-right: 1px solid var(--border-colour);
     li.title {
       position: sticky;
@@ -34,7 +34,20 @@ export default css`
     }
   }
   .player ul {
-    height: calc(100vh - 100px - 80px);
+    height: calc(100vh - var(--app-top, 100px) - 80px);
+  }
+  /* The column browser needs a wide window. There it takes the place of
+     Artists, Albums and Years; narrow screens keep those. */
+  li.browse {
+    display: none;
+  }
+  @media (width >= 1024px) {
+    li.browse {
+      display: list-item;
+    }
+    .has-browse li.browsable {
+      display: none;
+    }
   }
   app-link {
     --menu-content-justify: center;
