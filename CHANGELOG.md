@@ -63,9 +63,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [4.2.1] - 2026-12-07
 
+### Changed
+
+- _Recently listened_ on the home page also works with only a ListenBrainz
+  token; Last.fm is used when it is linked.
+- The list is cached per account and shows at once. A track appears as soon as
+  it is scrobbled, and is confirmed with Last.fm or ListenBrainz a few seconds
+  later.
+- Instead of asking Last.fm every 9 seconds, the list is refreshed after a
+  scrobble, when the app comes back to the foreground, and once a minute while
+  it is visible.
+- _New releases_ from the RSS feed show as soon as the feed loads and disappear
+  when the feed is cleared.
+
 ### Fixed
 
 - The album art in the player is always exactly 75 × 75 pixels.
+- Artists with a dash in their name, such as Static-X, are matched in the
+  release feed, and only `http(s)` links from the feed are used.
 
 ## [4.2.0] - 2026-12-07
 
@@ -97,6 +112,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The current playlist shows disc numbers when it is an album with more than
   one disc.
 - Playlists show how many tracks they have.
+- Set the length of generated playlists in the settings.
 
 ### Changed
 

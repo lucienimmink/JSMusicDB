@@ -27,7 +27,7 @@ lives now.
 | `SettingsService`   | Persisting settings and announcing setting changes                |
 | `NavigationService` | Routing requests, menu requests, scroll lock, now-playing title   |
 | `LibraryService`    | Collection refreshes, library scan progress, SSE connection state |
-| `SessionService`    | node-mp3stream and Last.fm session resets                         |
+| `SessionService`    | Account changes: sign-in, skip, unlink and sign-out               |
 
 The `<lit-player>` element owns the `<audio>` element. It attaches itself to
 `PlayerService` as the `PlayerController` while it is connected, so commands
@@ -70,8 +70,8 @@ notification, **L** local UI interaction.
 | `is-reloading`             | A    | header (scan progress)                   | settings                                                                             | `library.scanProgress()` → `scan-progress`                                   |
 | `done-reloading`           | A    | header (scan finished)                   | app, settings                                                                        | `library.scanFinished()` → `scan-finished`                                   |
 | `has-sse`                  | S    | header                                   | settings                                                                             | `library.setSseConnected()` → `sse-change`                                   |
-| `reset-server`             | A    | settings, expired refresh token          | app (show login)                                                                     | `session.serverReset()` → `server-reset`                                     |
-| `reset-lastfm`             | A    | settings                                 | app (show Last.fm login)                                                             | `session.lastFmReset()` → `lastfm-reset`                                     |
+| `reset-server`             | A    | settings, expired refresh token          | app (show login)                                                                     | `session.changed('mp3stream')` → `account-change`                            |
+| `reset-lastfm`             | A    | settings                                 | app (show Last.fm login)                                                             | `session.changed('lastfm')` → `account-change`                               |
 | `open-track-modal`         | L    | track rows                               | track info modal                                                                     | DOM `OpenTrackInfoEvent` (`bubbles`, `composed`) → app → `modal.open(track)` |
 
 ## Behaviour notes

@@ -1,82 +1,29 @@
 # JSMusicDB
 
-A music player and library browser for your own music collection, built with [Lit](https://lit.dev) and TypeScript as an installable web app (PWA). It plays music from a [node-mp3stream](https://github.com/lucienimmink/node-mp3stream) server and uses Last.fm, ListenBrainz, MusicBrainz and fanart.tv for scrobbling, playlists and artwork.
+**Your music collection, beautifully played, anywhere.** JSMusicDB is a fast, installable web app for the music you already own. Keep your files at home on your own computer or NAS with [node-mp3stream](https://github.com/lucienimmink/node-mp3stream), and play them from any browser, on your desktop or your phone. No subscription, no ads, no uploading your library to someone else's cloud.
 
-JSMusicDB targets current browsers only and uses the web platform directly instead of polyfills or a large framework. The code needed to start the app is about 57 KB gzipped; everything else is loaded when it's needed.
+[Open www.jsmusicdb.com](https://www.jsmusicdb.com) · [What's new](CHANGELOG.md) · [Getting started](#getting-started)
 
-## Features
+## Why JSMusicDB
 
-- Browse your library by letter, artist, album and year, or search it. Long lists scroll endlessly with sticky headers.
-- A now playing screen with a spectrum analyzer or classic LEDs, and a compact or large album art layout.
-- Playlists: the current playlist, loved and most played tracks from Last.fm, random tracks, radio by preference, artist radio, pasted playlists and your ListenBrainz _Weekly Jams_.
-- Scrobbling to Last.fm and ListenBrainz, ReplayGain support and automatic recovery when a stream stalls.
-- A home page with your recently listened tracks from Last.fm or ListenBrainz, recently added albums and new releases from an RSS feed.
-- Light, dark and system themes. With the dynamic theme on, the accent colour follows the album art, also in the browser or app title bar.
-- Installable on desktop and mobile, with shortcuts for previous, play/pause and next track.
-- Updates itself: new versions are installed in the background and applied once no music is playing. Until then, a dot on the settings icon and a banner in the settings let you update right away.
+- **Your music, your server.** Stream your own files in full quality, FLAC included, with ReplayGain and automatic recovery when a stream stalls. Your sign-in stays with your own server; JSMusicDB never stores it.
+- **Made for browsing.** Explore your library by letter, artist, album and year, or search it. Albums get large artwork from MusicBrainz, fanart.tv, Deezer and more, and the accent colour follows the album that is playing.
+- **A now playing screen to leave open.** A spectrum analyzer or classic LEDs, with large or compact album art, in light, dark or system theme.
+- **Playlists that write themselves.** Radio by preference, artist radio, random tracks, your loved and most played tracks from Last.fm and your ListenBrainz _Weekly Jams_. Or paste a list of tracks.
+- **Your listening history, where you want it.** Scrobble to Last.fm, ListenBrainz or both, and see what you played recently on the home page, next to recently added albums and new releases from an RSS feed.
+- **Feels like a native app.** Install it on desktop or mobile, control it with media keys, the lock screen and app shortcuts, and let it update itself without cutting off the song you are listening to.
 
-## What's new in 4.x
+## For developers
 
-### Server connection (4.0)
+JSMusicDB is a small, modern codebase that is pleasant to work on:
 
-- Talks to node-mp3stream through a fully typed client, generated from the [node-mp3stream OpenAPI spec](https://github.com/lucienimmink/node-mp3stream-openapi-spec) (included as the `api-spec` git submodule).
-- Access tokens are refreshed automatically, and the live event stream reconnects by itself.
-- Library scans show their progress in the header.
-- Streams that stall are recovered without stopping playback.
-- Artist lookups on MusicBrainz are retried when they're rate-limited.
+- **The web platform first.** Built with [Lit](https://lit.dev) web components and TypeScript, for current browsers only: URLPattern, view transitions, the Media Session API and native events instead of polyfills or a large framework.
+- **Fast by design.** The code needed to start the app is about 57 KB gzipped; every other view is loaded when it is needed, or while the browser is idle.
+- **Fully type-safe**, without `any` or `@ts-ignore`, including a node-mp3stream client generated from its [OpenAPI spec](https://github.com/lucienimmink/node-mp3stream-openapi-spec).
+- **Simple state.** Shared services through `@lit/context` and typed native events, documented in [EVENTS.md](EVENTS.md).
+- **Easy to run.** Vite, pnpm and Node.js 26: clone, `pnpm install`, `pnpm start`. Tests run with Vitest.
 
-### Look and feel
-
-- A new design inspired by GNOME's libadwaita: new icons, rounded corners and frosted glass panels that follow the light and dark theme.
-- A redesigned now playing screen: the track details, album art, progress bar and controls share one glass panel, with the controls centered.
-- A new seek bar with a hover preview, used in every view.
-- On album pages, the album art fills the header as a faint, blurred background. Clicking the art opens it larger, with the playing track underneath.
-- Switching theme is animated with a view transition, and track titles slide in when the track changes.
-- Albums spanning several discs show the disc number in the current playlist.
-
-### App updates (4.2)
-
-- New versions install in the background and are applied once no music is playing and the app is in the background or idle, so playback is never cut off.
-- The app checks for a new version every hour and each time it comes back to the foreground.
-- While an update waits, a dot on the settings icon (or the menu button on small screens) and a banner in the settings let you update right away.
-
-### Sign-in screens (4.3)
-
-- The node-mp3stream and Last.fm sign-in screens are redesigned in the libadwaita style: the app icon, a title and description, and the fields as rows in a rounded list, with the field name moving up once you type.
-- Signing in uses round buttons, _Skip_ on the Last.fm screen included, and errors are announced to screen readers.
-- The fields tell password managers what they are, so saved logins fill in correctly.
-- The _What's this?_ explanation is rewritten in plain language and opens in a centred dialog that closes with its button or a click outside. It says your credentials are stored only in node-mp3stream, never in JSMusicDB.
-- The sign-in screen and the _What's this?_ dialog link to the getting-started guide on the [website](https://www.arielext.org/).
-- On the dev server, `toggleLogin()` shows a sign-in screen without signing out (see [Development server](#development-server)).
-- The screenshots include both sign-in screens, filled in with an example account and taken before any music plays, so they show the default accent colour.
-
-### Website (4.3)
-
-- A new promotional website explains what JSMusicDB does, takes you on a tour of the app with screenshots in light and dark, and shows how to get started at [www.jsmusicdb.com](https://www.jsmusicdb.com), with a guide to building and hosting your own copy.
-- It follows the app's libadwaita style, with its own light, dark and system theme switch, and works without JavaScript.
-- Screenshots in the tour open larger in a viewer, with previous and next buttons and the arrow keys.
-- `pnpm site:build` builds it into `site/`, ready to copy to a web server (see [Website](#website)).
-
-### Home page
-
-- _Recently listened_ also works with only a ListenBrainz token; Last.fm is used when it's linked.
-- The list is cached per account and shows at once. A track appears as soon as it's scrobbled, and is confirmed with Last.fm or ListenBrainz a few seconds later.
-- Instead of asking Last.fm every 9 seconds, the list is refreshed after a scrobble, when the app comes back to the foreground, and once a minute while it's visible, to pick up listens from other devices.
-- Album art in the list uses the app's own artwork lookup and cache, like everywhere else.
-- _New releases_ from the RSS feed show as soon as the feed loads and disappear when the feed is cleared. Artists with a dash in their name, such as Static-X, are matched, and only `http(s)` links from the feed are used.
-
-### Playlists
-
-- All radio-style playlists share one generator, show how many tracks they contain, and the playlist size can be set in the settings.
-- Add a ListenBrainz token in the settings to get your _Weekly Jams_ playlist.
-
-### Under the hood
-
-- Fully type-safe, without `any` or `@ts-ignore`.
-- State is shared through `@lit/context` services instead of a custom event bus. Data loading uses `@lit/task` and animations use `@lit-labs/motion`.
-- Built for current browsers, using platform features such as URLPattern, view transitions, `AbortSignal.timeout` and the Media Session API. Old polyfills are removed.
-- Faster startup: the code needed to start is about 30% smaller, startup checks run in parallel, and the other views are downloaded one by one while the browser is idle.
-- Built with Vite 8 and TypeScript 7 on Node.js 26, using pnpm. Production builds include source maps.
+See [Getting started](#getting-started) to run your own copy, and the [changelog](CHANGELOG.md) for everything that changed in each release.
 
 ## Screenshots
 
@@ -458,9 +405,9 @@ VITE_FANART_APIKEY=[your key]
 
 Run `pnpm start` for a dev server. Navigate to `http://localhost:5173/`. The app will automatically reload if you change any of the source files.
 
-To work on a sign-in screen without signing out, call `toggleLogin()` (node-mp3stream) or `toggleLogin('lastfm')` in the browser console on the dev server. Call it again to close the screen. Pass `false` as the second argument, as in `toggleLogin('mp3stream', false)`, to leave out the preview banner, for example for screenshots.
+To work on a sign-in screen without signing out, call `toggleLogin()` (node-mp3stream), `toggleLogin('lastfm')` or `toggleLogin('listenbrainz')` in the browser console on the dev server. Call it again to close the screen. Pass `false` as the second argument, as in `toggleLogin('mp3stream', false)`, to leave out the preview banner, for example for screenshots.
 
-The preview shows a banner with a _Close_ button. Signing in from the preview really signs in; _Skip_ on the Last.fm screen only closes the preview. Production builds leave this out.
+The preview shows a banner with a _Close_ button. Signing in from the preview checks what you entered but saves nothing, and _Skip_ only closes the preview, so your real accounts stay as they are. Production builds leave this out.
 
 ## Build
 
