@@ -30,7 +30,7 @@ export default css`
         top: 0;
       }
       @media (min-width: 1024px) {
-        top: 100px;
+        top: var(--app-top, 100px);
       }
     }
   }

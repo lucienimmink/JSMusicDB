@@ -47,6 +47,46 @@ export function removeCustomCss(): void {
   setDocumentStyles('accent', undefined);
   syncThemeColor();
 }
+
+// The accent follows album art: the playing track's, or the album page's when
+// nothing plays. A page can pin an album on top of that, as the column browser
+// does with the selected album, until it lets go.
+let followedArt: string | null = null;
+let pinnedArt: string | null = null;
+let shownArt: string | null = null;
+
+function showAccentArt(art: string | null): void {
+  shownArt = art;
+  if (!art) {
+    removeCustomCss();
+    return;
+  }
+  getDominantColorByURL(art, rgba => {
+    // a newer art may have been asked for while this one loaded
+    if (shownArt === art) addCustomCss({ rgba });
+  });
+}
+
+/** Takes the accent from `art`, unless a page has pinned an album. */
+export function followAccentArt(art: string | null): void {
+  followedArt = art;
+  if (!pinnedArt) showAccentArt(art);
+}
+
+/** Pins the accent to `art`; `null` goes back to the followed art. */
+export function pinAccentArt(art: string | null): void {
+  if (art === pinnedArt) return;
+  pinnedArt = art;
+  showAccentArt(art ?? followedArt);
+}
+
+/** Drops every accent, for when the dynamic accent colour is turned off. */
+export function clearAccentArt(): void {
+  followedArt = null;
+  pinnedArt = null;
+  showAccentArt(null);
+}
+
 export function syncThemeColor(): void {
   const probe = document.createElement('span');
   probe.hidden = true;

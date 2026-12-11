@@ -9,20 +9,23 @@ export default css`
   }
   .album-details {
     margin: 0;
-    padding: 0;
+    padding: 0 0 1.5rem;
     list-style: none;
   }
-  track-in-list {
-    cursor: pointer;
-    display: block;
+  .album-details:first-child {
+    padding-block-start: 1.5rem;
+  }
+  .track-list {
     position: relative;
     z-index: 1;
-    &:hover {
-      background-color: var(--hover-bg);
-    }
   }
+  /* A disc's heading sits above its card of tracks, whose rounded top needs
+     no line under the heading. */
   .header {
     z-index: 2;
+    border-bottom: 0;
+    margin-bottom: 0;
+    padding-bottom: 0.5rem;
   }
   album-details {
     @media (min-width: 1024px) {

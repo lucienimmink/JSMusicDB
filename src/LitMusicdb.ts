@@ -34,9 +34,8 @@ import { preloadWhenIdle } from './utils/idle-preload';
 import { initPwaUpdates } from './utils/pwa-update';
 import { AlbumArtEvent } from './components/album/album-art-event';
 import {
-  addCustomCss,
-  getDominantColorByURL,
-  removeCustomCss,
+  clearAccentArt,
+  followAccentArt,
   syncThemeColor,
 } from './utils/colour';
 import { OpenTrackInfoEvent } from './components/track/track-info-event';
@@ -69,6 +68,9 @@ import { UpdateService, updateService } from './services/update-service';
 import type { Routes } from '@lit-labs/router';
 
 const systemDarkMode = window.matchMedia('(prefers-color-scheme: dark)');
+
+const isBrowse = (route = '') =>
+  route === '/browse' || route.startsWith('/browse/');
 
 /** The sign-in steps, in the order the set-up shows them. */
 const SETUP_STEPS = {
@@ -105,6 +107,9 @@ export class LitMusicdb extends LitElement {
 
   @state()
   showPlayer: boolean;
+  /** With the column browser on, the letter bar is not shown at all. */
+  @state()
+  private browseColumns = false;
   @state()
   loading: boolean;
   @state()
@@ -162,6 +167,9 @@ export class LitMusicdb extends LitElement {
     this.addEventListener(OpenTrackInfoEvent.eventName, this._openTrackInfo);
     this.addEventListener(AlbumArtEvent.eventName, this._setAlbumArt);
     this._listenToServices();
+    void getSettingByName('browseColumns').then(
+      on => (this.browseColumns = !!on),
+    );
     if (import.meta.env.DEV) {
       this.stopLoginPreview = initLoginPreview(
         () => this.loginPreview,
@@ -232,16 +240,12 @@ export class LitMusicdb extends LitElement {
     void this._updateAccent();
   };
   private async _updateAccent() {
-    if (this.showPlayer) return;
-    const art = this.albumArt;
-    if (!art || !(await getSettingByName('dynamicTheme'))) {
-      removeCustomCss();
+    if (!(await getSettingByName('dynamicTheme'))) {
+      clearAccentArt();
       return;
     }
-    getDominantColorByURL(art, rgba => {
-      if (this.showPlayer || this.albumArt !== art) return;
-      addCustomCss({ rgba });
-    });
+    if (this.showPlayer) return;
+    followAccentArt(this.albumArt);
   }
   private _openTrackInfo = async ({ track }: OpenTrackInfoEvent) => {
     await import('./components/track/track-info');
@@ -362,6 +366,11 @@ export class LitMusicdb extends LitElement {
       window.scrollTo(0, 0);
       return;
     }
+    // a new selection in the column browser updates it in place
+    if (isBrowse(this.route) && isBrowse(url)) {
+      this.route = url;
+      return this.appRouter.goto(url);
+    }
     this.route = url;
     this.albumArt = null;
     if (!url.includes('/album/')) void this._updateAccent();
@@ -396,7 +405,10 @@ export class LitMusicdb extends LitElement {
     if (animate) startViewTransition(apply, ['theme']);
     else apply();
   }
-  _toggleSetting({ setting }: SettingChange) {
+  _toggleSetting({ setting, value }: SettingChange) {
+    if (setting === 'browseColumns') {
+      this.browseColumns = !!value;
+    }
     if (setting === 'theme') {
       void this._getTheme(true);
     }
@@ -435,7 +447,11 @@ export class LitMusicdb extends LitElement {
   render() {
     return html`
       <track-info-modal></track-info-modal>
-      <main>
+      <main
+        class=${
+          this.browseColumns || isBrowse(this.route) ? 'no-letter-nav' : ''
+        }
+      >
         ${
           this.hasToken && this.hasData
             ? html`
@@ -449,7 +465,12 @@ export class LitMusicdb extends LitElement {
                   route="${this.route}"
                   .hasVisiblePlayer=${this.showPlayer}
                 ></side-nav>
-                <div id="outlet" class="${this.showPlayer ? 'player' : ''}">
+                <div
+                  id="outlet"
+                  class="${this.showPlayer ? 'player' : ''} ${
+                    isBrowse(this.route) ? 'browse' : ''
+                  }"
+                >
                   ${this.appRouter.outlet()}
                 </div>
                 ${

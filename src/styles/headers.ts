@@ -26,10 +26,10 @@ export default css`
   }
   @media (min-width: 1024px) {
     .header {
-      top: 100px;
+      top: var(--app-top, 100px);
     }
     .album-details .header {
-      top: 209px;
+      top: calc(var(--app-top, 100px) + 109px);
     }
   }
 `;

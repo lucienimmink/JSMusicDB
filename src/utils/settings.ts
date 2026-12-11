@@ -17,6 +17,9 @@ export interface Settings {
   continues: boolean;
   replaygain: boolean;
   followTrack: boolean;
+  browseColumns: boolean;
+  /** Height of the column browser's panes, in percent of the viewport. */
+  browseSplit: number;
   showNowPlayingInAlbumOverlay: boolean;
   feed: string;
   recentlyListenedLimit: string;
@@ -39,6 +42,8 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   continues: true,
   replaygain: true,
   followTrack: true,
+  browseColumns: false,
+  browseSplit: 33,
   showNowPlayingInAlbumOverlay: true,
   feed: '',
   recentlyListenedLimit: '4',

@@ -1,0 +1,263 @@
+import { css } from 'lit';
+
+/*
+ * The column browser, in libadwaita style: three panes side by side like an
+ * AdwNavigationSplitView, each with a header bar title and a navigation
+ * sidebar list, above the playlist as a preferences-style page, with an
+ * AdwPaned-like divider between them. The layout is CSS; dragging the divider
+ * only sets --split.
+ */
+export default css`
+  :host {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    color: var(--text-color);
+  }
+
+  /* The panes, above the playlist: --split percent of the viewport, a third
+     to start with. The playlist takes the rest. */
+  .columns {
+    display: grid;
+    grid-template-columns:
+      minmax(12rem, 1fr) minmax(16rem, 1.25fr)
+      minmax(18rem, 1.5fr);
+    flex: none;
+    block-size: calc(var(--split, 33) * 1dvh);
+    min-block-size: 9rem;
+    max-block-size: calc(100% - 6rem);
+    overflow: hidden;
+  }
+
+  /* The divider: a hairline with a wider grip to drag, and a handle */
+  .divider {
+    position: relative;
+    flex: none;
+    block-size: 1px;
+    background: var(--border-colour);
+    cursor: row-resize;
+    touch-action: none;
+    outline: none;
+    z-index: 1;
+    &::before {
+      content: '';
+      position: absolute;
+      inset: -0.375rem 0;
+    }
+    &::after {
+      content: '';
+      position: absolute;
+      inset-inline-start: 50%;
+      top: 50%;
+      width: 2.5rem;
+      height: 0.25rem;
+      translate: -50% -50%;
+      border-radius: 9999px;
+      background: var(--text-color);
+      opacity: 0.2;
+      transition:
+        opacity 0.2s ease-out,
+        background-color 0.2s ease-out;
+    }
+    &:hover::after,
+    &:active::after {
+      opacity: 0.45;
+    }
+    &:focus-visible::after {
+      background: var(--focus-ring);
+      opacity: 1;
+    }
+  }
+  .column {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    & + & {
+      border-inline-start: 1px solid var(--border-colour);
+    }
+  }
+
+  /* A header bar title: centred, bold, and cut off with an ellipsis */
+  .column-header {
+    display: grid;
+    place-items: center;
+    flex: none;
+    min-height: 2.875rem;
+    padding: 0 0.75rem;
+    h2 {
+      max-width: 100%;
+      margin: 0;
+      overflow: hidden;
+      font-size: 1rem;
+      font-weight: 700;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    app-link {
+      color: inherit;
+    }
+  }
+
+  /* A pane's list is a navigation sidebar, and scrolls on its own */
+  [role='listbox'] {
+    flex: 1;
+    min-height: 0;
+    margin: 0;
+    padding: 0 0 0.375rem;
+    overflow-y: auto;
+    list-style: none;
+    outline: none;
+    overscroll-behavior: contain;
+  }
+  [role='option'] {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    box-sizing: border-box;
+    min-height: 2.75rem;
+    margin: 0.125rem 0.375rem;
+    padding: 0.375rem 0.625rem;
+    border-radius: var(--radius-small);
+    cursor: pointer;
+    user-select: none;
+    transition: var(--colour-transition);
+    &:hover {
+      background-color: var(--hover-bg);
+    }
+    &:active {
+      background-color: var(--active-bg);
+    }
+    /* selected like the app's side menu: neutral, not the accent */
+    &[aria-selected='true'] {
+      background-color: var(--button-bg);
+      font-weight: 700;
+      &:hover {
+        background-color: var(--button-hover-bg);
+      }
+    }
+  }
+  /* The virtualizer positions its rows absolutely: give them the full width */
+  #artists > * {
+    box-sizing: border-box;
+    inline-size: 100%;
+  }
+  #artists > [role='option'] {
+    inline-size: calc(100% - 0.75rem);
+  }
+  /* The keyboard position, shown only while the list has keyboard focus */
+  [role='listbox']:focus-visible [data-active] {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -2px;
+  }
+
+  /* Disc headings, like the album page's */
+  .header {
+    box-sizing: border-box;
+    padding: 1rem 1rem 0.375rem;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+  /* Letters stand apart from the artists: large, in the accent colour, with
+     room above. Choosing one opens the jump list. */
+  .header.letter {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    padding: 1.25rem 1rem 0.25rem;
+    font-size: 1.375rem;
+    font-weight: 800;
+    line-height: 1.2;
+    opacity: 1;
+    button {
+      all: unset;
+      margin-inline-start: -0.375rem;
+      padding: 0 0.375rem;
+      border-radius: var(--radius-small);
+      color: var(--primary);
+      cursor: pointer;
+      transition: var(--colour-transition);
+      &:hover {
+        background-color: var(--hover-bg);
+      }
+      &:focus-visible {
+        outline: 2px solid var(--focus-ring);
+      }
+    }
+    .small {
+      font-size: 0.8125rem;
+      font-weight: 400;
+    }
+  }
+  .name,
+  .album-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .details {
+    display: grid;
+    gap: 0.125rem;
+    min-width: 0;
+  }
+  .details .small {
+    font-weight: 400;
+  }
+  .count {
+    margin-inline-start: auto;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+  album-art {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-small);
+    overflow: hidden;
+    box-shadow: 0 0 0 1px var(--border-colour);
+  }
+
+  /* An empty pane says what to do, centred like a status page */
+  .empty {
+    display: grid;
+    place-items: center;
+    flex: 1;
+    margin: 0;
+    padding: 1rem;
+    text-align: center;
+    opacity: var(--dim-opacity);
+  }
+
+  /* Tracks reuse the album page's rows, with their own padding and hairline */
+  .track-option {
+    margin-block: 0;
+    padding: 0;
+    overflow: hidden;
+    track-in-list {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+
+  browse-playlist {
+    flex: 1;
+    min-height: 0;
+  }
+
+  /* Three panes need a wide window: below the app's desktop breakpoint the
+     page only says so. */
+  .too-narrow {
+    display: none;
+    margin: 2rem 1rem;
+  }
+  @media (width < 1024px) {
+    .columns,
+    browse-playlist {
+      display: none;
+    }
+    .too-narrow {
+      display: block;
+    }
+  }
+`;

@@ -46,7 +46,7 @@ export default css`
       all 0.1s ease-in-out,
       var(--colour-transition);
     cursor: pointer;
-    &:has(~ dialog[open]) {
+    &:has(~ album-art-overlay[open]) {
       view-transition-name: none !important;
     }
     @media (min-width: 1024px) {
@@ -120,142 +120,12 @@ export default css`
   h3 .muted svg {
     top: 2px;
   }
-  dialog {
-    border: 0;
-    border-radius: var(--radius-large);
-    background: var(--background);
-    color: var(--text-color);
-    box-shadow: var(--dialog-shadow);
-    padding: 0;
-    opacity: 0;
-    transition: opacity 0.2s ease-in-out;
-    outline: none;
-    &.album-art-modal {
-      background: transparent;
-      box-shadow: none;
-      overflow: hidden;
-    }
-    &[open] {
-      opacity: 1;
-    }
-    @starting-style {
-      &[open] {
-        opacity: 0;
-      }
-    }
-    &::backdrop {
-      backdrop-filter: blur(0px) grayscale(0);
-      transition: backdrop-filter 0.2s ease-in-out;
-    }
-    &[open]::backdrop {
-      backdrop-filter: blur(5px) grayscale(1);
-    }
-    @starting-style {
-      &[open]::backdrop {
-        backdrop-filter: blur(0px) grayscale(0);
-      }
-    }
-    album-art {
-      margin-inline: 0;
-      display: block;
-      max-width: 97vw;
-      max-height: 97vw;
-      width: auto;
-      height: auto;
-      aspect-ratio: 1 / 1;
-      overflow: hidden;
-      cursor: pointer;
-    }
-    .now-playing {
-      box-sizing: border-box;
-      border-radius: var(--radius-small) var(--radius-small) 0 0;
-      margin: 0.75rem 0 0;
-      padding: 0.5rem;
-      display: grid;
-      grid-template-columns: 40px 1fr 40px;
-      justify-content: center;
-      align-items: center;
-      gap: 1rem;
-      .playing {
-        display: flex;
-        gap: 1rem;
-        align-items: center;
-        overflow: hidden;
-        .title {
-          color: var(--primary);
-          overflow: hidden;
-          white-space: nowrap;
-          text-overflow: ellipsis;
-        }
-      }
-      svg {
-        width: 1rem;
-        min-width: 1rem;
-      }
-      .controls {
-        .btn {
-          outline: none;
-          border: 0;
-          height: 40px;
-          width: 40px;
-          background-color: transparent;
-          color: inherit;
-          display: flex;
-          justify-content: center;
-          align-items: center;
-          &:hover {
-            color: var(--primary);
-            background-color: var(--background3);
-          }
-          &:focus-visible {
-            outline: 2px solid var(--primary);
-            outline-offset: 2px;
-          }
-          &:active,
-          &.active {
-            background-color: var(--primary-subtle);
-            color: var(--primary);
-          }
-        }
-      }
-      .time {
-        display: flex;
-        align-items: center;
-        justify-content: flex-end;
-        padding-inline-end: var(--radius-small);
-        .current {
-          color: var(--primary);
-        }
-      }
-    }
-    .progress .track {
-      border-radius: 0 0 var(--radius-small) var(--radius-small);
-    }
-  }
-  @media (orientation: landscape) {
-    dialog album-art {
-      max-width: 90vh;
-      max-height: 90vh;
-    }
-  }
   @media (min-width: 1024px) {
     @keyframes jumbotron {
       to {
         backdrop-filter: blur(2px);
         background-color: var(--background2-seethrough);
         padding: 1rem 2rem;
-      }
-    }
-    dialog {
-      album-art {
-        animation: none;
-      }
-      .now-playing {
-        margin-top: 0.75rem;
-        grid-template-columns: 40px 1fr 95px;
-        .title {
-          font-size: 1.5rem;
-        }
       }
     }
     @keyframes album-art-shrink {

@@ -1,3 +1,4 @@
+import { browseUrl } from '../utils/browse-index';
 import { TypedEventTarget } from './typed-event-target';
 
 export type MenuAction = 'open' | 'close' | 'toggle';
@@ -33,6 +34,13 @@ export class NavigationService extends TypedEventTarget<NavigationEvents> {
 
   showTrackAlbum(track: TrackLocation) {
     const { artist, album, id } = track;
+    // the column browser selects the track's album artist and album instead
+    if (/^\/browse(\/|$)/.test(globalThis.location?.pathname ?? '')) {
+      const path = browseUrl(artist?.escapedName, album?.escapedName);
+      history.replaceState({ path }, '', path);
+      this.navigate(path);
+      return;
+    }
     const path = `/letter/${artist?.letter?.escapedLetter}/artist/${artist?.escapedName}/album/${album?.escapedName}`;
     history.replaceState({}, '', `${path}?id=${id}`);
     this.navigate(path);

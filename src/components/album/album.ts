@@ -4,6 +4,7 @@ import { customElement, property, query } from 'lit/decorators.js';
 import album from '../../styles/album';
 import container from '../../styles/container';
 import headers from '../../styles/headers';
+import trackList from '../../styles/track-list';
 import {
   libraryContext,
   playerContext,
@@ -14,15 +15,15 @@ import { ServiceConsumer } from '../../services/service-consumer';
 import type { SettingChange } from '../../services/settings-service';
 import {
   getCurrentPlaylist,
+  playAlbum,
   setCurrentPlaylist,
-  setCurrentTime,
 } from '../../utils/player';
 import { getSettingByName } from '../../utils/settings';
 import musicdb from '../musicdb';
 import '../track/track';
 import './album-details';
 import type { AlbumDetails } from './album-details';
-import type { Album, Track } from '../musicdb';
+import type { Track } from '../musicdb';
 
 @customElement('tracks-in-album')
 export class TracksInAlbum extends LitElement {
@@ -62,7 +63,7 @@ export class TracksInAlbum extends LitElement {
   private followTrack = false;
 
   static get styles() {
-    return [container, headers, album];
+    return [container, headers, trackList, album];
   }
   private readonly playback = new ServiceConsumer(
     this,
@@ -142,25 +143,7 @@ export class TracksInAlbum extends LitElement {
     if (this.followTrack) this._scrollToCurrentTrack();
   }
   async _setPlaylist(_event: Event, track?: Track) {
-    let startIndex = 0;
-    if (track?.id) {
-      const trackIndex = this.albumDetails.tracks.findIndex(
-        (albumTrack: Track) => albumTrack.id === track.id,
-      );
-      if (trackIndex !== -1) startIndex = trackIndex;
-    }
-    this._sort(this.albumDetails);
-    await setCurrentPlaylist({
-      name: `${
-        this.albumDetails.artist.albumArtist || this.albumDetails.artist.name
-      } • ${this.albumDetails.name}`,
-      tracks: this.albumDetails.tracks,
-      index: startIndex,
-      type: 'album',
-      album: this.albumDetails,
-    });
-    await setCurrentTime(0);
-    this.playback.value?.startCurrentPlaylist();
+    await playAlbum(this.albumDetails, track);
   }
   async _appendPlaylist(e: Event) {
     e.preventDefault();
@@ -172,21 +155,6 @@ export class TracksInAlbum extends LitElement {
       index: currentPlaylist?.index || 0,
       type: 'playlist',
       album: undefined,
-    });
-  }
-  private _sort(album: Album) {
-    album.tracks.sort((a: Track, b: Track): number => {
-      if (a.disc < b.disc) {
-        return -1;
-      }
-      if (a.disc === b.disc) {
-        if (a.number < b.number) {
-          return -1;
-        } else {
-          return 1;
-        }
-      }
-      return 1;
     });
   }
   private _renderTrack(track: Track) {
@@ -209,7 +177,9 @@ export class TracksInAlbum extends LitElement {
             ? html` <div class="header">Disc ${disc[0].disc}</div>`
             : nothing
         }
-        ${disc.map((track: Track) => this._renderTrack(track))}
+        <div class="track-list">
+          ${disc.map((track: Track) => this._renderTrack(track))}
+        </div>
       </div>
     `;
   }

@@ -685,6 +685,7 @@ section {
 .tour:has(#v-home:checked) [data-view='home'],
 .tour:has(#v-album:checked) [data-view='album'],
 .tour:has(#v-artists:checked) [data-view='artists'],
+.tour:has(#v-browse:checked) [data-view='browse'],
 .tour:has(#v-playlists:checked) [data-view='playlists'],
 .tour:has(#v-playing:checked) [data-view='playing'],
 .tour:has(#v-settings:checked) [data-view='settings'] {
@@ -693,6 +694,7 @@ section {
 .tour:has(#v-home:checked) label[for='v-home'],
 .tour:has(#v-album:checked) label[for='v-album'],
 .tour:has(#v-artists:checked) label[for='v-artists'],
+.tour:has(#v-browse:checked) label[for='v-browse'],
 .tour:has(#v-playlists:checked) label[for='v-playlists'],
 .tour:has(#v-playing:checked) label[for='v-playing'],
 .tour:has(#v-settings:checked) label[for='v-settings'] {

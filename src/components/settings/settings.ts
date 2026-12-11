@@ -484,6 +484,11 @@ export class SettingsNav extends LitElement {
           'Take the accent colour from the album art',
         )}
         ${this._switchRow(
+          'browseColumns',
+          'Browse with columns',
+          'On wide screens, replace Artists, Albums and Years in the menu with a column browser',
+        )}
+        ${this._switchRow(
           'showNowPlayingInAlbumOverlay',
           'Now playing in album overlay',
           'Show the playing track in the album modal overlay',

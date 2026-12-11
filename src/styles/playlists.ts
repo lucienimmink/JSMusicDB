@@ -1,156 +1,209 @@
 import { css } from 'lit';
 
+/* The playlists page as an AdwNavigationSplitView: a sidebar listing the
+   playlists next to the chosen one, a page with a title and its tracks in a
+   boxed list. Artist radio and pasting a playlist are preferences groups.
+   Phones get a combo row instead of the sidebar, above the page. */
 export default css`
+  :host {
+    display: block;
+    color: var(--text-color);
+  }
   ul {
     margin: 0;
     padding: 0;
     list-style: none;
   }
-  .container {
-    flex-direction: column;
-    @media (min-width: 768px) {
-      flex-direction: row;
-    }
-  }
-  .playlists {
+  .split-view {
+    display: grid;
+    gap: 1.5rem;
+    box-sizing: border-box;
     width: 100%;
-    @media (min-width: 768px) {
-      width: 30%;
-      ul {
-        position: sticky;
-        top: 0;
-      }
+    max-width: 75rem;
+    margin-inline: auto;
+    padding: 1.5rem 0.75rem 3rem;
+  }
+  .sidebar,
+  .page {
+    display: grid;
+    align-content: start;
+    gap: 1.5rem;
+    min-width: 0;
+  }
+  .sidebar {
+    gap: 0.75rem;
+  }
+  .sidebar-title,
+  .page-title {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  /* the sidebar's rows */
+  .navigation-list {
+    app-link {
+      display: block;
     }
-    @media (min-width: 1024px) {
-      ul {
-        top: 100px;
-      }
+    .row {
+      width: 100%;
+      min-height: 3.125rem;
     }
-    .header {
-      height: 60px;
-      border-top: 1px solid transparent;
+    app-link:hover .row {
+      background-color: var(--hover-bg);
     }
-    select {
-      width: calc(100% - 2rem);
-      box-sizing: border-box;
-      margin: 1.85rem 1rem 0.5rem;
+    app-link:active .row {
+      background-color: var(--active-bg);
     }
-    li {
-      display: flex;
-      flex-direction: row;
-      box-sizing: border-box;
-      min-height: 59px;
-      align-items: center;
-      border-bottom: 1px solid var(--border-colour);
-      app-link {
-        display: flex;
-        color: var(--primary);
-        text-decoration: none;
-        align-items: center;
-        height: 59px;
-        width: 100%;
-        padding-left: 1rem;
-        &:hover {
-          background: var(--hover-bg);
-          .btn-refresh {
-            opacity: 1;
-            pointer-events: all;
-          }
-        }
-        .icon-note svg {
-          width: 16px;
-          display: inline-block;
-          margin-left: 16px;
-          opacity: 0;
-          transition: opacity 0.2s ease-in-out;
-        }
-      }
-      .btn-refresh {
-        opacity: 0;
-        position: absolute;
-        right: 10px;
-        margin-top: -5px;
-        pointer-events: none;
-        transition: opacity 0.2s ease-in-out;
-        line-height: 1;
-        aspect-ratio: 1/1;
-      }
-      &.active {
-        app-link {
-          background: var(--button-bg);
-          .icon-note svg {
-            opacity: 1;
-          }
-        }
-      }
+    .playing svg {
+      width: 1rem;
+      opacity: var(--dim-opacity);
     }
   }
-  .playlist {
-    width: 100%;
-    li {
-      display: flex;
-      flex-direction: row;
-      box-sizing: border-box;
-      border-bottom: 1px solid var(--border-colour);
-      padding: 0.5rem 1rem;
-      min-height: 60px;
-      width: 100%;
-      &.header {
-        display: block;
-        padding: 1.85rem 1rem 0;
-        height: auto;
-      }
-      &.header:hover,
-      &.no-hover:hover {
-        backdrop-filter: blur(2px);
-        background: var(--background-seethrough);
-      }
-    }
-    track-in-list {
-      display: flex;
-      min-height: 60px;
-      width: 100%;
-      cursor: pointer;
-    }
-    .artist-selector {
-      display: flex;
-      align-items: center;
-      select {
-        width: 100%;
-      }
-    }
-    .paste-playlist-selector {
-      display: flex;
-      flex-direction: column;
-      width: 100%;
-      padding: 1rem;
-      .alert {
-        color: var(--error-color);
-        background: rgb(from var(--error-bg) r g b / 15%);
-        border-radius: var(--radius-large);
-        padding: 0.5rem 1rem;
-      }
-      label {
-        margin-bottom: 0.25rem;
-        cursor: pointer;
-      }
-      form div + div {
-        margin-block-start: 1rem;
-      }
-    }
-    @media (min-width: 768px) {
-      width: 70%;
-      .artist-selector select {
-        margin-left: 1rem;
-        max-width: 250px;
-      }
+
+  /* the chosen playlist: its title, a refresh button, then its tracks */
+  .page-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-height: 2.25rem;
+  }
+  .page-heading {
+    flex: 1;
+    display: grid;
+    gap: 0.125rem;
+    min-width: 0;
+  }
+  .page-subtitle {
+    margin: 0;
+    font-size: 0.875rem;
+    opacity: var(--dim-opacity);
+  }
+  .btn-refresh {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex: none;
+    .icon svg {
+      width: 1rem;
+      margin: 0;
     }
   }
+  .track-list {
+    margin-inline: 0;
+  }
+
+  /* artist radio and pasting a playlist */
+  .preferences-group {
+    display: grid;
+    gap: 0.75rem;
+  }
+  /* the group is the page here: its title matches the sidebar's */
+  .group-title {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+  .row select {
+    max-width: 50%;
+  }
+  .paste-form {
+    display: grid;
+    gap: 0.75rem;
+  }
+  /* AdwEntryRow for a textarea, like the boxed list's for an input */
+  .textarea-row {
+    textarea {
+      display: block;
+      width: 100%;
+      min-height: 10rem;
+      box-sizing: border-box;
+      margin: 0;
+      padding: 1.75rem 0.875rem 0.625rem;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      color: var(--text-color);
+      font:
+        0.875rem / 1.5 ui-monospace,
+        monospace;
+      resize: vertical;
+      outline: none;
+    }
+    label {
+      top: 1.75rem;
+    }
+    &:has(textarea:focus-visible) {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: -2px;
+    }
+    textarea:focus + label,
+    textarea:not(:placeholder-shown) + label {
+      top: 0.5rem;
+      translate: 0;
+      font-size: 0.8125rem;
+    }
+    textarea:focus + label {
+      color: var(--primary);
+      opacity: 1;
+    }
+  }
+  .actions {
+    display: flex;
+    justify-content: flex-end;
+  }
+  .alert {
+    padding: 0.5rem 1rem;
+    border-radius: var(--radius-large);
+    background: rgb(from var(--error-bg) r g b / 15%);
+    color: var(--error-color);
+    pre {
+      margin: 0.5rem 0;
+      white-space: pre-wrap;
+    }
+  }
+
   loading-indicator {
     width: 180px;
     margin: 4rem auto 0;
-    @media (min-width: 768px) {
-      margin: calc(50vh - 106px) auto 0;
+  }
+
+  /* wide: a flat sidebar with the chosen playlist highlighted */
+  @media (min-width: 768px) {
+    .split-view {
+      grid-template-columns: 16rem minmax(0, 1fr);
+      gap: 2rem;
+      padding-inline: 1.5rem;
+    }
+    .sidebar {
+      position: sticky;
+      top: calc(49px + 1.5rem);
+      align-self: start;
+    }
+    .navigation-list {
+      display: grid;
+      gap: 0.125rem;
+      overflow: visible;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+      > * + * {
+        border-top: 0;
+      }
+      .row {
+        min-height: 2.75rem;
+        border-radius: var(--radius-medium);
+      }
+      app-link[current='page'] .row {
+        background-color: var(--button-bg);
+        font-weight: 700;
+      }
+    }
+  }
+  @media (min-width: 1024px) {
+    .sidebar {
+      top: calc(var(--app-top, 100px) + 1.5rem);
     }
   }
 `;

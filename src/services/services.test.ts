@@ -193,6 +193,26 @@ describe('NavigationService', () => {
     vi.unstubAllGlobals();
   });
 
+  it('selects the track in the column browser while it is open', () => {
+    const replaceState = vi.fn();
+    vi.stubGlobal('history', { replaceState });
+    vi.stubGlobal('location', { pathname: '/browse/ABBA' });
+    const navigation = new NavigationService(() => undefined);
+    const paths: string[] = [];
+    navigation.on('navigate', ({ path }) => paths.push(path));
+
+    navigation.showTrackAlbum({
+      id: 'track-1',
+      artist: { escapedName: 'VARIOUS%20ARTISTS' },
+      album: { escapedName: 'HITS' },
+    });
+
+    const path = '/browse/VARIOUS%20ARTISTS/HITS';
+    expect(replaceState).toHaveBeenCalledWith({ path }, '', path);
+    expect(paths).toEqual([path]);
+    vi.unstubAllGlobals();
+  });
+
   it('defaults menu requests to a toggle', () => {
     const navigation = new NavigationService(() => undefined);
     const actions: string[] = [];
