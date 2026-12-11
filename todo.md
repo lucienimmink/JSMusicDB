@@ -1,1 +1,2 @@
 - focus on /browse page is not visible
+- if /browse is enabled: Follow the playing track should show so in /browse window
