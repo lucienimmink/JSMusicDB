@@ -13,6 +13,13 @@ import {
 } from '../../services/contexts';
 import { ServiceConsumer } from '../../services/service-consumer';
 import { getLastFMUserName, removeLastFMLink } from '../../utils/lastfm';
+import { getListenBrainzUserName } from '../../utils/listenbrainz';
+import {
+  getLinkedListenBrainzUser,
+  isListenBrainzSkipped,
+  resetListenBrainzSetUp,
+  setLinkedListenBrainzUser,
+} from '../../utils/listenbrainz-session';
 import {
   getJwt,
   getRescan,
@@ -71,6 +78,9 @@ export class SettingsNav extends LitElement {
   stats: any;
   @state()
   lastFMUsername: any;
+  /** The linked user, 'skipped', or null while not set up. */
+  @state()
+  listenBrainz: string | null;
   @state()
   mp3stream: any;
   mdb: MusicDB | null;
@@ -105,6 +115,7 @@ export class SettingsNav extends LitElement {
     this.stats = {};
     this.mdb = null;
     this.lastFMUsername = '';
+    this.listenBrainz = null;
     this.mp3stream = '';
     this.isReloading = false;
     this.showVersion = true;
@@ -112,6 +123,7 @@ export class SettingsNav extends LitElement {
     getSettings().then(async setting => {
       this.settings = setting;
       this.lastFMUsername = await getLastFMUserName();
+      void this._loadListenBrainz(setting.listenbrainzToken);
       this.mp3stream = await getServer();
       if (this.mp3stream && this.stats) {
         this.stats.mp3stream = await getVersion(this.mp3stream);
@@ -160,7 +172,7 @@ export class SettingsNav extends LitElement {
   private _setTheme(e: Event) {
     return this._save('theme', (e.target as HTMLSelectElement).value as Theme);
   }
-  private _setText(prop: 'feed' | 'listenbrainzToken', e: Event) {
+  private _setText(prop: 'feed', e: Event) {
     const input = e.target as HTMLInputElement;
     if (!input.checkValidity()) return;
     return this._save(prop, input.value.trim());
@@ -192,6 +204,31 @@ export class SettingsNav extends LitElement {
     await removeLastFMLink();
     this.lastFMUsername = null;
     this.session.value?.lastFmReset();
+  }
+  private async _loadListenBrainz(token: string) {
+    if (!token) {
+      this.listenBrainz = (await isListenBrainzSkipped()) ? 'skipped' : null;
+      return;
+    }
+    const user = await getLinkedListenBrainzUser();
+    if (user) {
+      this.listenBrainz = user;
+      return;
+    }
+    // linked before the user name was saved
+    try {
+      const userName = await getListenBrainzUserName(token);
+      await setLinkedListenBrainzUser(userName);
+      this.listenBrainz = userName;
+    } catch {
+      this.listenBrainz = 'Linked';
+    }
+  }
+  private async _resetListenBrainz() {
+    await this._save('listenbrainzToken', '');
+    await resetListenBrainzSetUp();
+    this.listenBrainz = null;
+    this.session.value?.listenBrainzReset();
   }
   private _clearImageCache() {
     clear(createStore('album-art-db', 'album-art-store'));
@@ -260,11 +297,7 @@ export class SettingsNav extends LitElement {
     </label>`;
   }
   /* AdwEntryRow / AdwPasswordEntryRow */
-  private _entryRow(
-    setting: 'feed' | 'listenbrainzToken',
-    title: string,
-    type: 'url' | 'password',
-  ) {
+  private _entryRow(setting: 'feed', title: string, type: 'url' | 'password') {
     return html`<div class="entry-row">
       <input
         id=${setting}
@@ -318,6 +351,8 @@ export class SettingsNav extends LitElement {
   private _renderAccounts() {
     const lastFMLinked =
       this.lastFMUsername && this.lastFMUsername !== 'mdb-skipped';
+    const listenBrainzLinked =
+      this.listenBrainz && this.listenBrainz !== 'skipped';
     return this._group(
       'accounts',
       '',
@@ -346,6 +381,20 @@ export class SettingsNav extends LitElement {
               </button>`
             : nothing,
         )}
+        ${this._actionRow(
+          'ListenBrainz',
+          listenBrainzLinked ? this.listenBrainz : 'Not linked',
+          this.listenBrainz
+            ? html`<button
+                class="btn ${
+                  listenBrainzLinked ? 'btn-destructive' : 'btn-primary'
+                }"
+                @click=${this._resetListenBrainz}
+              >
+                ${listenBrainzLinked ? 'Unlink' : 'Link'}
+              </button>`
+            : nothing,
+        )}
       </div>`,
     );
   }
@@ -359,9 +408,7 @@ export class SettingsNav extends LitElement {
           'Manual scrobbling',
           'Save Last.fm scrobbles to send later instead of right away',
         )}
-        ${this._entryRow('listenbrainzToken', 'ListenBrainz token', 'password')}
       </div>`,
-      'Leave the ListenBrainz token empty to stop scrobbling to ListenBrainz.',
     );
   }
   private _renderPlayback() {

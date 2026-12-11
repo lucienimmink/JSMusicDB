@@ -798,6 +798,9 @@ export class Album extends LitElement {
       case 'followTrack':
         this.doNavigateToAlbum = value;
         break;
+      case 'listenbrainzToken':
+        this.listenbrainzToken = value;
+        break;
     }
   }
   async _setGain() {

@@ -1,14 +1,16 @@
 /**
  * Dev server only: show a sign-in screen on top of the app without signing
  * out, to work on its look and feel. Call `toggleLogin()` or
- * `toggleLogin('lastfm')` in the browser console; pass `false` as the second
+ * `toggleLogin('lastfm')` or `toggleLogin('listenbrainz')` in the browser console; pass `false` as the second
  * argument to hide the preview banner, for example
  * `toggleLogin('mp3stream', false)`. Production builds leave all of this out.
  */
-export type LoginPreview = 'mp3stream' | 'lastfm';
+export type LoginPreview = 'mp3stream' | 'lastfm' | 'listenbrainz';
 
 export function isLoginPreview(value: unknown): value is LoginPreview {
-  return value === 'mp3stream' || value === 'lastfm';
+  return (
+    value === 'mp3stream' || value === 'lastfm' || value === 'listenbrainz'
+  );
 }
 
 /** What `toggleLogin(kind)` shows: `kind`, or nothing if it already shows. */
@@ -31,7 +33,7 @@ export function initLoginPreview(
 ): () => void {
   const toggleLogin = (kind: LoginPreview = 'mp3stream', showBanner = true) => {
     if (!isLoginPreview(kind)) {
-      console.warn(`toggleLogin: use 'mp3stream' or 'lastfm'`);
+      console.warn(`toggleLogin: use 'mp3stream', 'lastfm' or 'listenbrainz'`);
       return;
     }
     set(toggledLoginPreview(get(), kind), showBanner !== false);

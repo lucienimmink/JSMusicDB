@@ -14,6 +14,7 @@ import router from './routes';
 import litMusicdb from './styles/lit-musicdb';
 import { dark, light } from './styles/themes';
 import { getSK } from './utils/lastfm-session';
+import { isListenBrainzSetUp } from './utils/listenbrainz-session';
 import { launchQueue } from './utils/launch-queue';
 import { getJwt } from './utils/node-mp3stream';
 import {
@@ -87,6 +88,8 @@ export class LitMusicdb extends LitElement {
   hasSK: boolean;
   @state()
   hasToken: boolean;
+  @state()
+  hasListenBrainz: boolean;
   /** Dev server only: a sign-in screen shown without signing out. */
   @state()
   loginPreview: LoginPreview | null = null;
@@ -120,6 +123,7 @@ export class LitMusicdb extends LitElement {
     this.hasData = false;
     this.hasSK = true;
     this.hasToken = true;
+    this.hasListenBrainz = true;
 
     this.letter = '';
     this.artist = '';
@@ -190,6 +194,9 @@ export class LitMusicdb extends LitElement {
     );
     this.session.on('server-reset', () => this._resetServer(), { signal });
     this.session.on('lastfm-reset', () => this._resetLastFM(), { signal });
+    this.session.on('listenbrainz-reset', () => this._resetListenBrainz(), {
+      signal,
+    });
     this.navigation.on('navigate', ({ path }) => void this._changeUrl(path), {
       signal,
     });
@@ -258,6 +265,10 @@ export class LitMusicdb extends LitElement {
     this.hasSK = !!sk;
     if (!this.hasSK) this.loading = false;
   }
+  private async _initListenBrainz() {
+    this.hasListenBrainz = await isListenBrainzSetUp();
+    if (!this.hasListenBrainz) this.loading = false;
+  }
   private async _initToken() {
     const jwt = await getJwt();
     this.hasToken = !!jwt;
@@ -269,6 +280,7 @@ export class LitMusicdb extends LitElement {
     void this._getTheme();
     await Promise.all([
       this._initLastFM(),
+      this._initListenBrainz(),
       this._initToken(),
       this.initMusicDB(),
     ]);
@@ -286,11 +298,51 @@ export class LitMusicdb extends LitElement {
       () => import('./components/track/track-info'),
     ]);
   }
+  /** The set-up step to show: node-mp3stream, then Last.fm, then ListenBrainz. */
+  private get setupStep(): LoginPreview | null {
+    if (this.loginPreview) return this.loginPreview;
+    if (!this.hasToken) return 'mp3stream';
+    if (!this.hasSK) return 'lastfm';
+    if (!this.hasListenBrainz) return 'listenbrainz';
+    return null;
+  }
+  /** Dev server only: the step is shown although it is already done. */
+  private isPreview(step: LoginPreview) {
+    const done = {
+      mp3stream: this.hasToken,
+      lastfm: this.hasSK,
+      listenbrainz: this.hasListenBrainz,
+    };
+    return this.loginPreview === step && done[step];
+  }
+  private renderSetupStep() {
+    const step = this.setupStep;
+    if (!step) return nothing;
+    const preview = this.isPreview(step);
+    const hideBanner = !this.loginPreviewBanner;
+    switch (step) {
+      case 'mp3stream':
+        return html`<mp3stream-login
+          ?preview=${preview}
+          ?hide-banner=${hideBanner}
+        ></mp3stream-login>`;
+      case 'lastfm':
+        return html`<lastfm-login
+          ?preview=${preview}
+          ?hide-banner=${hideBanner}
+        ></lastfm-login>`;
+      case 'listenbrainz':
+        return html`<listenbrainz-login
+          ?preview=${preview}
+          ?hide-banner=${hideBanner}
+        ></listenbrainz-login>`;
+    }
+  }
   protected willUpdate() {
-    if (!this.hasSK || this.loginPreview === 'lastfm')
-      void import('./components/last-fm/login');
-    if (!this.hasToken || this.loginPreview === 'mp3stream')
-      void import('./components/mp3stream/login');
+    const step = this.setupStep;
+    if (step === 'mp3stream') void import('./components/mp3stream/login');
+    if (step === 'lastfm') void import('./components/last-fm/login');
+    if (step === 'listenbrainz') void import('./components/listenbrainz/login');
     if (this.showPlayer) void import('./components/player/player');
   }
   protected _changeUrl(url = '/') {
@@ -346,6 +398,9 @@ export class LitMusicdb extends LitElement {
   _resetLastFM() {
     this.hasSK = false;
   }
+  _resetListenBrainz() {
+    this.hasListenBrainz = false;
+  }
   render() {
     return html`
       <track-info-modal></track-info-modal>
@@ -375,22 +430,7 @@ export class LitMusicdb extends LitElement {
               `
             : nothing
         }
-        ${
-          !this.hasSK || this.loginPreview === 'lastfm'
-            ? html`<lastfm-login
-                ?preview=${this.hasSK && this.loginPreview === 'lastfm'}
-                ?hide-banner=${!this.loginPreviewBanner}
-              ></lastfm-login>`
-            : nothing
-        }
-        ${
-          !this.hasToken || this.loginPreview === 'mp3stream'
-            ? html`<mp3stream-login
-                ?preview=${this.hasToken && this.loginPreview === 'mp3stream'}
-                ?hide-banner=${!this.loginPreviewBanner}
-              ></mp3stream-login>`
-            : nothing
-        }
+        ${this.renderSetupStep()}
         <div class="loading-wrapper" ?hidden=${!this.loading}>
           Loading...
           <loading-indicator></loading-indicator>

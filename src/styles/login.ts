@@ -109,6 +109,8 @@ export default css`
   }
   .get-started {
     margin: 0.5rem 0 0;
+  }
+  :is(.get-started, .hint) {
     a {
       color: var(--primary);
       font-weight: 700;
