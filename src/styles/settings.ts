@@ -1,97 +1,186 @@
 import { css } from 'lit';
 
+/* An AdwNavigationSplitView of AdwPreferencesPages. The sidebar lists the
+   pages and sits next to the chosen page on wide screens; narrow screens
+   show either the list (/settings) or one page with a back button. A page is
+   a column of preferences groups, each a heading with an optional
+   description above a boxed list of rows. */
 export default css`
-  p {
-    margin: 0.5rem 1rem 0.75rem;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem 0.75rem;
-
-    &.radio-group {
-      flex-direction: column;
-      align-items: flex-start;
-    }
-  }
-  label {
-    display: flex;
-    flex-wrap: wrap;
-    flex: 1 1 auto;
-    align-items: center;
-    gap: 0.5rem 0.75rem;
-    cursor: pointer;
-  }
-  .radio-group label,
-  label:has(> input[type='checkbox']) {
-    flex: 0 1 auto;
-    flex-wrap: nowrap;
-  }
-  input,
-  output,
-  select,
-  textarea {
-    accent-color: var(--primary);
+  :host {
+    display: block;
     color: var(--text-color);
   }
-  input[type='checkbox'],
-  input[type='radio'] {
-    flex: 0 0 auto;
-    width: 1.5rem;
-    height: 1.5rem;
-    margin: 0;
+  .split-view {
+    display: grid;
+    gap: 1.5rem;
+    width: 100%;
+    max-width: 40rem;
+    box-sizing: border-box;
+    margin-inline: auto;
+    padding: 1.5rem 0.75rem 3rem;
   }
-  input[type='password'],
-  input[type='url'] {
-    flex: 1 1 16rem;
-    width: auto;
+  .sidebar,
+  .preferences-page {
+    display: grid;
+    align-content: start;
+    gap: 1.5rem;
     min-width: 0;
   }
-  label:has(> input[type='number']) {
-    flex-wrap: nowrap;
+  .sidebar {
+    gap: 0.75rem;
   }
-  input[type='number'] {
-    flex: 0 0 8rem;
-    width: auto;
-  }
-  input[type='range'] {
-    flex: 1 1 8rem;
+  .sidebar-title,
+  .page-title {
     margin: 0;
-
-    + output {
-      flex: 0 0 auto;
-      min-width: 2ch;
-      margin: 0;
-      font-variant-numeric: tabular-nums;
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+  .page-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.25rem;
+  }
+  .back-button-content {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    transition: var(--colour-transition);
+    svg {
+      width: 1.25rem;
+      height: 1.25rem;
     }
   }
-  @media (min-width: 576px) {
-    label:has(> input[type='range']),
-    label:has(> input[type='number']) {
-      flex-grow: 0;
+  .back-button:hover .back-button-content {
+    background-color: var(--hover-bg);
+  }
+  .back-button:active .back-button-content {
+    background-color: var(--active-bg);
+  }
+  .navigation-list {
+    list-style: none;
+    app-link {
+      display: block;
     }
-    label:has(> input[type='range']) {
-      flex-wrap: nowrap;
+    .row {
+      width: 100%;
+      min-height: 3.125rem;
     }
-    input[type='range'] {
-      flex: 0 1 12rem;
+    app-link:hover .row {
+      background-color: var(--hover-bg);
     }
-    input[type='password'] {
-      flex: 0 1 20rem;
+    app-link:active .row {
+      background-color: var(--active-bg);
     }
   }
-  select {
-    padding: 0.3rem 0.5rem;
-    margin: 0;
+  .row-icon,
+  .row-chevron {
+    flex: 0 0 auto;
+    display: grid;
+    svg {
+      width: 1.125rem;
+      height: 1.125rem;
+    }
   }
-  table {
-    margin: 0.25rem 1rem 1rem;
-    width: calc(100% - 2rem);
-    td {
-      padding-bottom: 0.75rem;
-      vertical-align: top;
-      &.muted {
-        padding-bottom: 0;
+  .row-chevron {
+    opacity: var(--dim-opacity);
+  }
+  .row-chevron:dir(rtl),
+  .back-button-content:dir(rtl) svg {
+    scale: -1 1;
+  }
+  @media (max-width: 767.98px) {
+    .split-view.has-page .sidebar,
+    .split-view:not(.has-page) .preferences-page {
+      display: none;
+    }
+  }
+  /* wide: a flat sidebar with the current page highlighted */
+  @media (min-width: 768px) {
+    .split-view {
+      max-width: 60rem;
+      grid-template-columns: 13rem minmax(0, 40rem);
+      justify-content: center;
+      gap: 2rem;
+    }
+    .sidebar {
+      position: sticky;
+      top: calc(49px + 1.5rem);
+      align-self: start;
+    }
+    .back-button,
+    .row-chevron {
+      display: none;
+    }
+    .navigation-list {
+      display: grid;
+      gap: 0.125rem;
+      overflow: visible;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+      > * + * {
+        border-top: 0;
       }
+      .row {
+        min-height: 2.75rem;
+        border-radius: var(--radius-medium);
+      }
+      app-link[current='page'] .row {
+        background-color: var(--button-bg);
+        font-weight: 700;
+      }
+    }
+  }
+  @media (min-width: 1024px) {
+    .sidebar {
+      top: calc(100px + 1.5rem);
+    }
+  }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .preferences-group {
+    display: grid;
+    gap: 0.75rem;
+  }
+  .group-header {
+    display: grid;
+    gap: 0.25rem;
+    padding-inline: 0.125rem;
+  }
+  .group-title {
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 700;
+  }
+  .group-description {
+    margin: 0;
+    font-size: 0.875rem;
+    opacity: var(--dim-opacity);
+  }
+  /* the now playing screen is not available on small screens */
+  @media (max-width: 575.98px) {
+    .now-playing-group {
+      display: none;
+    }
+  }
+  .btn-destructive {
+    border: 1px solid transparent;
+    background-color: var(--button-bg);
+    color: var(--error-color);
+    &:hover {
+      background-color: var(--button-hover-bg);
+    }
+    &:active {
+      background-color: var(--button-active-bg);
     }
   }
 `;

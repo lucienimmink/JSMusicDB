@@ -1,6 +1,7 @@
 import { LitElement, html, nothing } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { CLOSE_LOGIN_PREVIEW } from '../../utils/login-preview';
+import boxedList from '../../styles/boxed-list';
 import buttons from '../../styles/buttons';
 import container from '../../styles/container';
 import login from '../../styles/login';
@@ -44,7 +45,7 @@ export class LetterNav extends LitElement {
   @state()
   versionError: boolean;
   static get styles() {
-    return [container, buttons, forms, modals, login];
+    return [container, buttons, forms, modals, boxedList, login];
   }
   constructor() {
     super();

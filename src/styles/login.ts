@@ -1,8 +1,7 @@
 import { css } from 'lit';
 
 /* Sign-in pages in the style of a libadwaita status page with a boxed list
-   of entry rows: the row title sits inside the row and moves up once the
-   field has focus or a value. */
+   of entry rows (see boxed-list). */
 export default css`
   .login {
     position: fixed;
@@ -101,82 +100,6 @@ export default css`
     display: grid;
     gap: 1.5rem;
     margin-top: 1rem;
-  }
-  .boxed-list {
-    overflow: hidden;
-    border-radius: var(--radius-large);
-    background: var(--background3);
-    box-shadow: var(--card-shadow);
-    text-align: start;
-    transition: var(--colour-transition);
-  }
-  .entry-row {
-    position: relative;
-    display: block;
-    cursor: text;
-    transition: var(--colour-transition);
-    & + .entry-row {
-      border-top: 1px solid var(--border-colour);
-    }
-    &:hover {
-      background-color: var(--hover-bg);
-    }
-    &:has(input:focus-visible) {
-      outline: 2px solid var(--focus-ring);
-      outline-offset: -2px;
-    }
-    &:first-child {
-      border-radius: var(--radius-large) var(--radius-large) 0 0;
-    }
-    &:last-child {
-      border-radius: 0 0 var(--radius-large) var(--radius-large);
-    }
-    input[type] {
-      display: block;
-      width: 100%;
-      min-height: 3.625rem;
-      box-sizing: border-box;
-      padding: 1.5rem 0.875rem 0.375rem;
-      border: 0;
-      border-radius: 0;
-      background: transparent;
-      color: var(--text-color);
-      font: inherit;
-      outline: none;
-    }
-    label {
-      position: absolute;
-      inset-inline-start: 0.875rem;
-      top: 50%;
-      translate: 0 -50%;
-      font-size: 1rem;
-      opacity: var(--dim-opacity);
-      pointer-events: none;
-      transition:
-        top 0.2s ease-out,
-        translate 0.2s ease-out,
-        font-size 0.2s ease-out,
-        var(--colour-transition);
-    }
-    input:focus + label,
-    input:not(:placeholder-shown) + label {
-      top: 0.5rem;
-      translate: 0;
-      font-size: 0.8125rem;
-    }
-    input:focus + label {
-      color: var(--primary);
-      opacity: 1;
-    }
-    input:user-invalid + label {
-      color: var(--error-color);
-      opacity: 1;
-    }
-    @media (prefers-reduced-motion: reduce) {
-      label {
-        transition: var(--colour-transition);
-      }
-    }
   }
   .hint {
     margin: -0.875rem 0.875rem 0;

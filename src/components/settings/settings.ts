@@ -1,12 +1,11 @@
 import { clear, createStore } from 'idb-keyval';
 import { LitElement, html, nothing } from 'lit';
-import { customElement, state } from 'lit/decorators.js';
+import { customElement, property, state } from 'lit/decorators.js';
+import { ifDefined } from 'lit/directives/if-defined.js';
+import boxedList from '../../styles/boxed-list';
 import buttons from '../../styles/buttons';
-import container from '../../styles/container';
-import headers from '../../styles/headers';
-import responsive from '../../styles/responsive';
+import forms from '../../styles/forms';
 import settings from '../../styles/settings';
-import smallMuted from '../../styles/small-muted';
 import {
   libraryContext,
   sessionContext,
@@ -28,16 +27,34 @@ import {
   PLAYLIST_SIZE,
   type SettingName,
   type Settings,
+  type Theme,
 } from '../../utils/settings';
-import { cloudDownloadIcon } from '../icons/cloudDownload';
-import { disconnectIcon } from '../icons/disconnect';
-import { syncIcon } from '../icons/sync';
-import { trashIcon } from '../icons/trash';
-import { unlinkIcon } from '../icons/unlink';
+import { albumsIcon } from '../icons/albums';
+import { appearanceIcon } from '../icons/appearance';
+import { chevronLeftIcon } from '../icons/chevron-left';
+import { chevronRightIcon } from '../icons/chevron-right';
+import { infoIcon } from '../icons/info';
+import { peopleIcon } from '../icons/people';
+import { playIcon } from '../icons/play';
+import '../app-link/app-link';
 import musicdb, { type MusicDB, updateAndRefresh } from '../musicdb';
 import { LOCALE } from '../../utils/date';
-import forms from '../../styles/forms';
 import { formatDuration } from '../../utils/time';
+
+type SwitchSetting = {
+  [K in SettingName]: Settings[K] extends boolean ? K : never;
+}[SettingName];
+
+const RECENTLY_LISTENED_LIMIT = { min: 1, max: 10 } as const;
+
+const PAGES = [
+  { id: 'accounts', title: 'Accounts', icon: peopleIcon },
+  { id: 'playback', title: 'Playback', icon: playIcon },
+  { id: 'appearance', title: 'Appearance', icon: appearanceIcon },
+  { id: 'library', title: 'Library', icon: albumsIcon },
+  { id: 'about', title: 'About', icon: infoIcon },
+] as const;
+type Page = (typeof PAGES)[number];
 
 const PARSED_DATE_FORMATTER = new Intl.DateTimeFormat(LOCALE, {
   dateStyle: 'full',
@@ -46,6 +63,9 @@ const PARSED_DATE_FORMATTER = new Intl.DateTimeFormat(LOCALE, {
 
 @customElement('settings-nav')
 export class SettingsNav extends LitElement {
+  /** The page from the route; empty for the page list. */
+  @property()
+  page = '';
   @state()
   settings: Settings;
   stats: any;
@@ -59,15 +79,7 @@ export class SettingsNav extends LitElement {
   showVersion: boolean;
 
   static get styles() {
-    return [
-      buttons,
-      container,
-      headers,
-      smallMuted,
-      responsive,
-      forms,
-      settings,
-    ];
+    return [buttons, forms, boxedList, settings];
   }
   private readonly settingsService = new ServiceConsumer(this, settingsContext);
   private readonly session = new ServiceConsumer(this, sessionContext);
@@ -134,23 +146,24 @@ export class SettingsNav extends LitElement {
     this.stats.parsed = PARSED_DATE_FORMATTER.format(date);
     this.requestUpdate();
   }
-  private async _toggle<K extends SettingName>(
-    prop: K,
-    _event: Event,
-    value: Settings[K] | null = null,
-  ) {
-    const current = this.settings?.[prop];
-    const next = (value ?? !current) as Settings[K];
-    if (prop === 'visual' && next === false) {
-      await this.settingsService.value?.set('smallArt', false, this);
-    }
-    await this.settingsService.value?.set(prop, next, this);
+  private async _save<K extends SettingName>(prop: K, value: Settings[K]) {
+    await this.settingsService.value?.set(prop, value, this);
     this.settings = await getSettings();
   }
-  private async _setFeed(e: Event) {
-    const value = (e.target as HTMLInputElement).value;
-    await this.settingsService.value?.set('feed', value, this);
-    this.settings = await getSettings();
+  private async _setSwitch(prop: SwitchSetting, e: Event) {
+    const { checked } = e.target as HTMLInputElement;
+    if (prop === 'visual' && !checked) {
+      await this.settingsService.value?.set('smallArt', false, this);
+    }
+    await this._save(prop, checked);
+  }
+  private _setTheme(e: Event) {
+    return this._save('theme', (e.target as HTMLSelectElement).value as Theme);
+  }
+  private _setText(prop: 'feed' | 'listenbrainzToken', e: Event) {
+    const input = e.target as HTMLInputElement;
+    if (!input.checkValidity()) return;
+    return this._save(prop, input.value.trim());
   }
   private async _reloadCollection() {
     const jwt = await getJwt();
@@ -183,339 +196,410 @@ export class SettingsNav extends LitElement {
   private _clearImageCache() {
     clear(createStore('album-art-db', 'album-art-store'));
   }
-  private _showRecentlyListenedLimit(e: Event) {
-    const value = (e.target as HTMLInputElement).value;
-    this.settings = { ...this.settings, recentlyListenedLimit: value };
-  }
-  private async _setRecentlyListenedLimit(e: Event) {
-    const value = (e.target as HTMLInputElement).value;
-    this.settings.recentlyListenedLimit = value;
-    await this.settingsService.value?.set('recentlyListenedLimit', value, this);
-    this.settings = await getSettings();
-  }
-  private async _setPlaylistSize(e: Event) {
+  private _setNumber(prop: 'playlistSize' | 'recentlyListenedLimit', e: Event) {
     const input = e.target as HTMLInputElement;
     if (!input.checkValidity() || input.value === '') return;
-    await this.settingsService.value?.set(
-      'playlistSize',
-      input.valueAsNumber,
-      this,
-    );
-    this.settings = await getSettings();
+    return prop === 'playlistSize'
+      ? this._save(prop, input.valueAsNumber)
+      : this._save(prop, input.value);
   }
-  private _renderPlaylistSettings() {
-    return html`<div class="container container-block">
-      <h2 class="header">Playlist settings</h2>
-      <p>
-        <label>
-          Number of tracks in a generated playlist
-          <input
-            name="playlistSize"
-            type="number"
-            inputmode="numeric"
-            min=${PLAYLIST_SIZE.min}
-            max=${PLAYLIST_SIZE.max}
-            step="1"
-            required
-            placeholder="A whole number from ${PLAYLIST_SIZE.min} to ${PLAYLIST_SIZE.max}"
-            .value=${String(this.settings.playlistSize)}
-            @change=${(e: Event) => this._setPlaylistSize(e)}
-          />
-        </label>
-      </p>
+  private _rowText(title: string, subtitle?: unknown) {
+    return html`<span class="row-text">
+      <span class="row-title">${title}</span>
+      ${
+        subtitle ? html`<span class="row-subtitle">${subtitle}</span>` : nothing
+      }
+    </span>`;
+  }
+  /* AdwActionRow */
+  private _actionRow(title: string, subtitle: unknown, suffix: unknown) {
+    return html`<div class="row">
+      ${this._rowText(title, subtitle)}
+      <span class="row-suffix">${suffix}</span>
     </div>`;
   }
-  private _renderUserInfo() {
-    return html`<div class="container container-block">
-      <h2 class="header">User settings</h2>
-      <p>
-        Linked to node-mp3stream server:
-        ${this.mp3stream ? this.mp3stream : 'false'}
-        ${
+  /* AdwSwitchRow */
+  private _switchRow(
+    setting: SwitchSetting,
+    title: string,
+    subtitle?: string,
+    disabled = false,
+  ) {
+    return html`<label class="row">
+      ${this._rowText(title, subtitle)}
+      <input
+        name=${setting}
+        type="checkbox"
+        role="switch"
+        .checked=${Boolean(this.settings?.[setting])}
+        ?disabled=${disabled}
+        @change=${(e: Event) => this._setSwitch(setting, e)}
+      />
+    </label>`;
+  }
+  /* AdwSpinRow */
+  private _spinRow(
+    setting: 'playlistSize' | 'recentlyListenedLimit',
+    title: string,
+    subtitle: string,
+    { min, max }: { min: number; max: number },
+  ) {
+    return html`<label class="row">
+      ${this._rowText(title, subtitle)}
+      <input
+        name=${setting}
+        type="number"
+        inputmode="numeric"
+        min=${min}
+        max=${max}
+        step="1"
+        required
+        .value=${String(this.settings?.[setting])}
+        @change=${(e: Event) => this._setNumber(setting, e)}
+      />
+    </label>`;
+  }
+  /* AdwEntryRow / AdwPasswordEntryRow */
+  private _entryRow(
+    setting: 'feed' | 'listenbrainzToken',
+    title: string,
+    type: 'url' | 'password',
+  ) {
+    return html`<div class="entry-row">
+      <input
+        id=${setting}
+        name=${setting}
+        type=${type}
+        placeholder=" "
+        spellcheck="false"
+        autocomplete="off"
+        .value=${this.settings?.[setting] || ''}
+        @change=${(e: Event) => this._setText(setting, e)}
+      />
+      <label for=${setting}>${title}</label>
+    </div>`;
+  }
+  private _propertyRow(title: string, value: unknown) {
+    return html`<div class="row property">
+      <dt class="row-title">${title}</dt>
+      <dd class="row-subtitle">${value ?? '…'}</dd>
+    </div>`;
+  }
+  /* AdwPreferencesGroup. A group that only repeats its page's title has none. */
+  private _group(
+    id: string,
+    title: string,
+    content: unknown,
+    description?: string,
+    className = '',
+  ) {
+    const header =
+      title || description
+        ? html`<header class="group-header">
+            ${
+              title
+                ? html`<h3 class="group-title" id="${id}-title">${title}</h3>`
+                : nothing
+            }
+            ${
+              description
+                ? html`<p class="group-description">${description}</p>`
+                : nothing
+            }
+          </header>`
+        : nothing;
+    return html`<section
+      class="preferences-group ${className}"
+      aria-labelledby=${ifDefined(title ? `${id}-title` : undefined)}
+    >
+      ${header} ${content}
+    </section>`;
+  }
+  private _renderAccounts() {
+    const lastFMLinked =
+      this.lastFMUsername && this.lastFMUsername !== 'mdb-skipped';
+    return this._group(
+      'accounts',
+      '',
+      html`<div class="boxed-list">
+        ${this._actionRow(
+          'node-mp3stream',
+          this.mp3stream || 'Not connected',
           this.mp3stream
             ? html`<button
-                class="btn btn-secondary btn-small"
+                class="btn btn-destructive"
                 @click=${this._resetmp3Stream}
               >
-                <span class="icon">${disconnectIcon}</span> Disconnect
+                Logout
               </button>`
-            : nothing
-        }
-      </p>
-      <p>
-        Linked to last.fm account:
-        ${this?.lastFMUsername !== 'mdb-skipped' ? this.lastFMUsername : 'none'}
-        ${
-          this?.lastFMUsername
+            : nothing,
+        )}
+        ${this._actionRow(
+          'Last.fm',
+          lastFMLinked ? this.lastFMUsername : 'Not linked',
+          this.lastFMUsername
             ? html`<button
-                class="btn btn-secondary btn-small"
+                class="btn ${lastFMLinked ? 'btn-destructive' : 'btn-primary'}"
                 @click=${this._resetLastfM}
               >
-                <span class="icon">${unlinkIcon}</span> ${
-                  this?.lastFMUsername !== 'mdb-skipped'
-                    ? html`Unlink`
-                    : html`Link`
-                }
+                ${lastFMLinked ? 'Unlink' : 'Link'}
               </button>`
-            : nothing
-        }
-      </p>
-      <p>
-        ListenBrainz token:
-        <input
-          name="listenbrainzToken"
-          type="password"
-          aria-label="ListenBrainz token"
-          placeholder="ListenBrainz token for scrobbling. Leave empty to disable."
-          .value=${this.settings?.listenbrainzToken || ''}
-          @change="${(e: Event) => this._toggle('listenbrainzToken', e, (e?.target as HTMLInputElement)?.value)}"
-        />
-      </p>
-    </div>`;
+            : nothing,
+        )}
+      </div>`,
+    );
   }
-  private _renderCollectionSettings() {
-    return html`<div class="container container-block">
-      <h2 class="header">Collection settings</h2>
-      <p>
-        Collection:
-        <button
-          class="btn btn-secondary btn-small"
-          ?disabled="${!this.stats?.parsingTime}"
-          @click=${() => {
-            this._refreshCollection();
-          }}
-        >
-          <span class="icon">${syncIcon}</span> Refresh
-        </button>
-        <button
-          class="btn btn-primary btn-small"
-          ?disabled="${this.isReloading}"
-          @click=${() => {
-            this._reloadCollection();
-          }}
-        >
-          <span class="icon">${cloudDownloadIcon}</span> Reload
-        </button>
-      </p>
-      <p>
-        Purge image cache:
-        <button
-          class="btn btn-secondary btn-small"
-          @click=${this._clearImageCache}
-        >
-          <span class="icon">${trashIcon}</span> Clear
-        </button>
-      </p>
-    </div>`;
+  private _renderScrobbling() {
+    return this._group(
+      'scrobbling',
+      'Scrobbling',
+      html`<div class="boxed-list">
+        ${this._switchRow(
+          'manualScrobble',
+          'Manual scrobbling',
+          'Save Last.fm scrobbles to send later instead of right away',
+        )}
+        ${this._entryRow('listenbrainzToken', 'ListenBrainz token', 'password')}
+      </div>`,
+      'Leave the ListenBrainz token empty to stop scrobbling to ListenBrainz.',
+    );
   }
-  private _renderPlayerSetting(setting: SettingName, label: string) {
-    return html`<p>
-      <label>
-        <input
-          name=${setting}
-          type="checkbox"
-          ?checked=${this.settings?.[setting]}
-          @click="${(e: Event) => this._toggle(setting, e)}"
-        />
-        ${label}
-      </label>
-    </p>`;
+  private _renderPlayback() {
+    return this._group(
+      'playback',
+      '',
+      html`<div class="boxed-list">
+        ${this._switchRow(
+          'continues',
+          'Continuous playback',
+          'Start a new playlist when the current one ends',
+        )}
+        ${this._switchRow(
+          'replaygain',
+          'ReplayGain',
+          'Even out loudness differences between tracks',
+        )}
+        ${this._switchRow(
+          'playliststate',
+          'Remember playlist',
+          'Resume the playlist when the app starts',
+        )}
+        ${this._switchRow(
+          'followTrack',
+          'Follow the playing track',
+          'Show the album of the playing track when the track changes',
+        )}
+        ${this._spinRow(
+          'playlistSize',
+          'Generated playlist length',
+          `Number of tracks, from ${PLAYLIST_SIZE.min} to ${PLAYLIST_SIZE.max}`,
+          PLAYLIST_SIZE,
+        )}
+      </div>`,
+    );
   }
-  private _renderPlayerSettings() {
-    const toggles: [SettingName, string][] = [
-      ['playliststate', 'Save playlist state'],
-      ['manualScrobble', 'Manual scrobbling'],
-      ['continues', 'Continues play mode'],
-      ['replaygain', 'Apply replaygain'],
-      ['followTrack', 'View follows track change'],
-      [
-        'showNowPlayingInAlbumOverlay',
-        'Show now playing in album modal overlay',
-      ],
+  private _renderAppearance() {
+    const styles: [Theme, string][] = [
+      ['system', 'Follow system'],
+      ['light', 'Light'],
+      ['dark', 'Dark'],
     ];
-
-    return html`<div class="container container-block">
-      <h2 class="header">Player settings</h2>
-      ${toggles.map(([setting, label]) =>
-        this._renderPlayerSetting(setting, label),
-      )}
-    </div>`;
+    return this._group(
+      'appearance',
+      '',
+      html`<div class="boxed-list">
+        <label class="row">
+          ${this._rowText('Style')}
+          <select name="theme" @change=${(e: Event) => this._setTheme(e)}>
+            ${styles.map(
+              ([value, label]) =>
+                html`<option
+                  value=${value}
+                  ?selected=${this.settings?.theme === value}
+                >
+                  ${label}
+                </option>`,
+            )}
+          </select>
+        </label>
+        ${this._switchRow(
+          'dynamicTheme',
+          'Dynamic accent colour',
+          'Take the accent colour from the album art',
+        )}
+        ${this._switchRow(
+          'showNowPlayingInAlbumOverlay',
+          'Now playing in album overlay',
+          'Show the playing track in the album modal overlay',
+        )}
+        ${this._spinRow(
+          'recentlyListenedLimit',
+          'Recently listened',
+          'Number of albums on the home page, from 1 to 10',
+          RECENTLY_LISTENED_LIMIT,
+        )}
+      </div>`,
+    );
   }
-  private _renderThemeSettings() {
-    return html`
-      <div class="container container-block">
-        <h2 class="header">Theme settings</h2>
-        <p>
-          <label>
-            <input
-              name="dynamicTheme"
-              type="checkbox"
-              @click="${(e: Event) => this._toggle('dynamicTheme', e)}"
-              ?checked=${this.settings?.dynamicTheme}
-            />
-            Dynamic accent colour
-          </label>
-        </p>
-        <p class="radio-group">
-          <label>
-            <input
-              name="theme"
-              value="light"
-              type="radio"
-              @click="${(e: Event) => this._toggle('theme', e, 'light')}"
-              .checked=${this.settings?.theme === 'light'}
-            />
-            Light theme
-          </label>
-          <label>
-            <input
-              name="theme"
-              value="dark"
-              type="radio"
-              @click="${(e: Event) => this._toggle('theme', e, 'dark')}"
-              .checked=${this.settings?.theme === 'dark'}
-            />
-            Dark theme
-          </label>
-          <label>
-            <input
-              name="theme"
-              value="system"
-              type="radio"
-              @click="${(e: Event) => this._toggle('theme', e, 'system')}"
-              .checked=${this.settings?.theme === 'system'}
-            />
-            System theme
-          </label>
-        </p>
-        <p>
-          <label>
-            Recently listened limit
-            <input
-              name="recentlyListenedLimit"
-              type="range"
-              min="1"
-              max="10"
-              step="1"
-              .value=${this.settings?.recentlyListenedLimit}
-              @input="${(e: Event) => this._showRecentlyListenedLimit(e)}"
-              @change="${(e: Event) => this._setRecentlyListenedLimit(e)}"
-            />
-            <output for="recentlyListenedLimit"
-              >${this.settings?.recentlyListenedLimit}</output
-            >
-          </label>
-        </p>
-      </div>
-    `;
+  private _renderNowPlaying() {
+    const visual = Boolean(this.settings?.visual);
+    return this._group(
+      'now-playing',
+      'Now Playing',
+      html`<div class="boxed-list">
+        ${this._switchRow(
+          'visual',
+          'Visualisation',
+          'Show a visualisation during playback',
+        )}
+        ${this._switchRow(
+          'classicVis',
+          'Classic LED style',
+          'Use the classic LED bars for the visualisation',
+          !visual,
+        )}
+        ${this._switchRow(
+          'smallArt',
+          'Smaller album art',
+          'Show smaller album art next to the visualisation',
+          !visual,
+        )}
+      </div>`,
+      undefined,
+      'now-playing-group',
+    );
   }
-  private _renderNowPlayingSettings() {
-    return html`
-      <div class="container container-block md-up">
-        <h2 class="header">Now playing screen settings</h2>
-        <p>
-          <label>
-            <input
-              name="visual"
-              type="checkbox"
-              @click="${(e: Event) => this._toggle('visual', e)}"
-              .checked=${this.settings?.visual}
-            />
-            Show visualisation during playback
-          </label>
-        </p>
-        ${
-          this.settings?.visual
-            ? html`
-                <p>
-                  <label>
-                    <input
-                      name="classicVis"
-                      type="checkbox"
-                      @click="${(e: Event) => this._toggle('classicVis', e)}"
-                      .checked=${this.settings?.classicVis}
-                    />
-                    Show classic LED visualisation
-                  </label>
-                </p>
-                <p>
-                  <label>
-                    <input
-                      name="smallArt"
-                      type="checkbox"
-                      @click="${(e: Event) => this._toggle('smallArt', e)}"
-                      .checked=${this.settings?.smallArt}
-                    />
-                    Show smaller album art
-                  </label>
-                </p>
-              `
-            : nothing
-        }
-      </div>
-    `;
+  private _renderUpcomingReleases() {
+    return this._group(
+      'releases',
+      'Upcoming Releases',
+      html`<div class="boxed-list">
+        ${this._entryRow('feed', 'RSS feed URL', 'url')}
+      </div>`,
+      'Show upcoming releases from an RSS feed. Leave empty to turn this off.',
+    );
   }
-  private _renderRSSFeedSettings() {
-    return html`
-      <div class="container container-block">
-        <h2 class="header">RSS Feed for showing upcoming releases</h2>
-        <p>
-          <input
-            name="feed"
-            type="url"
-            placeholder="RSS feed URL for upcoming releases. Leave empty to disable."
-            .value=${this.settings?.feed || ''}
-            @change="${(e: Event) => this._setFeed(e)}"
-          />
-        </p>
-      </div>
-    `;
+  private _renderLibrary() {
+    return this._group(
+      'library',
+      '',
+      html`<div class="boxed-list">
+        ${this._actionRow(
+          'Refresh',
+          'Load the latest collection from the server',
+          html`<button
+            class="btn btn-secondary"
+            ?disabled=${!this.stats?.parsingTime}
+            @click=${() => this._refreshCollection()}
+          >
+            Refresh
+          </button>`,
+        )}
+        ${this._actionRow(
+          'Rescan',
+          'Let the server scan all music files again',
+          html`<button
+            class="btn btn-secondary"
+            ?disabled=${this.isReloading}
+            @click=${() => this._reloadCollection()}
+          >
+            ${this.isReloading ? 'Rescanning…' : 'Rescan'}
+          </button>`,
+        )}
+        ${this._actionRow(
+          'Album art cache',
+          'Remove all album art stored on this device',
+          html`<button
+            class="btn btn-destructive"
+            @click=${this._clearImageCache}
+          >
+            Clear
+          </button>`,
+        )}
+      </div>`,
+    );
   }
-  private _renderInformation() {
-    return html`<div class="container container-block">
-      <h2 class="header">Statistics</h2>
-      <table>
-        <tr>
-          <td class="small muted">Artists</td>
-          <td class="small muted">Time needed to parse</td>
-        </tr>
-        <tr>
-          <td>${this.stats?.artists}</td>
-          <td>${this.stats?.parsingTime}ms</td>
-        </tr>
-        <tr>
-          <td class="small muted">Albums</td>
-          <td class="small muted">Last updated</td>
-        </tr>
-        <tr>
-          <td>${this.stats?.albums}</td>
-          <td>${this.stats?.parsed}</td>
-        </tr>
-        <tr>
-          <td class="small muted">Tracks</td>
-          <td class="small muted">Version</td>
-        </tr>
-        <tr>
-          <td>${this.stats?.tracks}</td>
-          <td>${import.meta.env.PACKAGE_VERSION}</td>
-        </tr>
-        <tr>
-          <td class="small muted">Total playing time</td>
-          <td class="small muted">Node-mp3stream version</td>
-        </tr>
-        <tr>
-          <td>${this.stats?.time}</td>
-          <td>${this.stats?.mp3stream}</td>
-        </tr>
-      </table>
-    </div>`;
+  private _renderStatistics() {
+    const { stats } = this;
+    return this._group(
+      'statistics',
+      'Statistics',
+      html`<dl class="boxed-list">
+        ${this._propertyRow('Artists', stats?.artists)}
+        ${this._propertyRow('Albums', stats?.albums)}
+        ${this._propertyRow('Tracks', stats?.tracks)}
+        ${this._propertyRow('Total playing time', stats?.time)}
+        ${this._propertyRow(
+          'Time needed to parse',
+          stats?.parsingTime ? `${stats.parsingTime} ms` : undefined,
+        )}
+        ${this._propertyRow('Last updated', stats?.parsed)}
+      </dl>`,
+    );
   }
+  private _renderAbout() {
+    return this._group(
+      'about',
+      'Versions',
+      html`<dl class="boxed-list">
+        ${this._propertyRow('Version', import.meta.env.PACKAGE_VERSION)}
+        ${this._propertyRow('node-mp3stream version', this.stats?.mp3stream)}
+      </dl>`,
+    );
+  }
+  private _renderPage(page: Page) {
+    switch (page.id) {
+      case 'accounts':
+        return html`${this._renderAccounts()} ${this._renderScrobbling()}`;
+      case 'playback':
+        return this._renderPlayback();
+      case 'appearance':
+        return html`${this._renderAppearance()} ${this._renderNowPlaying()}`;
+      case 'library':
+        return html`${this._renderLibrary()} ${this._renderUpcomingReleases()}`;
+      case 'about':
+        return html`${this._renderStatistics()} ${this._renderAbout()}`;
+    }
+  }
+  /* AdwNavigationSplitView: the sidebar lists the pages and the content shows
+     one of them. Narrow screens show either the list or the chosen page. */
   render() {
-    return html`
-      ${this._renderUserInfo()} ${this._renderCollectionSettings()}
-      ${this._renderPlayerSettings()} ${this._renderPlaylistSettings()}
-      ${this._renderThemeSettings()} ${this._renderNowPlayingSettings()}
-      ${this._renderRSSFeedSettings()} ${this._renderInformation()}
-    `;
+    const selected = PAGES.find(({ id }) => id === this.page);
+    const current = selected ?? PAGES[0];
+    return html`<div class="split-view ${selected ? 'has-page' : ''}">
+      <nav class="sidebar" aria-labelledby="settings-title">
+        <h2 class="sidebar-title" id="settings-title">Settings</h2>
+        <ul class="boxed-list navigation-list">
+          ${PAGES.map(
+            ({ id, title, icon }) =>
+              html`<li>
+                <app-link
+                  href="/settings/${id}"
+                  text
+                  flex
+                  current=${ifDefined(id === current.id ? 'page' : undefined)}
+                >
+                  <span class="row">
+                    <span class="row-icon">${icon}</span>
+                    ${this._rowText(title)}
+                    <span class="row-chevron">${chevronRightIcon}</span>
+                  </span>
+                </app-link>
+              </li>`,
+          )}
+        </ul>
+      </nav>
+      <section class="preferences-page" aria-labelledby="page-title">
+        <header class="page-header">
+          <app-link href="/settings" text class="back-button" title="Settings">
+            <span class="back-button-content">
+              ${chevronLeftIcon}<span class="sr-only">Back to settings</span>
+            </span>
+          </app-link>
+          <h2 class="page-title" id="page-title">${current.title}</h2>
+        </header>
+        ${this._renderPage(current)}
+      </section>
+    </div>`;
   }
 }

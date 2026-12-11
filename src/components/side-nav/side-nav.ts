@@ -280,7 +280,13 @@ export class SideNav extends LitElement {
                 `
               : nothing
           }
-          <li class="${this.route === '/settings' ? 'active' : ''}">
+          <li
+            class="${
+              this.route === '/settings' || this.route.startsWith('/settings/')
+                ? 'active'
+                : ''
+            }"
+          >
             <app-link
               href="/settings"
               title="${

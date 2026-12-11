@@ -26,6 +26,19 @@ const renderCallback = (
   return html;
 };
 
+// One template for every settings route, so moving between its pages keeps
+// the same element.
+const settings = (page = '') =>
+  html`<update-alert></update-alert
+    ><settings-nav .page=${page}></settings-nav>`;
+const enterSettings = async () => {
+  await Promise.all([
+    import('./components/settings/settings'),
+    import('./components/alerts/update-alert'),
+  ]);
+  return true;
+};
+
 export default (controller: LitMusicdb) =>
   new Routes(controller, [
     {
@@ -108,20 +121,15 @@ export default (controller: LitMusicdb) =>
     {
       name: 'settings',
       path: '/settings',
-      render: () => {
-        return renderCallback(
-          html`<update-alert></update-alert><settings-nav></settings-nav>`,
-          '/settings',
-          controller,
-        );
-      },
-      enter: async () => {
-        await Promise.all([
-          import('./components/settings/settings'),
-          import('./components/alerts/update-alert'),
-        ]);
-        return true;
-      },
+      render: () => renderCallback(settings(), '/settings', controller),
+      enter: enterSettings,
+    },
+    {
+      name: 'settings-page',
+      pattern: new URLPattern({ pathname: '/settings/:page' }),
+      render: props =>
+        renderCallback(settings(props.page), '/settings/:page', controller),
+      enter: enterSettings,
     },
     {
       name: 'years',

@@ -21,6 +21,9 @@ export default class Link extends LitElement {
   menu: boolean;
   @property({ type: Boolean })
   text: boolean;
+  /** Passed to the link as aria-current, such as "page". */
+  @property({ reflect: true })
+  current?: string;
   static get styles() {
     return [appLink];
   }
@@ -39,6 +42,7 @@ export default class Link extends LitElement {
       <a
         title="${this.title || nothing}"
         href="${ifDefined(this.href)}"
+        aria-current="${ifDefined(this.current)}"
         @click="${this.linkClick}"
         class="${this.inline ? 'inline ' : ''}${this.flex ? 'flex ' : ''}${
           this.letter ? 'letter ' : ''
