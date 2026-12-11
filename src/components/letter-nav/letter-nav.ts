@@ -1,6 +1,7 @@
 import { Task } from '@lit/task';
 import { html, LitElement } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import { ifDefined } from 'lit/directives/if-defined.js';
 import letterNav from '../../styles/letter-nav';
 import { libraryContext } from '../../services/contexts';
 import { ServiceConsumer } from '../../services/service-consumer';
@@ -34,7 +35,12 @@ export class LetterNav extends LitElement {
   private _renderLetter(letter: Letter) {
     return html`
       <li class="${letter.escapedLetter === this.letter ? 'active' : ''}">
-        <app-link href="/letter/${letter.escapedLetter}" letter
+        <app-link
+          href="/letter/${letter.escapedLetter}"
+          letter
+          current=${ifDefined(
+            letter.escapedLetter === this.letter ? 'page' : undefined,
+          )}
           >${letter.letter}</app-link
         >
       </li>
@@ -43,9 +49,11 @@ export class LetterNav extends LitElement {
 
   render() {
     return html`
-      <ul>
-        ${(this.letters.value ?? []).map((letter: Letter) => this._renderLetter(letter))}
-      </ul>
+      <nav aria-label="Letters">
+        <ul>
+          ${(this.letters.value ?? []).map((letter: Letter) => this._renderLetter(letter))}
+        </ul>
+      </nav>
     `;
   }
 }

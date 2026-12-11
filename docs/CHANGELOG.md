@@ -16,6 +16,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   album art, like the track lists. The heart of a loved track stays visible
   next to a long title.
 
+### Fixed
+
+- Accessibility of the letter bar, the Letters page, the letter and year
+  popup and the large album art:
+  - Every link and button shows a focus ring when you use the keyboard,
+    also on the highlighted letter.
+  - Screen readers hear which letter page you are on, and the large album
+    art says which album it shows.
+  - The seek bar below the large album art works with the keyboard: arrow
+    keys move 5 seconds, Page Up and Page Down 30, Home and End go to the
+    start and the end.
+  - In Windows high contrast mode the current letter and the playing
+    position stay visible.
+
 ## [4.4.1] - 2026-12-12
 
 ### Added

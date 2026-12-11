@@ -144,6 +144,30 @@ export class AlbumArtOverlay extends LitElement {
     this.playback.value?.setPosition((this.track.duration / 1000) * fraction);
   }
 
+  /** The seek bar as a keyboard slider: arrows step 5 seconds, Page Up and
+   *  Page Down 30, Home and End go to the start and the end. */
+  private _seekKeydown(event: KeyboardEvent) {
+    const track = this.track;
+    if (!track?.duration) return;
+    const position = (track.position ?? 0) / 1000;
+    const duration = track.duration / 1000;
+    const steps: Record<string, number> = {
+      ArrowLeft: position - 5,
+      ArrowDown: position - 5,
+      ArrowRight: position + 5,
+      ArrowUp: position + 5,
+      PageDown: position - 30,
+      PageUp: position + 30,
+      Home: 0,
+      End: duration - 1,
+    };
+    if (!(event.key in steps)) return;
+    event.preventDefault();
+    this.playback.value?.setPosition(
+      Math.min(Math.max(steps[event.key], 0), duration),
+    );
+  }
+
   private _setHoverPosition(event: PointerEvent) {
     if (this.track) setSeekHover(event, this.track.duration);
   }
@@ -165,8 +189,19 @@ export class AlbumArtOverlay extends LitElement {
   private _renderProgressBar() {
     const track = this.track;
     const duration = track?.duration ?? 0;
+    const position = track?.position ?? 0;
     return html`<div
       class="progress"
+      role="slider"
+      tabindex="0"
+      aria-label="Seek"
+      aria-valuemin="0"
+      aria-valuemax=${Math.round(duration / 1000)}
+      aria-valuenow=${Math.round(position / 1000)}
+      aria-valuetext="${formatClock(position, duration)} of ${formatClock(
+        duration,
+      )}"
+      @keydown=${this._seekKeydown}
       @click=${(e: MouseEvent) => this._setPosition(e)}
       @pointermove=${(e: PointerEvent) => this._setHoverPosition(e)}
     >
@@ -227,6 +262,7 @@ export class AlbumArtOverlay extends LitElement {
       @close=${this.close}
       @cancel=${this._cancel}
       class="album-art-modal"
+      aria-label="Album art of ${this.album}"
     >
       <div
         class="wrapper"
@@ -246,8 +282,8 @@ export class AlbumArtOverlay extends LitElement {
         <button
           class="btn btn-close"
           @click=${this.close}
-          aria-label="close album art modal"
-          title="close album art modal"
+          aria-label="Close"
+          title="Close"
         >
           ${timesIcon}
         </button>

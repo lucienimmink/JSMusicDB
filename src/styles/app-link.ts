@@ -53,6 +53,15 @@ export default css`
       padding: 21px 0;
     }
   }
+  /* The focus ring sits inside the link, as :host clips anything outside.
+     A band in the page colour between ring and fill keeps it visible on a
+     link filled with the accent colour, such as the current letter. */
+  a:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -2px;
+    box-shadow: inset 0 0 0 4px var(--background);
+    border-radius: inherit;
+  }
   :host {
     overflow: hidden;
   }
