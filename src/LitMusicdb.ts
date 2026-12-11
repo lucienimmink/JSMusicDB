@@ -10,6 +10,7 @@ import './components/loading-indicator/progress-bar';
 import './components/loading-indicator/progress-spinner';
 import './components/side-nav/side-nav';
 import musicdb, { refresh, updateAndRefresh } from './components/musicdb';
+import { html as staticHtml, literal } from 'lit/static-html.js';
 import router from './routes';
 import litMusicdb from './styles/lit-musicdb';
 import { dark, light } from './styles/themes';
@@ -60,6 +61,22 @@ import { UpdateService, updateService } from './services/update-service';
 import type { Routes } from '@lit-labs/router';
 
 const systemDarkMode = window.matchMedia('(prefers-color-scheme: dark)');
+
+/** The sign-in steps, in the order the set-up shows them. */
+const SETUP_STEPS = {
+  mp3stream: {
+    tag: literal`mp3stream-login`,
+    load: () => import('./components/mp3stream/login'),
+  },
+  lastfm: {
+    tag: literal`lastfm-login`,
+    load: () => import('./components/last-fm/login'),
+  },
+  listenbrainz: {
+    tag: literal`listenbrainz-login`,
+    load: () => import('./components/listenbrainz/login'),
+  },
+} satisfies Record<LoginPreview, unknown>;
 
 @customElement('lit-musicdb')
 export class LitMusicdb extends LitElement {
@@ -318,31 +335,15 @@ export class LitMusicdb extends LitElement {
   private renderSetupStep() {
     const step = this.setupStep;
     if (!step) return nothing;
-    const preview = this.isPreview(step);
-    const hideBanner = !this.loginPreviewBanner;
-    switch (step) {
-      case 'mp3stream':
-        return html`<mp3stream-login
-          ?preview=${preview}
-          ?hide-banner=${hideBanner}
-        ></mp3stream-login>`;
-      case 'lastfm':
-        return html`<lastfm-login
-          ?preview=${preview}
-          ?hide-banner=${hideBanner}
-        ></lastfm-login>`;
-      case 'listenbrainz':
-        return html`<listenbrainz-login
-          ?preview=${preview}
-          ?hide-banner=${hideBanner}
-        ></listenbrainz-login>`;
-    }
+    const { tag } = SETUP_STEPS[step];
+    return staticHtml`<${tag}
+      ?preview=${this.isPreview(step)}
+      ?hide-banner=${!this.loginPreviewBanner}
+    ></${tag}>`;
   }
   protected willUpdate() {
     const step = this.setupStep;
-    if (step === 'mp3stream') void import('./components/mp3stream/login');
-    if (step === 'lastfm') void import('./components/last-fm/login');
-    if (step === 'listenbrainz') void import('./components/listenbrainz/login');
+    if (step) void SETUP_STEPS[step].load();
     if (this.showPlayer) void import('./components/player/player');
   }
   protected _changeUrl(url = '/') {
