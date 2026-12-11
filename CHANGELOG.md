@@ -1,0 +1,820 @@
+# Changelog
+
+All notable changes to JSMusicDB are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [4.3.1] - 2026-12-11
+
+### Added
+
+- ListenBrainz is now part of the sign-in flow, after node-mp3stream and
+  Last.fm. Add your ListenBrainz user token to send the tracks you play to
+  ListenBrainz, show what you are playing now, add tracks you love as loved
+  recordings and get your Weekly Jams as a playlist. The token is checked with
+  ListenBrainz before it is saved. You can skip this step.
+- Link or unlink ListenBrainz from Settings › Accounts, just like Last.fm. The
+  linked ListenBrainz username is shown there.
+- A link to the public website from the node-mp3stream sign-in page and its
+  "What's this?" dialog.
+
+### Changed
+
+- Signing in, skipping a step, unlinking an account or signing out no longer
+  reloads the app. After signing in to node-mp3stream, your collection loads
+  in place. The home page, playlists and settings update right away when you
+  link or unlink Last.fm or ListenBrainz.
+- The settings page has been redesigned. It is split into pages: Accounts,
+  Playback, Appearance, Library and About.
+- The ListenBrainz token field has moved from the Scrobbling settings to the
+  sign-in flow and Settings › Accounts.
+- The node-mp3stream, Last.fm and ListenBrainz sign-in pages now share one
+  design and behave the same way.
+- Updated dependencies, including Node.js 26.15 and pnpm 12.29.
+
+### Fixed
+
+- Scan progress in the header now connects as soon as you sign in to
+  node-mp3stream and stops when you sign out.
+- Error messages on the sign-in pages no longer show technical details when
+  something unexpected goes wrong.
+- A typo in the Last.fm "What's this?" dialog.
+
+## [4.3.0] - 2026-12-08
+
+### Added
+
+- A public website for JSMusicDB.
+- Screenshots of the sign-in pages in the README and the app manifest.
+- The app checks for updates when you open the settings page.
+
+### Changed
+
+- The audio analyser is hidden on narrow screens.
+- Inline icons and a tweaked height for the visualisation.
+- Smaller animation tweaks.
+
+### Fixed
+
+- Form fields that were missing their `name` attribute.
+
+## [4.2.1] - 2026-12-07
+
+### Fixed
+
+- The album art in the player is always exactly 75 × 75 pixels.
+
+## [4.2.0] - 2026-12-07
+
+### Added
+
+- A notice when a new version of the app is available, with automatic updates.
+
+### Changed
+
+- The app loads faster.
+- Smoother colour transitions.
+
+## [4.1.4] - 2026-12-07
+
+### Added
+
+- Your ListenBrainz Weekly Jams as a playlist, when a ListenBrainz token is
+  set.
+
+### Changed
+
+- Animations and loading use Lit's own motion and task libraries.
+- Smaller, optimised CSS.
+
+## [4.1.3] - 2026-12-05
+
+### Added
+
+- The current playlist shows disc numbers when it is an album with more than
+  one disc.
+- Playlists show how many tracks they have.
+
+### Changed
+
+- The new seek bar is used in all views, and reacts on hover.
+- All radio-style playlists are generated the same way.
+- When nothing is playing, the accent colour follows the album you are
+  looking at.
+- Theme changes no longer animate.
+
+### Fixed
+
+- The small album header was wrong after skipping to the next track.
+
+## [4.1.2] - 2026-12-03
+
+### Added
+
+- Sticky headers in long lists.
+
+### Changed
+
+- Improved swiping.
+- Rounded corners on more images.
+
+### Fixed
+
+- More than one track could be shown as playing.
+
+## [4.1.1] - 2026-12-03
+
+### Changed
+
+- Internal clean-up: the code is now fully type-safe and relies more on
+  built-in browser features.
+
+## [4.1.0] - 2026-12-03
+
+### Changed
+
+- App state is shared with Lit context and browser events instead of a custom
+  event bus.
+- A new heart icon for loved tracks, and tweaks to the header, controls and
+  player layout.
+- Album art from Cloudinary is optimised for the size it is shown at.
+- Added `ai-catalog.json` and `llm.txt` to describe the service to AI agents.
+
+### Fixed
+
+- An error while copying data after a failed request.
+
+## [4.0.1] - 2026-12-02
+
+### Fixed
+
+- Playback recovers better when a stream stalls.
+
+## [4.0.0] - 2026-12-02
+
+### Changed
+
+- JSMusicDB now talks to node-mp3stream through its OpenAPI client, with
+  automatic token refresh. **This needs a node-mp3stream version that
+  supports token refresh.**
+- Library scan progress is shown in the header.
+- Live updates from node-mp3stream reconnect when the connection drops.
+- Playback recovers when a stream stalls.
+- Artist look-ups on MusicBrainz are retried when they fail.
+- A Content Security Policy is set for production builds.
+- Style tweaks to the album details, now playing, playlists and controls.
+
+## 3.x
+
+The 3.x releases are grouped by minor version. Each entry covers its patch
+releases too, and links to the full list of changes.
+
+## [3.58] - 2026-11-21
+
+### Changed
+
+- General performance improvements and less complex code.
+- Better album art requests and caching.
+- The client version is sent along with track data.
+- Layout tweaks to the header and side navigation.
+
+## [3.57] - 2026-11-02
+
+### Added
+
+- Scrobbling to ListenBrainz.
+- Love and unlove tracks on ListenBrainz (3.57.1).
+- Time and a close button on the now-playing screen.
+- A playing indicator.
+
+## [3.56] - 2026-09-09
+
+### Added
+
+- Play/pause and a progress bar in the now-playing overlay of the album view.
+
+### Changed
+
+- The system accent colour is no longer used.
+
+## [3.55] - 2026-08-21
+
+### Added
+
+- An option to show what is playing in the album art dialog.
+
+## [3.54] - 2025-08-19
+
+### Added
+
+- Paste a playlist as JSON to import it.
+
+### Changed
+
+- New styles for forms, sign-in, playlists and the side navigation.
+- Playlist tracks render without the virtual scroller.
+- Faster loading of images from Last.fm and Cloudinary.
+
+### Fixed
+
+- Adding a track to a playlist could fail.
+- Track info for albums without artist data.
+- The artist name in image descriptions.
+
+## [3.53] - 2025-03-24
+
+### Added
+
+- A track info dialog with album art and stream details, such as bitrate and
+  channels.
+
+## [3.52] - 2025-03-21
+
+### Added
+
+- The system accent colour is used when available.
+
+## [3.51] - 2025-02-01
+
+### Added
+
+- A setting for how many recently listened tracks are shown.
+
+## [3.50] - 2024-06-17
+
+### Changed
+
+- The now-playing screen shows album art at full size, and opens it in a
+  dialog.
+- Deezer is the preferred source for album art.
+- The release feed retries when it hits a rate limit.
+- Dialogs animate, and the background turns grey while a dialog or the side
+  menu is open.
+- Animations for album details, the letter navigation and album tracks.
+- Better layout on large screens.
+- The Fira Sans font is no longer used.
+
+### Fixed
+
+- A missing heading in the album details, and a small resize issue.
+
+## [3.49] - 2024-06-17
+
+### Added
+
+- Click the album art in the album details to see a large version.
+
+## [3.48] - 2024-06-14
+
+### Added
+
+- Track details and progress are shown in the system media controls.
+
+## [3.47] - 2024-06-11
+
+### Added
+
+- An option to turn off window title updates.
+
+### Changed
+
+- The service worker uses Workbox and tells the app when your music
+  collection has changed.
+
+## [3.46] - 2024-02-02
+
+### Added
+
+- Swipe on the now-playing screen to go to the previous or next track.
+- Relative dates, such as "yesterday".
+- More album art sources: MusicBrainz IDs from your collection, the Cover Art
+  Archive, Fanart.tv and Deezer, which replaces TheAudioDB.
+- Titles on the player controls.
+
+## [3.45] - 2024-01-18
+
+### Added
+
+- Default album art for dark mode, with a toggle.
+- Progress is shown while playlists load.
+
+### Changed
+
+- A gradient title, and a hover colour in the side menu.
+
+### Fixed
+
+- Sorting albums without a year.
+
+## [3.44] - 2023-12-28
+
+### Changed
+
+- Small layout tweaks to the home page and buttons.
+
+## [3.43] - 2023-12-15
+
+### Added
+
+- Swipe to open and close the menu.
+
+## [3.42] - 2023-11-03
+
+### Changed
+
+- The theme colour of the app follows the album art.
+- Page changes use view transitions.
+- Faster loading thanks to preloading.
+
+### Fixed
+
+- A sign-in bug and error handling in the player.
+
+## [3.41] - 2023-11-03
+
+### Changed
+
+- Colours use CSS relative colours.
+- Album and artist panels are separate components.
+
+## [3.40] - 2023-10-31
+
+### Changed
+
+- Clearer hover and active states for cards.
+
+### Removed
+
+- The language switch.
+
+## [3.39] - 2023-09-28
+
+### Changed
+
+- The current track is easier to spot in lists that are not an album.
+- A smoother progress bar.
+- Updated to Lit 3.
+
+## [3.38] - 2023-08-28
+
+### Added
+
+- An LED-style visualisation.
+
+### Changed
+
+- Better, fuzzy matching of tracks on Last.fm.
+- The visualisation runs at no more than 60 frames per second.
+- Tweaks for mobile.
+
+## [3.37] - 2023-08-17
+
+### Changed
+
+- A new audio visualisation.
+- CSS scroll-driven animations.
+- Pages scroll to the top when you navigate.
+
+## [3.36] - 2023-07-25
+
+### Added
+
+- An option to show the album of the playing track.
+
+## [3.35] - 2023-06-16
+
+### Added
+
+- View transitions between pages.
+
+### Changed
+
+- "CD" instead of "disc", hover effects on album art and more readable card
+  text.
+
+### Fixed
+
+- Searching with more than one word.
+
+## [3.34] - 2023-06-12
+
+### Changed
+
+- A first, simple view transition, which 3.34.2 took back out.
+
+## [3.33] - 2023-05-09
+
+### Changed
+
+- Updated themes.
+- The track playing now is taken from the app itself instead of Last.fm.
+
+### Fixed
+
+- Last.fm sign-in timeouts, and recently played tracks after a change.
+
+## [3.32] - 2023-03-25
+
+### Changed
+
+- The Fira Sans font is back.
+- A background that follows the album art.
+
+## [3.31] - 2023-03-11
+
+### Changed
+
+- Player tweaks.
+
+## [3.30] - 2023-02-26
+
+### Added
+
+- An indicator for the active playlist.
+
+### Changed
+
+- A new router.
+- Tweaks to the header, the mini player and the now-playing backdrop.
+- Recently listened tracks load faster and look sharper.
+
+## [3.29] - 2023-02-24
+
+### Changed
+
+- Images load only when they come into view.
+
+## [3.28] - 2023-02-20
+
+### Removed
+
+- Endless scrolling, because of a memory leak.
+
+## [3.27] - 2023-02-20
+
+### Added
+
+- Loved tracks are marked in recently played.
+
+## [3.26] - 2023-02-08
+
+### Added
+
+- Translations, with a language switch.
+
+### Changed
+
+- A rewritten service worker.
+
+### Fixed
+
+- The language selector, and a double reload.
+
+## [3.25] - 2023-01-31
+
+### Changed
+
+- Updated navigation shortcuts and a simpler service worker.
+
+### Fixed
+
+- A sanitisation issue.
+
+## [3.24] - 2022-12-22
+
+### Added
+
+- Live library updates from node-mp3stream (server-sent events), with an
+  indicator in the settings.
+- node-mp3stream as a source of album art.
+- App shortcuts, including one to the settings.
+
+### Fixed
+
+- The server address is kept after signing out.
+
+## [3.23] - 2022-09-27
+
+### Added
+
+- Support for the Window Controls Overlay of installed apps.
+- Drag support.
+
+### Changed
+
+- A smoother visualisation.
+- The window title only updates while the app is visible.
+
+### Fixed
+
+- Times shown as "00:60".
+
+## [3.22] - 2022-09-12
+
+### Added
+
+- New releases from an RSS feed, set in the settings.
+- New releases on the artist page.
+
+## [3.21] - 2022-08-02
+
+### Added
+
+- Radio based on your preferences.
+
+### Changed
+
+- Scroll animations in CSS.
+- Face detection to crop artist art.
+- Recently listened tracks are cached.
+- Slow requests time out.
+- The app is built with Vite.
+
+### Fixed
+
+- Track highlighting in playlists, radio generation and scrolling.
+
+## [3.20] - 2022-08-02
+
+### Added
+
+- The disc number in the player, for albums with more than one disc.
+
+## [3.19] - 2022-07-08
+
+### Added
+
+- An error state.
+
+### Fixed
+
+- The bottom panel on the now-playing screen.
+
+## [3.18] - 2022-06-16
+
+### Changed
+
+- An updated responsive layout, and a text background that follows the album
+  art.
+
+## [3.17] - 2022-06-04
+
+### Changed
+
+- Album art is resized as well as optimised.
+- Album art is cached in IndexedDB and shared between views.
+
+### Fixed
+
+- A reload bug and the spinner position.
+
+## [3.16] - 2022-05-26
+
+### Added
+
+- Fallback images for dark mode.
+
+## [3.15] - 2021-12-20
+
+### Added
+
+- node-mp3stream as a media provider.
+- MusicBrainz as a fallback when Last.fm has no MusicBrainz ID.
+
+### Changed
+
+- Selected text uses the theme colours.
+- Better use of large screens and large album art.
+
+### Fixed
+
+- Server addresses with a port, and the highlight colour in the player.
+
+## [3.14] - 2021-11-05
+
+### Changed
+
+- A new router.
+
+### Fixed
+
+- Recently played, current-track tracking in playlists, empty radio and artist
+  look-up.
+- `/version` and `/public-key` are no longer cached.
+
+## [3.13] - 2021-10-28
+
+### Changed
+
+- An updated settings screen and a bit of transparency on mobile.
+- The navigation stays active in a single playlist.
+
+## [3.12] - 2021-10-13
+
+### Added
+
+- The window title shows the playing track.
+
+### Changed
+
+- Updated to Lit 2.
+
+### Fixed
+
+- The scroll position of long lists, and a memory leak.
+
+## [3.11] - 2021-09-20
+
+### Added
+
+- Queue an album.
+
+## [3.10] - 2021-08-23
+
+### Changed
+
+- An updated settings page with native inputs, showing the node-mp3stream
+  version.
+
+## [3.9] - 2021-08-11
+
+### Added
+
+- A refresh button for playlists.
+
+## [3.8] - 2021-08-09
+
+### Added
+
+- Each playlist has its own URL.
+
+## [3.7] - 2021-07-26
+
+### Added
+
+- The "Most played" playlist.
+
+### Fixed
+
+- Dialog text colour in dark mode.
+
+## [3.6] - 2021-04-17
+
+### Added
+
+- A paused indicator.
+
+### Changed
+
+- Blurred backgrounds and tabular numbers.
+
+### Fixed
+
+- Duplicate tracks in a playlist, the next track of a new playlist and
+  playlists based on your preferences.
+
+## [3.5] - 2021-03-30
+
+### Added
+
+- ReplayGain, from track or album gain, with a toggle on the album view.
+
+## [3.4] - 2021-03-08
+
+### Changed
+
+- The now-playing peek shows the album.
+- Pull-to-refresh is turned off, and times use a monospace font.
+
+### Fixed
+
+- Clicking radio buttons.
+
+## [3.3] - 2021-02-25
+
+### Added
+
+- Refresh the current collection.
+
+### Fixed
+
+- Headers for album artists, albums with year 0 and album art that fails to
+  load.
+
+## [3.2] - 2021-02-24
+
+### Added
+
+- Clear the image cache.
+
+### Changed
+
+- Album art is resized to squares, in more sizes.
+
+### Fixed
+
+- Errors for album art that cannot be found.
+
+## [3.1] - 2021-02-14
+
+### Added
+
+- A HQ indicator in the album view.
+- Background colours for the letters.
+
+### Changed
+
+- Album art is converted to an optimised file format.
+
+## [3.0] - 2021-01-28
+
+### Added
+
+- JSMusicDB 3: rebuilt from scratch with web components and Lit.
+- A theme that follows the system's light or dark mode.
+- Disconnect from node-mp3stream.
+- An option to turn off the dynamic accent colour (3.0.2).
+
+### Changed
+
+- Interface settings take effect immediately.
+- The app loads even when the music file is missing.
+
+### Fixed
+
+- The now-playing layering, header overflow and text position.
+
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v4.3.1...HEAD
+[4.3.1]: https://github.com/lucienimmink/JSMusicDB/compare/v4.3.0...v4.3.1
+[4.3.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.2.1...v4.3.0
+[4.2.1]: https://github.com/lucienimmink/JSMusicDB/compare/v4.2.0...v4.2.1
+[4.2.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.1.4...v4.2.0
+[4.1.4]: https://github.com/lucienimmink/JSMusicDB/compare/v4.1.3...v4.1.4
+[4.1.3]: https://github.com/lucienimmink/JSMusicDB/compare/v4.1.2...v4.1.3
+[4.1.2]: https://github.com/lucienimmink/JSMusicDB/compare/v4.1.1...v4.1.2
+[4.1.1]: https://github.com/lucienimmink/JSMusicDB/compare/v4.1.0...v4.1.1
+[4.1.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.0.1...v4.1.0
+[4.0.1]: https://github.com/lucienimmink/JSMusicDB/compare/v4.0.0...v4.0.1
+[4.0.0]: https://github.com/lucienimmink/JSMusicDB/compare/v3.58.0...v4.0.0
+[3.58]: https://github.com/lucienimmink/JSMusicDB/compare/v3.57.1...v3.58.0
+[3.57]: https://github.com/lucienimmink/JSMusicDB/compare/v3.56.0...v3.57.1
+[3.56]: https://github.com/lucienimmink/JSMusicDB/compare/v3.55.1...v3.56.0
+[3.55]: https://github.com/lucienimmink/JSMusicDB/compare/v3.54.8...v3.55.1
+[3.54]: https://github.com/lucienimmink/JSMusicDB/compare/v3.53.8...v3.54.8
+[3.53]: https://github.com/lucienimmink/JSMusicDB/compare/v3.52.0...v3.53.8
+[3.52]: https://github.com/lucienimmink/JSMusicDB/compare/v3.51.3...v3.52.0
+[3.51]: https://github.com/lucienimmink/JSMusicDB/compare/v3.50.23...v3.51.3
+[3.50]: https://github.com/lucienimmink/JSMusicDB/compare/v3.49.0...v3.50.23
+[3.49]: https://github.com/lucienimmink/JSMusicDB/compare/v3.48.0...v3.49.0
+[3.48]: https://github.com/lucienimmink/JSMusicDB/compare/v3.47.3...v3.48.0
+[3.47]: https://github.com/lucienimmink/JSMusicDB/compare/v3.46.15...v3.47.3
+[3.46]: https://github.com/lucienimmink/JSMusicDB/compare/v3.45.3...v3.46.15
+[3.45]: https://github.com/lucienimmink/JSMusicDB/compare/v3.44.0...v3.45.3
+[3.44]: https://github.com/lucienimmink/JSMusicDB/compare/v3.43.0...v3.44.0
+[3.43]: https://github.com/lucienimmink/JSMusicDB/compare/v3.42.3...v3.43.0
+[3.42]: https://github.com/lucienimmink/JSMusicDB/compare/v3.41.0...v3.42.3
+[3.41]: https://github.com/lucienimmink/JSMusicDB/compare/v3.40.0...v3.41.0
+[3.40]: https://github.com/lucienimmink/JSMusicDB/compare/v3.39.1...v3.40.0
+[3.39]: https://github.com/lucienimmink/JSMusicDB/compare/v3.38.2...v3.39.1
+[3.38]: https://github.com/lucienimmink/JSMusicDB/compare/v3.37.0...v3.38.2
+[3.37]: https://github.com/lucienimmink/JSMusicDB/compare/v3.36.0...v3.37.0
+[3.36]: https://github.com/lucienimmink/JSMusicDB/compare/v3.35.3...v3.36.0
+[3.35]: https://github.com/lucienimmink/JSMusicDB/compare/v3.34.2...v3.35.3
+[3.34]: https://github.com/lucienimmink/JSMusicDB/compare/v3.33.6...v3.34.2
+[3.33]: https://github.com/lucienimmink/JSMusicDB/compare/v3.32.12...v3.33.6
+[3.32]: https://github.com/lucienimmink/JSMusicDB/compare/v3.31.5...v3.32.12
+[3.31]: https://github.com/lucienimmink/JSMusicDB/compare/v3.30.21...v3.31.5
+[3.30]: https://github.com/lucienimmink/JSMusicDB/compare/v3.29.2...v3.30.21
+[3.29]: https://github.com/lucienimmink/JSMusicDB/compare/v3.28.1...v3.29.2
+[3.28]: https://github.com/lucienimmink/JSMusicDB/compare/v3.27.3...v3.28.1
+[3.27]: https://github.com/lucienimmink/JSMusicDB/compare/v3.26.15...v3.27.3
+[3.26]: https://github.com/lucienimmink/JSMusicDB/compare/v3.25.4...v3.26.15
+[3.25]: https://github.com/lucienimmink/JSMusicDB/compare/v3.24.19...v3.25.4
+[3.24]: https://github.com/lucienimmink/JSMusicDB/compare/v3.23.24...v3.24.19
+[3.23]: https://github.com/lucienimmink/JSMusicDB/compare/v3.22.3...v3.23.24
+[3.22]: https://github.com/lucienimmink/JSMusicDB/compare/v3.21.16...v3.22.3
+[3.21]: https://github.com/lucienimmink/JSMusicDB/compare/v3.20.2...v3.21.16
+[3.20]: https://github.com/lucienimmink/JSMusicDB/compare/v3.19.9...v3.20.2
+[3.19]: https://github.com/lucienimmink/JSMusicDB/compare/v3.18.5...v3.19.9
+[3.18]: https://github.com/lucienimmink/JSMusicDB/compare/v3.17.14...v3.18.5
+[3.17]: https://github.com/lucienimmink/JSMusicDB/compare/v3.16.1...v3.17.14
+[3.16]: https://github.com/lucienimmink/JSMusicDB/compare/v3.15.28...v3.16.1
+[3.15]: https://github.com/lucienimmink/JSMusicDB/compare/v3.14.15...v3.15.28
+[3.14]: https://github.com/lucienimmink/JSMusicDB/compare/v3.13.1...v3.14.15
+[3.13]: https://github.com/lucienimmink/JSMusicDB/compare/v3.12.9...v3.13.1
+[3.12]: https://github.com/lucienimmink/JSMusicDB/compare/v3.11.1...v3.12.9
+[3.11]: https://github.com/lucienimmink/JSMusicDB/compare/v3.10.7...v3.11.1
+[3.10]: https://github.com/lucienimmink/JSMusicDB/compare/v3.9.6...v3.10.7
+[3.9]: https://github.com/lucienimmink/JSMusicDB/compare/v3.8.1...v3.9.6
+[3.8]: https://github.com/lucienimmink/JSMusicDB/compare/v3.7.4...v3.8.1
+[3.7]: https://github.com/lucienimmink/JSMusicDB/compare/v3.6.18...v3.7.4
+[3.6]: https://github.com/lucienimmink/JSMusicDB/compare/v3.5.3...v3.6.18
+[3.5]: https://github.com/lucienimmink/JSMusicDB/compare/v3.4.7...v3.5.3
+[3.4]: https://github.com/lucienimmink/JSMusicDB/compare/v3.3.6...v3.4.7
+[3.3]: https://github.com/lucienimmink/JSMusicDB/compare/v3.2.4...v3.3.6
+[3.2]: https://github.com/lucienimmink/JSMusicDB/compare/v3.1.3...v3.2.4
+[3.1]: https://github.com/lucienimmink/JSMusicDB/compare/v3.0.6...v3.1.3
+[3.0]: https://github.com/lucienimmink/JSMusicDB/compare/v3.0.1-rc.0...v3.0.6
