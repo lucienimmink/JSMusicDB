@@ -47,5 +47,26 @@ export default css`
     app-link:hover {
       background-color: var(--primary);
     }
+    app-link:active {
+      background-color: color-mix(in oklab, var(--primary), black 15%);
+    }
+  }
+  /* Windows high contrast: the system colours, with the current letter
+     selected */
+  @media (forced-colors: active) {
+    li {
+      --letter-color: LinkText;
+    }
+    app-link:hover {
+      outline: 1px solid LinkText;
+    }
+    .active {
+      --letter-color: SelectedItemText;
+      app-link,
+      app-link:hover {
+        forced-color-adjust: none;
+        background-color: SelectedItem;
+      }
+    }
   }
 `;

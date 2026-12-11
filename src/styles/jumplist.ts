@@ -51,4 +51,19 @@ export default css`
       background-color: var(--primary);
     }
   }
+  @media (forced-colors: active) {
+    li {
+      --letter-color: LinkText;
+    }
+    app-link {
+      border: 1px solid LinkText;
+    }
+    .active {
+      --letter-color: SelectedItemText;
+      app-link {
+        forced-color-adjust: none;
+        background-color: SelectedItem;
+      }
+    }
+  }
 `;

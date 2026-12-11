@@ -135,6 +135,28 @@ export default css`
     .progress .track {
       border-radius: 0;
     }
+    /* the seek bar is a slider: with keyboard focus it rings the whole card,
+       as the bar itself is too thin to show a ring */
+    .progress:focus-visible {
+      outline: none;
+    }
+    .bar:has(.progress:focus-visible) {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+    @media (forced-colors: active) {
+      .bar {
+        border: 1px solid CanvasText;
+      }
+      .progress-bar {
+        forced-color-adjust: none;
+        background: Highlight;
+      }
+      .btn:hover,
+      .btn:focus-visible {
+        outline: 2px solid ButtonText;
+      }
+    }
   }
   @media (orientation: landscape) {
     dialog album-art {

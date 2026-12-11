@@ -149,9 +149,22 @@ export class JumpList extends LitElement {
         background-color: var(--primary);
         color: var(--background3);
       }
+      /* a band in the dialog colour keeps the ring visible on the
+         highlighted label too */
       &:focus-visible {
         outline: 2px solid var(--focus-ring);
         outline-offset: -2px;
+        box-shadow: inset 0 0 0 4px var(--background3);
+      }
+      @media (forced-colors: active) {
+        &:hover {
+          outline: 1px solid ButtonText;
+        }
+        &[aria-current='true'] {
+          forced-color-adjust: none;
+          background-color: SelectedItem;
+          color: SelectedItemText;
+        }
       }
     }
   `;
