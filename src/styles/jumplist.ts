@@ -1,57 +1,54 @@
 import { css } from 'lit';
 
+/* The Letters page on narrow screens: every letter as a card in a grid, the
+   phone version of the letter bar. */
 export default css`
+  :host {
+    display: block;
+  }
   .jumplist {
-    backdrop-filter: blur(2px);
-    background: var(--background-seethrough);
-    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(4rem, 1fr));
+    gap: 0.5rem;
     margin: 0;
-    padding: 0;
-    flex-wrap: wrap;
-    justify-content: space-evenly;
-    align-content: space-between;
-    display: none;
-    z-index: 1;
-    height: calc(100% - 50px);
-    position: fixed;
-    width: 100%;
-    box-sizing: border-box;
-
+    padding: 1rem 0.75rem;
+    list-style: none;
     &.player {
-      height: calc(100% - 130px);
+      padding-bottom: calc(1rem + 80px);
     }
-    &.show {
-      display: flex;
+    @media (pointer: coarse) {
+      gap: 0.75rem;
     }
-    li {
-      width: 20%;
-      align-self: center;
-      text-align: center;
-    }
-    a,
-    app-link {
-      padding: 4vh;
-      font-size: 1.5rem;
-      font-weight: 400;
-      color: var(--primary);
-      text-decoration: none;
-      display: block;
-      cursor: pointer;
-      border-radius: var(--radius-small);
-
+  }
+  li {
+    --letter-color: var(--text-color);
+  }
+  app-link {
+    display: block;
+    aspect-ratio: 1;
+    border-radius: var(--radius-medium);
+    background-color: var(--background3);
+    box-shadow: var(--card-shadow);
+    font-size: 1.5rem;
+    font-weight: 700;
+    text-align: center;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: var(--colour-transition);
+    @media (hover: hover) {
       &:hover {
         background-color: var(--hover-bg);
       }
     }
+    &:active {
+      background-color: var(--active-bg);
+    }
   }
-  @media (min-width: 768px) {
-    .jumplist {
-      height: calc(100% - 100px);
-      padding: 1rem;
-      width: calc(100% - 75px);
-      &.player {
-        height: calc(100% - 180px);
-      }
+  .active {
+    --letter-color: var(--background);
+    app-link {
+      background-color: var(--primary);
     }
   }
 `;

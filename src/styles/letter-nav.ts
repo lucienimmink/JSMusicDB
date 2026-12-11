@@ -1,38 +1,51 @@
 import { css } from 'lit';
 
+/* The letter bar under the header, as a libadwaita toolbar: the header bar's
+   colour, flat rounded buttons, and the current letter as an accent pill. */
 export default css`
   ::selection {
-    background-color: var(--letter-color);
-    color: var(--primary);
+    background-color: var(--primary);
+    color: var(--background);
   }
   ul {
-    background-color: var(--primary);
     display: flex;
+    align-items: center;
+    gap: 2px;
+    box-sizing: border-box;
     height: 50px;
-    flex-wrap: wrap;
-    padding-left: 0;
     margin-block: 0;
+    padding: 0 0.5rem 6px;
     list-style: none;
+    background-color: var(--background2);
+    border-bottom: 1px solid var(--border-colour);
+    transition: var(--colour-transition);
     view-transition-name: letter-nav-list;
   }
   li {
+    flex: 1;
+    min-width: 0;
     text-align: center;
-    align-self: stretch;
-    flex-grow: 1;
-    box-sizing: border-box;
-    position: relative;
-    z-index: 1;
-    &:hover {
-      background-color: var(--letter-background-hover);
-    }
+    --letter-color: var(--text-color);
   }
   app-link {
-    color: var(--letter-color);
-    cursor: pointer;
     display: block;
-    height: 100%;
+    height: 34px;
+    border-radius: var(--radius-small);
+    font-weight: 700;
+    cursor: pointer;
+    transition: var(--colour-transition);
+    &:hover {
+      background-color: var(--hover-bg);
+    }
+    &:active {
+      background-color: var(--active-bg);
+    }
   }
-  .active app-link {
-    background-color: var(--letter-background-active);
+  .active {
+    --letter-color: var(--background);
+    app-link,
+    app-link:hover {
+      background-color: var(--primary);
+    }
   }
 `;
