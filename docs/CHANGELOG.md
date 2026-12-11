@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The letter bar takes the colour of the header bar, with flat rounded
+  letters; the letter you are on is highlighted in the accent colour. On a
+  phone, the Letters page shows each letter as a card.
+- Recently listened on the home page is a rounded card of rows with small
+  album art, like the track lists. The heart of a loved track stays visible
+  next to a long title.
+
 ## [4.4.1] - 2026-12-12
 
 ### Added

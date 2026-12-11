@@ -41,7 +41,7 @@ export class LetterNav extends LitElement {
       ${(this.letters.value ?? []).map(
         (letter: Letter) => html`
           <li class="${letter.escapedLetter === this.route ? 'active' : ''}">
-            <app-link href="/letter/${letter.escapedLetter}"
+            <app-link href="/letter/${letter.escapedLetter}" letter
               >${letter.letter}</app-link
             >
           </li>

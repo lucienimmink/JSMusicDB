@@ -172,11 +172,13 @@ export class HomeNav extends LitElement {
         ></album-art>
       </div>
       <span class="details">
-        <span>
-          ${this.currentTrack?.trackArtist} • ${this.currentTrack?.title}
-          <br />
-          <span class="small muted">${this.currentTrack?.album?.name}</span>
-        </span>
+        <span class="title"
+          ><span class="name"
+            >${this.currentTrack?.trackArtist} •
+            ${this.currentTrack?.title}</span
+          ></span
+        >
+        <span class="small muted">${this.currentTrack?.album?.name}</span>
       </span>
       <span class="time">${this._formatDate('0', this.currentTrack)}</span>
     </li>`;
@@ -200,18 +202,16 @@ export class HomeNav extends LitElement {
                 static
               ></album-art>`
         }
-        ${
-          track.loved
-            ? html`<span class="heart">${lovedHeartIcon}</span>`
-            : nothing
-        }
       </div>
       <span class="details">
-        <span>
-          ${label}
-          <br />
-          <span class="small muted">${track.album}</span>
-        </span>
+        <span class="title"
+          ><span class="name">${label}</span>${
+            track.loved
+              ? html`<span class="heart" title="Loved">${lovedHeartIcon}</span>`
+              : nothing
+          }</span
+        >
+        <span class="small muted">${track.album}</span>
       </span>
       <span class="time">
         ${this._formatDate(String(track.listenedAt || 0), track)}
@@ -242,7 +242,7 @@ export class HomeNav extends LitElement {
 
     return html`<div class="container">
       <h2 class="header">Recently listened</h2>
-      <ol>
+      <ol class="recent">
         ${this.currentTrack ? this._renderCurrentTrack() : nothing}
         ${tracks.map(track => this._renderRecentTrack(track))}
       </ol>

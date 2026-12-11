@@ -88,6 +88,68 @@ export default css`
       background: var(--hover-bg);
     }
   }
+  /* Recently listened, as a libadwaita boxed list: a card of rows with a
+     small album art, the track and album, and when it was played. */
+  ol.recent {
+    box-sizing: border-box;
+    width: auto;
+    margin: 0.75rem 0.75rem 2rem;
+    overflow: hidden;
+    border-radius: var(--radius-large);
+    background: var(--background3);
+    box-shadow: var(--card-shadow);
+    transition: var(--colour-transition);
+    @media (min-width: 768px) {
+      margin-inline: 0;
+    }
+    li {
+      align-items: center;
+      gap: 0.75rem;
+      min-height: 64px;
+      padding: 0.5rem 1rem;
+      &:last-child {
+        border-bottom: 0;
+      }
+    }
+    .album-art,
+    album-art {
+      width: 48px;
+      height: 48px;
+      margin-right: 0;
+      border: 0;
+      border-radius: var(--radius-small);
+      overflow: hidden;
+    }
+    .details {
+      min-width: 0;
+      gap: 0.125rem;
+    }
+    /* the name is cut short, the loved heart after it never is */
+    .title {
+      display: flex;
+      align-items: center;
+      min-width: 0;
+    }
+    .name {
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .heart {
+      position: static;
+      flex: none;
+      display: inline-block;
+      width: 0.875rem;
+      height: 0.875rem;
+      margin-inline-start: 0.375rem;
+      padding: 0;
+      background: none;
+      vertical-align: -0.1em;
+    }
+    .time {
+      width: auto;
+    }
+  }
   .grid {
     display: flex;
     flex-wrap: wrap;
