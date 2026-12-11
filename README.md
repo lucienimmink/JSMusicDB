@@ -412,6 +412,26 @@ These are taken with the screenshot script described [below](#screenshots-for-th
   </tr>
 </table>
 
+### Connect to ListenBrainz
+
+<table>
+  <tr>
+    <th></th>
+    <th>Light</th>
+    <th>Dark</th>
+  </tr>
+  <tr>
+    <th>Desktop</th>
+    <td align="center"><img src="public/assets/screenshot-login-listenbrainz-light.webp" width="480" alt="The optional ListenBrainz screen with a user token field, a link to the ListenBrainz settings page and a Skip button, filled in with an example token, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-login-listenbrainz-dark.webp" width="480" alt="The optional ListenBrainz screen with a user token field, a link to the ListenBrainz settings page and a Skip button, filled in with an example token, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th>Mobile</th>
+    <td align="center"><img src="public/assets/screenshot-login-listenbrainz-light-xs.webp" width="200" alt="The optional ListenBrainz screen on a phone, filled in with an example token, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-login-listenbrainz-dark-xs.webp" width="200" alt="The optional ListenBrainz screen on a phone, filled in with an example token, in dark mode" /></td>
+  </tr>
+</table>
+
 ## Getting started
 
 You need Node.js 26 (see `.nvmrc`), pnpm and a running [node-mp3stream](https://github.com/lucienimmink/node-mp3stream) server.
@@ -459,7 +479,7 @@ The node-mp3stream client types in `src/api/node-mp3stream/generated/` are gener
 The screenshots in `public/assets/` are taken with `scripts/screenshots.mjs`. It drives your installed Chrome or Edge, plays an album from your own library and saves each view in light and dark as WebP (`screenshot-<view>-<theme>.webp`): 1920×1040 for desktop and 651×951 (`-xs`) for mobile.
 
 1. Start the dev server with `pnpm start` and keep it running.
-2. Log in once: `pnpm screenshots --login` opens a Chrome window. Log in to your music server and Last.fm (or skip Last.fm); the window closes by itself once both are saved. The session is kept in `.screenshots-profile/` (ignored by git), separate from your normal browser profile.
+2. Log in once: `pnpm screenshots --login` opens a Chrome window. Log in to your music server, Last.fm and ListenBrainz (or skip Last.fm and ListenBrainz); the window closes by itself once all three are saved. The session is kept in `.screenshots-profile/` (ignored by git), separate from your normal browser profile.
 3. Take the screenshots: `pnpm screenshots`. It runs headless with the sound muted and logs each step; a full run takes about three minutes.
 
 Options:

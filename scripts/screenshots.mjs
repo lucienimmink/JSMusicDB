@@ -68,13 +68,26 @@ const SHOTS = [
   { name: 'update', route: '/settings', fakeUpdate: true, sizes: BOTH },
   { name: 'login', route: '/', login: 'mp3stream', sizes: BOTH },
   { name: 'login-lastfm', route: '/', login: 'lastfm', sizes: BOTH },
+  {
+    name: 'login-listenbrainz',
+    route: '/',
+    login: 'listenbrainz',
+    sizes: BOTH,
+  },
 ];
+
+const LOGIN_TAGS = {
+  mp3stream: 'mp3stream-login',
+  lastfm: 'lastfm-login',
+  listenbrainz: 'listenbrainz-login',
+};
 
 // Shown in the sign-in screens instead of the real account and server.
 const DUMMY_LOGIN = {
   username: 'demo',
   password: 'not-a-real-password',
   server: 'https://music.example.com',
+  token: 'not-a-real-token-0000-0000-000000000000',
 };
 
 const CHROME_CANDIDATES = [
@@ -130,30 +143,41 @@ const readLogins = page =>
             .objectStore('keyval');
           const jwt = store.get('jwt');
           const sk = store.get('sk');
-          sk.onsuccess = () =>
-            done({ server: !!jwt.result, lastfm: !!sk.result });
-          sk.onerror = () => done({ server: false, lastfm: false });
+          const settings = store.get('settings');
+          const skipped = store.get('listenbrainz-skipped');
+          skipped.onsuccess = () =>
+            done({
+              server: !!jwt.result,
+              lastfm: !!sk.result,
+              listenbrainz:
+                !!settings.result?.listenbrainzToken || skipped.result === true,
+            });
+          skipped.onerror = () => done({});
         };
-        request.onerror = () => done({ server: false, lastfm: false });
+        request.onerror = () => done({});
       }),
   );
 
-const missingLogins = ({ server, lastfm }) =>
-  [!server && 'music server', !lastfm && 'Last.fm (or "Skip")'].filter(Boolean);
+const missingLogins = ({ server, lastfm, listenbrainz }) =>
+  [
+    !server && 'music server',
+    !lastfm && 'Last.fm (or "Skip")',
+    !listenbrainz && 'ListenBrainz (or "Skip")',
+  ].filter(Boolean);
 
 if (options.login) {
   const browser = await launch(false);
   const [page] = await browser.pages();
   await page.goto(options.url);
   console.log(
-    'Log in to your music server and Last.fm (or skip Last.fm). The window closes by itself once both are saved.',
+    'Log in to your music server, Last.fm and ListenBrainz (or skip Last.fm and ListenBrainz). The window closes by itself once all three are saved.',
   );
   const chrome = browser.process();
   const closed = new Promise(done => {
     if (!chrome || chrome.exitCode !== null) done();
     else chrome.once('exit', done);
   });
-  let missing = ['music server', 'Last.fm'];
+  let missing = ['music server', 'Last.fm', 'ListenBrainz'];
   let windowClosed = false;
   void closed.then(() => (windowClosed = true));
   while (!windowClosed) {
@@ -182,15 +206,16 @@ await page.setViewport({ width: 1920, height: 1040 });
 
 const waitForApp = async () => {
   await page.waitForFunction(
-    () => {
+    ready => {
       const root = document.querySelector('lit-musicdb')?.shadowRoot;
       return (
         root &&
         !root.querySelector('.loading-wrapper:not([hidden])') &&
-        root.querySelector('side-nav, mp3stream-login, lastfm-login')
+        root.querySelector(ready)
       );
     },
     { timeout: 60000 },
+    ['side-nav', ...Object.values(LOGIN_TAGS)].join(),
   );
 };
 
@@ -292,7 +317,7 @@ const openAlbumArt = async () => {
 // Shows a sign-in screen over the app without signing out, through the
 // dev-server-only toggleLogin(), and fills it with DUMMY_LOGIN.
 const showLogin = async kind => {
-  const tag = kind === 'lastfm' ? 'lastfm-login' : 'mp3stream-login';
+  const tag = LOGIN_TAGS[kind];
   const available = await page.evaluate(
     () => typeof window.toggleLogin === 'function',
   );
