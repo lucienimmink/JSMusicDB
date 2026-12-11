@@ -7,6 +7,7 @@ import updateBadge from '../../styles/update-badge';
 import {
   libraryContext,
   navigationContext,
+  sessionContext,
   updateContext,
 } from '../../services/contexts';
 import type { NowPlayingTitle } from '../../services/navigation-service';
@@ -77,6 +78,22 @@ export class Header extends LitElement {
     },
   );
   private readonly library = new ServiceConsumer(this, libraryContext);
+  protected readonly session = new ServiceConsumer(
+    this,
+    sessionContext,
+    (session, signal) => {
+      session.on(
+        'account-change',
+        ({ account }) => {
+          if (account !== 'mp3stream') return;
+          // connects to the server signed in to, or stops after a sign-out
+          this._stopProgressUpdates();
+          void this._startProgressUpdates();
+        },
+        { signal },
+      );
+    },
+  );
   @state()
   private updateAvailable = false;
   protected readonly updates = new ServiceConsumer(

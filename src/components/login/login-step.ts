@@ -1,6 +1,9 @@
 import { LitElement, html, nothing, type TemplateResult } from 'lit';
 import { property, state } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
+import { sessionContext } from '../../services/contexts';
+import { ServiceConsumer } from '../../services/service-consumer';
+import type { Account } from '../../services/session-service';
 import { CLOSE_LOGIN_PREVIEW } from '../../utils/login-preview';
 import boxedList from '../../styles/boxed-list';
 import buttons from '../../styles/buttons';
@@ -58,7 +61,9 @@ export const entryRow = ({
 /**
  * One step of the sign-in flow: node-mp3stream, Last.fm or ListenBrainz.
  * A step gives its texts, its fields and `check()`; the page around them,
- * the info dialog, the preview banner, errors, Skip and reloading are here.
+ * the info dialog, the preview banner, errors and Skip are here. Once saved
+ * or skipped, the session service tells the app, which moves on without
+ * reloading.
  */
 export abstract class LoginStep extends LitElement {
   /** Dev server only: shown while already set up, see login-preview. */
@@ -73,7 +78,9 @@ export abstract class LoginStep extends LitElement {
   error: string | null = null;
   @state()
   checking = false;
+  private readonly session = new ServiceConsumer(this, sessionContext);
 
+  protected abstract readonly account: Account;
   protected abstract readonly heading: string;
   protected abstract readonly description: string;
   protected abstract readonly submitLabel: string;
@@ -129,7 +136,7 @@ export abstract class LoginStep extends LitElement {
       return;
     }
     await save();
-    location.reload();
+    this.session.value?.changed(this.account);
   }
   private async _onSkip() {
     // skipping would unlink what is already set up
@@ -138,7 +145,7 @@ export abstract class LoginStep extends LitElement {
       return;
     }
     await this.skip?.();
-    location.reload();
+    this.session.value?.changed(this.account);
   }
   private _closePreview() {
     this.dispatchEvent(

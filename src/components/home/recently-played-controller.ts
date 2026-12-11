@@ -80,6 +80,14 @@ export class RecentlyPlayedController implements ReactiveController {
     this.request++;
   }
 
+  /** Starts over, for when the source of the tracks may have changed. */
+  restart() {
+    this.clearTimer();
+    this.request++;
+    this.pending = [];
+    void this.start();
+  }
+
   private async start() {
     const [source, limit] = await Promise.all([
       getRecentSource(),

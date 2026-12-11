@@ -1,7 +1,10 @@
 // @vitest-environment happy-dom
+import { ContextProvider } from '@lit/context';
 import { html } from 'lit';
 import { customElement } from 'lit/decorators.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { sessionContext } from '../../services/contexts';
+import { SessionService } from '../../services/session-service';
 import { CLOSE_LOGIN_PREVIEW } from '../../utils/login-preview';
 import { LoginError, LoginStep, entryRow } from './login-step';
 
@@ -10,6 +13,7 @@ let outcome: 'ok' | 'rejected' | 'broken' = 'ok';
 
 @customElement('test-login-step')
 class TestLoginStep extends LoginStep {
+  protected readonly account = 'lastfm';
   protected readonly heading = 'Test';
   protected readonly description = 'A test step';
   protected readonly submitLabel = 'Go';
@@ -30,12 +34,20 @@ class TestLoginStep extends LoginStep {
   }
 }
 
-const reload = vi.fn();
+class TestRoot extends HTMLElement {}
+customElements.define('login-step-test-root', TestRoot);
+
+const changed = vi.fn();
 
 async function mount(preview = false) {
+  const root = new TestRoot();
+  const session = new SessionService();
+  session.on('account-change', detail => changed(detail));
+  new ContextProvider(root, { context: sessionContext, initialValue: session });
+  document.body.append(root);
   const step = new TestLoginStep();
   step.preview = preview;
-  document.body.append(step);
+  root.attachShadow({ mode: 'open' }).append(step);
   await step.updateComplete;
   return step;
 }
@@ -55,20 +67,20 @@ describe('LoginStep', () => {
   beforeEach(() => {
     calls.length = 0;
     outcome = 'ok';
-    reload.mockReset();
-    vi.stubGlobal('location', { ...window.location, reload });
+    changed.mockReset();
   });
   afterEach(() => {
-    vi.unstubAllGlobals();
     document.body.innerHTML = '';
   });
 
-  it('checks the form, saves and reloads', async () => {
+  it('checks the form, saves and tells the session', async () => {
     const step = await mount();
     step.shadowRoot!.querySelector('form')!.requestSubmit();
-    await vi.waitFor(() => expect(reload).toHaveBeenCalled());
+    await vi.waitFor(() =>
+      expect(changed).toHaveBeenCalledWith({ account: 'lastfm' }),
+    );
     expect(calls).toEqual(['check abc', 'save']);
-    // stays busy until the page reloads
+    // stays busy until the app moves on to the next step
     expect(step.checking).toBe(true);
   });
 
@@ -80,7 +92,7 @@ describe('LoginStep', () => {
       'Nope',
     );
     expect(calls).toEqual(['check abc']);
-    expect(reload).not.toHaveBeenCalled();
+    expect(changed).not.toHaveBeenCalled();
   });
 
   it('hides the message of any other error', async () => {
@@ -90,10 +102,12 @@ describe('LoginStep', () => {
     expect(step.error).toBe('Something went wrong. Please try again.');
   });
 
-  it('skips and reloads', async () => {
+  it('skips and tells the session', async () => {
     const step = await mount();
     skipButton(step).click();
-    await vi.waitFor(() => expect(reload).toHaveBeenCalled());
+    await vi.waitFor(() =>
+      expect(changed).toHaveBeenCalledWith({ account: 'lastfm' }),
+    );
     expect(calls).toEqual(['skip']);
   });
 
@@ -105,6 +119,6 @@ describe('LoginStep', () => {
     skipButton(step).click();
     expect(calls).toEqual(['check abc']);
     expect(closed).toHaveBeenCalledTimes(2);
-    expect(reload).not.toHaveBeenCalled();
+    expect(changed).not.toHaveBeenCalled();
   });
 });

@@ -34,6 +34,7 @@ const VERSION_ERROR =
 export class Mp3streamLogin extends LoginStep {
   @state()
   server = `${location.protocol}//${location.host}`;
+  protected readonly account = 'mp3stream';
   protected readonly heading = 'Sign in to node-mp3stream';
   protected readonly description =
     'Connect to your own music server to play your collection.';

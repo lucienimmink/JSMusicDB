@@ -11,6 +11,7 @@ const SETTINGS_URL = 'https://listenbrainz.org/settings/';
 
 @customElement('listenbrainz-login')
 export class ListenBrainzLogin extends LoginStep {
+  protected readonly account = 'listenbrainz';
   protected readonly heading = 'Connect to ListenBrainz';
   protected readonly description =
     'Optional: add your ListenBrainz user token to keep track of what you listen to and get your Weekly Jams.';

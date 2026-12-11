@@ -5,6 +5,7 @@ import { LoginError, LoginStep, entryRow } from '../login/login-step';
 
 @customElement('lastfm-login')
 export class LastFmLogin extends LoginStep {
+  protected readonly account = 'lastfm';
   protected readonly heading = 'Sign in to Last.fm';
   protected readonly description =
     'Optional: link your Last.fm account for scrobbling, recently played tracks and personal playlists.';

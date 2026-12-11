@@ -9,6 +9,7 @@ import smallMuted from '../../styles/small-muted';
 import {
   libraryContext,
   playerContext,
+  sessionContext,
   settingsContext,
 } from '../../services/contexts';
 import type { PlayerTrackUpdate } from '../../services/player-service';
@@ -59,6 +60,14 @@ export class HomeNav extends LitElement {
     libraryContext,
     (library, signal) => {
       library.on('refresh', () => void this._init(), { signal });
+    },
+  );
+  protected readonly session = new ServiceConsumer(
+    this,
+    sessionContext,
+    (session, signal) => {
+      // recently played comes from Last.fm or ListenBrainz
+      session.on('account-change', () => this.recent.restart(), { signal });
     },
   );
   protected readonly settingsService = new ServiceConsumer(

@@ -91,9 +91,7 @@ type SourceCollection = SourceJson[] | { tree: SourceTree };
 
 const mdb = new musicdbcore() as unknown as MusicDB;
 
-const loadMusicDB = async (): Promise<MusicDB> => {
-  const server = await getServer();
-  if (!server) throw new Error('server not set');
+const fetchCollection = async (server: string) => {
   let data: SourceCollection | null;
   try {
     const response = await fetchWithTimeout(`${server}/data/node-music.json`);
@@ -104,10 +102,36 @@ const loadMusicDB = async (): Promise<MusicDB> => {
   if (!data) throw new Error('music data file is empty');
   mdb.parseSourceJson(data, true);
   void setLastParsed(new Date());
-  return mdb;
 };
 
-const musicdb = loadMusicDB();
+let resolveMusicDB: (db: MusicDB) => void;
+let rejectMusicDB: (error: unknown) => void;
+/**
+ * The collection, once loaded. Without a server it waits for the first
+ * sign-in to call loadCollection(), instead of failing.
+ */
+const musicdb = new Promise<MusicDB>((resolve, reject) => {
+  resolveMusicDB = resolve;
+  rejectMusicDB = reject;
+});
+
+void getServer().then(async server => {
+  if (!server) return;
+  try {
+    await fetchCollection(server);
+    resolveMusicDB(mdb);
+  } catch (error) {
+    rejectMusicDB(error);
+  }
+});
+
+/** Loads the collection of the server just signed in to. */
+export const loadCollection = async () => {
+  const server = await getServer();
+  if (!server) throw new Error('server not set');
+  await fetchCollection(server);
+  resolveMusicDB(mdb);
+};
 
 export const refresh = async () => {
   const server = await getServer();

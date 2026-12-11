@@ -20,7 +20,7 @@ import { sessionService } from '../services/session-service';
 
 export const MINIMALSTREAMVERSION = '6.0.0';
 
-onSessionExpired(() => sessionService.serverReset());
+onSessionExpired(() => sessionService.changed('mp3stream'));
 
 export const canLogin = async (server: string) => {
   const serverVersion = await _versionCheck(server);

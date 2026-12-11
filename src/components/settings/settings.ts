@@ -92,7 +92,15 @@ export class SettingsNav extends LitElement {
     return [buttons, forms, boxedList, settings];
   }
   private readonly settingsService = new ServiceConsumer(this, settingsContext);
-  private readonly session = new ServiceConsumer(this, sessionContext);
+  private readonly session = new ServiceConsumer(
+    this,
+    sessionContext,
+    (session, signal) => {
+      session.on('account-change', () => void this._loadAccounts(), {
+        signal,
+      });
+    },
+  );
   protected readonly library = new ServiceConsumer(
     this,
     libraryContext,
@@ -120,16 +128,17 @@ export class SettingsNav extends LitElement {
     this.isReloading = false;
     this.showVersion = true;
     this._init();
-    getSettings().then(async setting => {
-      this.settings = setting;
-      this.lastFMUsername = await getLastFMUserName();
-      void this._loadListenBrainz(setting.listenbrainzToken);
-      this.mp3stream = await getServer();
-      if (this.mp3stream && this.stats) {
-        this.stats.mp3stream = await getVersion(this.mp3stream);
-        this.requestUpdate();
-      }
-    });
+    void this._loadAccounts();
+  }
+  private async _loadAccounts() {
+    this.settings = await getSettings();
+    this.lastFMUsername = await getLastFMUserName();
+    void this._loadListenBrainz(this.settings.listenbrainzToken);
+    this.mp3stream = await getServer();
+    if (this.mp3stream && this.stats) {
+      this.stats.mp3stream = await getVersion(this.mp3stream);
+      this.requestUpdate();
+    }
   }
   private async _init() {
     const mdb = await musicdb;
@@ -198,12 +207,12 @@ export class SettingsNav extends LitElement {
   private async _resetmp3Stream() {
     await resetServer();
     this.mp3stream = null;
-    this.session.value?.serverReset();
+    this.session.value?.changed('mp3stream');
   }
   private async _resetLastfM() {
     await removeLastFMLink();
     this.lastFMUsername = null;
-    this.session.value?.lastFmReset();
+    this.session.value?.changed('lastfm');
   }
   private async _loadListenBrainz(token: string) {
     if (!token) {
@@ -228,7 +237,7 @@ export class SettingsNav extends LitElement {
     await this._save('listenbrainzToken', '');
     await resetListenBrainzSetUp();
     this.listenBrainz = null;
-    this.session.value?.listenBrainzReset();
+    this.session.value?.changed('listenbrainz');
   }
   private _clearImageCache() {
     clear(createStore('album-art-db', 'album-art-store'));

@@ -10,6 +10,7 @@ import smallMuted from '../../styles/small-muted';
 import {
   navigationContext,
   playerContext,
+  sessionContext,
   settingsContext,
 } from '../../services/contexts';
 import type { PlayerTrackUpdate } from '../../services/player-service';
@@ -87,6 +88,19 @@ export class LetterNav extends LitElement {
     },
   );
   private readonly navigation = new ServiceConsumer(this, navigationContext);
+  protected readonly session = new ServiceConsumer(
+    this,
+    sessionContext,
+    (session, signal) => {
+      session.on(
+        'account-change',
+        ({ account }) => {
+          if (account === 'lastfm') void this._loadLastFMUserName();
+        },
+        { signal },
+      );
+    },
+  );
   protected readonly settings = new ServiceConsumer(
     this,
     settingsContext,
@@ -135,11 +149,13 @@ export class LetterNav extends LitElement {
     if (playlist) {
       this.current = playlist;
     }
-    const username = await getLastFMUserName();
-    if (username !== 'mdb-skipped') {
-      this.lastFMUserName = username;
-    }
+    await this._loadLastFMUserName();
   };
+  private async _loadLastFMUserName() {
+    const username = await getLastFMUserName();
+    this.lastFMUserName =
+      username && username !== 'mdb-skipped' ? username : '';
+  }
   setPlaylist = async (track: Track) => {
     const playlist = this.playlist;
     if (!playlist) return;

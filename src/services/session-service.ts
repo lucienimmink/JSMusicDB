@@ -1,20 +1,16 @@
 import { TypedEventTarget } from './typed-event-target';
 
+/** The accounts of the sign-in flow, in the order it asks for them. */
+export type Account = 'mp3stream' | 'lastfm' | 'listenbrainz';
+
 export interface SessionEvents {
-  'server-reset': Record<string, never>;
-  'lastfm-reset': Record<string, never>;
-  'listenbrainz-reset': Record<string, never>;
+  /** An account was signed in to, skipped, unlinked or signed out of. */
+  'account-change': { account: Account };
 }
 
 export class SessionService extends TypedEventTarget<SessionEvents> {
-  serverReset() {
-    this.emit('server-reset', {});
-  }
-  lastFmReset() {
-    this.emit('lastfm-reset', {});
-  }
-  listenBrainzReset() {
-    this.emit('listenbrainz-reset', {});
+  changed(account: Account) {
+    this.emit('account-change', { account });
   }
 }
 

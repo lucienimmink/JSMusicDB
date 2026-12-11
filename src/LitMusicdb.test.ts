@@ -95,7 +95,8 @@ describe('<lit-musicdb>', () => {
   });
 
   it('shows the login when the session is reset', async () => {
-    app.session.serverReset();
+    store.delete('jwt');
+    app.session.changed('mp3stream');
     await app.updateComplete;
 
     await customElements.whenDefined('mp3stream-login');
@@ -103,5 +104,16 @@ describe('<lit-musicdb>', () => {
     await login.updateComplete;
     expect(login.shadowRoot).toBeTruthy();
     expect(sideNavs()).toHaveLength(0);
+  });
+
+  it('loads the collection after signing in again, without a reload', async () => {
+    const refreshed = vi.fn();
+    app.library.on('refresh', refreshed);
+    store.set('jwt', 'new-access-token');
+    app.session.changed('mp3stream');
+
+    await waitFor(() => !app.shadowRoot.querySelector('mp3stream-login'));
+    await waitFor(() => refreshed.mock.calls.length > 0);
+    expect(app.loading).toBe(false);
   });
 });

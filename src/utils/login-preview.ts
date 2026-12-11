@@ -5,7 +5,9 @@
  * argument to hide the preview banner, for example
  * `toggleLogin('mp3stream', false)`. Production builds leave all of this out.
  */
-export type LoginPreview = 'mp3stream' | 'lastfm' | 'listenbrainz';
+import type { Account } from '../services/session-service';
+
+export type LoginPreview = Account;
 
 export function isLoginPreview(value: unknown): value is LoginPreview {
   return (

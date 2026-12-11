@@ -9,7 +9,11 @@ import './components/loading-indicator/loading-indicator';
 import './components/loading-indicator/progress-bar';
 import './components/loading-indicator/progress-spinner';
 import './components/side-nav/side-nav';
-import musicdb, { refresh, updateAndRefresh } from './components/musicdb';
+import musicdb, {
+  loadCollection,
+  refresh,
+  updateAndRefresh,
+} from './components/musicdb';
 import { html as staticHtml, literal } from 'lit/static-html.js';
 import router from './routes';
 import litMusicdb from './styles/lit-musicdb';
@@ -51,7 +55,11 @@ import {
   navigationService,
 } from './services/navigation-service';
 import { PlayerService, playerService } from './services/player-service';
-import { SessionService, sessionService } from './services/session-service';
+import {
+  type Account,
+  SessionService,
+  sessionService,
+} from './services/session-service';
 import {
   SettingsService,
   settingsService,
@@ -209,11 +217,11 @@ export class LitMusicdb extends LitElement {
       },
       { signal },
     );
-    this.session.on('server-reset', () => this._resetServer(), { signal });
-    this.session.on('lastfm-reset', () => this._resetLastFM(), { signal });
-    this.session.on('listenbrainz-reset', () => this._resetListenBrainz(), {
-      signal,
-    });
+    this.session.on(
+      'account-change',
+      ({ account }) => void this._accountChanged(account),
+      { signal },
+    );
     this.navigation.on('navigate', ({ path }) => void this._changeUrl(path), {
       signal,
     });
@@ -299,9 +307,12 @@ export class LitMusicdb extends LitElement {
       this._initLastFM(),
       this._initListenBrainz(),
       this._initToken(),
-      this.initMusicDB(),
     ]);
-    await this._resumePlaylist();
+    // without a server, the collection waits for the sign-in
+    if (this.hasToken) {
+      await this.initMusicDB();
+      await this._resumePlaylist();
+    }
     launchQueue();
     this._changeUrl(window.location.pathname);
     this.loading = false;
@@ -393,14 +404,33 @@ export class LitMusicdb extends LitElement {
       void this._updateAccent();
     }
   }
-  _resetServer() {
-    this.hasToken = false;
+  /** Follows a sign-in, skip, unlink or sign-out without reloading. */
+  private async _accountChanged(account: Account) {
+    switch (account) {
+      case 'mp3stream':
+        await this._initToken();
+        if (this.hasToken) await this._loadCollection();
+        break;
+      case 'lastfm':
+        await this._initLastFM();
+        break;
+      case 'listenbrainz':
+        await this._initListenBrainz();
+        break;
+    }
   }
-  _resetLastFM() {
-    this.hasSK = false;
-  }
-  _resetListenBrainz() {
-    this.hasListenBrainz = false;
+  /** Loads the collection of the server just signed in to. */
+  private async _loadCollection() {
+    this.loading = true;
+    try {
+      await loadCollection();
+      this.library.refreshed();
+    } catch (error) {
+      console.error(error);
+    } finally {
+      this.hasData = true;
+      this.loading = false;
+    }
   }
   render() {
     return html`
