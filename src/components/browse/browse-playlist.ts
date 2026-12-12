@@ -222,7 +222,8 @@ export class BrowsePlaylist extends LitElement {
     const row = this.list
       ? this.list.element(index)
       : this.renderRoot.querySelectorAll('track-in-list')[index];
-    row?.scrollIntoView({ block: 'nearest' });
+    // in the middle, so the tracks coming up show below it
+    row?.scrollIntoView({ block: 'center' });
   }
 
   private async _play(track: Track) {
