@@ -79,19 +79,25 @@ export default css`
     }
   }
 
-  /* A header bar title: centred, bold, and cut off with an ellipsis */
+  /* Each pane's header bar stands apart from its list: the sidebar's colour
+     with its shade below, and a larger title, centred and cut off with an
+     ellipsis. */
   .column-header {
     display: grid;
     place-items: center;
     flex: none;
-    min-height: 2.875rem;
+    box-sizing: border-box;
+    min-height: 3.25rem;
     padding: 0 0.75rem;
+    background: var(--sidebar-bg);
+    border-bottom: 1px solid var(--sidebar-shade);
+    transition: var(--colour-transition);
     h2 {
       max-width: 100%;
       margin: 0;
       overflow: hidden;
-      font-size: 1rem;
-      font-weight: 700;
+      font-size: 1.125rem;
+      font-weight: 800;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
@@ -122,6 +128,9 @@ export default css`
     border-radius: var(--radius-small);
     cursor: pointer;
     user-select: none;
+    /* already the ring's colour, so moving the keyboard position does not
+       fade it in from the text colour */
+    outline-color: var(--focus-ring);
     transition: var(--colour-transition);
     &:hover {
       background-color: var(--hover-bg);
@@ -237,6 +246,8 @@ export default css`
     track-in-list {
       flex: 1;
       min-width: 0;
+      /* the playing row has no hairline below it */
+      --track-active-border: transparent;
     }
   }
 

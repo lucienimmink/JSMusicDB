@@ -1,7 +1,8 @@
 import { css } from 'lit';
 
-/* The letter bar under the header, as a libadwaita toolbar: the header bar's
-   colour, flat rounded buttons, and the current letter as an accent pill. */
+/* The letter bar under the header, as a second libadwaita top bar: one unit
+   with the header bar, in its colour, with the shade under both. Flat
+   rounded buttons, and the current letter as an accent pill. */
 export default css`
   ::selection {
     background-color: var(--primary);
@@ -16,8 +17,10 @@ export default css`
     margin-block: 0;
     padding: 0 0.5rem 6px;
     list-style: none;
-    background-color: var(--background2);
-    border-bottom: 1px solid var(--border-colour);
+    background-color: var(--headerbar-bg);
+    /* a border, not a shadow, so high contrast keeps the line */
+    border-bottom: 1px solid var(--headerbar-shade);
+    box-shadow: 0 2px 4px var(--headerbar-soft-shade);
     transition: var(--colour-transition);
     view-transition-name: letter-nav-list;
   }

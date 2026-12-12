@@ -18,6 +18,8 @@ export default css`
       background-color: var(--hover-bg);
     }
     &.active {
+      /* a list can drop the playing row's hairline */
+      border-bottom-color: var(--track-active-border, var(--border-colour));
       background-color: var(--primary-subtle) !important;
       color: var(--primary);
       font-weight: 700;

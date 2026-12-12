@@ -46,9 +46,13 @@ export default css`
       right: 2px;
     }
   }
+  /* A libadwaita header bar. The last top bar casts the shade: this one, or
+     the letter bar below it, which then sets --main-header-shadow to none. */
   h1 {
-    background: var(--background2-seethrough);
+    background: var(--headerbar-bg-seethrough);
+    box-shadow: var(--main-header-shadow, var(--headerbar-raised-shadow));
     color: var(--text-color);
+    transition: var(--colour-transition);
     margin: 0;
     padding: 0 0 0 1rem;
     white-space: nowrap;
@@ -71,10 +75,12 @@ export default css`
       display: inline-block;
     }
     @media (min-width: 576px) {
-      background: var(--background2);
-      &.playing {
-        background: var(--background2-seethrough);
-      }
+      background: var(--headerbar-bg);
+    }
+    /* now playing is full-bleed: the header floats over it */
+    &.playing {
+      background: var(--headerbar-bg-seethrough);
+      box-shadow: none;
     }
   }
   app-link {

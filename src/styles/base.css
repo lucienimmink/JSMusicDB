@@ -28,6 +28,11 @@
 
   --background-seethrough: rgb(from var(--background) r g b / 90%);
   --background2-seethrough: rgb(from var(--background2) r g b / 90%);
+  --headerbar-bg-seethrough: rgb(from var(--headerbar-bg) r g b / 90%);
+  --sidebar-bg-seethrough: rgb(from var(--sidebar-bg) r g b / 90%);
+  /* a raised top bar: the shade line under it, and a soft shadow */
+  --headerbar-raised-shadow:
+    0 1px var(--headerbar-shade), 0 2px 4px var(--headerbar-soft-shade);
   --background2-extreme-seethrough: rgb(from var(--background2) r g b / 75%);
   --background-floating-text: rgb(from var(--background2) r g b / 25%);
   --background-album-art: var(--background);

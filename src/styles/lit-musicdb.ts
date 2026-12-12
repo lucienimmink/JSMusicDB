@@ -29,6 +29,12 @@ export default css`
     z-index: 4;
     view-transition-name: main-header;
   }
+  /* with the letter bar below it, that bar casts the header's shade */
+  @media (min-width: 1024px) {
+    main:not(.no-letter-nav) > main-header {
+      --main-header-shadow: none;
+    }
+  }
   letter-nav {
     position: fixed;
     inset-inline: 0;
