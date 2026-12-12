@@ -7,8 +7,6 @@ import './components/header/header';
 import './components/search/search-bar';
 import './components/letter-nav/letter-nav';
 import './components/loading-indicator/loading-indicator';
-import './components/loading-indicator/progress-bar';
-import './components/loading-indicator/progress-spinner';
 import './components/view-switcher/view-switcher';
 import musicdb, {
   loadCollection,

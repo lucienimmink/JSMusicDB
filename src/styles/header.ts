@@ -47,8 +47,7 @@ export default css`
     justify-content: flex-end;
   }
   button,
-  app-link,
-  progress-bar {
+  app-link {
     app-region: no-drag;
   }
   button {
@@ -131,9 +130,5 @@ export default css`
   .subtitle {
     font-size: 0.8125rem;
     opacity: 0.7;
-  }
-  progress-spinner {
-    display: inline-block;
-    font-size: 0.875rem;
   }
 `;

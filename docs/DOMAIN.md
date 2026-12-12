@@ -115,19 +115,19 @@ of Letters, Artists, Albums and Years. The code is in
 
 ## The system
 
-| Term                          | Meaning                                                                                                                                                                                           |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **JSMusicDB**                 | This web app. It plays music, but stores none: the music stays on the server.                                                                                                                     |
-| **node-mp3stream**            | The server that JSMusicDB plays from. It runs at home on a computer or NAS, scans the music folder and streams the files. Its API is described by an OpenAPI spec in [`api-spec/`](../api-spec/). |
-| **Server**                    | The address of the user's node-mp3stream, entered at sign-in.                                                                                                                                     |
-| **Stream**                    | The audio of one track, fetched from the server while it plays. Recovering from a **stalled** stream (no data for 15 seconds) is automatic, up to twice per track.                                |
-| **Scan** / **rescan**         | The server reading the music folder and rebuilding the collection file. **Rescan** in Settings asks for one; **scan progress** shows in the header while it runs.                                 |
-| **Last parsed**               | When the app last loaded the collection file, shown in Settings.                                                                                                                                  |
-| **SSE**                       | Server-sent events: the live connection over which node-mp3stream announces scan progress and playback events. See [SSE.md](SSE.md).                                                              |
-| **JWT** / **token**           | The access token node-mp3stream gives after sign-in, sent with every request. It is renewed with a refresh token; when renewal fails, the session has **expired** and the user signs in again.    |
-| **Last.fm**                   | An online service for listening history. JSMusicDB uses it for scrobbling, loved tracks, top tracks and artists, similar artists and album art.                                                   |
-| **ListenBrainz**              | An open alternative to Last.fm. JSMusicDB uses it for scrobbling, Weekly Jams and recently listened tracks. It is linked with a user token.                                                       |
-| **MusicBrainz ID** / **mbid** | The ID of an artist or album in the MusicBrainz database, read from the file tags. It makes album art lookups exact.                                                                              |
+| Term                          | Meaning                                                                                                                                                                                                                                |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **JSMusicDB**                 | This web app. It plays music, but stores none: the music stays on the server.                                                                                                                                                          |
+| **node-mp3stream**            | The server that JSMusicDB plays from. It runs at home on a computer or NAS, scans the music folder and streams the files. Its API is described by an OpenAPI spec in [`api-spec/`](../api-spec/).                                      |
+| **Server**                    | The address of the user's node-mp3stream, entered at sign-in.                                                                                                                                                                          |
+| **Stream**                    | The audio of one track, fetched from the server while it plays. Recovering from a **stalled** stream (no data for 15 seconds) is automatic, up to twice per track.                                                                     |
+| **Scan** / **rescan**         | The server reading the music folder and rebuilding the collection file. **Rescan** in Preferences › Library asks for one; **scan progress** shows as a progress ring in the header bar while it runs, with the details in its popover. |
+| **Last parsed**               | When the app last loaded the collection file, shown in Settings.                                                                                                                                                                       |
+| **SSE**                       | Server-sent events: the live connection over which node-mp3stream announces scan progress and playback events. See [SSE.md](SSE.md).                                                                                                   |
+| **JWT** / **token**           | The access token node-mp3stream gives after sign-in, sent with every request. It is renewed with a refresh token; when renewal fails, the session has **expired** and the user signs in again.                                         |
+| **Last.fm**                   | An online service for listening history. JSMusicDB uses it for scrobbling, loved tracks, top tracks and artists, similar artists and album art.                                                                                        |
+| **ListenBrainz**              | An open alternative to Last.fm. JSMusicDB uses it for scrobbling, Weekly Jams and recently listened tracks. It is linked with a user token.                                                                                            |
+| **MusicBrainz ID** / **mbid** | The ID of an artist or album in the MusicBrainz database, read from the file tags. It makes album art lookups exact.                                                                                                                   |
 
 ## The collection
 
@@ -207,6 +207,7 @@ get, between 10 and 250.
 | **Logout**                   | Signing out of node-mp3stream.                                                                                                                                                                            |
 | **Account change**           | Any sign-in, skip, link, unlink or logout. The `SessionService` announces it, and the parts of the app that depend on that account update.                                                                |
 | **Login preview**            | A development aid: `toggleLogin('…')` in the console shows a sign-in step without changing any account.                                                                                                   |
+| **Scan preview**             | A development aid: `fakeScan(…)` in the console shows the scan progress in the header bar without a scan on the server.                                                                                   |
 
 ## Navigation and pages
 

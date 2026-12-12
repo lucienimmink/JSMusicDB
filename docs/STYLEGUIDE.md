@@ -142,6 +142,12 @@ describes.
   Back go up one page.
 - **The header bar** has the search button (`system-search-symbolic`) and
   the main menu at the end of every page.
+- **Work in the background**, such as the server scanning the collection,
+  shows as GNOME Files shows a running operation: a flat button at the
+  start of the header bar's end, with a 16px progress ring (a spinner while
+  the amount is unknown). It opens a popover with what is going on and a
+  progress bar, and goes away when the work is done. It never adds a bar
+  or pushes the header bar's content aside.
 - **The search bar** slides down over the header bar, in its place and in
   its colour, with an entry at most 30rem wide and a close button; it never
   adds a second bar. The search button, Ctrl+F or typing anywhere outside a

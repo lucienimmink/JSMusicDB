@@ -599,6 +599,18 @@ To work on a sign-in screen without signing out, call `toggleLogin()` (node-mp3s
 
 The preview shows a banner with a _Close_ button. Signing in from the preview checks what you entered but saves nothing, and _Skip_ only closes the preview, so your real accounts stay as they are. Production builds leave this out.
 
+To work on the scan progress in the header bar without a scan on your server, call `fakeScan()` in the browser console on the dev server:
+
+| Call                  | Shows                                          |
+| --------------------- | ---------------------------------------------- |
+| `fakeScan(42)`        | The progress ring at 42%                       |
+| `fakeScan()`          | A scan without a percentage: the spinner       |
+| `fakeScan('run')`     | A scan from 0 to 100% in 10 seconds, then done |
+| `fakeScan('run', 30)` | The same in 30 seconds                         |
+| `fakeScan(false)`     | Done: the ring goes away                       |
+
+It only changes what the header bar shows: the collection is not reloaded when it is done. Production builds leave this out.
+
 ## Build
 
 Run `pnpm build` to build the project. The build artifacts will be stored in the `dist/` directory.
