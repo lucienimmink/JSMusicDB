@@ -30,14 +30,15 @@ See [Getting started](#getting-started) to run your own copy, and the [changelog
 
 The [`docs`](docs/) folder has the rest of the documentation:
 
-| Document                                    | What it covers                                                     |
-| ------------------------------------------- | ------------------------------------------------------------------ |
-| [Changelog](docs/CHANGELOG.md)              | What changed in each release.                                      |
-| [Domain language](docs/DOMAIN.md)           | The terms the app and its code use, from album artist to scrobble. |
-| [Application events](docs/EVENTS.md)        | The shared services, their commands and notifications.             |
-| [node-mp3stream server events](docs/SSE.md) | The live events node-mp3stream sends, such as scan progress.       |
-| [Plugins plan](docs/PLUGINS-PLAN.md)        | A proposal for plugins uploaded to node-mp3stream.                 |
-| [Code of conduct](docs/CODE_OF_CONDUCT.md)  | How we treat each other in this project.                           |
+| Document                                    | What it covers                                                         |
+| ------------------------------------------- | ---------------------------------------------------------------------- |
+| [Changelog](docs/CHANGELOG.md)              | What changed in each release.                                          |
+| [Domain language](docs/DOMAIN.md)           | The terms the app and its code use, from album artist to scrobble.     |
+| [Style guide](docs/STYLEGUIDE.md)           | How the app looks, moves and reads, and how to build screens that fit. |
+| [Application events](docs/EVENTS.md)        | The shared services, their commands and notifications.                 |
+| [node-mp3stream server events](docs/SSE.md) | The live events node-mp3stream sends, such as scan progress.           |
+| [Plugins plan](docs/PLUGINS-PLAN.md)        | A proposal for plugins uploaded to node-mp3stream.                     |
+| [Code of conduct](docs/CODE_OF_CONDUCT.md)  | How we treat each other in this project.                               |
 
 ## Screenshots
 
@@ -472,7 +473,7 @@ The node-mp3stream client types in `src/api/node-mp3stream/generated/` are gener
 
 ## Screenshots for the README and app manifest
 
-The screenshots in `public/assets/` are taken with `scripts/screenshots.mjs`. It drives your installed Chrome or Edge, plays an album from your own library and saves each view in light and dark as WebP (`screenshot-<view>-<theme>.webp`): 1920×1040 for desktop and 651×951 (`-xs`) for mobile.
+The screenshots in `public/assets/` are taken with `scripts/screenshots.mjs`. It drives your installed Chrome or Edge, plays "Star of Sirrah" from Ayreon's _The Source_ (or another track you choose) from your own library and saves each view in light and dark as WebP (`screenshot-<view>-<theme>.webp`): 1920×1040 for desktop and 651×951 (`-xs`) for mobile.
 
 1. Start the dev server with `pnpm start` and keep it running.
 2. Log in once: `pnpm screenshots --login` opens a Chrome window. Log in to your music server, Last.fm and ListenBrainz (or skip Last.fm and ListenBrainz); the window closes by itself once all three are saved. The session is kept in `.screenshots-profile/` (ignored by git), separate from your normal browser profile.
@@ -480,12 +481,14 @@ The screenshots in `public/assets/` are taken with `scripts/screenshots.mjs`. It
 
 Options:
 
-| Option                | Default                                | Purpose                                    |
-| --------------------- | -------------------------------------- | ------------------------------------------ |
-| `--album <path>`      | first album under _Recently added_     | Album to play, as shown in the address bar |
-| `--only home,playing` | all screenshots                        | Retake only the listed views               |
-| `--url <url>`         | `http://localhost:5173`                | Where the app runs                         |
-| `--chrome <path>`     | Chrome or Edge in the default location | Browser to use; `CHROME_PATH` works too    |
+| Option                | Default                                | Purpose                                                                              |
+| --------------------- | -------------------------------------- | ------------------------------------------------------------------------------------ |
+| `--album <name>`      | `The Source`                           | Album to play, found with the app's search; or its path, as shown in the address bar |
+| `--artist <name>`     | `Ayreon`                               | Artist of that album                                                                 |
+| `--track <title>`     | `Star of Sirrah`                   | Track of that album to start at                                                      |
+| `--only home,playing` | all screenshots                        | Retake only the listed views                                                         |
+| `--url <url>`         | `http://localhost:5173`                | Where the app runs                                                                   |
+| `--chrome <path>`     | Chrome or Edge in the default location | Browser to use; `CHROME_PATH` works too                                              |
 
 The list of screenshots, with their route, settings and sizes, is the `SHOTS` array at the top of the script. The sign-in screens are shown with `toggleLogin()`, so they need the dev server, and are filled in with the example account in `DUMMY_LOGIN` instead of your own. They are taken first, before any music plays: the script turns off _Save playlist state_ and reloads the app, so they show the default accent colour. The theme and the settings it changes are put back when it finishes. After each navigation it waits until the network has been quiet for half a second, at most 8 seconds; the audio stream, which stays open while music plays, does not count. If you add or rename screenshots, also update the `screenshots` list of the manifest in `vite.config.js` and the images above.
 
