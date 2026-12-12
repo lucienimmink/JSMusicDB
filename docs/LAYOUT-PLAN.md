@@ -328,3 +328,9 @@ Work to check, and finish where needed, before the new layout ships.
    album art overlay do, even though that is outside the card. The bar
    itself keeps growing down into the card on hover
    ([player.ts](../src/styles/player.ts)).
+10. **The player's distance from the bottom.** It floats 8px above the
+    bottom of the window (or the view switcher bar on phones), which feels
+    too close. Raise it a little further; `--player-gap` in
+    [lit-musicdb.ts](../src/styles/lit-musicdb.ts) sets that gap, also
+    from the window's sides, and `--player-height` follows, so pages keep
+    room for it.
