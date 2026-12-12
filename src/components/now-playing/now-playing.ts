@@ -384,8 +384,13 @@ export class NowPlaying extends LitElement {
     this.isBottomShown = !this.isBottomShown;
   }
 
+  /** How far the playlist slides: the page's height (under the header bar,
+   * above the view switcher bar on phones) less the 85px left showing. */
   private get playlistTravel() {
-    return Math.max(window.innerHeight - 135, 1);
+    const height =
+      this.shadowRoot?.querySelector('.wrapper')?.clientHeight ??
+      window.innerHeight - 50;
+    return Math.max(height - 85, 1);
   }
   private _startPlaylistDrag() {
     this.playlistFrom = this.isBottomShown ? 1 : 0;

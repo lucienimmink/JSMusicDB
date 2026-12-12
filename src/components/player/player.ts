@@ -70,6 +70,9 @@ export class Album extends LitElement {
   route: string;
   @state()
   playlist: Playlist | undefined;
+  /* a state, so a resumed track shows at once, before the browser lets its
+     audio start (after the first click on the page) */
+  @state()
   track: Track | null;
   @state()
   isPlaying: boolean;

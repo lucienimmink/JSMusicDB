@@ -14,6 +14,12 @@ export default css`
     min-height: 60px;
     border-inline: 1px solid transparent;
     border-bottom: 1px solid var(--border-colour);
+    /* phones: a little smaller and closer to the edge, so more of a long
+       title fits */
+    @media (max-width: 575.98px) {
+      padding-inline: 0.75rem;
+      font-size: 0.9375rem;
+    }
     &:not(.album-track):hover {
       background-color: var(--hover-bg);
     }

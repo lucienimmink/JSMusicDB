@@ -34,32 +34,27 @@ export default css`
     flex: 1 1 auto;
     min-width: 0;
   }
-  /* clear of the card's rounded corner at its end, with a round end. It
-     sits on the card's top edge, so on hover it grows down into the card,
-     and the time under the pointer shows inside the card too. */
+  /* along the top of the card, to its end: the track is cut along the
+     card's rounded corner there (--corner, the corner inside the card's
+     border), as it grows down into the card on hover. The time under the
+     pointer shows above the bar, outside the card, as everywhere else. */
   .progress {
+    --corner: calc(var(--radius-large) - 1px);
     flex: 0 0 auto;
-    margin-inline-end: var(--radius-large);
     &::before {
-      inset: 0 0 -10px;
-    }
-    &::after {
-      top: calc(var(--track-height) + 6px);
-      bottom: auto;
-      transition:
-        opacity 0.15s ease-out,
-        top 0.15s ease-out;
-    }
-    @media (prefers-reduced-motion: reduce) {
-      &::after {
-        transition: none;
-      }
+      inset: -6px 0 -10px;
     }
     .track {
       top: 0;
       bottom: auto;
-      border-end-end-radius: 999px;
-      border-start-end-radius: 999px;
+      mask:
+        linear-gradient(#000 0 0) 0 0 / calc(100% - var(--corner)) 100%
+          no-repeat,
+        radial-gradient(
+          circle at calc(100% - var(--corner)) var(--corner),
+          #000 calc(var(--corner) - 0.5px),
+          transparent var(--corner)
+        );
     }
   }
   .row {
@@ -71,11 +66,13 @@ export default css`
     gap: 12px;
     padding-inline: 12px;
   }
+  /* the art is the card's height, inside its border: larger on wide
+     screens (see --player-card in lit-musicdb.ts) */
   .art {
     flex: 0 0 auto;
     display: block;
-    width: 75px;
-    height: 75px;
+    width: var(--player-art, 75px);
+    height: var(--player-art, 75px);
     overflow: hidden;
     /* the card's corners at its start */
     border-start-start-radius: calc(var(--radius-large) - 1px);
@@ -83,8 +80,8 @@ export default css`
     album-art {
       display: block;
       border-radius: inherit;
-      width: 75px;
-      height: 75px;
+      width: 100%;
+      height: 100%;
     }
   }
   .details {
@@ -108,9 +105,10 @@ export default css`
     text-overflow: ellipsis;
     overflow: hidden;
   }
+  /* smaller on phones, so more of a long name fits */
   h4 {
     font-weight: 700;
-    font-size: 1.25rem;
+    font-size: 1.0625rem;
     line-height: 1.25;
     @media (min-width: 576px) {
       font-size: 1.5rem;
@@ -118,7 +116,7 @@ export default css`
   }
   h5 {
     font-weight: 400;
-    font-size: 1.0625rem;
+    font-size: 0.9375rem;
     line-height: 1.3;
     opacity: var(--dim-opacity);
     @media (min-width: 576px) {

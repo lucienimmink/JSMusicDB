@@ -1,7 +1,7 @@
 # Layout Plan: View Switcher, Search Bar and Preferences Dialog
 
 **Status:** steps 1 to 3 are done, on the `feature/new-layout` branch and
-under Unreleased in the [changelog](../CHANGELOG.md). Some parts ended up
+under Unreleased in the [changelog](CHANGELOG.md). Some parts ended up
 different from the first plan; this document describes what was built, and
 says where it changed. What is left before the layout ships is under
 [Before going live](#before-going-live).
@@ -310,9 +310,12 @@ see-through.
 - Done: browser checks at several widths for the views, the Albums menu,
   back navigation, the Browse tab and its links, the floating player and the
   tabs on pushed pages.
+- Done: browser checks for the items under
+  [Before going live](#before-going-live), with music playing (a silent
+  track from a stand-in server).
 - To do: the screenshots (see [Before going live](#before-going-live)), a
-  check in the installed app with music playing, a keyboard-only pass
-  through every step, and one with a screen reader.
+  check in the installed app, a keyboard-only pass through every step, and
+  one with a screen reader.
 
 ## Open questions
 
@@ -334,83 +337,86 @@ All answered; see the decisions below.
 ## Before going live
 
 Work to check, and finish where needed, before the new layout ships.
+Items 2 to 11 are done; item 1 needs a run of the screenshot script on
+your own library.
 
-1. **Screenshots.** Update the screenshot script for the new layout and
-   take every screenshot again, at both sizes and in both themes. The script
-   already opens Preferences, About and Keyboard Shortcuts as dialogs, has
-   a search shot and takes Years from `/albums/by-year`. Still to do:
-   - Shots of the main menu open, a pushed page (an artist), the Browse tab
-     and the Albums menu.
-   - Retake every image in `public/assets`, as each one still shows the
-     sidebar.
-   - Update the README's image tables and the `screenshots` list of the
-     manifest in `vite.config.js` to match.
-2. **App updates on desktop.** On a phone the update notice is verified.
-   On a wide screen, check each place it shows:
-   - The mark on the main menu button in the header bar.
-   - "Restart to update" as the first menu item, and that it restarts into
-     the new version.
-   - The banner at the top of Preferences, and its Restart button.
-3. **The view switcher bar on Now playing.** On narrow screens the bar at
-   the bottom stays visible on the Now playing screen too, as on every other
-   page. Its content ends above the bar and is not hidden behind it.
-4. **Album art in the player on wide screens.** The floating player feels
-   cramped. Make its album art larger on wide screens (it is 75px at every
-   size now), with the player's height and `--player-height` following, so
-   pages still leave room for it.
-5. **Text on narrow screens.** Too few characters fit on a phone. Use a
-   smaller text size there, or another way to show more of a long name
-   (two lines, or a title that scrolls). Start with the player's track
-   title and artist, and the rows of the lists.
-6. **Install size claims.** The README and the website say the app needs
-   about 57 KB (gzipped) to start, and that every other view loads only when
-   it is needed. Build the app and measure the start-up code again: the new
-   layout adds the search bar and the view switcher to it and drops the
-   sidebar, and the preferences dialog is preloaded once the app is idle.
-   Update the number in [README.md](../README.md) and
-   [site/index.html](../site/index.html) (twice) if it changed.
-7. **The track overlay.** The track details ("Properties",
-   [track-info.ts](../src/components/track/track-info.ts)) are still the
-   old modal. Check them against the dialog guidelines in the
-   [style guide](STYLEGUIDE.md#dialogs) and bring them in line:
-   - The shared dialog styles ([dialog.ts](../src/styles/dialog.ts)) in
-     place of its own: a header bar with the title in the centre and the
-     round close button at the end, closing on Escape, the close button and
-     a click outside it (`closedby="any"`), full screen on phones.
-   - Sentence case for the close button's label and title ("Close").
-   - The details as a boxed list of property rows, as Preferences and
-     About show them, instead of a table, with the album art above them.
-   - The focus goes back to the track it was opened from once it closes.
-8. **The player's progress bar.** It now stops short of the player's end,
-   clear of the rounded corner, with a round end of its own
-   ([player.ts](../src/styles/player.ts)). Let it run to the very end of
-   the player, so the whole width shows the track's progress, with the
-   player's corner rounding it off.
-9. **The time under the pointer on the progress bar.** In the player it now
-   shows below the bar, inside the card, where it covers the track's title
-   and is easy to miss. Show it above the bar again, as Now playing and the
-   album art overlay do, even though that is outside the card. The bar
-   itself keeps growing down into the card on hover
-   ([player.ts](../src/styles/player.ts)).
-10. **The player's distance from the bottom.** It floats 8px above the
-    bottom of the window (or the view switcher bar on phones), which feels
-    too close. Raise it a little further; `--player-gap` in
-    [lit-musicdb.ts](../src/styles/lit-musicdb.ts) sets that gap, also
-    from the window's sides, and `--player-height` follows, so pages keep
-    room for it.
-11. **The server first for album and artist art.** The server
-    (node-mp3stream) is now the last provider for album art, and the second
-    for artist art, as [DOMAIN.md](DOMAIN.md#album-art) says. Try it first
-    for both, before the online providers: it has the user's own art, and
-    asks nothing of an outside service.
-    - Move `mp3stream` to the top of the lists in
-      [album/config.ts](../src/components/album-art/provider/album/config.ts)
-      and
-      [artist/config.ts](../src/components/album-art/provider/artist/config.ts).
-    - Both lists give it the `mbid` key. Check whether it is then tried for
-      albums and artists without a MusicBrainz ID; if not, it should be.
-    - Update the order in [DOMAIN.md](DOMAIN.md#album-art), and check the
-      tests in
-      [populate.test.ts](../src/components/album-art/provider/populate.test.ts)
-      and
-      [mp3stream.test.ts](../src/components/album-art/provider/mp3stream.test.ts).
+1. **Screenshots.** The script is ready for the new layout; the
+   screenshots themselves are still to take.
+   - Done: [screenshots.mjs](../scripts/screenshots.mjs) opens Preferences,
+     About and Keyboard Shortcuts as dialogs, has a search shot, takes
+     Years from `/albums/by-year`, and has new shots of the main menu open
+     (`menu`), the Albums menu open (`albums-menu`) and a track's
+     Properties (`properties`). The artist page is the pushed page and
+     `browse` the Browse tab. Between shots it closes dialogs, menus and
+     the search bar.
+   - Done: the README has sections for the new shots, and its headings and
+     image descriptions use the new layout's words (Preferences, the main
+     menu, the floating player, Restart). The manifest's update screenshot
+     says "Preferences … ready to restart". The website's text
+     ([site-src/index.html](../site-src/index.html)) says Preferences,
+     the Browse tab and Restart to update.
+   - To do: run `pnpm screenshots` (it replaces every image in
+     `public/assets`), then `pnpm site:images` for the website's resized
+     copies. Until then the README's new sections show no image.
+2. **App updates on desktop.** Done, checked at 1600px with an update
+   announced through `updateService`: the dot and "(update available)"
+   label on the main menu button, "Restart to update" as the first menu
+   item, and the banner with its Restart button at the top of Preferences.
+   Both Restart buttons start the update. Not checked: the restart into a
+   really new version, which needs a new build behind the service worker.
+3. **The view switcher bar on Now playing.** Done. On phones Now playing
+   ends above the bar (`--np-height` in
+   [now-playing.ts](../src/styles/now-playing.ts)), so its controls and
+   the playlist it slides up are no longer hidden behind it; the playlist's
+   drag distance follows.
+4. **Album art in the player on wide screens.** Done: 96px from 768px,
+   75px below (`--player-art` in
+   [lit-musicdb.ts](../src/styles/lit-musicdb.ts)); the card's height and
+   `--player-height` follow.
+5. **Text on narrow screens.** Done: below 576px the player's title and
+   artist are 1.0625rem and 0.9375rem (were 1.25rem and 1.0625rem), and
+   the rows of the artist, album and track lists 0.9375rem, with 0.75rem
+   at their sides instead of 1rem.
+6. **Install size claims.** Done. Measured the same way on both (the entry
+   module and its static imports, gzipped): 56.8 KB on `main`, 59.9 KB
+   with the new layout, plus 1.6 KB of CSS. The README and the website
+   ([site-src/index.html](../site-src/index.html), twice) now say about
+   60 KB. (`site/` is the website's build output; `pnpm site:build`
+   updates it.)
+7. **The track overlay.** Done:
+   [track-info.ts](../src/components/track/track-info.ts) uses the shared
+   dialog styles, with "Properties" in the centre of its header bar and
+   the round "Close" button at the end. It closes on Escape, the close
+   button or a click outside it, fills the screen on phones, and shows the
+   album art above groups of property rows (Track, Audio, File). The
+   native dialog gives the focus back to the track's info button. It is
+   up to 56rem wide: with room, the art sits beside the groups, and on
+   wide windows Track and Audio sit side by side, by a container query on
+   the dialog's width. Its old
+   styles (`track-modal.ts`) are gone.
+8. **The player's progress bar.** Done: it runs to the card's end, cut
+   along the card's rounded corner by a mask, also while it grows on hover.
+9. **The time under the pointer on the progress bar.** Done: it shows
+   above the bar again, outside the card, as on Now playing; the bar still
+   grows down into the card.
+10. **The player's distance from the bottom.** Done: `--player-gap` is
+    16px (was 8px), from the bottom and the sides of the window. On phones
+    it stays 8px, above the view switcher bar.
+
+Found while checking: after a reload, a resumed track did not show in the
+player until the first click, as the player's `track` was not reactive
+(older than this layout, but the floating card made the empty player
+stand out). Fixed in [player.ts](../src/components/player/player.ts).
+
+11. **The server first for album and artist art.** Done. The server
+    (node-mp3stream) was the last provider for album art and the second for
+    artist art. It is now asked first, on its own; only when it has no art
+    are the online providers asked, all at once, taking the first image
+    ([populate.ts](../src/components/album-art/provider/populate.ts),
+    `findArt`). The order in the configs
+    ([album](../src/components/album-art/provider/album/config.ts),
+    [artist](../src/components/album-art/provider/artist/config.ts)) had no
+    effect before: every provider was asked at once.
+    - The server looks art up by MusicBrainz ID only. Without one in the
+      tags, the ID still comes from Last.fm first, and without that, the
+      server is not asked.

@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { populate } from './populate';
+import { describe, expect, it, vi } from 'vitest';
+import { findArt, populate } from './populate';
 
 describe('artwork providers', () => {
   it('lets a slower provider with an image win over a fast empty result', async () => {
@@ -33,5 +33,49 @@ describe('artwork providers', () => {
     await expect(Promise.any(populate({}, config))).rejects.toBeInstanceOf(
       AggregateError,
     );
+  });
+
+  it('takes the first provider’s image without asking the others', async () => {
+    const other = vi.fn(async () => 'https://images.example/other.jpg');
+    const config = [
+      {
+        provider: async (mbid: string) => {
+          await new Promise(resolve => setTimeout(resolve, 5));
+          return `https://server.example/${mbid}.jpg`;
+        },
+        key: 'mbid',
+      },
+      { provider: other },
+    ];
+
+    await expect(findArt({ mbid: 'abc' }, config)).resolves.toBe(
+      'https://server.example/abc.jpg',
+    );
+    expect(other).not.toHaveBeenCalled();
+  });
+
+  it('asks the others when the first provider has no image', async () => {
+    const config = [
+      {
+        provider: async () => {
+          throw new Error('no art found');
+        },
+      },
+      { provider: async () => '' },
+      { provider: async () => 'https://images.example/other.jpg' },
+    ];
+
+    await expect(findArt({}, config)).resolves.toBe(
+      'https://images.example/other.jpg',
+    );
+  });
+
+  it('rejects when no provider has an image', async () => {
+    const config = [
+      { provider: async () => '' },
+      { provider: async () => undefined },
+    ];
+
+    await expect(findArt({}, config)).rejects.toBeInstanceOf(AggregateError);
   });
 });

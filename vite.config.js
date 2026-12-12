@@ -190,7 +190,7 @@ export default defineConfig(({ mode }) => {
               sizes: '1920x1040',
               type: 'image/webp',
               form_factor: 'wide',
-              label: 'Settings announcing a new version, ready to update',
+              label: 'Preferences announcing a new version, ready to restart',
             },
             {
               src: '/assets/screenshot-login-light.webp',

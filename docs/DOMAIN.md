@@ -94,7 +94,8 @@ app without a page reload.
 ### Album art
 
 The cover image of an album, or the photo of an artist. JSMusicDB looks it up
-online, trying several providers in turn until one has it. See
+on the server first, then online, asking several providers at once and
+taking the first image. See
 [Album art](#album-art-1).
 
 ### Accent colour
@@ -230,12 +231,12 @@ get, between 10 and 250.
 
 ## Album art
 
-| Term                      | Meaning                                                                                                         |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| **Album art**             | The cover of an album. Providers tried in order: Deezer, Last.fm, Cover Art Archive (by mbid), then the server. |
-| **Artist art**            | The photo of an artist. Providers tried in order: fanart.tv (by mbid), the server, then Deezer.                 |
-| **Provider**              | One online source of art, in [`src/components/album-art/provider/`](../src/components/album-art/provider/).     |
-| **Dynamic accent colour** | Taking the accent colour from album art. Called `dynamicTheme` in the settings.                                 |
+| Term                      | Meaning                                                                                                                       |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| **Album art**             | The cover of an album. The server (by mbid) first; when it has none, Deezer, Last.fm and Cover Art Archive (by mbid) at once. |
+| **Artist art**            | The photo of an artist. The server (by mbid) first; when it has none, fanart.tv (by mbid) and Deezer at once.                 |
+| **Provider**              | One online source of art, in [`src/components/album-art/provider/`](../src/components/album-art/provider/).                   |
+| **Dynamic accent colour** | Taking the accent colour from album art. Called `dynamicTheme` in the settings.                                               |
 
 ## Code
 
