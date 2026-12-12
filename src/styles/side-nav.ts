@@ -15,17 +15,19 @@ export default css`
     left: 0;
     width: 74px;
     color: var(--text-color);
-    background: var(--background2);
+    /* a libadwaita sidebar, with its shade against the content */
+    background: var(--sidebar-bg);
+    transition: var(--colour-transition);
     overflow-x: hidden;
     overflow-y: auto;
     touch-action: pan-y pinch-zoom;
     margin: 0;
     padding: 0.5rem 0 0;
     height: calc(100vh - var(--app-top, 100px));
-    border-right: 1px solid var(--border-colour);
+    border-right: 1px solid var(--sidebar-shade);
     li.title {
       position: sticky;
-      background: var(--background2-seethrough);
+      background: var(--sidebar-bg-seethrough);
       top: 0;
       app-region: no-drag;
     }
@@ -112,7 +114,7 @@ export default css`
     position: fixed;
     inset: 0;
     max-width: 300px;
-    background: var(--background2);
+    background: var(--sidebar-bg);
     transition: transform 0.2s ease-in-out;
     z-index: 101;
     transform: translateX(calc(-100% - 1px));

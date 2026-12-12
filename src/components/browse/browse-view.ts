@@ -133,6 +133,11 @@ export class BrowseView extends LitElement {
   private readonly keys = new ListboxKeys();
   /** Reveal the selection once the library has loaded. */
   private revealSelection = true;
+  /**
+   * The column to focus after the next render, or once the selection it
+   * waits for has come back from the router.
+   */
+  private focusAfter?: { column: Column; waitFor?: 'artist' | 'album' };
   /** Whether to follow the playing track: select and show it. */
   private followTrack: boolean = DEFAULT_SETTINGS.followTrack;
   /** The playing track to show once its album is selected and rendered. */
@@ -225,6 +230,7 @@ export class BrowseView extends LitElement {
   protected updated(changed: PropertyValues<this>) {
     if (changed.has('album') || changed.has('artist')) void this._pinAccent();
     if (!this.index.value) return;
+    this._applyFocus(changed);
     this._revealPendingTrack(changed);
     if (!this.revealSelection) return;
     this.revealSelection = false;
@@ -374,18 +380,27 @@ export class BrowseView extends LitElement {
     await this.playlist?.refresh();
   }
 
+  /**
+   * Selects or plays the item. Returns the selection the router will change,
+   * if any: the next column shows once it has.
+   */
   private _activate(column: Column, index: number) {
     this.active = { ...this.active, [column]: index };
     if (column === 'artists') {
       const item = this.artistItems[index];
-      if (item && !isLetter(item)) this._selectArtist(item);
-    } else if (column === 'albums') {
-      const album = this.albums[index];
-      if (album) this._selectAlbum(album);
-    } else {
-      const item = this.trackItems[index];
-      if (item && !isDisc(item)) void this._playTrack(item);
+      if (!item || isLetter(item) || item.key === this.artist) return;
+      this._selectArtist(item);
+      return 'artist';
     }
+    if (column === 'albums') {
+      const album = this.albums[index];
+      if (!album || album.escapedName === this.album) return;
+      this._selectAlbum(album);
+      return 'album';
+    }
+    const item = this.trackItems[index];
+    if (item && !isDisc(item)) void this._playTrack(item);
+    return undefined;
   }
 
   // Keyboard ---------------------------------------------------------------
@@ -436,19 +451,23 @@ export class BrowseView extends LitElement {
         this.active = { ...this.active, [column]: action.index };
         this._reveal(column, action.index);
         break;
-      case 'activate':
-        this._activate(column, action.index);
-        if (column !== 'tracks') void this._focusColumn(COLUMNS[position + 1]);
+      case 'activate': {
+        const waitFor = this._activate(column, action.index);
+        if (column !== 'tracks')
+          this._focusColumn(COLUMNS[position + 1], waitFor);
         break;
-      case 'next':
+      }
+      case 'next': {
         if (column === 'tracks') break;
-        if (this.active[column] >= 0) {
-          this._activate(column, this.active[column]);
-        }
-        void this._focusColumn(COLUMNS[position + 1]);
+        const waitFor =
+          this.active[column] >= 0
+            ? this._activate(column, this.active[column])
+            : undefined;
+        this._focusColumn(COLUMNS[position + 1], waitFor);
         break;
+      }
       case 'previous':
-        if (position > 0) void this._focusColumn(COLUMNS[position - 1]);
+        if (position > 0) this._focusColumn(COLUMNS[position - 1]);
         break;
     }
   }
@@ -457,13 +476,27 @@ export class BrowseView extends LitElement {
     return this.renderRoot.querySelector<HTMLElement>(`#${column}`);
   }
 
-  private async _focusColumn(column: Column) {
-    await this.updateComplete;
+  /**
+   * Focuses a column after the next render, or, when a selection is on its
+   * way, once the router has set it: before that the column still shows the
+   * previous artist's albums or album's tracks.
+   */
+  private _focusColumn(column: Column, waitFor?: 'artist' | 'album') {
+    this.focusAfter = { column, waitFor };
+    this.requestUpdate();
+  }
+
+  private _applyFocus(changed: PropertyValues<this>) {
+    const focus = this.focusAfter;
+    if (!focus || (focus.waitFor && !changed.has(focus.waitFor))) return;
+    this.focusAfter = undefined;
+    const { column } = focus;
     if (this.active[column] < 0) {
       const first = firstOption(this._model(column));
       if (first >= 0) this.active = { ...this.active, [column]: first };
     }
     this._list(column)?.focus();
+    if (this.active[column] >= 0) this._reveal(column, this.active[column]);
   }
 
   private _reveal(
@@ -616,7 +649,11 @@ export class BrowseView extends LitElement {
         aria-labelledby="artists-title"
         aria-activedescendant=${ifDefined(this._activeDescendant('artists'))}
         .items=${this.artistItems}
-        .renderItem=${this._renderArtist}
+        .renderItem=${
+          // a new function each render, so the rows show the keyboard
+          // position and selection: the virtualizer only redraws for that
+          (item: ArtistItem, index: number) => this._renderArtist(item, index)
+        }
         @keydown=${(e: KeyboardEvent) => this._onKeydown('artists', e)}
       ></lit-virtualizer>
       <jump-list

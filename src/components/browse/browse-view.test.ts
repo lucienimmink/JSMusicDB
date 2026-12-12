@@ -261,6 +261,40 @@ describe('<browse-view>', () => {
     expect(paths).toEqual(['/browse/VARIOUS%20ARTISTS']);
   });
 
+  it('marks the keyboard position in the artist list', async () => {
+    const view = await mount();
+    const artists = view.shadowRoot!.querySelector<HTMLElement>('#artists')!;
+    artists.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true }),
+    );
+    await view.updateComplete;
+    expect(artists.querySelector('[data-active]')?.id).toBe('artists-1');
+  });
+
+  it('focuses the albums of the new artist once the route has selected it', async () => {
+    const view = await mount('ABBA');
+    const artists = view.shadowRoot!.querySelector<HTMLElement>('#artists')!;
+    artists.focus();
+    // from ABBA down to Various Artists, then on to its albums
+    for (const key of ['ArrowDown', 'ArrowRight']) {
+      artists.dispatchEvent(
+        new KeyboardEvent('keydown', { key, cancelable: true }),
+      );
+      await view.updateComplete;
+    }
+    expect(paths).toEqual(['/browse/VARIOUS%20ARTISTS']);
+    // still the old albums: the focus waits for the route
+    expect(view.shadowRoot!.activeElement).toBe(artists);
+    view.artist = 'VARIOUS%20ARTISTS';
+    await view.updateComplete;
+    await view.updateComplete;
+    const albums = view.shadowRoot!.querySelector<HTMLElement>('#albums')!;
+    expect(view.shadowRoot!.activeElement).toBe(albums);
+    expect(albums.querySelector('[data-active]')?.textContent).toContain(
+      'Hits',
+    );
+  });
+
   it('resizes the panes from the divider with the keyboard', async () => {
     const view = await mount();
     const divider = view.shadowRoot!.querySelector<HTMLElement>('.divider')!;
