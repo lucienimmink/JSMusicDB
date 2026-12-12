@@ -603,6 +603,42 @@ section {
   }
 }
 
+/* Spotlight: what is new, on a soft wash of the accent colour */
+.spotlight {
+  background:
+    radial-gradient(
+      closest-side at 50% 0%,
+      color-mix(in srgb, var(--accent-bg) 16%, transparent),
+      transparent
+    ),
+    color-mix(in srgb, var(--accent-bg) 5%, var(--background));
+  transition: var(--colour-transition);
+}
+.spotlight-shot {
+  margin-bottom: clamp(2rem, 5vw, 3rem);
+}
+.spotlight-features {
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+}
+.spotlight-how {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  margin: 2rem auto 0;
+  max-width: 44rem;
+  text-align: center;
+  .icon {
+    width: 1.25rem;
+    height: 1.25rem;
+    color: var(--accent);
+    transition: var(--colour-transition);
+  }
+  strong {
+    color: var(--heading-color);
+  }
+}
+
 /* Comparison */
 .compare {
   display: grid;

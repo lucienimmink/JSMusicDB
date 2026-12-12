@@ -83,6 +83,7 @@
               "Streams your own music collection from node-mp3stream",
               "Installable on desktop and mobile, with media keys",
               "Last.fm and ListenBrainz scrobbling",
+              "A column browser with album artists, albums and tracks side by side, made for the keyboard",
               "Smart playlists, artist radio and ListenBrainz Weekly Jams",
               "FLAC and ReplayGain per album",
               "Light and dark themes with an accent colour from the album art",
@@ -143,6 +144,11 @@
               },
               {
                 "@type": "Question",
+                "name": "How do I turn on the column browser?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Turn on Browse with columns in Settings › Appearance. Browse then appears in the menu and, on wide screens, takes the place of Letters, Artists, Albums and Years. With Follow the playing track on, it follows the music as it plays." }
+              },
+              {
+                "@type": "Question",
                 "name": "How do I get new versions?",
                 "acceptedAnswer": { "@type": "Answer", "text": "Automatically. The app checks for updates every hour and whenever it comes back to the foreground, installs them in the background and applies them once no music is playing. Don't want to wait? A dot on the settings icon lets you update right away." }
               }
@@ -196,6 +202,7 @@
       <symbol id="i-palette" viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13c1 0 1.5-.6 1.5-1.3 0-.9-.8-1.2-.8-2 0-.7.6-1.2 1.3-1.2h1.5a3 3 0 0 0 3-3c0-3-3-5.5-6.5-5.5z" /><circle cx="5" cy="7" r=".6" fill="currentColor" /><circle cx="7.5" cy="4.5" r=".6" fill="currentColor" /><circle cx="10.5" cy="5.5" r=".6" fill="currentColor" /></symbol>
       <symbol id="i-update" viewBox="0 0 16 16"><path d="M13.5 8A5.5 5.5 0 1 1 11.9 4" /><path d="M13.5 2v3h-3" /><path d="M8 5.5v3l1.5 1" /></symbol>
       <symbol id="i-columns" viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5" /><path d="M5.5 2.5v6M10.5 2.5v6M1.5 8.5h13" /></symbol>
+      <symbol id="i-keyboard" viewBox="0 0 16 16"><rect x="1.5" y="3.5" width="13" height="9" rx="1.5" /><path d="M4 6.5h.01M6.67 6.5h.01M9.33 6.5h.01M12 6.5h.01M4.5 9.5h7" /></symbol>
       <symbol id="i-home" viewBox="0 0 16 16"><path d="M2.5 7 8 2.5 13.5 7v6.5h-4v-4h-3v4h-4z" /></symbol>
       <symbol id="i-disc" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" /><circle cx="8" cy="8" r="1.75" /></symbol>
       <symbol id="i-people" viewBox="0 0 16 16"><circle cx="6" cy="5" r="2.5" /><path d="M1.5 14c0-2.5 2-4.5 4.5-4.5s4.5 2 4.5 4.5" /><path d="M10.5 2.6a2.5 2.5 0 0 1 0 4.8M12 9.8c1.5.6 2.5 2.2 2.5 4.2" /></symbol>
@@ -216,6 +223,7 @@
           JSMusicDB
         </a>
         <nav class="nav" aria-label="Main menu">
+          <a class="btn flat" href="#browse">Browse</a>
           <a class="btn flat" href="#features">Features</a>
           <a class="btn flat" href="#tour">Tour</a>
           <a class="btn flat" href="#get-started">Get started</a>
@@ -232,8 +240,8 @@
 
     <div class="banner" role="note">
       <div class="container">
-        <span><strong>New in 4.2:</strong> updates install in the background and never interrupt your music.</span>
-        <a class="btn" href="https://www.jsmusicdb.com">Try it</a>
+        <span><strong>New in 4.4:</strong> browse your library in columns, with artists, albums and tracks side by side.</span>
+        <a class="btn" href="#browse">See how</a>
       </div>
     </div>
 
@@ -272,6 +280,52 @@
             <div class="stat card"><span class="value">2</span><span class="dim-label">scrobbling services: Last.fm and ListenBrainz</span></div>
             <div class="stat card"><span class="value">MIT</span><span class="dim-label">open source license</span></div>
           </div>
+        </div>
+      </section>
+
+      <!-- NEW: COLUMN BROWSER -->
+      <section id="browse" class="spotlight">
+        <div class="container">
+          <div class="section-head">
+            <span class="eyebrow">New in 4.4</span>
+            <h2>Browse your library in columns</h2>
+            <p class="dim-label">Album artists, their albums and an album's tracks side by side, with what is playing underneath. Find any album in a few clicks, or without touching the mouse.</p>
+          </div>
+
+          <div class="spotlight-shot window">
+            <img class="light-only" src="../public/assets/screenshot-browse-light.webp" srcset="./images/screenshot-browse-light-960.webp 960w, ../public/assets/screenshot-browse-light.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="The column browser with album artists, albums and tracks side by side above the playing album and its tracks, in light mode" />
+            <img class="dark-only" src="../public/assets/screenshot-browse-dark.webp" srcset="./images/screenshot-browse-dark-960.webp 960w, ../public/assets/screenshot-browse-dark.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="The column browser with album artists, albums and tracks side by side above the playing album and its tracks, in dark mode" />
+          </div>
+
+          <div class="features spotlight-features">
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-columns" /></svg></span>
+              <h3>Everything at a glance</h3>
+              <p>Pick an artist to see their albums with art and year, pick an album to see its tracks. Browsing never touches what is playing.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-play" /></svg></span>
+              <h3>Follows the music</h3>
+              <p>When the next track starts, the artist, the album and the track scroll to the middle of their columns, so you see what comes next.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-keyboard" /></svg></span>
+              <h3>Made for the keyboard</h3>
+              <p>Arrow keys move through a column and into the next. Type the first letters of a name to jump to it, or pick a letter from the jump list.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-list" /></svg></span>
+              <h3>Your playlist below</h3>
+              <p>The playing album, with its art and tracks, sits under the columns. Drag the divider to give either more room; it stays where you leave it.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-palette" /></svg></span>
+              <h3>In the album's colours</h3>
+              <p>With the dynamic accent colour on, the album you select colours the app, even while something else is playing.</p>
+            </article>
+          </div>
+
+          <p class="spotlight-how dim-label"><svg class="icon" aria-hidden="true"><use href="#i-settings" /></svg><span>Turn on <strong>Browse with columns</strong> in Settings › Appearance. It needs a wide window, like a laptop or desktop.</span></p>
         </div>
       </section>
 
@@ -731,6 +785,10 @@ VITE_FANART_APIKEY=<span class="comment">your-key</span></code></pre>
             <details class="expander">
               <summary class="row"><span class="title">Which browsers are supported?</span><svg class="icon suffix" aria-hidden="true"><use href="#i-chevron" /></svg></summary>
               <p class="answer">Current versions of modern browsers. JSMusicDB uses the web platform directly, without heavy polyfills, which keeps it small and fast.</p>
+            </details>
+            <details class="expander">
+              <summary class="row"><span class="title">How do I turn on the column browser?</span><svg class="icon suffix" aria-hidden="true"><use href="#i-chevron" /></svg></summary>
+              <p class="answer">Turn on <em>Browse with columns</em> in Settings › Appearance. <em>Browse</em> then appears in the menu and, on wide screens, takes the place of Letters, Artists, Albums and Years. With <em>Follow the playing track</em> on, it follows the music as it plays.</p>
             </details>
             <details class="expander">
               <summary class="row"><span class="title">How do I get new versions?</span><svg class="icon suffix" aria-hidden="true"><use href="#i-chevron" /></svg></summary>

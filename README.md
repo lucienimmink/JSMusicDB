@@ -328,6 +328,26 @@ These are taken with the screenshot script described [below](#screenshots-for-th
   </tr>
 </table>
 
+### Appearance settings
+
+<table>
+  <tr>
+    <th></th>
+    <th>Light</th>
+    <th>Dark</th>
+  </tr>
+  <tr>
+    <th>Desktop</th>
+    <td align="center"><img src="public/assets/screenshot-settings-appearance-light.webp" width="480" alt="The appearance settings, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-settings-appearance-dark.webp" width="480" alt="The appearance settings, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th>Mobile</th>
+    <td align="center"><img src="public/assets/screenshot-settings-appearance-light-xs.webp" width="200" alt="The appearance settings on a phone, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-settings-appearance-dark-xs.webp" width="200" alt="The appearance settings on a phone, in dark mode" /></td>
+  </tr>
+</table>
+
 ### Update available
 
 <table>
@@ -467,7 +487,7 @@ Options:
 | `--url <url>`         | `http://localhost:5173`                | Where the app runs                         |
 | `--chrome <path>`     | Chrome or Edge in the default location | Browser to use; `CHROME_PATH` works too    |
 
-The list of screenshots, with their route, settings and sizes, is the `SHOTS` array at the top of the script. The sign-in screens are shown with `toggleLogin()`, so they need the dev server, and are filled in with the example account in `DUMMY_LOGIN` instead of your own. They are taken first, before any music plays: the script turns off _Save playlist state_ and reloads the app, so they show the default accent colour. The theme and the settings it changes are put back when it finishes. If you add or rename screenshots, also update the `screenshots` list of the manifest in `vite.config.js` and the images above.
+The list of screenshots, with their route, settings and sizes, is the `SHOTS` array at the top of the script. The sign-in screens are shown with `toggleLogin()`, so they need the dev server, and are filled in with the example account in `DUMMY_LOGIN` instead of your own. They are taken first, before any music plays: the script turns off _Save playlist state_ and reloads the app, so they show the default accent colour. The theme and the settings it changes are put back when it finishes. After each navigation it waits until the network has been quiet for half a second, at most 8 seconds; the audio stream, which stays open while music plays, does not count. If you add or rename screenshots, also update the `screenshots` list of the manifest in `vite.config.js` and the images above.
 
 ## Website
 

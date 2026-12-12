@@ -3,9 +3,11 @@ import { css } from 'lit';
 export default css`
   :host {
     --player-accent: var(--primary);
-    /* a libadwaita bottom bar: the header bar's colour, the shade above it */
-    background: var(--headerbar-bg);
+    /* frosted glass, with a libadwaita bottom bar's shade above it */
+    background: var(--panel-info-background);
+    backdrop-filter: var(--panel-info-filter);
     color: var(--text-color);
+    text-shadow: 0 1px 2px light-dark(transparent, rgb(0 0 0 / 0.4));
     border-top: 1px solid var(--headerbar-shade);
     box-shadow: 0 -2px 4px var(--headerbar-soft-shade);
     transition: var(--colour-transition);

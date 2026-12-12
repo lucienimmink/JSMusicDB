@@ -166,9 +166,15 @@ export default css`
     font-size: 0.875rem;
     opacity: var(--dim-opacity);
   }
-  /* the now playing screen is not available on small screens */
-  @media (max-width: 575.98px) {
+  /* Settings that change nothing on this screen are hidden: the
+     visualisation shows from 768px, the column browser from 1024px. */
+  @media (max-width: 767.98px) {
     .now-playing-group {
+      display: none;
+    }
+  }
+  @media (max-width: 1023.98px) {
+    .wide-only {
       display: none;
     }
   }

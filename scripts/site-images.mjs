@@ -41,6 +41,8 @@ const OUTPUT = resolve('site-src/images');
 const RESIZE = [
   ['screenshot-playing-small-art-light.webp', 960],
   ['screenshot-playing-small-art-dark.webp', 960],
+  ['screenshot-browse-light.webp', 960],
+  ['screenshot-browse-dark.webp', 960],
   ['screenshot-album-light-xs.webp', 325],
   ['screenshot-album-dark-xs.webp', 325],
 ];

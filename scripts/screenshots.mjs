@@ -73,6 +73,11 @@ const SHOTS = [
     sizes: ['wide'],
   },
   { name: 'settings', route: '/settings', sizes: BOTH },
+  {
+    name: 'settings-appearance',
+    route: '/settings/appearance',
+    sizes: BOTH,
+  },
   { name: 'update', route: '/settings', fakeUpdate: true, sizes: BOTH },
   { name: 'login', route: '/', login: 'mp3stream', sizes: BOTH },
   { name: 'login-lastfm', route: '/', login: 'lastfm', sizes: BOTH },
@@ -238,16 +243,43 @@ const assertLoggedIn = async () => {
   }
 };
 
-const navigate = async path => {
+// The requests a page is waiting on. Streams that stay open while music
+// plays (the audio itself, event streams, sockets) never finish, so they do
+// not count: with them, the network is never idle. Neither do requests from
+// before the navigation: the audio stream is not always typed as media, and
+// a scrobble may never report back.
+const STREAMS = new Set(['media', 'eventsource', 'websocket']);
+const pending = new Set();
+page.on('request', request => {
+  if (!STREAMS.has(request.resourceType())) pending.add(request);
+});
+for (const done of ['requestfinished', 'requestfailed']) {
+  page.on(done, request => pending.delete(request));
+}
+
+/** Waits until no request has been pending for `idle` ms, or `timeout`. */
+const networkIdle = async ({ idle = 500, timeout = 8000 } = {}) => {
+  const end = Date.now() + timeout;
+  let quietSince = Date.now();
+  while (Date.now() < end) {
+    if (pending.size) quietSince = Date.now();
+    else if (Date.now() - quietSince >= idle) return true;
+    await sleep(50);
+  }
+  return false;
+};
+
+const navigate = async (path, { settle = true } = {}) => {
+  pending.clear();
   await page.evaluate(path => {
     history.pushState({ path }, '', path);
     dispatchEvent(new PopStateEvent('popstate', { state: { path } }));
   }, path);
-  const idle = await page
-    .waitForNetworkIdle({ idleTime: 500, timeout: 8000, concurrency: 2 })
-    .then(() => true)
-    .catch(() => false);
-  if (!idle) log(`  ${path}: network still busy after 8s, continuing`);
+  if (!settle) return;
+  if (!(await networkIdle())) {
+    const urls = [...pending].map(request => request.url().split('?')[0]);
+    log(`  ${path}: still waiting on ${urls.join(', ')} after 8s, continuing`);
+  }
 };
 
 const setSetting = (setting, value) =>
@@ -485,7 +517,8 @@ const takeShot = async (shot, theme, size, routes = {}) => {
   }
   // the sign-in screens cover the whole app, so they stay on the home page
   if (!shot.login) {
-    await navigate('/');
+    // via home, so the page renders afresh; home itself need not settle
+    if (route !== '/') await navigate('/', { settle: false });
     await navigate(route);
   }
   if (shot.scroll) {
