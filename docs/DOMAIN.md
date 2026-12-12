@@ -87,7 +87,7 @@ JSMusicDB has three accounts, which the user sets up in this order during
 3. **ListenBrainz** (optional): scrobbling and Weekly Jams.
 
 The user can **skip** an optional account. **Linking** connects one,
-**unlinking** disconnects it (Settings › Accounts), and **logout** signs out
+**unlinking** disconnects it (Preferences › Accounts), and **logout** signs out
 of node-mp3stream. Any of these is an **account change**, which updates the
 app without a page reload.
 
@@ -143,7 +143,7 @@ of Letters, Artists, Albums and Years. The code is in
 | **Album**                    | A release by an artist, with its tracks.                                                                                                              |
 | **Disc**                     | One disc of a multi-disc album. Albums with more than one disc show a heading per disc.                                                               |
 | **Track**                    | One audio file.                                                                                                                                       |
-| **Year**                     | The release year of an album. The Years page groups albums by it.                                                                                     |
+| **Year**                     | The release year of an album. The Albums view can group albums by it ("Group by year").                                                               |
 | **Type**                     | The file format, such as `mp3`, `flac` or `mp4`.                                                                                                      |
 | **HQ** / **hi-res**          | High-quality files (`flac` or `mp4`), marked with the HQ icon on the album page.                                                                      |
 | **Recently added**           | The albums most recently added to the collection, on the home page.                                                                                   |
@@ -202,28 +202,31 @@ get, between 10 and 250.
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Sign-in** / **login flow** | The steps shown until every account is set up: node-mp3stream, then Last.fm, then ListenBrainz. Each is a **login step** ([`src/components/login/login-step.ts`](../src/components/login/login-step.ts)). |
 | **Skip**                     | Choosing not to link Last.fm or ListenBrainz. The choice is remembered, so the step is not shown again.                                                                                                   |
-| **Link** / **unlink**        | Connecting or disconnecting Last.fm or ListenBrainz in Settings › Accounts. Unlinking shows that account's sign-in step again.                                                                            |
+| **Link** / **unlink**        | Connecting or disconnecting Last.fm or ListenBrainz in Preferences › Accounts. Unlinking shows that account's sign-in step again.                                                                         |
 | **Logout**                   | Signing out of node-mp3stream.                                                                                                                                                                            |
 | **Account change**           | Any sign-in, skip, link, unlink or logout. The `SessionService` announces it, and the parts of the app that depend on that account update.                                                                |
 | **Login preview**            | A development aid: `toggleLogin('…')` in the console shows a sign-in step without changing any account.                                                                                                   |
 
 ## Navigation and pages
 
-| Term                            | Meaning                                                                                                                                                                       |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Route**                       | A page address, such as `/artists` or `/browse/CURE/DISINTEGRATION`. The routes are in [`src/routes.ts`](../src/routes.ts).                                                   |
-| **Outlet**                      | The part of the window where the current page is shown.                                                                                                                       |
-| **Header**                      | The bar at the top, with the menu button, title and scan progress.                                                                                                            |
-| **Menu** / **side nav**         | The navigation along the left: icons on wide screens, a **fold-out menu** behind the menu button with labels and search.                                                      |
-| **Letter bar**                  | The row of letters under the header on wide screens, to jump to a letter's artists. Hidden when **Browse with columns** is on.                                                |
-| **Letters page**                | `/letters`: all letters as a list, the phone version of the letter bar.                                                                                                       |
-| **Jump list**                   | The popup with letters or years that opens from a list heading, to jump to another one. A bottom sheet on phones. [`src/components/jump-list/`](../src/components/jump-list/) |
-| **Pinned heading**              | The letter or year heading that stays at the top of a long list as it scrolls.                                                                                                |
-| **Browse** / **column browser** | See [Browse](#browse).                                                                                                                                                        |
-| **Panes** / **columns**         | The artists, albums and tracks lists of the browse page.                                                                                                                      |
-| **Divider** / **split**         | The handle between the browse panes and the playlist. Its position is the `browseSplit` setting, in percent of the window height.                                             |
-| **Album art overlay**           | The large album art that opens when the album art is clicked, with what is playing below it.                                                                                  |
-| **Wide** / **narrow**           | Windows at least 1024 pixels wide, and smaller ones. Phones are narrow.                                                                                                       |
+| Term                            | Meaning                                                                                                                                                                                                            |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Route**                       | A page address, such as `/artists` or `/browse/CURE/DISINTEGRATION`. The routes are in [`src/routes.ts`](../src/routes.ts).                                                                                        |
+| **Outlet**                      | The part of the window where the current page is shown.                                                                                                                                                            |
+| **Header** / **header bar**     | The bar at the top: a back button on pushed pages, the view switcher or the page title, search and the main menu.                                                                                                  |
+| **View**                        | A top-level part of the app: Home, Artists, Albums and Playlists; with **Browse with columns** on, wide screens have Browse in place of Artists and Albums. Their tabs are the **view switcher**.                  |
+| **View switcher**               | The tabs for the views: in the header bar on wide screens, a bar at the bottom on phones.                                                                                                                          |
+| **Pushed page**                 | A page opened from a view, such as an artist, an album, a letter, search results or Now playing. It has a back button in the header bar; on wide screens the view switcher stays and the page shows its own title. |
+| **Main menu**                   | The ☰ menu at the end of the header bar: Preferences pages, Keyboard Shortcuts and About, and "Restart to update" while an update waits.                                                                          |
+| **Preferences**                 | The dialog with the settings, on four pages: Accounts, Playback, Appearance and Library. `/settings/:page` opens it.                                                                                               |
+| **Letter bar**                  | The row of letters under the header on wide screens, to jump to a letter's artists. Off by default; the `letterBar` setting. Not with **Browse with columns**.                                                     |
+| **Jump list**                   | The popup with letters or years that opens from a list heading, to jump to another one. A bottom sheet on phones. [`src/components/jump-list/`](../src/components/jump-list/)                                      |
+| **Pinned heading**              | The letter or year heading that stays at the top of a long list as it scrolls.                                                                                                                                     |
+| **Browse** / **column browser** | See [Browse](#browse).                                                                                                                                                                                             |
+| **Panes** / **columns**         | The artists, albums and tracks lists of the browse page.                                                                                                                                                           |
+| **Divider** / **split**         | The handle between the browse panes and the playlist. Its position is the `browseSplit` setting, in percent of the window height.                                                                                  |
+| **Album art overlay**           | The large album art that opens when the album art is clicked, with what is playing below it.                                                                                                                       |
+| **Wide** / **narrow**           | Windows at least 1024 pixels wide, and smaller ones. Phones are narrow.                                                                                                                                            |
 
 ## Album art
 

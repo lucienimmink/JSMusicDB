@@ -1,10 +1,10 @@
 import { LitElement, css, html, nothing } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
-import alert from '../../styles/alert';
 import buttons from '../../styles/buttons';
 import { updateContext } from '../../services/contexts';
 import { ServiceConsumer } from '../../services/service-consumer';
 
+/** AdwBanner at the top of the preferences dialog while an update waits. */
 @customElement('update-alert')
 export default class UpdateAlert extends LitElement {
   @state()
@@ -14,7 +14,7 @@ export default class UpdateAlert extends LitElement {
     updateContext,
     (updates, signal) => {
       this.available = updates.available;
-      // Runs each time the settings page opens: look for a new version now.
+      // The dialog adds the banner each time it opens: look for a new version now.
       void updates.checkForUpdate();
       updates.on(
         'available-change',
@@ -25,15 +25,28 @@ export default class UpdateAlert extends LitElement {
   );
   static get styles() {
     return [
-      alert,
       buttons,
       css`
-        .alert-update {
+        :host {
+          display: block;
+        }
+        .banner {
           display: flex;
           flex-wrap: wrap;
           align-items: center;
           justify-content: center;
-          gap: 0.5rem 1rem;
+          gap: 0.375rem 1rem;
+          min-height: 3rem;
+          box-sizing: border-box;
+          padding: 0.375rem 1rem;
+          background: color-mix(in srgb, var(--primary) 20%, var(--background));
+          text-align: center;
+          transition: var(--colour-transition);
+        }
+        @media (forced-colors: active) {
+          .banner {
+            border-block: 1px solid CanvasText;
+          }
         }
       `,
     ];
@@ -42,14 +55,14 @@ export default class UpdateAlert extends LitElement {
   render() {
     if (!this.available) return nothing;
     return html`
-      <div class="alert alert-info" role="status">
-        <span>A new version of JSMusicDB is available.</span>
+      <div class="banner" role="status">
+        <span>A new version of JSMusicDB is available</span>
         <button
           type="button"
           class="btn btn-primary btn-small"
           @click=${this._update}
         >
-          Update now
+          Restart
         </button>
       </div>
     `;

@@ -61,9 +61,7 @@ describe('<lit-musicdb>', () => {
     await import('./LitMusicdb');
     app = document.createElement('lit-musicdb');
     document.body.append(app);
-    await waitFor(
-      () => app.shadowRoot?.querySelectorAll('side-nav').length === 2,
-    );
+    await waitFor(() => !!app.shadowRoot?.querySelector('view-switcher[bar]'));
   }, 20000);
 
   afterAll(async () => {
@@ -72,26 +70,121 @@ describe('<lit-musicdb>', () => {
     vi.unstubAllGlobals();
   });
 
-  const sideNavs = () => [...app.shadowRoot.querySelectorAll('side-nav')];
+  const bar = () => app.shadowRoot.querySelector('view-switcher[bar]');
 
-  it('renders and upgrades both side menus', async () => {
-    const navs = sideNavs();
-    await Promise.all(navs.map(nav => nav.updateComplete));
+  it('renders the view switcher bar', async () => {
+    await bar().updateComplete;
+    expect(bar().shadowRoot?.querySelectorAll('a')).toHaveLength(5);
+  });
 
-    expect(navs.map(nav => nav.full)).toEqual([false, true]);
-    for (const nav of navs) {
-      expect(nav.shadowRoot?.querySelector('ul')).toBeTruthy();
+  it('redirects the old addresses into their views', async () => {
+    for (const [from, to] of [
+      ['/letters', '/artists'],
+      ['/years', '/albums/by-year'],
+    ]) {
+      history.replaceState({}, '', from);
+      await app._changeUrl(from);
+      expect(location.pathname).toBe(to);
+      expect(app.route).toBe(to);
     }
   });
 
-  it('opens the slide-out menu from the header menu button', async () => {
-    const header = app.shadowRoot.querySelector('main-header');
-    await header.updateComplete;
+  it('opens artists and albums in the column browser while it is on', async () => {
+    app.browseColumns = true;
+    history.pushState({}, '', '/letter/C/artist/CURE/album/DISINTEGRATION');
+    await app._changeUrl('/letter/C/artist/CURE/album/DISINTEGRATION');
+    expect(location.pathname).toBe('/browse/CURE/DISINTEGRATION');
+    expect(app.route).toBe('/browse/CURE/DISINTEGRATION');
 
-    header.shadowRoot.querySelector('button').click();
+    // a window too narrow for the columns keeps the pages
+    const matchMedia = vi
+      .spyOn(window, 'matchMedia')
+      .mockReturnValue({ matches: false } as MediaQueryList);
+    history.pushState({}, '', '/letter/C/artist/CURE');
+    await app._changeUrl('/letter/C/artist/CURE');
+    expect(app.route).toBe('/letter/C/artist/CURE');
+    matchMedia.mockRestore();
+    app.browseColumns = false;
+  });
 
-    const [, slideOut] = sideNavs();
-    expect(slideOut.open).toBe(true);
+  it('marks the view a page was pushed onto', async () => {
+    await app._changeUrl('/albums');
+    await app.updateComplete;
+    expect(bar().view).toBe('albums');
+    expect(bar().top).toBe(true);
+
+    await app._changeUrl('/letter/C/artist/CURE');
+    await app.updateComplete;
+    expect(bar().view).toBe('albums');
+    expect(bar().top).toBe(false);
+
+    await app._changeUrl('/artists');
+    await app.updateComplete;
+    expect(bar().view).toBe('artists');
+    expect(bar().routes.albums).toBe('/albums');
+  });
+
+  const dialogOf = async (tag: string) => {
+    await waitFor(() => !!app.shadowRoot.querySelector(tag)?.shadowRoot);
+    const host = app.shadowRoot.querySelector(tag);
+    await host.updateComplete;
+    return host.shadowRoot.querySelector('dialog') as HTMLDialogElement;
+  };
+
+  it('opens the preferences dialog over Home from an old address', async () => {
+    history.replaceState({}, '', '/settings/library');
+    await app._changeUrl('/settings/library');
+    const dialog = await dialogOf('preferences-dialog');
+    await waitFor(() => dialog.open);
+
+    expect(location.pathname).toBe('/');
+    expect(app.route).toBe('/');
+    const selected = dialog.querySelector('[role=tab][aria-selected=true]');
+    expect(selected?.textContent).toContain('Library');
+    expect(dialog.querySelector('[role=tabpanel]')?.textContent).toContain(
+      'Statistics',
+    );
+    dialog.close();
+  });
+
+  it('opens each dialog the navigation service asks for', async () => {
+    app.navigation.openDialog('preferences', 'playback');
+    const preferences = await dialogOf('preferences-dialog');
+    await waitFor(
+      () =>
+        !!preferences
+          .querySelector('[role=tab][aria-selected=true]')
+          ?.textContent?.includes('Playback'),
+    );
+    expect(preferences.open).toBe(true);
+
+    // the arrow keys move between pages
+    preferences
+      .querySelector('[role=tablist]')!
+      .dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+      );
+    await waitFor(
+      () =>
+        !!preferences
+          .querySelector('[role=tab][aria-selected=true]')
+          ?.textContent?.includes('Appearance'),
+    );
+    preferences.close();
+
+    app.navigation.openDialog('about');
+    const about = await dialogOf('about-dialog');
+    await waitFor(() => about.open);
+    expect(about.textContent).toContain('JSMusicDB');
+    about.close();
+
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', { key: '?', ctrlKey: true }),
+    );
+    const shortcuts = await dialogOf('shortcuts-dialog');
+    await waitFor(() => shortcuts.open);
+    expect(shortcuts.textContent).toContain('Keyboard Shortcuts');
+    shortcuts.close();
   });
 
   it('shows the login when the session is reset', async () => {
@@ -103,7 +196,7 @@ describe('<lit-musicdb>', () => {
     const login = app.shadowRoot.querySelector('mp3stream-login');
     await login.updateComplete;
     expect(login.shadowRoot).toBeTruthy();
-    expect(sideNavs()).toHaveLength(0);
+    expect(bar()).toBeNull();
   });
 
   it('loads the collection after signing in again, without a reload', async () => {

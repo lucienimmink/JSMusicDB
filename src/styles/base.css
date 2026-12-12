@@ -28,7 +28,6 @@
 
   --background-seethrough: rgb(from var(--background) r g b / 90%);
   --background2-seethrough: rgb(from var(--background2) r g b / 90%);
-  --headerbar-bg-seethrough: rgb(from var(--headerbar-bg) r g b / 90%);
   --sidebar-bg-seethrough: rgb(from var(--sidebar-bg) r g b / 90%);
   /* a raised top bar: the shade line under it, and a soft shadow */
   --headerbar-raised-shadow:

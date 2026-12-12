@@ -3,6 +3,7 @@ import { LitElement, html } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import musicdb from '../../components/musicdb';
 import grid from '../../styles/grid';
+import pageTitle from '../../styles/page-title';
 import { libraryContext } from '../../services/contexts';
 import { ServiceConsumer } from '../../services/service-consumer';
 import '../album/album-in-grid';
@@ -13,15 +14,19 @@ export class Artist extends LitElement {
   @property()
   artist: string;
   private readonly albums = new Task(this, {
-    task: async ([artist]) =>
-      (await musicdb).artists[artist]?.sortAndReturnAlbumsBy('year', 'asc') ??
-      [],
+    task: async ([artist]) => {
+      const found = (await musicdb).artists[artist];
+      return {
+        name: found ? found.albumArtist || found.name : '',
+        albums: found?.sortAndReturnAlbumsBy('year', 'asc') ?? [],
+      };
+    },
     args: () => [this.artist],
   });
   @state()
   active = false;
   static get styles() {
-    return [grid];
+    return [grid, pageTitle];
   }
   protected readonly library = new ServiceConsumer(
     this,
@@ -41,8 +46,18 @@ export class Artist extends LitElement {
   }
 
   render() {
-    return html` ${(this.albums.value ?? []).map((album: Album) =>
-      this._renderAlbum(album),
-    )}`;
+    const { name = '', albums = [] } = this.albums.value ?? {};
+    return html`${
+      name
+        ? html`<h2 class="page-title">
+            ${name}
+            <span class="page-subtitle"
+              >${albums.length}
+              ${albums.length === 1 ? 'album' : 'albums'}</span
+            >
+          </h2>`
+        : ''
+    }
+    ${albums.map((album: Album) => this._renderAlbum(album))}`;
   }
 }

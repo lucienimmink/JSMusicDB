@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { ContextProvider } from '@lit/context';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { navigationContext, updateContext } from '../../services/contexts';
 import { NavigationService } from '../../services/navigation-service';
 import { UpdateService } from '../../services/update-service';
@@ -31,40 +31,65 @@ describe('<main-menu>', () => {
     document.body.innerHTML = '';
   });
 
-  it('holds the app-wide items and opens them', async () => {
-    const { menu, navigation } = await mount();
-    const items = [
-      ...menu.shadowRoot!.querySelectorAll<HTMLElement>('[role=menuitem]'),
-    ];
-    expect(items.map(item => item.textContent?.trim())).toEqual([
-      'Preferences',
+  const items = (menu: MainMenu) => [
+    ...menu.shadowRoot!.querySelectorAll<HTMLElement>('[role=menuitem]'),
+  ];
+  const labels = (menu: MainMenu) =>
+    items(menu).map(item => item.querySelector('span')?.textContent?.trim());
+
+  it('lists the preferences pages, the shortcuts and About', async () => {
+    const { menu } = await mount();
+    expect(labels(menu)).toEqual([
+      'Accounts',
+      'Playback',
+      'Appearance',
+      'Library',
+      'Keyboard Shortcuts',
       'About JSMusicDB',
     ]);
-
-    const paths: string[] = [];
-    navigation.on('navigate', ({ path }) => paths.push(path));
-    items[1].click();
-    expect(paths).toEqual(['/settings/about']);
+    const group = menu.shadowRoot!.querySelector('[role=group]')!;
+    expect(group.querySelectorAll('[role=menuitem]')).toHaveLength(4);
+    expect(
+      menu.shadowRoot!.getElementById(group.getAttribute('aria-labelledby')!)
+        ?.textContent,
+    ).toContain('Preferences');
   });
 
-  it('marks the button and Preferences while an update is waiting', async () => {
+  it('opens each dialog, preferences at its page', async () => {
+    const { menu, navigation } = await mount();
+    const requests: unknown[] = [];
+    navigation.on('dialog-request', request => requests.push(request));
+    for (const item of items(menu)) item.click();
+    expect(requests).toEqual([
+      { dialog: 'preferences', page: 'accounts' },
+      { dialog: 'preferences', page: 'playback' },
+      { dialog: 'preferences', page: 'appearance' },
+      { dialog: 'preferences', page: 'library' },
+      { dialog: 'shortcuts', page: undefined },
+      { dialog: 'about', page: undefined },
+    ]);
+  });
+
+  it('marks the button and offers a restart while an update waits', async () => {
     const { menu, updates } = await mount();
     const button = () => menu.shadowRoot!.querySelector('.menu-button')!;
     expect(button().getAttribute('aria-label')).toBe('Main menu');
     expect(menu.shadowRoot!.querySelector('.update-badge')).toBeNull();
 
-    updates.setAvailable(() => {});
+    const apply = vi.fn();
+    updates.setAvailable(apply);
     await menu.updateComplete;
     expect(button().getAttribute('aria-label')).toBe(
       'Main menu (update available)',
     );
     expect(button().querySelector('.update-badge')).not.toBeNull();
-    expect(
-      menu.shadowRoot!.querySelector('[role=menuitem] .update-badge'),
-    ).not.toBeNull();
+    expect(labels(menu)[0]).toBe('Restart to update');
+    items(menu)[0].click();
+    expect(apply).toHaveBeenCalledOnce();
 
     updates.setAvailable(undefined);
     await menu.updateComplete;
     expect(menu.shadowRoot!.querySelector('.update-badge')).toBeNull();
+    expect(labels(menu)).not.toContain('Restart to update');
   });
 });

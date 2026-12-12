@@ -1,9 +1,8 @@
 import { css } from 'lit';
 
-/* AdwNavigationSplitView on wide screens, shared by the playlists and
-   settings pages. The sidebar is a pane of its own, from the header to the
-   bottom of the window, in the secondary sidebar colour next to the app's
-   own sidebar, with flat rows and the current one highlighted. The content
+/* AdwNavigationSplitView on wide screens, for the playlists page. The
+   sidebar is a pane of its own, from the header to the bottom of the
+   window, in the secondary sidebar colour, with flat rows and the current one highlighted. The content
    beside it is centred in the room that is left, at most --content-width
    wide.
 
@@ -58,11 +57,6 @@ export default css`
         background-color: var(--button-bg);
         font-weight: 700;
       }
-    }
-  }
-  @media (min-width: 1024px) {
-    .sidebar {
-      inset-inline-start: var(--nav-width, 0px);
     }
   }
 `;

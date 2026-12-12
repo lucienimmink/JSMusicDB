@@ -4,11 +4,12 @@ import { provide } from '@lit/context';
 import './components/album-art/album-art';
 import './components/app-link/app-link';
 import './components/header/header';
+import './components/search/search-bar';
 import './components/letter-nav/letter-nav';
 import './components/loading-indicator/loading-indicator';
 import './components/loading-indicator/progress-bar';
 import './components/loading-indicator/progress-spinner';
-import './components/side-nav/side-nav';
+import './components/view-switcher/view-switcher';
 import musicdb, {
   loadCollection,
   refresh,
@@ -30,6 +31,13 @@ import {
 import { setDocumentStyles } from './utils/document-styles';
 import { startViewTransition } from './utils/view-transitions';
 import { getSettingByName } from './utils/settings';
+import {
+  browsePathFor,
+  redirectFor,
+  topLevelView,
+  viewFor,
+  type ViewId,
+} from './utils/views';
 import { preloadWhenIdle } from './utils/idle-preload';
 import { initPwaUpdates } from './utils/pwa-update';
 import { AlbumArtEvent } from './components/album/album-art-event';
@@ -50,6 +58,8 @@ import {
 } from './services/contexts';
 import { LibraryService, libraryService } from './services/library-service';
 import {
+  type DialogName,
+  dialogForRoute,
   NavigationService,
   navigationService,
 } from './services/navigation-service';
@@ -71,6 +81,9 @@ const systemDarkMode = window.matchMedia('(prefers-color-scheme: dark)');
 
 const isBrowse = (route = '') =>
   route === '/browse' || route.startsWith('/browse/');
+const isSearch = (route = '') => route.startsWith('/search/');
+/** The column browser needs a wide window (see the browse styles). */
+const BROWSE_FITS = '(min-width: 1024px)';
 
 /** The sign-in steps, in the order the set-up shows them. */
 const SETUP_STEPS = {
@@ -87,6 +100,26 @@ const SETUP_STEPS = {
     load: () => import('./components/listenbrainz/login'),
   },
 } satisfies Record<LoginPreview, unknown>;
+
+/** The dialogs of the main menu, loaded the first time one is asked for. */
+const DIALOGS = {
+  preferences: {
+    tag: literal`preferences-dialog`,
+    load: () => import('./components/settings/settings'),
+  },
+  about: {
+    tag: literal`about-dialog`,
+    load: () => import('./components/about/about-dialog'),
+  },
+  shortcuts: {
+    tag: literal`shortcuts-dialog`,
+    load: () => import('./components/shortcuts/shortcuts-dialog'),
+  },
+} satisfies Record<DialogName, unknown>;
+
+interface AppDialog extends HTMLElement {
+  show(page?: string): Promise<void>;
+}
 
 @customElement('lit-musicdb')
 export class LitMusicdb extends LitElement {
@@ -109,9 +142,18 @@ export class LitMusicdb extends LitElement {
 
   @state()
   showPlayer: boolean;
-  /** With the column browser on, the letter bar is not shown at all. */
+  /** With the column browser on, it is a view of its own on wide screens. */
   @state()
-  private browseColumns = false;
+  browseColumns = false;
+  /** The letter bar, a setting; never with the column browser. */
+  @state()
+  private letterBar = false;
+  /** The view to mark in the view switcher. */
+  @state()
+  private view: ViewId | '' = '';
+  /** The last page of each view, to go back to from its tab. */
+  @state()
+  private viewRoutes: Partial<Record<ViewId, string>> = {};
   @state()
   loading: boolean;
   @state()
@@ -141,6 +183,10 @@ export class LitMusicdb extends LitElement {
 
   appRouter: Routes;
 
+  /** The dialogs loaded so far; each stays in the page once loaded. */
+  @state()
+  private dialogs: DialogName[] = [];
+
   private listeners: AbortController | undefined;
 
   static get styles() {
@@ -166,12 +212,14 @@ export class LitMusicdb extends LitElement {
   connectedCallback() {
     super.connectedCallback();
     window.addEventListener('popstate', this._handlePopState);
+    window.addEventListener('keydown', this._handleKeydown);
     this.addEventListener(OpenTrackInfoEvent.eventName, this._openTrackInfo);
     this.addEventListener(AlbumArtEvent.eventName, this._setAlbumArt);
     this._listenToServices();
     void getSettingByName('browseColumns').then(
       on => (this.browseColumns = !!on),
     );
+    void getSettingByName('letterBar').then(on => (this.letterBar = !!on));
     if (import.meta.env.DEV) {
       this.stopLoginPreview = initLoginPreview(
         () => this.loginPreview,
@@ -187,6 +235,7 @@ export class LitMusicdb extends LitElement {
   disconnectedCallback() {
     super.disconnectedCallback();
     window.removeEventListener('popstate', this._handlePopState);
+    window.removeEventListener('keydown', this._handleKeydown);
     this.removeEventListener(OpenTrackInfoEvent.eventName, this._openTrackInfo);
     this.removeEventListener(AlbumArtEvent.eventName, this._setAlbumArt);
     this.listeners?.abort();
@@ -235,7 +284,32 @@ export class LitMusicdb extends LitElement {
     this.navigation.on('navigate', ({ path }) => void this._changeUrl(path), {
       signal,
     });
+    this.navigation.on(
+      'dialog-request',
+      ({ dialog, page }) => void this._openDialog(dialog, page),
+      { signal },
+    );
   }
+  private async _openDialog(dialog: DialogName, page?: string) {
+    await DIALOGS[dialog].load();
+    if (!this.dialogs.includes(dialog)) {
+      this.dialogs = [...this.dialogs, dialog];
+      await this.updateComplete;
+    }
+    await this.shadowRoot
+      ?.querySelector<AppDialog>(`${dialog}-dialog`)
+      ?.show(page);
+  }
+  /** The app-wide shortcuts: Ctrl+, for Preferences, Ctrl+? for the list. */
+  private _handleKeydown = (e: KeyboardEvent) => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.defaultPrevented) return;
+    if (!this.hasToken || !this.hasData) return;
+    const dialog = { ',': 'preferences', '?': 'shortcuts' }[e.key] as
+      DialogName | undefined;
+    if (!dialog) return;
+    e.preventDefault();
+    void this._openDialog(dialog);
+  };
   private albumArt: string | null = null;
   private _setAlbumArt = (event: AlbumArtEvent) => {
     this.albumArt = event.art;
@@ -330,6 +404,7 @@ export class LitMusicdb extends LitElement {
       ),
       () => import('./components/player/player'),
       () => import('./components/track/track-info'),
+      DIALOGS.preferences.load,
     ]);
   }
   /** The set-up step to show: node-mp3stream, then Last.fm, then ListenBrainz. */
@@ -364,12 +439,42 @@ export class LitMusicdb extends LitElement {
     if (this.showPlayer) void import('./components/player/player');
   }
   protected _changeUrl(url = '/') {
+    // Preferences are a dialog over Home now: an old address opens it.
+    const dialog = dialogForRoute(url);
+    if (dialog) {
+      window.history.replaceState({ path: '/' }, '', '/');
+      void this._openDialog(dialog.dialog, dialog.page);
+      url = '/';
+    }
+    // pages that became part of a view
+    const redirect = redirectFor(url);
+    if (redirect) {
+      window.history.replaceState({ path: redirect }, '', redirect);
+      url = redirect;
+    }
+    // with the column browser on, where it fits, an artist or album opens
+    // in it
+    const browse =
+      this.browseColumns && matchMedia(BROWSE_FITS).matches
+        ? browsePathFor(url)
+        : null;
+    if (browse) {
+      window.history.replaceState({ path: browse }, '', browse);
+      url = browse;
+    }
+    const own = topLevelView(url);
+    if (own) this.viewRoutes = { ...this.viewRoutes, [own]: url };
+    this.view = viewFor(url, this.view || undefined);
     if (this.route === url) {
       window.scrollTo(0, 0);
       return;
     }
     // a new selection in the column browser updates it in place
-    if (isBrowse(this.route) && isBrowse(url)) {
+    // as does a refined search, while typing
+    if (
+      (isBrowse(this.route) && isBrowse(url)) ||
+      (isSearch(this.route) && isSearch(url))
+    ) {
       this.route = url;
       return this.appRouter.goto(url);
     }
@@ -417,6 +522,9 @@ export class LitMusicdb extends LitElement {
     else apply();
   }
   _toggleSetting({ setting, value }: SettingChange) {
+    if (setting === 'letterBar') {
+      this.letterBar = !!value;
+    }
     if (setting === 'browseColumns') {
       this.browseColumns = !!value;
     }
@@ -456,12 +564,18 @@ export class LitMusicdb extends LitElement {
     }
   }
   render() {
+    const top = topLevelView(this.route) !== null;
+    const letterBar =
+      this.letterBar && !this.browseColumns && !isBrowse(this.route);
     return html`
       <track-info-modal></track-info-modal>
+      ${this.dialogs.map(
+        dialog => staticHtml`<${DIALOGS[dialog].tag}></${DIALOGS[dialog].tag}>`,
+      )}
       <main
-        class="${
-          this.browseColumns || isBrowse(this.route) ? 'no-letter-nav' : ''
-        } ${this.route === '/playing' ? 'playing' : ''}"
+        class="${letterBar ? '' : 'no-letter-nav'} ${
+          this.route === '/playing' ? 'playing' : ''
+        }"
       >
         ${
           this.hasToken && this.hasData
@@ -470,12 +584,16 @@ export class LitMusicdb extends LitElement {
                   artist="${this.artist}"
                   album="${this.album}"
                   route="${this.route}"
+                  view=${this.view}
+                  ?columns=${this.browseColumns}
+                  .viewRoutes=${this.viewRoutes}
                 ></main-header>
-                <letter-nav letter="${this.letter}"></letter-nav>
-                <side-nav
-                  route="${this.route}"
-                  .hasVisiblePlayer=${this.showPlayer}
-                ></side-nav>
+                <search-bar route="${this.route}"></search-bar>
+                ${
+                  letterBar
+                    ? html`<letter-nav letter="${this.letter}"></letter-nav>`
+                    : nothing
+                }
                 <div
                   id="outlet"
                   class="${this.showPlayer ? 'player' : ''} ${
@@ -489,7 +607,12 @@ export class LitMusicdb extends LitElement {
                     ? html` <lit-player route="${this.route}"></lit-player> `
                     : nothing
                 }
-                <side-nav route="${this.route}" ?full=${true}></side-nav>
+                <view-switcher
+                  bar
+                  view=${this.view}
+                  .top=${top}
+                  .routes=${this.viewRoutes}
+                ></view-switcher>
               `
             : nothing
         }

@@ -1,26 +1,30 @@
 import { css } from 'lit';
 
 export default css`
-  /* --app-top is the height of the fixed bars above the page: the header,
-     and on wide screens the letter bar. Pages offset their sticky headers by
-     it. Without the letter bar (the column browser is on, or open) it is
-     the header only. */
+  /* --app-top is the height of the fixed bars above the page: the header
+     bar (or the search bar over it), and on wide screens the letter bar
+     while that setting is on. Pages offset their sticky headers by it.
+     --app-bottom is the height of the fixed bars below it: the player while
+     something plays, and on phones the view switcher bar. */
   main {
     --app-top: 50px;
-    /* the docked sidebar beside the page, or none while it is an overlay */
-    --nav-width: 0px;
+    --player-height: 0px;
+    --player-gap: 8px;
+    --switcher-height: 0px;
+    --app-bottom: calc(var(--player-height) + var(--switcher-height));
     touch-action: pan-y pinch-zoom;
-    @media (min-width: 1024px) {
-      --app-top: 100px;
-      &:not(.playing) {
-        --nav-width: 220px;
-      }
+    &:has(> lit-player) {
+      /* the floating player, with its gap below and above it */
+      --player-height: calc(77px + 2 * var(--player-gap));
     }
-  }
-  main.no-letter-nav {
-    --app-top: 50px;
-    > letter-nav {
-      display: none;
+    @media (max-width: 575.98px) {
+      /* 4px + 48px tab + 4px, the hairline, and the phone's home bar */
+      --switcher-height: calc(57px + env(safe-area-inset-bottom, 0px));
+    }
+    @media (min-width: 1024px) {
+      &:not(.no-letter-nav) {
+        --app-top: 100px;
+      }
     }
   }
   main-header {
@@ -28,21 +32,48 @@ export default css`
     margin: 0;
     padding: 0;
     position: fixed;
-    left: max(env(titlebar-area-x, 0px), var(--nav-width));
+    left: env(titlebar-area-x, 0px);
     right: 0;
     top: env(titlebar-area-y, 0);
     z-index: 4;
     view-transition-name: main-header;
   }
-  /* with the letter bar below it, that bar casts the header's shade */
+  /* The lowest top bar casts the shade: the header bar (or the search bar
+     over it), or the letter bar under it. */
   @media (min-width: 1024px) {
-    main:not(.no-letter-nav) > main-header {
+    main:not(.no-letter-nav) > main-header,
+    main:not(.no-letter-nav) > search-bar {
       --main-header-shadow: none;
+      --search-bar-shadow: none;
+    }
+  }
+  /* The search bar slides down over the header bar, in its place: the
+     window's title bar area, clear of an installed app's window controls */
+  search-bar {
+    position: fixed;
+    left: env(titlebar-area-x, 0px);
+    top: env(titlebar-area-y, 0px);
+    width: env(titlebar-area-width, 100%);
+    z-index: 5;
+    translate: 0 -100%;
+    /* hidden once it has slid away; visible at once when it opens, so its
+       entry can take the focus */
+    visibility: hidden;
+    transition:
+      translate 0.2s ease-out,
+      visibility 0s 0.2s;
+    &[open] {
+      translate: 0 0;
+      visibility: visible;
+      transition: translate 0.2s ease-out;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
     }
   }
   letter-nav {
     position: fixed;
-    inset-inline: var(--nav-width) 0;
+    inset-inline: 0;
     top: 50px;
     z-index: 2;
     display: none;
@@ -51,59 +82,49 @@ export default css`
       display: block;
     }
   }
-  side-nav {
-    display: none;
-    &[full] {
-      display: block;
-    }
-    @media (min-width: 1024px) {
-      main:not(.playing) > & {
-        display: block;
-      }
-    }
-  }
   #outlet {
-    margin-top: 50px;
     display: block;
-    padding-bottom: 50px;
-    min-height: calc(100vh - 100px);
-    &.player {
-      padding-bottom: 90px;
-    }
-    @media (min-width: 1024px) {
-      margin-top: var(--app-top);
-      margin-left: var(--nav-width);
-      min-height: calc(100vh - var(--app-top) - 50px);
-      &.player {
-        min-height: calc(100vh - var(--app-top) - 90px);
-      }
-    }
+    margin-top: var(--app-top);
+    padding-bottom: calc(var(--app-bottom) + 50px);
+    min-height: calc(100dvh - var(--app-top) - var(--app-bottom) - 50px);
   }
-  /* The column browser fills the height between the header and the player,
-     so its columns and playlist scroll on their own. */
-  #outlet.browse {
-    --browse-height: calc(100dvh - 50px);
-    height: var(--browse-height);
-    min-height: 0;
-    padding-bottom: 0;
-    box-sizing: border-box;
-    &.player {
-      --browse-height: calc(100dvh - 130px);
-    }
-    @media (min-width: 1024px) {
+  /* The column browser fills the window below the top bars, so its columns
+     and playlist scroll on their own; the player floats over the playlist,
+     which leaves room at its end. It needs a wide window: below that, it
+     only says so. */
+  @media (min-width: 1024px) {
+    #outlet.browse {
+      --browse-height: calc(100dvh - var(--app-top));
+      height: var(--browse-height);
       min-height: 0;
-      &.player {
-        min-height: 0;
-      }
+      padding-bottom: 0;
+      box-sizing: border-box;
     }
   }
-  lit-player {
+  /* AdwViewSwitcherBar, on phones only: at the bottom of every page */
+  view-switcher[bar] {
     position: fixed;
     inset-inline: 0;
     bottom: 0;
-    /* 1px border + 4px progress bar + 75px row */
-    height: 80px;
+    z-index: 3;
+    view-transition-name: view-switcher;
+    @media (min-width: 576px) {
+      display: none;
+    }
+  }
+  /* The player floats over the page, a card clear of the window's edges
+     and of the view switcher bar on phones, at most as wide as the page's
+     content. */
+  lit-player {
+    position: fixed;
+    inset-inline: var(--player-gap);
+    bottom: calc(var(--switcher-height) + var(--player-gap));
+    max-width: 75rem;
+    margin-inline: auto;
+    /* 1px borders around the 75px album art */
+    height: 77px;
     box-sizing: border-box;
+    border-radius: var(--radius-large);
     z-index: 2;
     view-transition-name: player;
   }

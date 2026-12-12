@@ -30,7 +30,7 @@ const BOTH = ['wide', 'narrow'];
 
 // Every view is taken in each theme. 'album', 'artist' and 'browse' are
 // replaced by the album being played, its artist and the column browser with
-// that album selected.
+// that album selected; 'search' by a search for the artist.
 const SHOTS = [
   { name: 'home', route: '/', sizes: BOTH },
   { name: 'album', route: 'album', sizes: BOTH },
@@ -53,7 +53,7 @@ const SHOTS = [
     // the column browser needs a wide window
     sizes: ['wide'],
   },
-  { name: 'years', route: '/years', sizes: BOTH },
+  { name: 'years', route: '/albums/by-year', sizes: BOTH },
   { name: 'playlists', route: '/playlists/current', sizes: BOTH },
   {
     name: 'playing',
@@ -84,6 +84,8 @@ const SHOTS = [
     settle: 3000,
     sizes: ['wide'],
   },
+  // Preferences, About and Keyboard Shortcuts are dialogs over Home: a
+  // /settings address opens one, as openDialog does
   { name: 'settings', route: '/settings', sizes: BOTH },
   {
     name: 'settings-appearance',
@@ -91,6 +93,10 @@ const SHOTS = [
     sizes: BOTH,
   },
   { name: 'update', route: '/settings', fakeUpdate: true, sizes: BOTH },
+  { name: 'about', route: '/settings/about', sizes: BOTH },
+  { name: 'shortcuts', route: '/', openDialog: 'shortcuts', sizes: BOTH },
+  // the search bar, open with the results for the artist
+  { name: 'search', route: 'search', sizes: BOTH },
   { name: 'login', route: '/', login: 'mp3stream', sizes: BOTH },
   { name: 'login-lastfm', route: '/', login: 'lastfm', sizes: BOTH },
   {
@@ -240,7 +246,7 @@ const waitForApp = async () => {
       );
     },
     { timeout: 60000 },
-    ['side-nav', ...Object.values(LOGIN_TAGS)].join(),
+    ['view-switcher', ...Object.values(LOGIN_TAGS)].join(),
   );
 };
 
@@ -293,6 +299,19 @@ const navigate = async (path, { settle = true } = {}) => {
     log(`  ${path}: still waiting on ${urls.join(', ')} after 8s, continuing`);
   }
 };
+
+// Closes the dialogs and the search bar a shot left open: the next page
+// is taken without them.
+const closeOverlays = () =>
+  page.evaluate(() => {
+    const app = document.querySelector('lit-musicdb');
+    for (const host of app.shadowRoot.querySelectorAll(
+      'preferences-dialog, about-dialog, shortcuts-dialog',
+    )) {
+      host.shadowRoot?.querySelector('dialog[open]')?.close();
+    }
+    app.navigation.requestSearch('close');
+  });
 
 const setSetting = (setting, value) =>
   page.evaluate(
@@ -611,6 +630,7 @@ const takeShot = async (shot, theme, size, routes = {}) => {
     width: viewport.width,
     height: viewport.height,
   });
+  await closeOverlays();
   await setSetting('theme', theme);
   for (const [setting, value] of Object.entries(shot.settings ?? {})) {
     touched.add(setting);
@@ -628,6 +648,13 @@ const takeShot = async (shot, theme, size, routes = {}) => {
   if (shot.openAlbumArt) await openAlbumArt();
   if (shot.openPlaylist) await openPlaylist();
   if (shot.fakeUpdate) await setUpdateAvailable(true);
+  if (shot.openDialog) {
+    await page.evaluate(
+      dialog =>
+        document.querySelector('lit-musicdb').navigation.openDialog(dialog),
+      shot.openDialog,
+    );
+  }
   if (shot.login) await showLogin(shot.login);
   await sleep(shot.settle ?? 1500);
   const file = resolve(OUTPUT, `${name}.webp`);
@@ -679,7 +706,8 @@ try {
       /^.*\/artist\/([^/]+)\/album\/([^/]+)\/?$/,
       '/browse/$1/$2',
     );
-    await takeShots(appShots, { album, artist, browse });
+    const search = `/search/${encodeURIComponent(options.artist)}`;
+    await takeShots(appShots, { album, artist, browse, search });
   }
   log(`Done: ${count} screenshots saved`);
 } catch (error) {

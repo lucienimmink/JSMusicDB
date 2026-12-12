@@ -1,31 +1,34 @@
-import { html, LitElement, nothing } from 'lit';
-import { customElement, query, state } from 'lit/decorators.js';
+import { html, nothing } from 'lit';
+import { customElement, state } from 'lit/decorators.js';
 import { navigationContext, updateContext } from '../../services/contexts';
+import type { DialogName } from '../../services/navigation-service';
 import { ServiceConsumer } from '../../services/service-consumer';
 import mainMenu from '../../styles/main-menu';
 import updateBadge from '../../styles/update-badge';
 import { barsIcon } from '../icons/bars';
+import { PopoverMenu } from './popover-menu';
 
-const ITEMS = [
-  { href: '/settings', label: 'Preferences', update: true },
-  { href: '/settings/about', label: 'About JSMusicDB', update: false },
+/** Each opens the preferences dialog at its page. */
+const PREFERENCES = [
+  { page: 'accounts', label: 'Accounts' },
+  { page: 'playback', label: 'Playback' },
+  { page: 'appearance', label: 'Appearance' },
+  { page: 'library', label: 'Library' },
 ] as const;
+
+const MAC = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform ?? '');
 
 /**
  * The primary menu of the GNOME HIG: open-menu-symbolic at the end of a
- * header bar, or above the sidebar list, with the app-wide items. It is not
- * for moving between views; the sidebar does that.
+ * header bar, with the app-wide items. It is not for moving between views;
+ * the view switcher does that. Its sections: "Restart
+ * to update" while an update waits, the preferences pages, then Keyboard
+ * Shortcuts and About.
  */
 @customElement('main-menu')
-export class MainMenu extends LitElement {
+export class MainMenu extends PopoverMenu {
   @state()
   private updateAvailable = false;
-  @state()
-  private open = false;
-  @query('[popover]')
-  private menu?: HTMLElement;
-  @query('.menu-button')
-  private button?: HTMLButtonElement;
 
   private readonly navigation = new ServiceConsumer(this, navigationContext);
   protected readonly updates = new ServiceConsumer(
@@ -49,72 +52,37 @@ export class MainMenu extends LitElement {
     return this.updateAvailable ? 'Main menu (update available)' : 'Main menu';
   }
 
-  private get _items() {
-    return [
-      ...(this.shadowRoot?.querySelectorAll<HTMLElement>('[role=menuitem]') ??
-        []),
-    ];
+  private _open(dialog: DialogName, page?: string) {
+    // the dialog gives the focus back to what had it: the menu button
+    this._close();
+    this.navigation.value?.openDialog(dialog, page);
   }
 
-  /** Opened by pointer, the menu takes focus without marking an item. */
-  private byPointer = false;
-
-  private _onToggle = (e: ToggleEvent) => {
-    this.open = e.newState === 'open';
-    if (!this.open) return;
-    this._place();
-    if (this.byPointer) this.menu?.focus();
-    else this._items[0]?.focus();
-    this.byPointer = false;
-  };
-
-  /** Below the button, its end lined up with the button's end. */
-  private _place() {
-    const popover = this.menu;
-    const button = this.button;
-    if (!popover || !button) return;
-    const rect = button.getBoundingClientRect();
-    const width = popover.offsetWidth;
-    const left = Math.max(
-      8,
-      Math.min(rect.right - width, innerWidth - width - 8),
-    );
-    popover.style.top = `${rect.bottom + 6}px`;
-    popover.style.left = `${left}px`;
+  private _restart() {
+    this._close();
+    this.updates.value?.applyUpdate();
   }
 
-  private _onKeydown = (e: KeyboardEvent) => {
-    const items = this._items;
-    const current = items.indexOf(
-      this.shadowRoot?.activeElement as HTMLElement,
-    );
-    const next = {
-      ArrowDown: (current + 1) % items.length,
-      ArrowUp: (current - 1 + items.length) % items.length,
-      Home: 0,
-      End: items.length - 1,
-    }[e.key];
-    if (next === undefined) return;
-    e.preventDefault();
-    items[next]?.focus();
-  };
-
-  private _go(path: string) {
-    this.menu?.hidePopover?.();
-    window.history.pushState({ path }, '', path);
-    this.navigation.value?.navigate(path);
+  private _item(
+    label: string,
+    activate: () => void,
+    accel?: string,
+    badge = false,
+  ) {
+    return html`<button
+      role="menuitem"
+      tabindex="-1"
+      aria-keyshortcuts=${accel ? accel.replace(MAC ? '⌘' : 'Ctrl', MAC ? 'Meta' : 'Control') : nothing}
+      @click=${activate}
+    >
+      <span>${label}</span>
+      ${accel ? html`<span class="accel" aria-hidden="true">${accel}</span>` : nothing}
+      ${badge ? html`<i class="update-badge" aria-hidden="true"></i>` : nothing}
+    </button>`;
   }
 
   render() {
-    const badge = (label?: string) =>
-      this.updateAvailable
-        ? html`<i
-            class="update-badge"
-            role=${label ? 'img' : nothing}
-            aria-label=${label ?? nothing}
-            aria-hidden=${label ? nothing : 'true'}
-          ></i>`
-        : nothing;
+    const ctrl = MAC ? '⌘' : 'Ctrl';
     return html`
       <button
         class="menu-button ${this.open ? 'open' : ''}"
@@ -125,7 +93,11 @@ export class MainMenu extends LitElement {
         aria-label=${this._label}
         title=${this._label}
       >
-        ${barsIcon}${badge()}
+        ${barsIcon}${
+          this.updateAvailable
+            ? html`<i class="update-badge" aria-hidden="true"></i>`
+            : nothing
+        }
       </button>
       <div
         id="main-menu"
@@ -136,16 +108,32 @@ export class MainMenu extends LitElement {
         @toggle=${this._onToggle}
         @keydown=${this._onKeydown}
       >
-        ${ITEMS.map(
-          item =>
-            html`<button
-              role="menuitem"
-              tabindex="-1"
-              @click=${() => this._go(item.href)}
-            >
-              ${item.label}${item.update ? badge('update available') : nothing}
-            </button>`,
+        ${
+          this.updateAvailable
+            ? html`${this._item(
+                  'Restart to update',
+                  () => this._restart(),
+                  undefined,
+                  true,
+                )}
+                <div role="separator"></div>`
+            : nothing
+        }
+        <div role="group" aria-labelledby="preferences-label">
+          <div class="section-label" id="preferences-label" aria-hidden="true">
+            Preferences
+          </div>
+          ${PREFERENCES.map(({ page, label }) =>
+            this._item(label, () => this._open('preferences', page)),
+          )}
+        </div>
+        <div role="separator"></div>
+        ${this._item(
+          'Keyboard Shortcuts',
+          () => this._open('shortcuts'),
+          `${ctrl}+?`,
         )}
+        ${this._item('About JSMusicDB', () => this._open('about'))}
       </div>
     `;
   }
