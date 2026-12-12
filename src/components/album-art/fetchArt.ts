@@ -1,7 +1,7 @@
 import { config as albumConfig } from './provider/album/config';
 import { config as artistConfig } from './provider/artist/config';
 import { getMBID, getMetaInfo } from './provider/metainfo';
-import { populate } from './provider/populate';
+import { findArt } from './provider/populate';
 
 const fetchArtForArtist = async (artist: string, id: string) => {
   const album = '';
@@ -23,7 +23,7 @@ const fetchArtForArtist = async (artist: string, id: string) => {
       return '';
     }
   }
-  return await Promise.any(populate(iid, artistConfig));
+  return await findArt(iid, artistConfig);
 };
 const fetchArtForAlbum = async ({
   artist,
@@ -49,7 +49,7 @@ const fetchArtForAlbum = async ({
       return '';
     }
   }
-  return await Promise.any(populate(iid, albumConfig));
+  return await findArt(iid, albumConfig);
 };
 
 export { fetchArtForAlbum, fetchArtForArtist };

@@ -161,21 +161,24 @@ describes.
   bar casts the shade: the letter bar when it shows, otherwise the search
   bar while it is open, otherwise the header bar.
   A new bar under the header follows the same rule.
-- **The player** floats: a card 8px (`--player-gap`) clear of the
-  window's edges and of the view switcher bar, at most 75rem wide, with
+- **The player** floats: a card 16px (`--player-gap`) clear of the
+  window's edges, 8px on phones, where it sits above the view switcher
+  bar. It is at most 75rem wide, with
   `--radius-large` corners, a hairline edge and the popover shade. It is
   frosted glass: the page shows through, blurred, and scrolls on beneath
-  it. The album art takes the card's full height at its start; the
-  progress bar runs along the top of the rest, from the art's edge. On
-  hover it grows down into the card, never out of it, with the time under
-  the pointer just below it.
+  it. The album art takes the card's full height at its start: 75px, and
+  96px from 768px (`--player-art`). The progress bar runs along the top of
+  the rest, from the art's edge to the card's end, cut along its rounded
+  corner. On hover it grows down into the card, never out of it, and the
+  time under the pointer shows above it, as on every progress bar.
 - **Pages use the full height** of the window. The player floats over
   them, so a page leaves room at its end (`--player-height`, part of
   `--app-bottom`) for its last row to scroll clear; it never shortens
   itself to stop above the player. The column browser runs to the bottom
   of the window, and its playlist leaves that room.
 - **Full-screen views** such as Now playing go edge to edge below the
-  header bar, which stays solid with its shade, as on every page.
+  header bar, which stays solid with its shade, as on every page, and
+  above the view switcher bar on phones.
 
 Pages that scroll set their sticky headings below `--app-top`, the height of
 the bars above them, and keep `--app-bottom` free at the end: the player
@@ -207,6 +210,9 @@ have 1.5rem between them.
   set another font.
 - **Sizes:** body text 1rem. Secondary text 0.875rem (`small`). Section
   headings 1.25rem bold. Page and album titles 1.5rem extra bold (800).
+- **Phones** (below 576px) fit more of a long name: the rows of lists are
+  0.9375rem with 0.75rem at their sides, and the player's track title and
+  artist are 1.0625rem and 0.9375rem.
 - **Weights:** 400 for text, 700 for headings, row titles that are selected and
   buttons, 800 for page titles.
 - **Numbers** that line up (durations, track numbers, counts) use
@@ -275,6 +281,12 @@ start. It closes on Escape, the close button or a click outside it
   Troubleshooting pages with a chevron.
 - **Keyboard Shortcuts** (AdwShortcutsDialog): sections of rows, each a
   title and its keys as `<kbd>` caps.
+- **Properties** of a track: its album art, then groups (Track, Audio,
+  File) of property rows, each a title with its value at the end; the
+  file's location is a row of its own, with the path below its title. It
+  is up to 56rem wide: with room the art sits beside the groups, and from
+  52rem Track and Audio sit side by side (a container query on the
+  dialog's content).
 
 Addresses that used to be pages, such as `/settings/appearance`, open the
 dialog over Home.

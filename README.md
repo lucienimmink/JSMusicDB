@@ -18,7 +18,7 @@
 JSMusicDB is a small, modern codebase that is pleasant to work on:
 
 - **The web platform first.** Built with [Lit](https://lit.dev) web components and TypeScript, for current browsers only: URLPattern, view transitions, the Media Session API and native events instead of polyfills or a large framework.
-- **Fast by design.** The code needed to start the app is about 57 KB gzipped; every other view is loaded when it is needed, or while the browser is idle.
+- **Fast by design.** The code needed to start the app is about 60 KB gzipped; every other view is loaded when it is needed, or while the browser is idle.
 - **Fully type-safe**, without `any` or `@ts-ignore`, including a node-mp3stream client generated from its [OpenAPI spec](https://github.com/lucienimmink/node-mp3stream-openapi-spec).
 - **Simple state.** Shared services through `@lit/context` and typed native events, documented in [EVENTS.md](docs/EVENTS.md).
 - **A shared vocabulary.** [DOMAIN.md](docs/DOMAIN.md) explains the terms the app and its code use, from album artist to scrobble.
@@ -54,13 +54,13 @@ These are taken with the screenshot script described [below](#screenshots-for-th
   </tr>
   <tr>
     <th>Desktop</th>
-    <td align="center"><img src="public/assets/screenshot-home-light.webp" width="480" alt="The home page, with recently listened tracks, recently added albums and the player bar, in light mode" /></td>
-    <td align="center"><img src="public/assets/screenshot-home-dark.webp" width="480" alt="The home page, with recently listened tracks, recently added albums and the player bar, in dark mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-home-light.webp" width="480" alt="The home page, with recently listened tracks, recently added albums and the floating player, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-home-dark.webp" width="480" alt="The home page, with recently listened tracks, recently added albums and the floating player, in dark mode" /></td>
   </tr>
   <tr>
     <th>Mobile</th>
-    <td align="center"><img src="public/assets/screenshot-home-light-xs.webp" width="200" alt="The home page, with recently listened tracks, recently added albums and the player bar on a phone, in light mode" /></td>
-    <td align="center"><img src="public/assets/screenshot-home-dark-xs.webp" width="200" alt="The home page, with recently listened tracks, recently added albums and the player bar on a phone, in dark mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-home-light-xs.webp" width="200" alt="The home page, with recently listened tracks, recently added albums and the floating player on a phone, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-home-dark-xs.webp" width="200" alt="The home page, with recently listened tracks, recently added albums and the floating player on a phone, in dark mode" /></td>
   </tr>
 </table>
 
@@ -124,6 +124,26 @@ These are taken with the screenshot script described [below](#screenshots-for-th
   </tr>
 </table>
 
+### Track properties
+
+<table>
+  <tr>
+    <th></th>
+    <th>Light</th>
+    <th>Dark</th>
+  </tr>
+  <tr>
+    <th>Desktop</th>
+    <td align="center"><img src="public/assets/screenshot-properties-light.webp" width="480" alt="The Properties dialog of the playing track: its album art above the track, audio and file details, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-properties-dark.webp" width="480" alt="The Properties dialog of the playing track: its album art above the track, audio and file details, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th>Mobile</th>
+    <td align="center"><img src="public/assets/screenshot-properties-light-xs.webp" width="200" alt="The Properties dialog of the playing track on a phone, filling the screen, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-properties-dark-xs.webp" width="200" alt="The Properties dialog of the playing track on a phone, filling the screen, in dark mode" /></td>
+  </tr>
+</table>
+
 ### Artists
 
 <table>
@@ -181,6 +201,26 @@ These are taken with the screenshot script described [below](#screenshots-for-th
     <th>Mobile</th>
     <td align="center"><img src="public/assets/screenshot-albums-light-xs.webp" width="200" alt="The endless list of all albums, grouped by artist on a phone, in light mode" /></td>
     <td align="center"><img src="public/assets/screenshot-albums-dark-xs.webp" width="200" alt="The endless list of all albums, grouped by artist on a phone, in dark mode" /></td>
+  </tr>
+</table>
+
+### Group albums by name or year
+
+<table>
+  <tr>
+    <th></th>
+    <th>Light</th>
+    <th>Dark</th>
+  </tr>
+  <tr>
+    <th>Desktop</th>
+    <td align="center"><img src="public/assets/screenshot-albums-menu-light.webp" width="480" alt="The ⋯ menu of Albums, open, with Group by name and Group by year, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-albums-menu-dark.webp" width="480" alt="The ⋯ menu of Albums, open, with Group by name and Group by year, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th>Mobile</th>
+    <td align="center"><img src="public/assets/screenshot-albums-menu-light-xs.webp" width="200" alt="The ⋯ menu of Albums, open, on a phone, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-albums-menu-dark-xs.webp" width="200" alt="The ⋯ menu of Albums, open, on a phone, in dark mode" /></td>
   </tr>
 </table>
 
@@ -259,6 +299,26 @@ These are taken with the screenshot script described [below](#screenshots-for-th
   </tr>
 </table>
 
+### Search
+
+<table>
+  <tr>
+    <th></th>
+    <th>Light</th>
+    <th>Dark</th>
+  </tr>
+  <tr>
+    <th>Desktop</th>
+    <td align="center"><img src="public/assets/screenshot-search-light.webp" width="480" alt="The search bar over the header bar, with the results for an artist, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-search-dark.webp" width="480" alt="The search bar over the header bar, with the results for an artist, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th>Mobile</th>
+    <td align="center"><img src="public/assets/screenshot-search-light-xs.webp" width="200" alt="The search bar over the header bar, with the results for an artist, on a phone, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-search-dark-xs.webp" width="200" alt="The search bar over the header bar, with the results for an artist, on a phone, in dark mode" /></td>
+  </tr>
+</table>
+
 ### Now playing with large album art
 
 <table>
@@ -329,7 +389,7 @@ These are taken with the screenshot script described [below](#screenshots-for-th
   </tr>
 </table>
 
-### Settings
+### Main menu
 
 <table>
   <tr>
@@ -339,17 +399,17 @@ These are taken with the screenshot script described [below](#screenshots-for-th
   </tr>
   <tr>
     <th>Desktop</th>
-    <td align="center"><img src="public/assets/screenshot-settings-light.webp" width="480" alt="The settings page, in light mode" /></td>
-    <td align="center"><img src="public/assets/screenshot-settings-dark.webp" width="480" alt="The settings page, in dark mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-menu-light.webp" width="480" alt="The main menu, open, with the Preferences pages, Keyboard Shortcuts and About JSMusicDB, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-menu-dark.webp" width="480" alt="The main menu, open, with the Preferences pages, Keyboard Shortcuts and About JSMusicDB, in dark mode" /></td>
   </tr>
   <tr>
     <th>Mobile</th>
-    <td align="center"><img src="public/assets/screenshot-settings-light-xs.webp" width="200" alt="The settings page on a phone, in light mode" /></td>
-    <td align="center"><img src="public/assets/screenshot-settings-dark-xs.webp" width="200" alt="The settings page on a phone, in dark mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-menu-light-xs.webp" width="200" alt="The main menu, open, on a phone, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-menu-dark-xs.webp" width="200" alt="The main menu, open, on a phone, in dark mode" /></td>
   </tr>
 </table>
 
-### Appearance settings
+### Preferences
 
 <table>
   <tr>
@@ -359,13 +419,73 @@ These are taken with the screenshot script described [below](#screenshots-for-th
   </tr>
   <tr>
     <th>Desktop</th>
-    <td align="center"><img src="public/assets/screenshot-settings-appearance-light.webp" width="480" alt="The appearance settings, in light mode" /></td>
-    <td align="center"><img src="public/assets/screenshot-settings-appearance-dark.webp" width="480" alt="The appearance settings, in dark mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-settings-light.webp" width="480" alt="Preferences, a dialog over the page, open at Accounts, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-settings-dark.webp" width="480" alt="Preferences, a dialog over the page, open at Accounts, in dark mode" /></td>
   </tr>
   <tr>
     <th>Mobile</th>
-    <td align="center"><img src="public/assets/screenshot-settings-appearance-light-xs.webp" width="200" alt="The appearance settings on a phone, in light mode" /></td>
-    <td align="center"><img src="public/assets/screenshot-settings-appearance-dark-xs.webp" width="200" alt="The appearance settings on a phone, in dark mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-settings-light-xs.webp" width="200" alt="Preferences on a phone, filling the screen, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-settings-dark-xs.webp" width="200" alt="Preferences on a phone, filling the screen, in dark mode" /></td>
+  </tr>
+</table>
+
+### Appearance preferences
+
+<table>
+  <tr>
+    <th></th>
+    <th>Light</th>
+    <th>Dark</th>
+  </tr>
+  <tr>
+    <th>Desktop</th>
+    <td align="center"><img src="public/assets/screenshot-settings-appearance-light.webp" width="480" alt="The Appearance page of Preferences, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-settings-appearance-dark.webp" width="480" alt="The Appearance page of Preferences, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th>Mobile</th>
+    <td align="center"><img src="public/assets/screenshot-settings-appearance-light-xs.webp" width="200" alt="The Appearance page of Preferences on a phone, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-settings-appearance-dark-xs.webp" width="200" alt="The Appearance page of Preferences on a phone, in dark mode" /></td>
+  </tr>
+</table>
+
+### About
+
+<table>
+  <tr>
+    <th></th>
+    <th>Light</th>
+    <th>Dark</th>
+  </tr>
+  <tr>
+    <th>Desktop</th>
+    <td align="center"><img src="public/assets/screenshot-about-light.webp" width="480" alt="The About dialog, with the app icon, version and links, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-about-dark.webp" width="480" alt="The About dialog, with the app icon, version and links, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th>Mobile</th>
+    <td align="center"><img src="public/assets/screenshot-about-light-xs.webp" width="200" alt="The About dialog on a phone, filling the screen, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-about-dark-xs.webp" width="200" alt="The About dialog on a phone, filling the screen, in dark mode" /></td>
+  </tr>
+</table>
+
+### Keyboard shortcuts
+
+<table>
+  <tr>
+    <th></th>
+    <th>Light</th>
+    <th>Dark</th>
+  </tr>
+  <tr>
+    <th>Desktop</th>
+    <td align="center"><img src="public/assets/screenshot-shortcuts-light.webp" width="480" alt="The Keyboard Shortcuts dialog, with the shortcuts in groups, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-shortcuts-dark.webp" width="480" alt="The Keyboard Shortcuts dialog, with the shortcuts in groups, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th>Mobile</th>
+    <td align="center"><img src="public/assets/screenshot-shortcuts-light-xs.webp" width="200" alt="The Keyboard Shortcuts dialog on a phone, filling the screen, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-shortcuts-dark-xs.webp" width="200" alt="The Keyboard Shortcuts dialog on a phone, filling the screen, in dark mode" /></td>
   </tr>
 </table>
 
@@ -379,13 +499,13 @@ These are taken with the screenshot script described [below](#screenshots-for-th
   </tr>
   <tr>
     <th>Desktop</th>
-    <td align="center"><img src="public/assets/screenshot-update-light.webp" width="480" alt="The settings page with a banner announcing a new version and an Update now button, and a dot on the settings icon, in light mode" /></td>
-    <td align="center"><img src="public/assets/screenshot-update-dark.webp" width="480" alt="The settings page with a banner announcing a new version and an Update now button, and a dot on the settings icon, in dark mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-update-light.webp" width="480" alt="Preferences with a banner announcing a new version and a Restart button, and a dot on the main menu button, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-update-dark.webp" width="480" alt="Preferences with a banner announcing a new version and a Restart button, and a dot on the main menu button, in dark mode" /></td>
   </tr>
   <tr>
     <th>Mobile</th>
-    <td align="center"><img src="public/assets/screenshot-update-light-xs.webp" width="200" alt="The settings page with a banner announcing a new version and an Update now button, and a dot on the menu button on a phone, in light mode" /></td>
-    <td align="center"><img src="public/assets/screenshot-update-dark-xs.webp" width="200" alt="The settings page with a banner announcing a new version and an Update now button, and a dot on the menu button on a phone, in dark mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-update-light-xs.webp" width="200" alt="Preferences with a banner announcing a new version and a Restart button on a phone, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-update-dark-xs.webp" width="200" alt="Preferences with a banner announcing a new version and a Restart button on a phone, in dark mode" /></td>
   </tr>
 </table>
 

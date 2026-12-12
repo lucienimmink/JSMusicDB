@@ -8,8 +8,11 @@ export default css`
   .wrapper {
     color: var(--text-color);
     background: var(--background);
+    /* between the header bar and, on phones, the view switcher bar;
+       --np-height is its height, which the parts below slide by */
+    --np-height: calc(100dvh - 50px - var(--switcher-height, 0px));
     position: fixed;
-    inset: 50px 0 0;
+    inset: 50px 0 var(--switcher-height, 0px);
     z-index: 3;
     overflow: hidden;
   }
@@ -61,7 +64,7 @@ export default css`
     z-index: 2;
     display: flex;
     flex-direction: column;
-    height: calc(100vh - 50px);
+    height: var(--np-height);
     position: relative;
     &.classic-vis {
       background: rgba(0, 0, 0, 0.85);
@@ -72,9 +75,9 @@ export default css`
     position: absolute;
     inset-inline: 0;
     top: 50px;
-    height: calc(100vh - 129px);
+    height: calc(var(--np-height) - 79px);
     overflow-y: auto;
-    transform: translateY(calc(100vh - 100px));
+    transform: translateY(calc(var(--np-height) - 50px));
     /* .bottom scrolls, so it clips what sticks out of its content: the
        padding gives the card's shadow room and the list some air */
     .playlist {
@@ -87,7 +90,7 @@ export default css`
   }
   .bottomShown {
     .top {
-      transform: translateY(calc(-100vh + 135px));
+      transform: translateY(calc(85px - var(--np-height)));
     }
     .bottom {
       transform: translateY(35px);
@@ -99,11 +102,16 @@ export default css`
       transition: none;
     }
     .top {
-      transform: translateY(calc(var(--playlist-progress) * (135px - 100vh)));
+      transform: translateY(
+        calc(var(--playlist-progress) * (85px - var(--np-height)))
+      );
     }
     .bottom {
       transform: translateY(
-        calc(100vh - 100px + var(--playlist-progress) * (135px - 100vh))
+        calc(
+          var(--np-height) - 50px + var(--playlist-progress) *
+            (85px - var(--np-height))
+        )
       );
     }
   }
@@ -111,7 +119,7 @@ export default css`
     touch-action: none;
     flex-grow: 1;
     position: relative;
-    max-height: calc(100vh - 50px - 135px);
+    max-height: calc(var(--np-height) - 135px);
   }
   .album-art {
     height: 100%;
@@ -335,7 +343,7 @@ export default css`
       width: 100vw;
       /* as tall as .top, under the 50px header bar: any taller and it
          hangs over the playlist when that is slid up */
-      height: calc(100vh - 50px);
+      height: var(--np-height);
       position: absolute;
       canvas {
         display: block;
@@ -489,7 +497,7 @@ export default css`
         }
       }
       canvas {
-        height: calc(100vh - 50px);
+        height: var(--np-height);
       }
       .floating-text-details {
         display: flex;

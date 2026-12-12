@@ -124,7 +124,7 @@ const renderArt = (player: PlayerViewModel, track: Track) => html`
       artist=${track.album.artist.albumArtist || track.album.artist.name}
       album=${track.album.name}
       mbid="${track.album.mbid}"
-      dimension="75"
+      dimension="96"
       static
     ></album-art>
   </app-link>

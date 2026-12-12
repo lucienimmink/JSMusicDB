@@ -3,7 +3,12 @@ import { fetchArt as lastfm } from './lastfm';
 import { fetchArt as deezer } from './deezer';
 import { fetchArt as coverartarchive } from './coverartarchive';
 
+/** The server first, on its own; then the others at once (see findArt). */
 const config = [
+  {
+    provider: mp3stream,
+    key: 'mbid',
+  },
   {
     provider: deezer,
   },
@@ -12,10 +17,6 @@ const config = [
   },
   {
     provider: coverartarchive,
-    key: 'mbid',
-  },
-  {
-    provider: mp3stream,
     key: 'mbid',
   },
 ];

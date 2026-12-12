@@ -42,9 +42,18 @@ const SHOTS = [
     openAlbumArt: true,
     sizes: BOTH,
   },
+  // the Properties dialog of the playing track
+  { name: 'properties', route: 'album', openTrackInfo: true, sizes: BOTH },
   { name: 'artists', route: '/artists', sizes: BOTH },
   { name: 'letter', route: '/letter/D', sizes: BOTH },
   { name: 'albums', route: '/albums', sizes: BOTH },
+  // the ⋯ menu of Albums, to group by name or by year
+  {
+    name: 'albums-menu',
+    route: '/albums',
+    openMenu: 'albums-menu',
+    sizes: BOTH,
+  },
   { name: 'artist', route: 'artist', sizes: BOTH },
   {
     name: 'browse',
@@ -84,6 +93,8 @@ const SHOTS = [
     settle: 3000,
     sizes: ['wide'],
   },
+  // the main menu (☰) at the end of the header bar
+  { name: 'menu', route: '/', openMenu: 'main-menu', sizes: BOTH },
   // Preferences, About and Keyboard Shortcuts are dialogs over Home: a
   // /settings address opens one, as openDialog does
   { name: 'settings', route: '/settings', sizes: BOTH },
@@ -300,15 +311,20 @@ const navigate = async (path, { settle = true } = {}) => {
   }
 };
 
-// Closes the dialogs and the search bar a shot left open: the next page
-// is taken without them.
+// Closes the dialogs, menus and the search bar a shot left open: the next
+// page is taken without them.
 const closeOverlays = () =>
   page.evaluate(() => {
     const app = document.querySelector('lit-musicdb');
     for (const host of app.shadowRoot.querySelectorAll(
-      'preferences-dialog, about-dialog, shortcuts-dialog',
+      'preferences-dialog, about-dialog, shortcuts-dialog, track-info-modal',
     )) {
       host.shadowRoot?.querySelector('dialog[open]')?.close();
+    }
+    for (const menu of app.shadowRoot
+      .querySelector('main-header')
+      ?.shadowRoot?.querySelectorAll('main-menu, albums-menu') ?? []) {
+      menu.shadowRoot?.querySelector(':popover-open')?.hidePopover();
     }
     app.navigation.requestSearch('close');
   });
@@ -383,6 +399,29 @@ const openAlbumArt = async () => {
   await page
     .waitForSelector('>>> dialog[open] .now-playing', { timeout: 10000 })
     .catch(() => log('  no now-playing bar in the album art view'));
+};
+
+// Opens a menu of the header bar: main-menu or albums-menu.
+const openMenu = async tag => {
+  const button = await page.waitForSelector(`>>> ${tag} >>> .menu-button`, {
+    timeout: 10000,
+  });
+  await button.click();
+  await page.waitForSelector(`>>> ${tag} >>> [popover]:popover-open`, {
+    timeout: 10000,
+  });
+};
+
+// Opens the Properties of the playing track, from its row's info button.
+const openTrackInfo = async () => {
+  const button = await page.waitForSelector(
+    '>>> track-in-list >>> .track.active .info',
+    { timeout: 10000 },
+  );
+  await button.evaluate(element => element.click());
+  await page.waitForSelector('>>> track-info-modal >>> dialog[open]', {
+    timeout: 10000,
+  });
 };
 
 // Slides the playlist up over the now playing screen. It is closed again by
@@ -647,6 +686,8 @@ const takeShot = async (shot, theme, size, routes = {}) => {
   }
   if (shot.openAlbumArt) await openAlbumArt();
   if (shot.openPlaylist) await openPlaylist();
+  if (shot.openMenu) await openMenu(shot.openMenu);
+  if (shot.openTrackInfo) await openTrackInfo();
   if (shot.fakeUpdate) await setUpdateAvailable(true);
   if (shot.openDialog) {
     await page.evaluate(

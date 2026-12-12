@@ -9,15 +9,23 @@ export default css`
   main {
     --app-top: 50px;
     --player-height: 0px;
-    --player-gap: 8px;
+    --player-gap: 16px;
+    /* the floating player's card: its album art, and 1px borders */
+    --player-art: 75px;
+    --player-card: calc(var(--player-art) + 2px);
     --switcher-height: 0px;
     --app-bottom: calc(var(--player-height) + var(--switcher-height));
     touch-action: pan-y pinch-zoom;
     &:has(> lit-player) {
       /* the floating player, with its gap below and above it */
-      --player-height: calc(77px + 2 * var(--player-gap));
+      --player-height: calc(var(--player-card) + 2 * var(--player-gap));
+    }
+    @media (min-width: 768px) {
+      --player-art: 96px;
     }
     @media (max-width: 575.98px) {
+      /* above the view switcher bar, and clear of a phone's narrow edges */
+      --player-gap: 8px;
       /* 4px + 48px tab + 4px, the hairline, and the phone's home bar */
       --switcher-height: calc(57px + env(safe-area-inset-bottom, 0px));
     }
@@ -121,16 +129,11 @@ export default css`
     bottom: calc(var(--switcher-height) + var(--player-gap));
     max-width: 75rem;
     margin-inline: auto;
-    /* 1px borders around the 75px album art */
-    height: 77px;
+    height: var(--player-card);
     box-sizing: border-box;
     border-radius: var(--radius-large);
     z-index: 2;
     view-transition-name: player;
-  }
-  track-info-modal {
-    position: fixed;
-    z-index: 5;
   }
   .loading-wrapper {
     background: var(--background);

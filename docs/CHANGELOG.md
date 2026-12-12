@@ -43,9 +43,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to the right view.
 - Tracks saved by manual scrobbling are counted in Preferences › Accounts.
 - The player floats above the page as a rounded card, instead of being
-  attached to the bottom of the window, with the progress bar next to the
-  album art. Pages, the column browser too, now use the window's full
-  height and scroll on under the player.
+  attached to the bottom of the window, with larger album art on wide
+  screens and the progress bar running from the album art to the end of
+  the card. Pointing at the progress bar shows the time above it. Pages,
+  the column browser too, now use the window's full height and scroll on
+  under the player.
+- On a phone, lists and the player use slightly smaller text, so more of a
+  long name fits.
+- A track's Properties window is tidier: the album art on top, then the
+  track, audio and file details as a list. It closes with Escape, its ✕
+  or a click outside it, and fills the screen on a phone.
 - The header bar shows the page's title in the centre, with the artist below
   an album's name and the query below a search.
 - Settings is now Preferences, a window over the page you are on instead
@@ -57,6 +64,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - An update waiting is marked on the menu button, and the menu then starts
   with "Restart to update". In Preferences it shows as a banner with a
   Restart button.
+- Album art and artist photos now come from your own server first, when it
+  has them, and only then from the online sources.
+
+### Fixed
+
+- After reopening the app, the player shows the track it resumes right
+  away, instead of staying empty until you click somewhere.
 
 ## [4.4.2] - 2026-12-12
 

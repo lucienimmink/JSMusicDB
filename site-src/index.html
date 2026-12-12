@@ -145,12 +145,12 @@
               {
                 "@type": "Question",
                 "name": "How do I turn on the column browser?",
-                "acceptedAnswer": { "@type": "Answer", "text": "Turn on Browse with columns in Settings › Appearance. Browse then appears in the menu and, on wide screens, takes the place of Letters, Artists, Albums and Years. With Follow the playing track on, it follows the music as it plays." }
+                "acceptedAnswer": { "@type": "Answer", "text": "Turn on Browse with columns in Preferences › Appearance. On wide screens, a Browse tab then takes the place of Artists and Albums. With Follow the playing track on, it follows the music as it plays." }
               },
               {
                 "@type": "Question",
                 "name": "How do I get new versions?",
-                "acceptedAnswer": { "@type": "Answer", "text": "Automatically. The app checks for updates every hour and whenever it comes back to the foreground, installs them in the background and applies them once no music is playing. Don't want to wait? A dot on the settings icon lets you update right away." }
+                "acceptedAnswer": { "@type": "Answer", "text": "Automatically. The app checks for updates every hour and whenever it comes back to the foreground, installs them in the background and applies them once no music is playing. Don't want to wait? A dot on the main menu button marks a waiting update: choose Restart to update to get it right away." }
               }
             ]
           }
@@ -277,7 +277,7 @@
           </div>
 
           <div class="stats">
-            <div class="stat card"><span class="value">57 KB</span><span class="dim-label">to start up (gzipped)</span></div>
+            <div class="stat card"><span class="value">60 KB</span><span class="dim-label">to start up (gzipped)</span></div>
             <div class="stat card"><span class="value">$0</span><span class="dim-label">per month, forever</span></div>
             <div class="stat card"><span class="value">2</span><span class="dim-label">scrobbling services: Last.fm and ListenBrainz</span></div>
             <div class="stat card"><span class="value">MIT</span><span class="dim-label">open source license</span></div>
@@ -327,7 +327,7 @@
             </article>
           </div>
 
-          <p class="spotlight-how dim-label"><svg class="icon" aria-hidden="true"><use href="#i-settings" /></svg><span>Turn on <strong>Browse with columns</strong> in Settings › Appearance. It needs a wide window, like a laptop or desktop.</span></p>
+          <p class="spotlight-how dim-label"><svg class="icon" aria-hidden="true"><use href="#i-settings" /></svg><span>Turn on <strong>Browse with columns</strong> in Preferences › Appearance. It needs a wide window, like a laptop or desktop.</span></p>
         </div>
       </section>
 
@@ -349,7 +349,7 @@
             <article class="feature card">
               <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-bolt" /></svg></span>
               <h3>Fast and lightweight</h3>
-              <p>About 57 KB to start; everything else loads only when you need it. Long lists scroll endlessly and smoothly.</p>
+              <p>About 60 KB to start; everything else loads only when you need it. Long lists scroll endlessly and smoothly.</p>
             </article>
             <article class="feature card">
               <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-devices" /></svg></span>
@@ -446,7 +446,7 @@
             <label for="v-playlists"><svg class="icon" aria-hidden="true"><use href="#i-list" /></svg>Playlists</label>
             <label for="v-playing"><svg class="icon" aria-hidden="true"><use href="#i-play" /></svg>Now playing</label>
             <label for="v-up-next"><svg class="icon" aria-hidden="true"><use href="#i-queue" /></svg>Up next</label>
-            <label for="v-settings"><svg class="icon" aria-hidden="true"><use href="#i-settings" /></svg>Settings</label>
+            <label for="v-settings"><svg class="icon" aria-hidden="true"><use href="#i-settings" /></svg>Preferences</label>
           </div>
 
           <figure class="tour-panel" data-view="home">
@@ -467,7 +467,7 @@
             <div class="viewer-image">
               <picture class="viewer-picture light-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-home-light-xs.webp" /><img src="../public/assets/screenshot-home-light.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="The home page with recently listened tracks and recently added albums, in light mode" /></picture>
               <picture class="viewer-picture dark-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-home-dark-xs.webp" /><img src="../public/assets/screenshot-home-dark.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="The home page with recently listened tracks and recently added albums, in dark mode" /></picture>
-              <button class="viewer-nav viewer-prev" type="button" popovertarget="viewer-settings" data-viewer-go="viewer-prev" aria-label="Previous: Settings"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
+              <button class="viewer-nav viewer-prev" type="button" popovertarget="viewer-settings" data-viewer-go="viewer-prev" aria-label="Previous: Preferences"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
               <button class="viewer-nav viewer-next" type="button" popovertarget="viewer-album" data-viewer-go="viewer-next" aria-label="Next: Album"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
             </div>
             <p class="viewer-caption dim-label">What you recently listened to on Last.fm or ListenBrainz, your newest albums and new releases from an RSS feed.</p>
@@ -612,24 +612,24 @@
               <picture class="viewer-picture light-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-playing-playlist-light-xs.webp" /><img src="../public/assets/screenshot-playing-playlist-light.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="The now playing screen with the playlist slid up below the player controls, in light mode" /></picture>
               <picture class="viewer-picture dark-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-playing-playlist-dark-xs.webp" /><img src="../public/assets/screenshot-playing-playlist-dark.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="The now playing screen with the playlist slid up below the player controls, in dark mode" /></picture>
               <button class="viewer-nav viewer-prev" type="button" popovertarget="viewer-playing" data-viewer-go="viewer-prev" aria-label="Previous: Now playing"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
-              <button class="viewer-nav viewer-next" type="button" popovertarget="viewer-settings" data-viewer-go="viewer-next" aria-label="Next: Settings"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
+              <button class="viewer-nav viewer-next" type="button" popovertarget="viewer-settings" data-viewer-go="viewer-next" aria-label="Next: Preferences"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
             </div>
             <p class="viewer-caption dim-label">Swipe up on the now playing screen to see the playlist, and swipe the album art for the previous or next track. On your phone, swipe sideways to open the menu.</p>
           </div>
 
           <figure class="tour-panel" data-view="settings">
-            <button class="zoom" type="button" popovertarget="viewer-settings" aria-label="View the Settings screenshot larger">
+            <button class="zoom" type="button" popovertarget="viewer-settings" aria-label="View the Preferences screenshot larger">
               <span class="window">
               <picture class="light-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-settings-light-xs.webp" /><img src="../public/assets/screenshot-settings-light.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="Settings with theme, scrobbling accounts and playlist options, in light mode" /></picture>
               <picture class="dark-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-settings-dark-xs.webp" /><img src="../public/assets/screenshot-settings-dark.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="Settings with theme, scrobbling accounts and playlist options, in dark mode" /></picture>
               </span>
               <span class="zoom-hint" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-expand" /></svg></span>
             </button>
-            <figcaption><strong>Settings.</strong> <span class="dim-label">Theme, dynamic accent colour, scrobbling accounts and playlist size, neatly arranged in grouped lists.</span></figcaption>
+            <figcaption><strong>Preferences.</strong> <span class="dim-label">Theme, dynamic accent colour, scrobbling accounts and playlist size, neatly arranged in grouped lists.</span></figcaption>
           </figure>
-          <div class="viewer" id="viewer-settings" popover role="dialog" aria-label="Settings screenshot">
+          <div class="viewer" id="viewer-settings" popover role="dialog" aria-label="Preferences screenshot">
             <div class="viewer-bar">
-              <span class="viewer-title">Settings <span class="viewer-count">8 / 8</span></span>
+              <span class="viewer-title">Preferences <span class="viewer-count">8 / 8</span></span>
               <button class="viewer-close" type="button" popovertarget="viewer-settings" popovertargetaction="hide" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close" /></svg></button>
             </div>
             <div class="viewer-image">
@@ -693,7 +693,7 @@
             <li class="step card">
               <h3>Sign in to your own server</h3>
               <p>Enter the username and password you set up in node-mp3stream, and the address where your server can be reached.</p>
-              <p>Next, JSMusicDB offers to link your Last.fm and ListenBrainz accounts. Both are optional: you can skip them and link them later in the settings.</p>
+              <p>Next, JSMusicDB offers to link your Last.fm and ListenBrainz accounts. Both are optional: you can skip them and link them later in Preferences.</p>
               <div class="login-shots">
                 <figure>
                   <div class="phone-frame">
@@ -726,7 +726,7 @@
             <li class="step card">
               <h3>Make it yours</h3>
               <p>
-                Add a ListenBrainz token in the settings if you use it, pick your theme and turn on the dynamic theme.
+                Add a ListenBrainz token in Preferences if you use it, pick your theme and turn on the dynamic theme.
                 Then install the app with the install icon in your browser's address bar, or with
                 <em>Add to Home Screen</em> on your phone.
               </p>
@@ -821,11 +821,11 @@ VITE_FANART_APIKEY=<span class="comment">your-key</span></code></pre>
             </details>
             <details class="expander">
               <summary class="row"><span class="title">How do I turn on the column browser?</span><svg class="icon suffix" aria-hidden="true"><use href="#i-chevron" /></svg></summary>
-              <p class="answer">Turn on <em>Browse with columns</em> in Settings › Appearance. <em>Browse</em> then appears in the menu and, on wide screens, takes the place of Letters, Artists, Albums and Years. With <em>Follow the playing track</em> on, it follows the music as it plays.</p>
+              <p class="answer">Turn on <em>Browse with columns</em> in Preferences › Appearance. On wide screens, a <em>Browse</em> tab then takes the place of Artists and Albums. With <em>Follow the playing track</em> on, it follows the music as it plays.</p>
             </details>
             <details class="expander">
               <summary class="row"><span class="title">How do I get new versions?</span><svg class="icon suffix" aria-hidden="true"><use href="#i-chevron" /></svg></summary>
-              <p class="answer">Automatically. The app checks for updates every hour and whenever it comes back to the foreground, installs them in the background and applies them once no music is playing. Don't want to wait? A dot on the settings icon lets you update right away.</p>
+              <p class="answer">Automatically. The app checks for updates every hour and whenever it comes back to the foreground, installs them in the background and applies them once no music is playing. Don't want to wait? A dot on the main menu button marks a waiting update: choose <em>Restart to update</em> to get it right away.</p>
             </details>
           </div>
         </div>

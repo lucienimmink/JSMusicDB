@@ -1,202 +1,233 @@
-import { html, LitElement, nothing } from 'lit';
+import { LitElement, css, html, nothing } from 'lit';
 import { customElement, query, state } from 'lit/decorators.js';
-import { ifDefined } from 'lit/directives/if-defined.js';
-import smallMuted from '../../styles/small-muted';
-import trackModal from '../../styles/track-modal';
+import boxedList from '../../styles/boxed-list';
+import dialog from '../../styles/dialog';
 import { navigationContext } from '../../services/contexts';
 import { ServiceConsumer } from '../../services/service-consumer';
 import { timesIcon } from '../icons/times';
-import buttons from '../../styles/buttons';
 import type { Track } from '../musicdb';
 import { formatClock } from '../../utils/time';
 
 export { OpenTrackInfoEvent } from './track-info-event';
 
+export const channelsText = (channels: number) => {
+  if (channels === 1) return 'Mono';
+  if (channels === 2) return 'Stereo';
+  if (channels > 2) return `${channels} channels`;
+  return '';
+};
+
+/**
+ * A track's properties, as an AdwDialog: the album art, then groups of
+ * property rows. It closes on Escape, its close button or a click outside
+ * it, and gives the focus back to the track it was opened from.
+ */
 @customElement('track-info-modal')
 export class TrackInfoModal extends LitElement {
   @query('dialog')
-  private dialog!: HTMLDialogElement | null;
+  private dialog?: HTMLDialogElement;
   @state()
-  track: Track | null;
+  track: Track | null = null;
 
   static get styles() {
-    return [smallMuted, buttons, trackModal];
+    return [
+      boxedList,
+      dialog,
+      css`
+        :host {
+          display: contents;
+        }
+        /* as wide as the window allows: the content follows the dialog's
+           width, from one column to the art beside the groups, and the
+           Track and Audio groups side by side */
+        dialog {
+          --dialog-width: 56rem;
+        }
+        .dialog-content {
+          container-type: inline-size;
+        }
+        .content {
+          /* a group's heading and the gap under it: the art beside the
+             groups starts level with their first row */
+          --heading-height: calc(0.9375rem * 1.3);
+          --heading-gap: 0.75rem;
+          display: grid;
+          gap: 1.5rem;
+          align-items: start;
+          padding: 0 1rem 1.5rem;
+        }
+        @container (min-width: 36rem) {
+          .content {
+            grid-template-columns: auto 1fr;
+            grid-template-areas:
+              'art track'
+              'art audio'
+              'art file';
+          }
+          .art {
+            grid-area: art;
+            position: sticky;
+            top: 0;
+            margin-block-start: calc(
+              var(--heading-height) + var(--heading-gap)
+            );
+          }
+          .track {
+            grid-area: track;
+          }
+          .audio {
+            grid-area: audio;
+          }
+          .file {
+            grid-area: file;
+          }
+        }
+        @container (min-width: 52rem) {
+          .content {
+            grid-template-columns: auto 1fr 1fr;
+            grid-template-areas:
+              'art track audio'
+              'art file file';
+          }
+        }
+        .art {
+          justify-self: center;
+          display: block;
+          width: min(12.5rem, 60vw);
+          aspect-ratio: 1 / 1;
+          overflow: hidden;
+          border-radius: var(--radius-large);
+          box-shadow: var(--card-shadow);
+        }
+        section {
+          display: grid;
+          gap: var(--heading-gap);
+        }
+        h3 {
+          margin: 0;
+          padding-inline: 0.125rem;
+          font-size: 0.9375rem;
+          line-height: 1.3;
+          font-weight: 700;
+        }
+        dd {
+          margin: 0;
+        }
+        .location .row-subtitle {
+          font-size: 0.875rem;
+          user-select: text;
+        }
+      `,
+    ];
   }
-  constructor() {
-    super();
-    this.track = null;
-  }
+
   private readonly navigation = new ServiceConsumer(this, navigationContext);
 
-  open(track: Track) {
+  async open(track: Track) {
     this.track = track;
-    this.dialog?.showModal();
+    await this.updateComplete;
+    if (!this.dialog?.open) this.dialog?.showModal();
     this.navigation.value?.setScrollLocked(true);
   }
-  _closeModal(e: Event) {
-    e.stopPropagation();
-    e.stopImmediatePropagation();
-    this.dialog?.requestClose();
+  close() {
+    this.dialog?.close();
+  }
+  private _onClose() {
     this.navigation.value?.setScrollLocked(false);
   }
-  _calculateRowSpan() {
-    let rowspan = 10;
-    if (this.track?.samplerate) {
-      rowspan += 4;
-    }
-    return rowspan;
+  private _property(title: string, value: unknown) {
+    if (value === undefined || value === null || value === '') return nothing;
+    return html`<div class="row property">
+      <dt class="row-title">${title}</dt>
+      <dd class="row-subtitle">${value}</dd>
+    </div>`;
   }
-  _renderChannelsInfo(channels: number) {
-    if (channels === 1) {
-      return 'Mono';
-    } else if (channels === 2) {
-      return 'Stereo';
-    } else if (channels > 2) {
-      return `${channels} channels`;
-    }
-    return '';
+  private _group(id: string, title: string, rows: unknown) {
+    return html`<section class=${id} aria-labelledby="group-${id}">
+      <h3 id="group-${id}">${title}</h3>
+      <dl class="boxed-list">${rows}</dl>
+    </section>`;
   }
-  _renderStreamInfoIfPresent() {
-    if (this.track?.samplerate) {
-      return html`
-        <tr>
-          <td class="small muted">Sample rate</td>
-          <td class="small muted">Bit rate</td>
-        </tr>
-        <tr>
-          <td>${this.track.samplerate / 1000} kHz</td>
-          <td>${Math.round(this.track.bitrate / 1024)} kbps</td>
-        </tr>
-        <tr>
-          ${
-            this.track?.bits_per_sample
-              ? html`<td class="small muted">Channels</td>`
-              : html`<td class="small muted" colspan="2">Channels</td>`
-          }
-          ${
-            this.track?.bits_per_sample
-              ? html`<td class="small muted">Bit depth</td>`
-              : nothing
-          }
-        </tr>
-        <tr>
-          ${
-            this.track?.bits_per_sample
-              ? html`<td>${this._renderChannelsInfo(this.track.channels)}</td>`
-              : html`<td colspan="2">
-                  ${this._renderChannelsInfo(this.track.channels)}
-                </td>`
-          }
-          ${
-            this.track?.bits_per_sample
-              ? html`<td>${this.track.bits_per_sample} bit</td>`
-              : nothing
-          }
-        </tr>
-      `;
-    }
-    return nothing;
+  private _renderTrack(track: Track) {
+    const { album } = track;
+    const artist = album.artist;
+    return html`
+      <album-art
+        class="art"
+        artist=${artist.albumArtist || artist.name}
+        album=${album.name}
+        mbid=${album.mbid}
+        dimension="200"
+        static
+        visible="true"
+      ></album-art>
+      ${this._group(
+        'track',
+        'Track',
+        html`${this._property('Title', track.title)}
+        ${this._property('Artist', track.trackArtist)}
+        ${this._property('Album', album.name)}
+        ${this._property('Album artist', artist.albumArtist)}
+        ${this._property('Disc • track', `${track.disc} • ${track.number}`)}
+        ${this._property('Length', formatClock(track.duration ?? 0))}
+        ${this._property('Year', album.year)}`,
+      )}
+      ${this._group(
+        'audio',
+        'Audio',
+        html`${this._property('File type', track.type ? `.${track.type}` : '')}
+        ${
+          track.samplerate
+            ? html`${this._property('Sample rate', `${track.samplerate / 1000} kHz`)}
+              ${this._property('Bit rate', `${Math.round(track.bitrate / 1024)} kbps`)}
+              ${this._property(
+                'Bit depth',
+                track.bits_per_sample ? `${track.bits_per_sample} bit` : '',
+              )}
+              ${this._property('Channels', channelsText(track.channels))}`
+            : nothing
+        }
+        ${this._property('Track gain', `${track.trackGain} dB`)}
+        ${this._property('Album gain', `${album.albumGain} dB`)}`,
+      )}
+      ${this._group(
+        'file',
+        'File',
+        html`<div class="row location">
+          <div class="row-text">
+            <dt class="row-title">Location</dt>
+            <dd class="row-subtitle">${track.source?.url}</dd>
+          </div>
+        </div>`,
+      )}
+    `;
   }
   render() {
-    return html`<dialog @close=${this._closeModal} @cancel=${this._closeModal}>
-      ${
-        !this.track
-          ? nothing
-          : html`
-              <h1>
-                Properties
-                <button
-                  class="btn btn-close"
-                  autofocus
-                  @click=${this._closeModal}
-                  aria-label="close track details modal"
-                  title="close track details modal"
-                >
-                  ${timesIcon}
-                </button>
-              </h1>
-              <table>
-                <tr>
-                  <td class="small muted">Title</td>
-                  <td class="small muted">Artist</td>
-                  <td class="small muted">&nbsp;</td>
-                </tr>
-                <tr>
-                  <td>${this.track.title}</td>
-                  <td>${this.track.trackArtist}</td>
-                  <td rowspan="${this._calculateRowSpan()}" class="album-art">
-                    <album-art
-                      artist="${
-                        this.track?.album?.artist?.albumArtist ||
-                        this.track?.album?.artist?.name
-                      }"
-                      album="${this.track?.album?.name}"
-                      mbid="${this.track?.album?.mbid}"
-                      ?static=${true}
-                      dimension="280"
-                      visible="true"
-                    ></album-art>
-                  </td>
-                </tr>
-                <tr>
-                  <td
-                    class="small muted"
-                    colspan=${ifDefined(this.track.album.artist.albumArtist ? undefined : '2')}
-                  >
-                    Album
-                  </td>
-                  ${this.track.album.artist.albumArtist ? html`<td class="small muted">Album artist</td>` : nothing}
-                </tr>
-                <tr>
-                  <td
-                    colspan=${ifDefined(this.track.album.artist.albumArtist ? undefined : '2')}
-                  >
-                    ${this.track.album.name}
-                  </td>
-                  ${this.track.album.artist.albumArtist ? html`<td>${this.track.album.artist.albumArtist}</td>` : nothing}
-                </tr>
-                <tr>
-                  <td class="small muted">Disc &bull; track number</td>
-                  <td class="small muted">Length</td>
-                </tr>
-                <tr>
-                  <td>${this.track.disc} &bull; ${this.track.number}</td>
-                  <td>${formatClock(this.track?.duration ?? 0)}</td>
-                </tr>
-                <tr>
-                  <td class="small muted">Year</td>
-                  <td class="small muted">Item type</td>
-                </tr>
-                <tr>
-                  <td>${this.track.album.year}</td>
-                  <td>.${this.track.type}</td>
-                </tr>
-                <tr>
-                  <td class="small muted">Track gain</td>
-                  <td class="small muted">Album gain</td>
-                </tr>
-                <tr>
-                  <td>${this.track.trackGain} dB</td>
-                  <td>${this.track.album.albumGain} dB</td>
-                </tr>
-                ${this._renderStreamInfoIfPresent()}
-                <tr>
-                  <td class="small muted" colspan="2">Relative location</td>
-                </tr>
-                <tr>
-                  <td colspan="3">${this.track?.source?.url}</td>
-                </tr>
-              </table>
-              <footer>
-                <button
-                  @click=${this._closeModal}
-                  class="btn btn-primary btn-min-width"
-                >
-                  Close
-                </button>
-              </footer>
-            `
-      }
+    return html`<dialog
+      aria-labelledby="track-info-title"
+      closedby="any"
+      @close=${this._onClose}
+    >
+      <header class="dialog-header">
+        <span class="start"></span>
+        <h2 class="dialog-title" id="track-info-title">Properties</h2>
+        <span class="end">
+          <button
+            type="button"
+            class="header-button close-button"
+            aria-label="Close"
+            title="Close"
+            @click=${this.close}
+          >
+            ${timesIcon}
+          </button>
+        </span>
+      </header>
+      <div class="dialog-content">
+        <div class="content">
+          ${this.track ? this._renderTrack(this.track) : nothing}
+        </div>
+      </div>
     </dialog>`;
   }
 }
