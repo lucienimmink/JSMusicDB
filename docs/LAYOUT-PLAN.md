@@ -398,3 +398,19 @@ Work to check, and finish where needed, before the new layout ships.
     [lit-musicdb.ts](../src/styles/lit-musicdb.ts) sets that gap, also
     from the window's sides, and `--player-height` follows, so pages keep
     room for it.
+11. **The server first for album and artist art.** The server
+    (node-mp3stream) is now the last provider for album art, and the second
+    for artist art, as [DOMAIN.md](DOMAIN.md#album-art) says. Try it first
+    for both, before the online providers: it has the user's own art, and
+    asks nothing of an outside service.
+    - Move `mp3stream` to the top of the lists in
+      [album/config.ts](../src/components/album-art/provider/album/config.ts)
+      and
+      [artist/config.ts](../src/components/album-art/provider/artist/config.ts).
+    - Both lists give it the `mbid` key. Check whether it is then tried for
+      albums and artists without a MusicBrainz ID; if not, it should be.
+    - Update the order in [DOMAIN.md](DOMAIN.md#album-art), and check the
+      tests in
+      [populate.test.ts](../src/components/album-art/provider/populate.test.ts)
+      and
+      [mp3stream.test.ts](../src/components/album-art/provider/mp3stream.test.ts).
