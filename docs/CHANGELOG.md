@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.4.2] - 2026-12-12
+
 ### Added
 
 - With "Follow the playing track" on, the column browser follows the music:
@@ -15,6 +17,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   what comes next. The playlist below the columns keeps the playing track in
   the middle too.
 - Screenshots of Settings › Appearance in the README.
+- A style guide, [docs/STYLEGUIDE.md](STYLEGUIDE.md): how the app looks,
+  moves and reads, and how to build screens that fit.
+- The website highlights the column browser in its own section, with what
+  it does and how to turn it on, a question in the FAQ, and a link in the
+  banner and the menu.
+- The screenshot script plays a track you choose, found by name with
+  `--album`, `--artist` and `--track`: by default "Star of Sirrah" from
+  Ayreon's _The Source_.
 
 ### Changed
 
@@ -60,7 +70,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   first item. In the track column the focus ring no longer flashes while you
   move through the tracks.
 - The screenshot script no longer waits 8 seconds on every page while music
-  plays: the audio stream does not count as network activity.
+  plays: only requests that start after a navigation count, so the audio
+  stream and scrobbles do not hold it up. A full run is much faster.
 
 ## [4.4.1] - 2026-12-12
 
@@ -868,7 +879,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v4.4.1...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v4.4.2...HEAD
+[4.4.2]: https://github.com/lucienimmink/JSMusicDB/compare/v4.4.1...v4.4.2
 [4.4.1]: https://github.com/lucienimmink/JSMusicDB/compare/v4.3.1...v4.4.1
 [4.3.1]: https://github.com/lucienimmink/JSMusicDB/compare/v4.3.0...v4.3.1
 [4.3.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.2.1...v4.3.0
