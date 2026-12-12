@@ -6,7 +6,11 @@ import puppeteer from 'puppeteer-core';
 const { values: options } = parseArgs({
   options: {
     url: { type: 'string', default: 'http://localhost:5173' },
-    album: { type: 'string' },
+    // what plays while the screenshots are taken: an album by its name (or
+    // its path, as in the address bar), and the track to start at
+    album: { type: 'string', default: 'The Source' },
+    artist: { type: 'string', default: 'Ayreon' },
+    track: { type: 'string', default: 'Star of Sirrah' },
     login: { type: 'boolean', default: false },
     only: { type: 'string' },
     chrome: { type: 'string', default: process.env.CHROME_PATH },
@@ -403,29 +407,88 @@ const showLogin = async kind => {
 
 const hideLogin = kind => page.evaluate(kind => window.toggleLogin(kind), kind);
 
-let album = options.album;
+// The album's path, as in the address bar; found by its name if need be.
+let album = options.album.startsWith('/') ? options.album : undefined;
+
+const same = (a = '', b = '') =>
+  a.trim().localeCompare(b.trim(), undefined, { sensitivity: 'base' }) === 0;
 
 const pickAlbum = async () => {
   if (album) return;
-  log('No --album given, picking the first recently added album');
-  const link = await page
-    .waitForSelector('>>> app-link[href*="/album/"]', { timeout: 30000 })
-    .catch(() => null);
-  if (!link) {
-    throw new Error(
-      'No album found on the home page: pass one with --album <path>',
-    );
+  const { album: name, artist } = options;
+  log(`Searching for "${name}" by ${artist}`);
+  // The app shows its first page once the library has loaded. A navigation
+  // before that is overtaken by it, and leaves the page empty.
+  await page
+    .waitForFunction(
+      () =>
+        document
+          .querySelector('lit-musicdb')
+          ?.shadowRoot?.querySelector('#outlet > *'),
+      { timeout: 30000 },
+    )
+    .catch(() => log('  the first page did not show within 30s'));
+  // the album results: [path, album, artist]
+  let results = [];
+  for (let attempt = 1; attempt <= 3 && !results.length; attempt++) {
+    if (attempt > 1) {
+      log(`  no results yet, searching again (${attempt}/3)`);
+      // the app ignores a navigation to the page it is on: go via home
+      await navigate('/', { settle: false });
+    }
+    await navigate(`/search/${encodeURIComponent(name)}`);
+    results = await page
+      .waitForFunction(
+        () => {
+          const links = document
+            .querySelector('lit-musicdb')
+            ?.shadowRoot?.querySelector('search-nav')
+            ?.shadowRoot?.querySelectorAll('app-link[href*="/album/"]');
+          return links?.length
+            ? [...links].map(link => [
+                link.getAttribute('href'),
+                link.querySelector('.album')?.textContent ?? '',
+                link.querySelector('album-art')?.getAttribute('artist') ?? '',
+              ])
+            : false;
+        },
+        { timeout: 10000 },
+      )
+      .then(handle => handle.jsonValue())
+      .catch(() => []);
   }
-  album = decodeURI(
-    await link.evaluate(element => element.getAttribute('href')),
+  const match = results.find(
+    ([, found, by]) => same(found, name) && same(by, artist),
   );
-  log(`  using ${album}`);
+  if (match) {
+    album = decodeURI(match[0]);
+    log(`  using ${album}`);
+    return;
+  }
+  throw new Error(
+    `"${name}" by ${artist} is not in the library: pass another with --album and --artist`,
+  );
 };
+
+/** The title of the track the player is on, if any. */
+const playingTitle = () =>
+  page.evaluate(
+    () =>
+      document
+        .querySelector('lit-musicdb')
+        ?.shadowRoot?.querySelector('lit-player')?.track?.title,
+  );
 
 const startPlayback = async () => {
   const current = await audioState();
-  if (current.found && !current.paused && current.time > 1) {
-    log('Playback already running');
+  const title = await playingTitle();
+  if (
+    current.found &&
+    !current.paused &&
+    current.time > 1 &&
+    same(title, options.track)
+  ) {
+    log(`"${title}" is already playing`);
     return;
   }
   log(`Opening ${album}`);
@@ -441,11 +504,21 @@ const startPlayback = async () => {
   }
   const tracks = await page.$$('>>> track-in-list');
   log(`  found ${tracks.length} tracks`);
-  const button = await page.waitForSelector('>>> [data-testid="play-album"]', {
-    timeout: 10000,
-  });
-  await button.evaluate(element => element.click());
-  log('Clicked "Play album", waiting for audio to start');
+  let row;
+  for (const track of tracks) {
+    const trackTitle = await track.evaluate(element => element.track?.title);
+    if (same(trackTitle, options.track)) {
+      row = track;
+      break;
+    }
+  }
+  if (!row) {
+    throw new Error(
+      `No track "${options.track}" on ${album}: pass another with --track`,
+    );
+  }
+  await row.evaluate(element => element.click());
+  log(`Clicked "${options.track}", waiting for audio to start`);
   const deadline = Date.now() + 45000;
   let lastReport = 0;
   for (;;) {
@@ -462,7 +535,7 @@ const startPlayback = async () => {
     }
     await sleep(500);
   }
-  log('Playback running');
+  log(`Playing "${await playingTitle()}"`);
 };
 
 const wanted = options.only?.split(',').map(name => name.trim());
