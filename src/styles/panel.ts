@@ -28,21 +28,13 @@ export default css`
       max-height: 300px;
     }
   }
+  /* On the home page a tile fills its column of the grid (see home.ts) */
   .panel-home {
-    width: 45vw;
-    height: 45vw;
-    @media (min-width: 768px) {
-      width: 167px;
-      height: 167px;
-    }
-    @media (min-width: 1024px) {
-      width: 187px;
-      height: 187px;
-    }
-    @media (min-width: 1400px) {
-      width: max(208px, 10vw);
-      height: max(208px, 10vw);
-    }
+    width: 100%;
+    height: auto;
+    max-width: none;
+    max-height: none;
+    aspect-ratio: 1;
   }
   .panel-info {
     position: absolute;

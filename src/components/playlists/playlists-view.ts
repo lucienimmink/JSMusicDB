@@ -1,6 +1,7 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { nowPlayingIcon } from '../icons/now-playing';
+import { playlistsIcon } from '../icons/playlists';
 import { redoIcon } from '../icons/redo';
 import { renderTrackInList } from '../track/track-in-list-view';
 import type { Artist, Track } from '../musicdb';
@@ -271,6 +272,64 @@ const renderPlaylist = (
   </div>
 `;
 
+/* An AdwStatusPage: an icon, a title and a line of description, centred in
+   the page. While a playlist loads its icon is a spinner, or a progress bar
+   below the title once the progress is known. */
+const renderStatusPage = (
+  icon: unknown,
+  title: string,
+  description: unknown,
+  extra: unknown = nothing,
+) =>
+  html`<div class="status-page">
+    ${icon === nothing ? nothing : html`<div class="status-icon">${icon}</div>`}
+    <h3 class="status-title">${title}</h3>
+    <p class="status-description">${description}</p>
+    ${extra}
+  </div>`;
+
+const renderStatus = (view: PlaylistsViewModel) => {
+  if (view.loading) {
+    const percentage = view.newPlaylistLength
+      ? Math.min(100, Math.round((view.newPlaylistLength / view.max) * 100))
+      : 0;
+    if (!percentage) {
+      return renderStatusPage(
+        html`<loading-indicator label="Loading playlist"></loading-indicator>`,
+        'Loading playlist',
+        'Gathering its tracks',
+      );
+    }
+    return renderStatusPage(
+      nothing,
+      'Loading playlist',
+      `${view.newPlaylistLength} of ${view.max} tracks`,
+      html`<div
+        class="progress-bar"
+        role="progressbar"
+        aria-label="Loading playlist"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow=${percentage}
+      >
+        <div style="width: ${percentage}%"></div>
+      </div>`,
+    );
+  }
+  if (
+    view.playlist ||
+    view.showStartArtistSelection ||
+    view.showPastePlaylistSelection
+  ) {
+    return nothing;
+  }
+  return renderStatusPage(
+    playlistsIcon,
+    'No playlist chosen',
+    'Choose a playlist to see its tracks and play them',
+  );
+};
+
 export const renderPlaylists = (view: PlaylistsViewModel): TemplateResult => {
   const options = getPlaylistOptions(view);
   const option = options.find(({ id }) => id === view.playlistId);
@@ -285,25 +344,7 @@ export const renderPlaylists = (view: PlaylistsViewModel): TemplateResult => {
             ? renderPastePlaylistSelector(view)
             : nothing
         }
-        ${
-          view.loading
-            ? html`
-                <loading-indicator
-                  ><div slot="text">
-                    Loading...
-                    ${
-                      view.newPlaylistLength
-                        ? html`${(
-                            (view.newPlaylistLength / view.max) *
-                            100
-                          ).toFixed()}%`
-                        : nothing
-                    }
-                  </div></loading-indicator
-                >
-              `
-            : nothing
-        }
+        ${renderStatus(view)}
       </section>
     </div>
   `;

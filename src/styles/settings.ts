@@ -97,46 +97,15 @@ export default css`
       display: none;
     }
   }
-  /* wide: a flat sidebar with the current page highlighted */
+  /* wide: the split view's pane (split-view.ts) next to a page as wide as
+     libadwaita clamps a preferences page */
   @media (min-width: 768px) {
     .split-view {
-      max-width: 60rem;
-      grid-template-columns: 13rem minmax(0, 40rem);
-      justify-content: center;
-      gap: 2rem;
-    }
-    .sidebar {
-      position: sticky;
-      top: calc(49px + 1.5rem);
-      align-self: start;
+      --content-width: 40rem;
     }
     .back-button,
     .row-chevron {
       display: none;
-    }
-    .navigation-list {
-      display: grid;
-      gap: 0.125rem;
-      overflow: visible;
-      border-radius: 0;
-      background: transparent;
-      box-shadow: none;
-      > * + * {
-        border-top: 0;
-      }
-      .row {
-        min-height: 2.75rem;
-        border-radius: var(--radius-medium);
-      }
-      app-link[current='page'] .row {
-        background-color: var(--button-bg);
-        font-weight: 700;
-      }
-    }
-  }
-  @media (min-width: 1024px) {
-    .sidebar {
-      top: calc(var(--app-top, 100px) + 1.5rem);
     }
   }
   .sr-only {

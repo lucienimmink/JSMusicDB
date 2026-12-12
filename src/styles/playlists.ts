@@ -164,46 +164,55 @@ export default css`
     }
   }
 
-  loading-indicator {
-    width: 180px;
-    margin: 4rem auto 0;
+  /* AdwStatusPage: nothing chosen yet, or a playlist on its way */
+  .status-page {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 0.75rem;
+    min-height: calc(100dvh - var(--app-top, 50px) - 14rem);
+    padding: 2rem 0.75rem;
+    text-align: center;
   }
-
-  /* wide: a flat sidebar with the chosen playlist highlighted */
-  @media (min-width: 768px) {
-    .split-view {
-      grid-template-columns: 16rem minmax(0, 1fr);
-      gap: 2rem;
-      padding-inline: 1.5rem;
+  .status-icon {
+    display: grid;
+    place-items: center;
+    width: 128px;
+    height: 128px;
+    margin-bottom: 1.5rem;
+    opacity: var(--dim-opacity);
+    svg {
+      width: 100%;
+      height: 100%;
+      margin: 0;
     }
-    .sidebar {
-      position: sticky;
-      top: calc(49px + 1.5rem);
-      align-self: start;
-    }
-    .navigation-list {
-      display: grid;
-      gap: 0.125rem;
-      overflow: visible;
-      border-radius: 0;
-      background: transparent;
-      box-shadow: none;
-      > * + * {
-        border-top: 0;
-      }
-      .row {
-        min-height: 2.75rem;
-        border-radius: var(--radius-medium);
-      }
-      app-link[current='page'] .row {
-        background-color: var(--button-bg);
-        font-weight: 700;
-      }
+    loading-indicator {
+      width: 64px;
     }
   }
-  @media (min-width: 1024px) {
-    .sidebar {
-      top: calc(var(--app-top, 100px) + 1.5rem);
+  .status-title {
+    margin: 0;
+    font-size: 1.75rem;
+    font-weight: 800;
+  }
+  .status-description {
+    margin: 0;
+    max-width: 30rem;
+    font-variant-numeric: tabular-nums;
+  }
+  /* AdwProgressBar, once the progress is known */
+  .progress-bar {
+    width: min(20rem, 100%);
+    height: 6px;
+    margin-top: 0.75rem;
+    overflow: hidden;
+    border-radius: 3px;
+    background: rgb(from var(--text-color) r g b / 15%);
+    div {
+      height: 100%;
+      border-radius: inherit;
+      background: var(--primary);
+      transition: width 0.2s linear;
     }
   }
 `;

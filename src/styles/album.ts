@@ -19,10 +19,13 @@ export default css`
     position: relative;
     z-index: 1;
   }
-  /* A disc's heading sits above its card of tracks */
+  /* A disc's heading sits above its card of tracks, clear of it so the
+     card's top edge shows. Two pixels, not one: a disc further down can land
+     on a fraction of a pixel, and then the heading covers a one-pixel gap */
   .header {
     z-index: 2;
     padding-bottom: 0.5rem;
+    margin-bottom: 2px;
   }
   album-details {
     @media (min-width: 1024px) {

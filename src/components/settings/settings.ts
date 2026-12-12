@@ -3,6 +3,7 @@ import { LitElement, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import boxedList from '../../styles/boxed-list';
+import splitView from '../../styles/split-view';
 import buttons from '../../styles/buttons';
 import forms from '../../styles/forms';
 import settings from '../../styles/settings';
@@ -89,7 +90,7 @@ export class SettingsNav extends LitElement {
   showVersion: boolean;
 
   static get styles() {
-    return [buttons, forms, boxedList, settings];
+    return [buttons, forms, boxedList, settings, splitView];
   }
   private readonly settingsService = new ServiceConsumer(this, settingsContext);
   private readonly session = new ServiceConsumer(

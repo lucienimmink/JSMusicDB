@@ -92,6 +92,8 @@ const SETUP_STEPS = {
 export class LitMusicdb extends LitElement {
   @query('#outlet')
   private outlet!: HTMLElement | null;
+  /** Counts the outlet's view transitions, so only the last one unnames it. */
+  private outletTransitions = 0;
   @provide({ context: playerContext })
   player: PlayerService = playerService;
   @provide({ context: settingsContext })
@@ -377,14 +379,23 @@ export class LitMusicdb extends LitElement {
     this.letter = url.split('/letter/')?.[1]?.split('/')[0];
     this.artist = url.split('/artist/')?.[1]?.split('/')[0];
     this.album = url.split('/album/')?.[1]?.split('/')[0];
+    // The outlet is named only for the transition: a view-transition-name
+    // keeps backdrop-filter inside it from seeing what lies behind, so
+    // frosted glass in a page (the column browser's headers) would not blur.
     const outlet = this.outlet;
     if (outlet) outlet.style.viewTransitionName = 'outlet';
+    const transition = ++this.outletTransitions;
 
     const navigate = async () => {
       window.scrollTo(0, 0);
       await this.appRouter.goto(url);
     };
-    return startViewTransition(navigate);
+    return startViewTransition(navigate, undefined, () => {
+      // a newer navigation has named it for its own transition
+      if (outlet && transition === this.outletTransitions) {
+        outlet.style.viewTransitionName = '';
+      }
+    });
   }
   async _doRefresh() {
     await refresh();
@@ -484,8 +495,8 @@ export class LitMusicdb extends LitElement {
         }
         ${this.renderSetupStep()}
         <div class="loading-wrapper" ?hidden=${!this.loading}>
-          Loading...
-          <loading-indicator></loading-indicator>
+          <loading-indicator label="Loading your music"></loading-indicator>
+          <p class="loading-title">Loading your music</p>
         </div>
       </main>
     `;

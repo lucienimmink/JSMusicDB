@@ -70,6 +70,8 @@ export default css`
     }
   }
   .column {
+    --column-header-height: 3.25rem;
+    position: relative;
     display: flex;
     flex-direction: column;
     min-width: 0;
@@ -79,17 +81,18 @@ export default css`
     }
   }
 
-  /* Each pane's header bar stands apart from its list: the sidebar's colour
-     with its shade below, and a larger title, centred and cut off with an
-     ellipsis. */
+  /* Each pane's header bar is frosted glass (.frosted-glass) over its list,
+     which scrolls underneath it, with the sidebar's shade below and a larger
+     title, centred and cut off with an ellipsis. */
   .column-header {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 2;
     display: grid;
     place-items: center;
-    flex: none;
     box-sizing: border-box;
-    min-height: 3.25rem;
+    min-height: var(--column-header-height);
     padding: 0 0.75rem;
-    background: var(--sidebar-bg);
     border-bottom: 1px solid var(--sidebar-shade);
     transition: var(--colour-transition);
     h2 {
@@ -106,12 +109,15 @@ export default css`
     }
   }
 
-  /* A pane's list is a navigation sidebar, and scrolls on its own */
+  /* A pane's list is a navigation sidebar, and scrolls on its own: under the
+     header, which the padding keeps clear of the first and the keyboard's
+     row */
   [role='listbox'] {
     flex: 1;
     min-height: 0;
     margin: 0;
-    padding: 0 0 0.375rem;
+    padding: var(--column-header-height) 0 0.375rem;
+    scroll-padding-top: var(--column-header-height);
     overflow-y: auto;
     list-style: none;
     outline: none;
@@ -154,6 +160,15 @@ export default css`
   }
   #artists > [role='option'] {
     inline-size: calc(100% - 0.75rem);
+  }
+  /* The virtualizer places its rows itself and ignores the list's padding,
+     but honours the first row's top margin: that keeps it clear of the
+     header */
+  #artists {
+    padding-top: 0;
+  }
+  #artists > .first {
+    margin-top: var(--column-header-height);
   }
   /* The keyboard position, shown only while the list has keyboard focus */
   [role='listbox']:focus-visible [data-active] {
@@ -233,7 +248,7 @@ export default css`
     place-items: center;
     flex: 1;
     margin: 0;
-    padding: 1rem;
+    padding: calc(var(--column-header-height) + 1rem) 1rem 1rem;
     text-align: center;
     opacity: var(--dim-opacity);
   }
