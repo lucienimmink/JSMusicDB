@@ -8,7 +8,14 @@ import { styleMap } from 'lit/directives/style-map.js';
 import browse from '../../styles/browse';
 import buttons from '../../styles/buttons';
 import smallMuted from '../../styles/small-muted';
-import { libraryContext, navigationContext } from '../../services/contexts';
+import {
+  libraryContext,
+  navigationContext,
+  playerContext,
+  settingsContext,
+} from '../../services/contexts';
+import type { PlayerTrackUpdate } from '../../services/player-service';
+import type { SettingChange } from '../../services/settings-service';
 import { ServiceConsumer } from '../../services/service-consumer';
 import {
   browseUrl,
@@ -126,6 +133,11 @@ export class BrowseView extends LitElement {
   private readonly keys = new ListboxKeys();
   /** Reveal the selection once the library has loaded. */
   private revealSelection = true;
+  /** Whether to follow the playing track: select and show it. */
+  private followTrack: boolean = DEFAULT_SETTINGS.followTrack;
+  /** The playing track to show once its album is selected and rendered. */
+  private pendingTrack?: { id: string; artist: string; album: string };
+  private followedId: string | undefined;
 
   static get styles() {
     return [buttons, smallMuted, browse];
@@ -151,6 +163,22 @@ export class BrowseView extends LitElement {
     },
   );
   private readonly navigation = new ServiceConsumer(this, navigationContext);
+  protected readonly playback = new ServiceConsumer(
+    this,
+    playerContext,
+    (playback, signal) => {
+      playback.on('track-change', update => void this._trackChanged(update), {
+        signal,
+      });
+    },
+  );
+  protected readonly settingsService = new ServiceConsumer(
+    this,
+    settingsContext,
+    (settings, signal) => {
+      settings.on('change', this._settingChanged, { signal });
+    },
+  );
 
   get selectedArtist(): BrowseArtist | undefined {
     return this.index.value?.byKey.get(this.artist);
@@ -181,6 +209,11 @@ export class BrowseView extends LitElement {
     void getSettingByName('browseSplit').then(split => {
       if (Number.isFinite(split)) this.split = clampSplit(split);
     });
+    void getSettingByName('followTrack').then(followTrack => {
+      this.followTrack = !!followTrack;
+      if (this.followTrack)
+        void this._follow(this.playback.value?.currentTrack);
+    });
   }
 
   disconnectedCallback() {
@@ -191,7 +224,9 @@ export class BrowseView extends LitElement {
 
   protected updated(changed: PropertyValues<this>) {
     if (changed.has('album') || changed.has('artist')) void this._pinAccent();
-    if (!this.index.value || !this.revealSelection) return;
+    if (!this.index.value) return;
+    this._revealPendingTrack(changed);
+    if (!this.revealSelection) return;
     this.revealSelection = false;
     this._syncActive();
     for (const column of COLUMNS) {
@@ -271,6 +306,65 @@ export class BrowseView extends LitElement {
     if (!artist) return;
     if (artist === this.artist && album.escapedName === this.album) return;
     this._go(browseUrl(artist, album.escapedName), true);
+  }
+
+  // Following the playing track ---------------------------------------------
+
+  private _settingChanged = ({ setting, value }: SettingChange) => {
+    if (setting !== 'followTrack') return;
+    this.followTrack = !!value;
+    if (this.followTrack) {
+      this.followedId = undefined;
+      void this._follow(this.playback.value?.currentTrack);
+    }
+  };
+
+  private async _trackChanged({ track }: PlayerTrackUpdate) {
+    if (!this.followTrack || !track?.id || track.id === this.followedId) return;
+    await this._follow(track);
+  }
+
+  /**
+   * Selects the playing track's album, and once it shows, scrolls each
+   * column so the artist, the album and the track are all in view.
+   */
+  private async _follow(track: Track | undefined) {
+    if (!track?.id) return;
+    this.followedId = track.id;
+    // the player's track is a copy: the library's knows its album artist
+    const album = (await musicdb).tracks[track.id]?.album ?? track.album;
+    const artist = album?.artist?.escapedName;
+    if (!album || !artist) return;
+    this.pendingTrack = { id: track.id, artist, album: album.escapedName };
+    if (artist === this.artist && album.escapedName === this.album) {
+      this.requestUpdate();
+    } else {
+      this._go(browseUrl(artist, album.escapedName), true);
+    }
+  }
+
+  private _revealPendingTrack(changed: PropertyValues<this>) {
+    const pending = this.pendingTrack;
+    if (!pending) return;
+    if (pending.artist !== this.artist || pending.album !== this.album) {
+      // browsing elsewhere in the meantime cancels it
+      if (changed.has('artist') || changed.has('album')) {
+        this.pendingTrack = undefined;
+      }
+      return;
+    }
+    this.pendingTrack = undefined;
+    const track = this.trackItems.findIndex(
+      item => !isDisc(item) && item.id === pending.id,
+    );
+    // in the middle, so what comes next shows below it
+    if (this.active.artists >= 0) {
+      this._reveal('artists', this.active.artists, 'center');
+    }
+    if (this.active.albums >= 0) {
+      this._reveal('albums', this.active.albums, 'center');
+    }
+    if (track >= 0) this._reveal('tracks', track, 'center');
   }
 
   private async _playTrack(track: Track) {

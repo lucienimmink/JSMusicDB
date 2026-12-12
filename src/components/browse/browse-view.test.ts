@@ -363,6 +363,33 @@ describe('<browse-view>', () => {
     expect(paths).toEqual([]);
   });
 
+  it('follows the playing track to its album, and shows artist, album and track', async () => {
+    const scrolled = vi
+      .spyOn(HTMLElement.prototype, 'scrollIntoView')
+      .mockImplementation(function (this: HTMLElement) {});
+    try {
+      const view = await mount('ABBA', 'VOULEZ-VOUS');
+      const artists = view.shadowRoot!.querySelector<any>('#artists')!;
+      const element = vi.spyOn(artists, 'element');
+      scrolled.mockClear();
+      player.publishTrackChange({ track: { ...hits.tracks[1] } });
+      await vi.waitFor(() =>
+        expect(paths).toEqual(['/browse/VARIOUS%20ARTISTS/HITS']),
+      );
+      // the route sets the selection
+      view.artist = 'VARIOUS%20ARTISTS';
+      view.album = 'HITS';
+      await view.updateComplete;
+      const ids = scrolled.mock.contexts.map(el => (el as HTMLElement).id);
+      expect(ids).toContain('albums-0');
+      expect(ids).toContain('tracks-1');
+      // A, ABBA, V, Various Artists
+      expect(element).toHaveBeenCalledWith(3);
+    } finally {
+      scrolled.mockRestore();
+    }
+  });
+
   it('opens the album art overlay from the playlist’s album art', async () => {
     const before = current.playlist;
     current.playlist = {
