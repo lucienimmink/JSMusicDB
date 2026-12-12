@@ -3,12 +3,7 @@ import { customElement, property, query, state } from 'lit/decorators.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import responsive from '../../styles/responsive';
 import sideNav from '../../styles/side-nav';
-import updateBadge from '../../styles/update-badge';
-import {
-  navigationContext,
-  settingsContext,
-  updateContext,
-} from '../../services/contexts';
+import { navigationContext, settingsContext } from '../../services/contexts';
 import type { MenuAction } from '../../services/navigation-service';
 import { ServiceConsumer } from '../../services/service-consumer';
 import { getScrobbleCache, getSettingByName } from '../../utils/settings';
@@ -21,12 +16,22 @@ import { lettersIcon } from '../icons/letters.js';
 import { nowPlayingIcon } from '../icons/now-playing.js';
 import { playlistsIcon } from '../icons/playlists.js';
 import { scrobbleCacheIcon } from '../icons/scrobble-cache.js';
-import { settingsIcon } from '../icons/settings.js';
-import { timesIcon } from '../icons/times.js';
 import { yearsIcon } from '../icons/years.js';
 import './../app-link/app-link';
+import '../main-menu/main-menu';
 import forms from '../../styles/forms';
 
+/** Wide enough for the sidebar to stay beside the page. */
+const DOCKED = '(min-width: 1024px)';
+
+/**
+ * The app's sidebar, as libadwaita's AdwOverlaySplitView. On wide screens it
+ * is docked beside the page (the default element). Otherwise, and on the
+ * full-bleed now playing screen, the `full` element shows it as an overlay
+ * that slides over the page: the header bar's sidebar button, an edge swipe
+ * or a menu request opens it; a swipe back, a tap on the page or Escape
+ * closes it. Its header bar holds the app's name and the main menu.
+ */
 @customElement('side-nav')
 export class SideNav extends LitElement {
   @property()
@@ -37,24 +42,21 @@ export class SideNav extends LitElement {
   hasVisiblePlayer: boolean;
   @state()
   open: boolean;
-  hasFocus: boolean;
   @state()
   hasScrobbleCache: boolean;
-  @state()
-  private updateAvailable = false;
   /** The column browser has a menu entry only while its setting is on. */
   @state()
   private showBrowse = false;
   query: string;
   @state()
   private dragProgress: number | undefined;
-  @query('.slide-menu')
+  @query('.sidebar')
   private panel?: HTMLElement;
   private panelWidth = 300;
   private dragFrom = 0;
   private readonly menuSwipe = new SwipeRecognizer({
     accept: ({ axis, dx }) => {
-      if (!this.full || axis !== 'x') return false;
+      if (!this.full || this._docked || axis !== 'x') return false;
       if (!this.open && dx <= 0) return false;
       this.panelWidth = this.panel?.getBoundingClientRect().width || 300;
       this.dragFrom = this.open ? 1 : 0;
@@ -83,19 +85,6 @@ export class SideNav extends LitElement {
     },
   );
 
-  protected readonly updates = new ServiceConsumer(
-    this,
-    updateContext,
-    (updates, signal) => {
-      this.updateAvailable = updates.available;
-      updates.on(
-        'available-change',
-        ({ available }) => (this.updateAvailable = available),
-        { signal },
-      );
-    },
-  );
-
   protected readonly settings = new ServiceConsumer(
     this,
     settingsContext,
@@ -115,14 +104,13 @@ export class SideNav extends LitElement {
   );
 
   static get styles() {
-    return [responsive, forms, sideNav, updateBadge];
+    return [responsive, forms, sideNav];
   }
   constructor() {
     super();
     this.route = '';
     this.full = false;
     this.open = false;
-    this.hasFocus = false;
     this.hasScrobbleCache = false;
     this.hasVisiblePlayer = false;
     this.query = '';
@@ -138,18 +126,30 @@ export class SideNav extends LitElement {
     for (const type of SwipeRecognizer.events) {
       window.removeEventListener(type, this.menuSwipe);
     }
-    this.removeEventListener('click', this._handleDocumentClick);
+    window.removeEventListener('keydown', this._handleKeydown);
+  }
+  /** The docked sidebar is showing, so the overlay has nothing to add. */
+  private get _docked() {
+    return (
+      this.route !== '/playing' &&
+      typeof matchMedia === 'function' &&
+      matchMedia(DOCKED).matches
+    );
   }
   private _progress(dx: number) {
     return Math.min(1, Math.max(0, this.dragFrom + dx / this.panelWidth));
   }
   private _setOpen(open: boolean) {
+    const opening = open && !this.open;
     this.open = open;
     this.navigation.value?.setScrollLocked(open);
     if (open) {
-      this.addEventListener('click', this._handleDocumentClick);
+      window.addEventListener('keydown', this._handleKeydown);
     } else {
-      this.removeEventListener('click', this._handleDocumentClick);
+      window.removeEventListener('keydown', this._handleKeydown);
+    }
+    if (opening) {
+      void this.updateComplete.then(() => this.panel?.focus());
     }
   }
   _getScrobbleCache = () => {
@@ -162,195 +162,160 @@ export class SideNav extends LitElement {
       this._setOpen(state === 'toggle' ? !this.open : state === 'open');
     }
   };
-  _handleDocumentClick = (e: Event) => {
-    const target = e.target as HTMLElement;
-    if (target && !this.hasFocus) {
-      this.navigation.value?.setScrollLocked(false);
-      this.open = false;
-    }
+  /** Escape closes the overlay, unless it closes the main menu above it. */
+  private _handleKeydown = (e: KeyboardEvent) => {
+    if (e.key !== 'Escape' || e.defaultPrevented) return;
+    const inPopover = e
+      .composedPath()
+      .some(el => el instanceof HTMLElement && el.matches(':popover-open'));
+    if (!inPopover) this._setOpen(false);
   };
-  _handleClick = (e: Event) => {
-    e.preventDefault();
-    this.navigation.value?.setScrollLocked(false);
-    this.open = false;
+  /** Picking a destination closes the overlay. */
+  private _handleListClick = (e: Event) => {
+    if (!this.full) return;
+    const link = e
+      .composedPath()
+      .some(el => el instanceof HTMLElement && el.localName === 'app-link');
+    if (link) this._setOpen(false);
   };
   _search = (e: Event) => {
     e.preventDefault();
     this.query = this.shadowRoot?.querySelector('input')?.value || '';
     const path = `/search/${this.query}`;
     window.history.pushState({ path }, '', path);
-    this.navigation.value?.setScrollLocked(false);
+    this._setOpen(false);
     this.navigation.value?.navigate(path);
   };
+  private _item(
+    href: string,
+    label: string,
+    icon: unknown,
+    active: boolean,
+    className = '',
+  ) {
+    return html`<li class="${className} ${active ? 'active' : ''}">
+      <app-link
+        href=${href}
+        title=${label}
+        current=${active ? 'page' : nothing}
+        menu
+        flex
+        >${icon} <span>${label}</span></app-link
+      >
+    </li>`;
+  }
   render() {
     const dragging = this.dragProgress !== undefined;
     const progress = styleMap(
       dragging ? { '--menu-progress': String(this.dragProgress) } : {},
     );
+    const route = this.route;
+    const state = `${this.open ? 'open' : ''} ${dragging ? 'dragging' : ''}`;
     return html`
-      <div
-        class="${this.full ? 'full' : ''} ${this.open ? 'open' : ''} ${
-          dragging ? 'dragging' : ''
+      ${
+        this.full
+          ? html`<div
+              class="scrim ${state}"
+              style=${progress}
+              @click=${() => this._setOpen(false)}
+            ></div>`
+          : nothing
+      }
+      <nav
+        class="sidebar ${this.full ? 'overlay' : 'docked'} ${state} ${
+          this.hasVisiblePlayer ? 'player' : ''
         }"
         style=${progress}
-      ></div>
-      <div
-        class="${this.full ? 'slide-menu' : ''} ${
-          this.open ? 'open' : ''
-        } ${this.hasVisiblePlayer ? 'player' : ''} ${
-          dragging ? 'dragging' : ''
-        }"
-        style=${progress}
+        aria-label="JSMusicDB"
+        tabindex="-1"
+        ?inert=${this.full && !this.open && !dragging}
       >
-        <ul class=${this.showBrowse ? 'has-browse' : ''}>
+        <div class="sidebar-header">
+          <span class="sidebar-title">JSMusicDB</span>
+          <main-menu></main-menu>
+        </div>
+        <form role="search" @submit=${this._search}>
+          <label for="search" class="sr-only">Search</label>
+          <input
+            type="search"
+            placeholder="Search"
+            id="search"
+            name="query"
+            .value=${this.query}
+          />
+        </form>
+        <ul
+          class=${this.showBrowse ? 'has-browse' : ''}
+          @click=${this._handleListClick}
+        >
+          ${this._item('/', 'Home', homeIcon, route === '/')}
           ${
             this.full
-              ? html`
-                  <li class="title">
-                    <h1>
-                      <div>JSMusicDB</div>
-                      <button
-                        title="Close menu"
-                        aria-label="Close menu"
-                        @click=${(e: Event) => {
-                          this._handleClick(e);
-                        }}
-                      >
-                        ${timesIcon}
-                      </button>
-                    </h1>
-                  </li>
-                  <li>
-                    <form
-                      @submit=${(e: Event) => {
-                        this._search(e);
-                      }}
-                    >
-                      <label for="search" class="sr-only">Search:</label>
-                      <input
-                        type="search"
-                        placeholder="Search for"
-                        id="search"
-                        name="query"
-                        @focus="${() => {
-                          this.hasFocus = true;
-                        }}"
-                        @blur="${() => {
-                          this.hasFocus = false;
-                        }}"
-                        .value=${this.query}
-                      />
-                    </form>
-                  </li>
-                `
+              ? this._item(
+                  '/letters',
+                  'Letters',
+                  lettersIcon,
+                  route === '/letters',
+                  'browsable',
+                )
               : nothing
           }
-          <li class="${this.route === '/' ? 'active' : ''}">
-            <app-link href="/" title="Home" menu flex
-              >${homeIcon} <span>Home</span></app-link
-            >
-          </li>
-          ${
-            this.full
-              ? html`
-                  <li
-                    class="md-down browsable ${this.route === '/letters' ? 'active' : ''}"
-                  >
-                    <app-link href="/letters" title="Letters" menu flex
-                      >${lettersIcon} <span>Letters</span></app-link
-                    >
-                  </li>
-                `
-              : nothing
-          }
-          <li class="browsable ${this.route === '/artists' ? 'active' : ''}">
-            <app-link href="/artists" title="Artists" menu flex
-              >${artistsIcon} <span>Artists</span></app-link
-            >
-          </li>
+          ${this._item(
+            '/artists',
+            'Artists',
+            artistsIcon,
+            route === '/artists',
+            'browsable',
+          )}
           ${
             this.showBrowse
-              ? html`<li
-                  class="browse ${
-                    this.route.startsWith('/browse') ? 'active' : ''
-                  }"
-                >
-                  <app-link href="/browse" title="Browse" menu flex
-                    >${browseIcon} <span>Browse</span></app-link
-                  >
-                </li>`
+              ? this._item(
+                  '/browse',
+                  'Browse',
+                  browseIcon,
+                  route.startsWith('/browse'),
+                  'browse',
+                )
               : nothing
           }
-          <li class="browsable ${this.route === '/albums' ? 'active' : ''}">
-            <app-link href="/albums" title="Albums" menu flex
-              >${albumsIcon} <span>Albums</span></app-link
-            >
-          </li>
-          <li class="browsable ${this.route === '/years' ? 'active' : ''}">
-            <app-link href="/years" title="Years" menu flex
-              >${yearsIcon} <span>Years</span></app-link
-            >
-          </li>
-          <li class="${this.route.includes('/playlists') ? 'active' : ''}">
-            <app-link href="/playlists/current" title="Playlists" menu flex
-              >${playlistsIcon} <span>Playlists</span></app-link
-            >
-          </li>
-          <li class="${this.route === '/playing' ? 'active' : ''}">
-            <app-link href="/playing" title="Now playing" menu flex
-              >${nowPlayingIcon} <span>Now playing</span></app-link
-            >
-          </li>
+          ${this._item(
+            '/albums',
+            'Albums',
+            albumsIcon,
+            route === '/albums',
+            'browsable',
+          )}
+          ${this._item(
+            '/years',
+            'Years',
+            yearsIcon,
+            route === '/years',
+            'browsable',
+          )}
+          ${this._item(
+            '/playlists/current',
+            'Playlists',
+            playlistsIcon,
+            route.includes('/playlists'),
+          )}
+          ${this._item(
+            '/playing',
+            'Now playing',
+            nowPlayingIcon,
+            route === '/playing',
+          )}
           ${
             this.hasScrobbleCache
-              ? html`
-                  <li
-                    class="${this.route === '/scrobble-cache' ? 'active' : ''}"
-                  >
-                    <app-link
-                      href="/scrobble-cache"
-                      title="Local scrobble cache"
-                      menu
-                      flex
-                      >${scrobbleCacheIcon}
-                      <span>Local scrobble cache</span></app-link
-                    >
-                  </li>
-                `
+              ? this._item(
+                  '/scrobble-cache',
+                  'Local scrobble cache',
+                  scrobbleCacheIcon,
+                  route === '/scrobble-cache',
+                )
               : nothing
           }
-          <li
-            class="${
-              this.route === '/settings' || this.route.startsWith('/settings/')
-                ? 'active'
-                : ''
-            }"
-          >
-            <app-link
-              href="/settings"
-              title="${
-                this.updateAvailable
-                  ? 'Settings (update available)'
-                  : 'Settings'
-              }"
-              menu
-              flex
-              ><span class="icon"
-                >${settingsIcon}${
-                  this.updateAvailable
-                    ? html`<i
-                        class="update-badge"
-                        role="img"
-                        aria-label="update available"
-                      ></i>`
-                    : nothing
-                }</span
-              >
-              <span>Settings</span></app-link
-            >
-          </li>
         </ul>
-      </div>
+      </nav>
     `;
   }
 }

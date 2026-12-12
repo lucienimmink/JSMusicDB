@@ -3,17 +3,16 @@ import { html, LitElement, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import header from '../../styles/header';
 import responsive from '../../styles/responsive';
-import updateBadge from '../../styles/update-badge';
 import {
   libraryContext,
   navigationContext,
   sessionContext,
-  updateContext,
 } from '../../services/contexts';
 import type { NowPlayingTitle } from '../../services/navigation-service';
 import { ServiceConsumer } from '../../services/service-consumer';
 import { getJwt, getServer, setupStream } from '../../utils/node-mp3stream';
-import { barsIcon } from '../icons/bars';
+import { sidebarIcon } from '../icons/sidebar';
+import '../main-menu/main-menu';
 import musicdb from '../musicdb';
 import {
   NodeMp3StreamEventSource,
@@ -27,6 +26,20 @@ type ProgressConnection = {
   jwt: string;
   generation: number;
 };
+
+/** Headings of the app's own pages, after the most specific route. */
+const PAGE_TITLES: [RegExp, string][] = [
+  [/^\/$/, 'Home'],
+  [/^\/letters/, 'Letters'],
+  [/^\/artists/, 'Artists'],
+  [/^\/albums/, 'Albums'],
+  [/^\/years?(\/|$)/, 'Years'],
+  [/^\/browse/, 'Browse'],
+  [/^\/playlists/, 'Playlists'],
+  [/^\/playing/, 'Now playing'],
+  [/^\/scrobble-cache/, 'Local scrobble cache'],
+  [/^\/settings/, 'Preferences'],
+];
 
 @customElement('main-header')
 export class Header extends LitElement {
@@ -94,23 +107,8 @@ export class Header extends LitElement {
       );
     },
   );
-  @state()
-  private updateAvailable = false;
-  protected readonly updates = new ServiceConsumer(
-    this,
-    updateContext,
-    (updates, signal) => {
-      this.updateAvailable = updates.available;
-      updates.on(
-        'available-change',
-        ({ available }) => (this.updateAvailable = available),
-        { signal },
-      );
-    },
-  );
-
   static get styles() {
-    return [responsive, header, updateBadge];
+    return [responsive, header];
   }
   constructor() {
     super();
@@ -123,9 +121,6 @@ export class Header extends LitElement {
     this.dynamicTitle = '';
     this.customWindowsControl =
       navigator?.windowControlsOverlay?.visible || false;
-  }
-  private get _menuLabel() {
-    return this.updateAvailable ? 'open menu (update available)' : 'open menu';
   }
   _toggleMenu = (e: Event) => {
     e.preventDefault();
@@ -250,6 +245,22 @@ export class Header extends LitElement {
       return raw;
     }
   }
+  /** The heading of a page without an artist or album of its own. */
+  private get pageTitle(): string {
+    const route = this.route;
+    const letter = /^\/letter\/([^/?#]+)\/?$/.exec(route)?.[1];
+    if (letter) {
+      try {
+        return decodeURIComponent(letter);
+      } catch {
+        return letter;
+      }
+    }
+    for (const [pattern, title] of PAGE_TITLES) {
+      if (pattern.test(route)) return title;
+    }
+    return 'JSMusicDB';
+  }
   private _renderReloading() {
     return html`${
       this.isReloading
@@ -263,59 +274,54 @@ export class Header extends LitElement {
         : nothing
     }`;
   }
+  /** An AdwWindowTitle: the page's title, and a subtitle below it. */
+  private _renderTitle() {
+    const alb = this.alb;
+    const art = this.art;
+    if (alb) {
+      const artist = alb.artist;
+      return html`<span class="title album">${alb.name}</span>
+        <span class="subtitle"
+          ><app-link
+            inline
+            href="/letter/${artist.letter.escapedLetter}/artist/${
+              artist.escapedName
+            }"
+            >${artist.albumArtist || artist.name}</app-link
+          ></span
+        >`;
+    }
+    if (art) {
+      return html`<span class="title">${art.albumArtist || art.name}</span>`;
+    }
+    const query = this.searchQuery;
+    if (query) {
+      return html`<span class="title">Search</span>
+        <span class="subtitle">“${query}”</span>`;
+    }
+    return html`<span class="title">${this.pageTitle}</span>`;
+  }
   render() {
     return html`<h1
       class="${this.customWindowsControl ? 'customWindowControls' : ''} ${
         this.route === '/playing' ? 'playing' : ''
       }"
     >
-      <button
-        class="menu-toggle"
-        @click=${this._toggleMenu}
-        title="${this._menuLabel}"
-        aria-label="${this._menuLabel}"
-      >
-        ${barsIcon}${
-          this.updateAvailable
-            ? html`<i class="update-badge lg-down" aria-hidden="true"></i>`
-            : nothing
-        }
-      </button>
-      <div>
-        ${
-          this.alb
-            ? html`
-                <span class="md-up">
-                  <app-link
-                    inline
-                    href="/letter/${
-                      this.alb.artist.letter.escapedLetter
-                    }/artist/${this.alb.artist.escapedName}"
-                    >${
-                      this.alb.artist.albumArtist || this.alb.artist.name
-                    }</app-link
-                  >
-                  <span>• </span></span
-                ><span class="album">${this.alb.name}</span>
-              `
-            : nothing
-        }
-        ${
-          this.art && !this.alb
-            ? html`${this.art.albumArtist || this.art.name}`
-            : nothing
-        }
-        ${
-          !this.alb && !this.art
-            ? html`JSMusicDB${
-                this.searchQuery
-                  ? html`<span> • </span>Searched for "${this.searchQuery}"`
-                  : nothing
-              }`
-            : nothing
-        }
+      <div class="start">
+        <button
+          class="sidebar-toggle"
+          @click=${this._toggleMenu}
+          title="Show sidebar"
+          aria-label="Show sidebar"
+        >
+          ${sidebarIcon}
+        </button>
       </div>
-      ${this._renderReloading()}
+      <div class="window-title">${this._renderTitle()}</div>
+      <div class="end">
+        ${this._renderReloading()}
+        <main-menu class="collapsed-only"></main-menu>
+      </div>
     </h1>`;
   }
 }

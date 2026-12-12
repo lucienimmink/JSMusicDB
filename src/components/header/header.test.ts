@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 import { ContextProvider } from '@lit/context';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { updateContext } from '../../services/contexts';
+import { navigationContext, updateContext } from '../../services/contexts';
+import { NavigationService } from '../../services/navigation-service';
 import { UpdateService } from '../../services/update-service';
 import './header';
 import type { Header } from './header';
@@ -16,37 +17,56 @@ vi.mock('../../utils/node-mp3stream', () => ({
 class TestRoot extends HTMLElement {}
 customElements.define('header-test-root', TestRoot);
 
-const mount = async () => {
+const mount = async (route = '/') => {
   const root = new TestRoot();
-  const updates = new UpdateService();
-  new ContextProvider(root, { context: updateContext, initialValue: updates });
+  const navigation = new NavigationService(() => document.documentElement);
+  new ContextProvider(root, {
+    context: navigationContext,
+    initialValue: navigation,
+  });
+  new ContextProvider(root, {
+    context: updateContext,
+    initialValue: new UpdateService(),
+  });
   document.body.append(root);
   const header = document.createElement('main-header') as Header;
+  header.route = route;
   root.attachShadow({ mode: 'open' }).append(header);
   await header.updateComplete;
-  return { header, updates };
+  return { header, navigation };
 };
 
-describe('<main-header> update indicator', () => {
+describe('<main-header>', () => {
   afterEach(() => {
     document.body.innerHTML = '';
   });
 
-  it('marks the menu button while an update is waiting', async () => {
-    const { header, updates } = await mount();
-    const button = () => header.shadowRoot!.querySelector('.menu-toggle')!;
-    expect(button().querySelector('.update-badge')).toBeNull();
-    expect(button().getAttribute('aria-label')).toBe('open menu');
+  it('has the sidebar button at the start and the main menu at the end', async () => {
+    const { header, navigation } = await mount();
+    const root = header.shadowRoot!;
+    const toggle = root.querySelector<HTMLButtonElement>(
+      '.start .sidebar-toggle',
+    )!;
+    expect(toggle.getAttribute('aria-label')).toBe('Show sidebar');
+    expect(root.querySelector('.end main-menu')).not.toBeNull();
 
-    updates.setAvailable(() => {});
-    await header.updateComplete;
-    expect(button().querySelector('.update-badge.lg-down')).not.toBeNull();
-    expect(button().getAttribute('aria-label')).toBe(
-      'open menu (update available)',
-    );
+    const requests: string[] = [];
+    navigation.on('menu-request', ({ action }) => requests.push(action));
+    toggle.click();
+    expect(requests).toEqual(['toggle']);
+  });
 
-    updates.setAvailable(undefined);
+  it('titles the page in the centre', async () => {
+    const { header } = await mount('/albums');
+    const title = () =>
+      header.shadowRoot!.querySelector('.window-title .title')?.textContent;
+    expect(title()).toBe('Albums');
+
+    header.route = '/search/Ayreon';
     await header.updateComplete;
-    expect(button().querySelector('.update-badge')).toBeNull();
+    expect(title()).toBe('Search');
+    expect(
+      header.shadowRoot!.querySelector('.window-title .subtitle')?.textContent,
+    ).toContain('Ayreon');
   });
 });

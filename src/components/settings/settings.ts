@@ -633,7 +633,7 @@ export class SettingsNav extends LitElement {
     const current = selected ?? PAGES[0];
     return html`<div class="split-view ${selected ? 'has-page' : ''}">
       <nav class="sidebar" aria-labelledby="settings-title">
-        <h2 class="sidebar-title" id="settings-title">Settings</h2>
+        <h2 class="sidebar-title" id="settings-title">Preferences</h2>
         <ul class="boxed-list navigation-list">
           ${PAGES.map(
             ({ id, title, icon }) =>
@@ -656,9 +656,14 @@ export class SettingsNav extends LitElement {
       </nav>
       <section class="preferences-page" aria-labelledby="page-title">
         <header class="page-header">
-          <app-link href="/settings" text class="back-button" title="Settings">
+          <app-link
+            href="/settings"
+            text
+            class="back-button"
+            title="Preferences"
+          >
             <span class="back-button-content">
-              ${chevronLeftIcon}<span class="sr-only">Back to settings</span>
+              ${chevronLeftIcon}<span class="sr-only">Back to preferences</span>
             </span>
           </app-link>
           <h2 class="page-title" id="page-title">${current.title}</h2>

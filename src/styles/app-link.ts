@@ -47,11 +47,8 @@ export default css`
     color: var(--text-color, default);
   }
   .menu {
-    padding: 15px;
+    padding: var(--menu-padding, 15px);
     color: var(--text-color, default);
-    @media (min-width: 576px) {
-      padding: 21px 0;
-    }
   }
   /* The focus ring sits inside the link, as :host clips anything outside.
      A band in the page colour between ring and fill keeps it visible on a
