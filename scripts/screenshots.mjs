@@ -488,6 +488,29 @@ const hideLogin = kind => page.evaluate(kind => window.toggleLogin(kind), kind);
 // The album's path, as in the address bar; found by its name if need be.
 let album = options.album.startsWith('/') ? options.album : undefined;
 
+// What the app shows, for when a step does not find what it waits for.
+const appState = () =>
+  page.evaluate(() => {
+    const app = document.querySelector('lit-musicdb');
+    const root = app?.shadowRoot;
+    const outlet = root?.querySelector('#outlet');
+    const search = outlet?.querySelector('search-nav')?.shadowRoot;
+    const text = node =>
+      (node?.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 160);
+    return {
+      address: location.pathname,
+      route: app?.route,
+      loading: !!root?.querySelector('.loading-wrapper:not([hidden])'),
+      signIn: [
+        ...(root?.querySelectorAll(
+          'mp3stream-login, lastfm-login, listenbrainz-login',
+        ) ?? []),
+      ].map(element => element.localName),
+      page: outlet?.firstElementChild?.localName ?? null,
+      search: search ? text(search) : null,
+    };
+  });
+
 const same = (a = '', b = '') =>
   a.trim().localeCompare(b.trim(), undefined, { sensitivity: 'base' }) === 0;
 
@@ -505,7 +528,11 @@ const pickAlbum = async () => {
           ?.shadowRoot?.querySelector('#outlet > *'),
       { timeout: 30000 },
     )
-    .catch(() => log('  the first page did not show within 30s'));
+    .catch(async () =>
+      log(
+        `  the first page did not show within 30s: ${JSON.stringify(await appState())}`,
+      ),
+    );
   // the album results: [path, album, artist]
   let results = [];
   for (let attempt = 1; attempt <= 3 && !results.length; attempt++) {
@@ -542,6 +569,12 @@ const pickAlbum = async () => {
     album = decodeURI(match[0]);
     log(`  using ${album}`);
     return;
+  }
+  log(`  the app shows: ${JSON.stringify(await appState())}`);
+  if (results.length) {
+    log(
+      `  albums found: ${results.map(([, found, by]) => `"${found}" by ${by}`).join(', ')}`,
+    );
   }
   throw new Error(
     `"${name}" by ${artist} is not in the library: pass another with --album and --artist`,
