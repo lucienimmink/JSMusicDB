@@ -509,7 +509,7 @@ export class SettingsNav extends LitElement {
     const visual = Boolean(this.settings?.visual);
     return this._group(
       'now-playing',
-      'Now Playing',
+      'Now playing',
       html`<div class="boxed-list">
         ${this._switchRow(
           'visual',
@@ -536,7 +536,7 @@ export class SettingsNav extends LitElement {
   private _renderUpcomingReleases() {
     return this._group(
       'releases',
-      'Upcoming Releases',
+      'Upcoming releases',
       html`<div class="boxed-list">
         ${this._entryRow('feed', 'RSS feed URL', 'url')}
       </div>`,

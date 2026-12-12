@@ -4,11 +4,6 @@ export default css`
   .container {
     display: block;
   }
-  /* section headings without a line under them */
-  .header {
-    border-bottom: 0;
-    margin-bottom: 0;
-  }
   ol {
     list-style: none;
     margin: 0 0 20px;

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
-import { findStickyHeader } from './virtual-scroll';
+import { findStickyHeader, groupEdges } from './virtual-scroll';
 
 type Item = { header: string } | { name: string };
 const isHeader = (item: Item) => 'header' in item;
@@ -97,5 +97,15 @@ describe('findStickyHeader', () => {
       index: undefined,
       offset: 0,
     });
+  });
+});
+
+describe('groupEdges', () => {
+  it('marks the first and last row under each heading', () => {
+    expect(groupEdges(items, 1, isHeader)).toBe('first');
+    expect(groupEdges(items, 2, isHeader)).toBe('');
+    expect(groupEdges(items, 3, isHeader)).toBe('last');
+    // the only row of the last group is both
+    expect(groupEdges(items, 9, isHeader)).toBe('first last');
   });
 });

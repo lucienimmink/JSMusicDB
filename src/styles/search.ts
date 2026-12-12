@@ -28,7 +28,9 @@ export default css`
       }
     }
   }
-  .header {
+  /* no line under a heading: rows are separated from each other only */
+  .header,
+  .header + li {
     border-top-color: transparent;
   }
   album-art {

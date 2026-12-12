@@ -485,7 +485,7 @@ Options:
 | --------------------- | -------------------------------------- | ------------------------------------------------------------------------------------ |
 | `--album <name>`      | `The Source`                           | Album to play, found with the app's search; or its path, as shown in the address bar |
 | `--artist <name>`     | `Ayreon`                               | Artist of that album                                                                 |
-| `--track <title>`     | `Star of Sirrah`                   | Track of that album to start at                                                      |
+| `--track <title>`     | `Star of Sirrah`                       | Track of that album to start at                                                      |
 | `--only home,playing` | all screenshots                        | Retake only the listed views                                                         |
 | `--url <url>`         | `http://localhost:5173`                | Where the app runs                                                                   |
 | `--chrome <path>`     | Chrome or Edge in the default location | Browser to use; `CHROME_PATH` works too                                              |

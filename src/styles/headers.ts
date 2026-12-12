@@ -6,11 +6,9 @@ export default css`
     box-sizing: border-box;
     min-height: 60px;
     border-top: 0;
-    border-bottom: 1px solid var(--border-colour);
     padding: 1.85rem 1rem 0;
     position: sticky;
     z-index: 1;
-    margin-bottom: -1px;
     top: 49px;
     font-size: 1.25rem;
     font-weight: 700;

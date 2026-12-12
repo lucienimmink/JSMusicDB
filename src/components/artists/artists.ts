@@ -10,6 +10,7 @@ import { libraryContext } from '../../services/contexts';
 import { ServiceConsumer } from '../../services/service-consumer';
 import {
   StickyHeaderController,
+  groupEdges,
   handleScroll,
 } from '../../utils/virtual-scroll';
 import musicdb from '../musicdb';
@@ -101,7 +102,10 @@ export class LetterNav extends LitElement {
   }
 
   private _renderArtist(artist: Artist, index: number) {
-    return html`<li data-index=${index}>
+    return html`<li
+      class="boxed ${groupEdges(this.artists, index, isHeader)}"
+      data-index=${index}
+    >
       <artist-in-list .artist=${artist}></artist-in-list>
     </li>`;
   }

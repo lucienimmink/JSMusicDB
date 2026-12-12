@@ -179,8 +179,7 @@ Track lists use the same card from [`track-list.ts`](../src/styles/track-list.ts
 
 ### Buttons
 
-From [`buttons.ts`](../src/styles/buttons.ts), and the destructive style
-from [`settings.ts`](../src/styles/settings.ts):
+From [`buttons.ts`](../src/styles/buttons.ts):
 
 - **Suggested** (`btn-primary`): the accent; one per view at most, for the
   action you expect people to take.
@@ -255,16 +254,3 @@ active`). Use system colours there (`SelectedItem`, `LinkText`) for what
   the docs, in _italics_ or quotes in running text.
 - Messages say what happened and what to do next. Don't blame the listener,
   and don't use exclamation marks.
-
-## Known deviations
-
-Parts of the app that predate this guide and don't follow it yet. Fix them when
-you work nearby:
-
-- Sticky section headings still have a line under them on the album,
-  albums, artists, years, playlists and search pages (from
-  [`headers.ts`](../src/styles/headers.ts)). The home page no longer does.
-- The destructive button style lives in the settings styles instead of
-  [`buttons.ts`](../src/styles/buttons.ts), so other pages can't use it yet.
-- Some settings group titles use title case: "Now Playing", "Upcoming
-  Releases".

@@ -14,6 +14,22 @@ export const handleScroll = (scroller: any, index = 0) => {
   }
 };
 
+/**
+ * Where a row sits in the group under its heading: `first`, `last`, both or
+ * neither, as class names. The rows of a group are drawn as one boxed list.
+ */
+export const groupEdges = <T>(
+  items: readonly T[],
+  index: number,
+  isHeader: (item: T) => boolean,
+) => {
+  const edge = (at: number) =>
+    at < 0 || at >= items.length || isHeader(items[at]);
+  return [edge(index - 1) && 'first', edge(index + 1) && 'last']
+    .filter(Boolean)
+    .join(' ');
+};
+
 export interface StickyHeaderState {
   index: number | undefined;
   offset: number;

@@ -178,15 +178,4 @@ export default css`
       display: none;
     }
   }
-  .btn-destructive {
-    border: 1px solid transparent;
-    background-color: var(--button-bg);
-    color: var(--error-color);
-    &:hover {
-      background-color: var(--button-hover-bg);
-    }
-    &:active {
-      background-color: var(--button-active-bg);
-    }
-  }
 `;

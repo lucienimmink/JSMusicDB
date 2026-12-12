@@ -521,9 +521,17 @@ const startPlayback = async () => {
   log(`Clicked "${options.track}", waiting for audio to start`);
   const deadline = Date.now() + 45000;
   let lastReport = 0;
+  let clickedAgain = false;
   for (;;) {
     const state = await audioState();
-    if (state.found && !state.paused && state.time > 3) break;
+    // a resumed playlist may already be playing another track: wait for ours
+    const ours = same(await playingTitle(), options.track);
+    if (ours && !state.paused && state.time > 3) break;
+    if (!ours && !clickedAgain && Date.now() > deadline - 35000) {
+      log(`  still on "${await playingTitle()}", clicking again`);
+      await row.evaluate(element => element.click());
+      clickedAgain = true;
+    }
     if (state.error) throw new Error(`Audio failed: ${describe(state)}`);
     if (Date.now() > deadline) {
       throw new Error(`Audio did not start within 45s (${describe(state)})`);
