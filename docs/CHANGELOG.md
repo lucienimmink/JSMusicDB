@@ -7,8 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- With "Follow the playing track" on, the column browser follows the music:
+  when the next track starts, it selects that track's album and scrolls the
+  artist, the album and the track to the middle of their columns, so you see
+  what comes next. The playlist below the columns keeps the playing track in
+  the middle too.
+- Screenshots of Settings › Appearance in the README.
+
 ### Changed
 
+- The bars follow libadwaita's colours. The header bar and the letter bar
+  below it form one unit, with a shade line under the lowest of the two; the
+  side menu has the sidebar colour, with its own shade line against the page.
+  The player keeps its frosted glass, with the same shade line on top.
+- Settings › Appearance hides what does nothing on the screen you use:
+  "Browse with columns" needs a window at least 1024 pixels wide, and the
+  Now Playing settings for the visualisation need 768.
+- In the column browser, the column headers stand out: they have the sidebar
+  colour, a shade line below and a larger title. The playing track has no
+  line below it.
 - The letter bar takes the colour of the header bar, with flat rounded
   letters; the letter you are on is highlighted in the accent colour. On a
   phone, the Letters page shows each letter as a card.
@@ -29,6 +48,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     start and the end.
   - In Windows high contrast mode the current letter and the playing
     position stay visible.
+- The keyboard position in the column browser shows again in the artist and
+  album columns. After Enter or the right arrow key, the next column gets
+  the focus once the new artist's albums or album's tracks are there, on the
+  first item. In the track column the focus ring no longer flashes while you
+  move through the tracks.
+- The screenshot script no longer waits 8 seconds on every page while music
+  plays: the audio stream does not count as network activity.
 
 ## [4.4.1] - 2026-12-12
 

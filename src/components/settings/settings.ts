@@ -270,8 +270,9 @@ export class SettingsNav extends LitElement {
     title: string,
     subtitle?: string,
     disabled = false,
+    className = '',
   ) {
-    return html`<label class="row">
+    return html`<label class="row ${className}">
       ${this._rowText(title, subtitle)}
       <input
         name=${setting}
@@ -486,7 +487,9 @@ export class SettingsNav extends LitElement {
         ${this._switchRow(
           'browseColumns',
           'Browse with columns',
-          'On wide screens, replace Artists, Albums and Years in the menu with a column browser',
+          'Replace Artists, Albums and Years in the menu with a column browser',
+          false,
+          'wide-only',
         )}
         ${this._switchRow(
           'showNowPlayingInAlbumOverlay',
