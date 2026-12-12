@@ -322,3 +322,9 @@ Work to check, and finish where needed, before the new layout ships.
    ([player.ts](../src/styles/player.ts)). Let it run to the very end of
    the player, so the whole width shows the track's progress, with the
    player's corner rounding it off.
+9. **The time under the pointer on the progress bar.** In the player it now
+   shows below the bar, inside the card, where it covers the track's title
+   and is easy to miss. Show it above the bar again, as Now playing and the
+   album art overlay do, even though that is outside the card. The bar
+   itself keeps growing down into the card on hover
+   ([player.ts](../src/styles/player.ts)).
