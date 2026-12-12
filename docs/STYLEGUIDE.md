@@ -29,21 +29,21 @@ copy their values into a component.
 
 ### Surfaces
 
-| Token            | Light     | Dark      | Use                                                   |
-| ---------------- | --------- | --------- | ----------------------------------------------------- |
-| `--background`   | `#fafafb` | `#222226` | The window: page backgrounds.                         |
-| `--background2`  | `#ebebed` | `#2e2e32` | Recessed areas inside a page.                         |
-| `--background3`  | `#ffffff` | `#36363a` | Cards and boxed lists.                                |
-| `--headerbar-bg` | `#ffffff` | `#2e2e32` | Header bar, letter bar and other top and bottom bars. |
-| `--sidebar-bg`   | `#ebebed` | `#2e2e32` | The sidebar and the column browser's column headers.  |
+| Token            | Light     | Dark      | Use                                                     |
+| ---------------- | --------- | --------- | ------------------------------------------------------- |
+| `--background`   | `#fafafb` | `#222226` | The window: page backgrounds.                           |
+| `--background2`  | `#ebebed` | `#2e2e32` | Recessed areas inside a page.                           |
+| `--background3`  | `#ffffff` | `#36363a` | Cards and boxed lists.                                  |
+| `--headerbar-bg` | `#ffffff` | `#2e2e32` | Header bar, letter bar and other top and bottom bars.   |
+| `--sidebar-bg`   | `#ebebed` | `#2e2e32` | The playlists sidebar and the column browser's headers. |
 
 Each surface has a matching shade for the edge where it meets the page:
 `--headerbar-shade` (with `--headerbar-soft-shade` for its shadow) and
 `--sidebar-shade`. Use `--border-colour` only for hairlines between rows.
 
 For a see-through version of a surface, use the `-seethrough` variants
-(`--headerbar-bg-seethrough`, `--sidebar-bg-seethrough`,
-`--background-seethrough`), which are the surface at 90%.
+(`--sidebar-bg-seethrough`, `--background-seethrough`), which are the
+surface at 90%. The top bars are always solid.
 
 ### Text
 
@@ -79,7 +79,7 @@ element's own text colour, so they work on every surface:
 | `--button-hover-bg`  | That button or item under the pointer.         |
 | `--button-active-bg` | That button or item being pressed.             |
 
-A selected item in a navigation list (the sidebar, the browser's columns)
+A selected item in a navigation list (the playlists sidebar, the browser's columns)
 is neutral: `--button-bg` and bold text, not the accent, as libadwaita's
 `.navigation-sidebar` does.
 
@@ -102,58 +102,94 @@ is neutral: `--button-bg` and bold text, not the accent, as libadwaita's
 ### The window
 
 ```
-┌──────────────┬──────────────────────────────┐
-│ JSMusicDB  ☰ │        Header bar            │  top bars: one unit,
-│ Search       │ Letter bar (wide screens)    │  shade under the last one
-│ Home         ├──────────────────────────────┤
-│ Artists      │                              │
-│ …            │  Page                        │
-├──────────────┴──────────────────────────────┤
-│ Player (while something plays)              │  bottom bar
+┌─────────────────────────────────────────────┐
+│ ‹      Home Artists Albums Playlists   🔍 ☰ │  header bar, or the search
+│ Letter bar (wide screens, a setting)        │  bar over it; one unit,
+│                                             │  shade under the last one
+├─────────────────────────────────────────────┤
+│  Page                                       │
+│  ╭ Player (while something plays) ───────╮  │  floats over the page
+│  ╰───────────────────────────────────────╯  │
+├─────────────────────────────────────────────┤
+│ View switcher bar (phones)                  │  bottom bar
 └─────────────────────────────────────────────┘
 ```
 
-The window follows libadwaita's AdwOverlaySplitView and the GNOME HIG.
+The window follows libadwaita's AdwViewStack with an AdwViewSwitcher, and
+AdwNavigationView for the pages opened from a view, as the GNOME HIG
+describes.
 
-- **The sidebar** has the sidebar colour, with its shade against the page.
-  On wide screens it is docked beside the page, `--nav-width` wide, from the
-  top of the window to the player. Its own header bar holds the app's name
-  and the main menu, above a search entry and the views, each a labelled
-  row.
-- **Collapsed**, on narrower screens and on Now playing, the sidebar is an
-  overlay. The header bar's sidebar button (`sidebar-show-symbolic`) at the
-  start opens it; it slides over the page, which is dimmed behind it, not
-  blurred and not pushed aside. A swipe back, a tap on the page or Escape
-  closes it; it has no close button.
-- **The header bar** has the page's title in the centre, with a subtitle
-  where it helps (an album's artist, a search's query). While the sidebar
-  is collapsed it also has the sidebar button at the start and the main
-  menu at the end.
+- **The views** are Home, Artists, Albums and Playlists, listed once in
+  [`views.ts`](../src/utils/views.ts) with their route. Each tab goes back
+  to the page its view was left on. With Browse with columns on, wide
+  screens (from 1024px) have a Browse tab, the column browser, in place
+  of Artists and Albums; narrower ones keep those two. There, a link to an
+  artist or album opens it in the column browser. Albums has a secondary menu
+  (`view-more-symbolic`) at the end of the header bar for grouping by name
+  or by year; no other view has one.
+- **The view switcher** sits in the centre of the header bar on wide
+  screens: icon and label side by side from 768px, icon above a small
+  label below that. The current view has the neutral selected look. On
+  phones (below 576px) the header bar shows the view's title instead, and
+  the switcher is a bar at the bottom, under the player, on every page.
+- **Pushed pages** (an artist, an album, a letter, search results, Now
+  playing) add a back button (`go-previous-symbolic`) at the start of the
+  header bar. On wide screens the switcher stays in the centre, with the
+  view the page was opened from marked, and the page shows its own title
+  (`page-title.ts`, or the album's own heading). On phones the header bar
+  has the page's title, with a subtitle where it helps, and the switcher
+  bar stays at the bottom. The back button, Alt+Left and the browser's
+  Back go up one page.
+- **The header bar** has the search button (`system-search-symbolic`) and
+  the main menu at the end of every page.
+- **The search bar** slides down over the header bar, in its place and in
+  its colour, with an entry at most 30rem wide and a close button; it never
+  adds a second bar. The search button, Ctrl+F or typing anywhere outside a
+  field or list opens it. Results follow as you type. Once the focus leaves
+  the entry (Enter moves it to the first result) the bar slides away and
+  the results stay, a page with "Search" and the query as its title.
+  Escape or the close button closes the search and goes back to where it
+  started.
 - **The main menu** (`open-menu-symbolic`, "Main menu") holds the app-wide
-  items only: Preferences and About JSMusicDB. It is never for moving
-  between views; the sidebar does that. An update waiting is marked on its
-  button and on Preferences.
+  items only, in sections: "Restart to update" while an update waits, the
+  Preferences pages (Accounts, Playback, Appearance, Library) under a
+  section label, then Keyboard Shortcuts and About JSMusicDB. Each opens a
+  dialog, never a page; it is not for moving between views. An update
+  waiting is marked on its button. Shortcuts show dimmed at the end of
+  their item.
 - **Top bars** stack into one unit in the header bar's colour. Only the lowest
-  bar casts the shade: the letter bar when it shows, otherwise the header bar.
+  bar casts the shade: the letter bar when it shows, otherwise the search
+  bar while it is open, otherwise the header bar.
   A new bar under the header follows the same rule.
-- **The player** is a bottom bar with the shade line on top. It is frosted
-  glass: the page shows through, blurred.
-- **Full-screen views** such as Now playing go edge to edge. The header bar
-  floats over them, see-through and without a shade, and the sidebar is
-  collapsed.
+- **The player** floats: a card 8px (`--player-gap`) clear of the
+  window's edges and of the view switcher bar, at most 75rem wide, with
+  `--radius-large` corners, a hairline edge and the popover shade. It is
+  frosted glass: the page shows through, blurred, and scrolls on beneath
+  it. The album art takes the card's full height at its start; the
+  progress bar runs along the top of the rest, from the art's edge. On
+  hover it grows down into the card, never out of it, with the time under
+  the pointer just below it.
+- **Pages use the full height** of the window. The player floats over
+  them, so a page leaves room at its end (`--player-height`, part of
+  `--app-bottom`) for its last row to scroll clear; it never shortens
+  itself to stop above the player. The column browser runs to the bottom
+  of the window, and its playlist leaves that room.
+- **Full-screen views** such as Now playing go edge to edge below the
+  header bar, which stays solid with its shade, as on every page.
 
 Pages that scroll set their sticky headings below `--app-top`, the height of
-the bars above them.
+the bars above them, and keep `--app-bottom` free at the end: the player
+and, on phones, the view switcher bar.
 
 ### Screen sizes
 
-| Name | From   | What changes                                                     |
-| ---- | ------ | ---------------------------------------------------------------- |
-| sm   | 0      | Phone: one column, the sidebar behind the sidebar button.        |
-| md   | 576px  | Larger phone or small tablet.                                    |
-| lg   | 768px  | Tablet: the visualisation on the now playing screen.             |
-| xl   | 1024px | Desktop: the docked sidebar, the letter bar, the column browser. |
-| xxl  | 1400px | Wide desktop.                                                    |
+| Name | From   | What changes                                                 |
+| ---- | ------ | ------------------------------------------------------------ |
+| sm   | 0      | Phone: one column, the view switcher as a bar at the bottom. |
+| md   | 576px  | Larger phone or small tablet.                                |
+| lg   | 768px  | Tablet: the visualisation on the now playing screen.         |
+| xl   | 1024px | Desktop: the letter bar (a setting), the column browser.     |
+| xxl  | 1400px | Wide desktop.                                                |
 
 Use these breakpoints, written as `min-width` queries, and the helpers in
 [`responsive.ts`](../src/styles/responsive.ts) (`md-up`, `xl-up`, `lg-down`
@@ -217,6 +253,31 @@ Symbolic icons only: single-colour line icons drawn in `currentColor`, made
 with `symbolIcon()` in [`src/components/icons/`](../src/components/icons/) (a
 24 × 24 grid, 1.8 stroke, round ends). They take the colour of the text next
 to them. Add new icons there, in the same style.
+
+### Dialogs
+
+[`dialog.ts`](../src/styles/dialog.ts): AdwDialog, a modal `<dialog>` over
+the window with its own header bar: the title in the centre, a round close
+button at the end and, on a page inside the dialog, a back button at the
+start. It closes on Escape, the close button or a click outside it
+(`closedby="any"`), and gives the focus back to what had it. It is
+`--dialog-width` wide and at most 90% of the window high; on phones (below
+576px) it fills the screen.
+
+- **Preferences** (AdwPreferencesDialog): a view switcher for its pages
+  takes the title's place in the header bar; on phones it is a bar at the
+  bottom, icon above label. The arrow keys move between pages. Each page is
+  a column of preferences groups made of boxed lists. An update waiting
+  shows as a banner (AdwBanner) under the header bar.
+- **About** (AdwAboutDialog): the app icon, name, developer and version,
+  the version linking to what's new, then the links (website, source,
+  issues) with an external-link icon and the Credits, Legal and
+  Troubleshooting pages with a chevron.
+- **Keyboard Shortcuts** (AdwShortcutsDialog): sections of rows, each a
+  title and its keys as `<kbd>` caps.
+
+Addresses that used to be pages, such as `/settings/appearance`, open the
+dialog over Home.
 
 ### Frosted glass
 

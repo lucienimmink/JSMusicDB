@@ -253,3 +253,48 @@ same job, without a bar on every page. See the open questions.
    keeps the view under it, so closing it lands exactly where you were.
 5. **Home.** Keep it as the first tab, or fold its parts (recently listened,
    recently added) into the other views and have four tabs without it?
+
+## Decisions
+
+1. **The switch point:** the 576px breakpoint, in CSS.
+2. **The switcher on pushed pages:** phones keep the bottom bar on every
+   page. Wide screens keep the tabs in the header bar on every page too:
+   a pushed page adds a back button at the start, and shows its title in
+   the page itself. (At first, pushed pages showed a back button and their
+   title in place of the tabs; with both in the same spot, the tabs went
+   missing on those pages, so this was changed.)
+3. **The letter bar:** kept as a setting, off by default.
+4. **Now playing:** stays a full page, opened from the player bar.
+5. **Home:** stays the first tab.
+
+## Before going live
+
+Work to check, and finish where needed, before the new layout ships.
+
+1. **Screenshots.** Update the screenshot script for the new layout and
+   take every screenshot again, at both sizes and in both themes. The script
+   already opens Preferences, About and Keyboard Shortcuts as dialogs, has
+   a search shot and takes Years from `/albums/by-year`. Still to do:
+   - Shots of the main menu open, a pushed page (an artist), the Browse tab
+     and the Albums menu.
+   - Retake every image in `public/assets`, as each one still shows the
+     sidebar.
+   - Update the README's image tables and the `screenshots` list of the
+     manifest in `vite.config.js` to match.
+2. **App updates on desktop.** On a phone the update notice is verified.
+   On a wide screen, check each place it shows:
+   - The mark on the main menu button in the header bar.
+   - "Restart to update" as the first menu item, and that it restarts into
+     the new version.
+   - The banner at the top of Preferences, and its Restart button.
+3. **The view switcher bar on Now playing.** On narrow screens the bar at
+   the bottom stays visible on the Now playing screen too, as on every other
+   page. Its content ends above the bar and is not hidden behind it.
+4. **Album art in the player on wide screens.** The floating player feels
+   cramped. Make its album art larger on wide screens (it is 75px at every
+   size now), with the player's height and `--player-height` following, so
+   pages still leave room for it.
+5. **Text on narrow screens.** Too few characters fit on a phone. Use a
+   smaller text size there, or another way to show more of a long name
+   (two lines, or a title that scrolls). Start with the player's track
+   title and artist, and the rows of the lists.

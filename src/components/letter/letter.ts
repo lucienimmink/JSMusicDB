@@ -3,6 +3,7 @@ import { LitElement, html } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import musicdb from '../../components/musicdb';
 import grid from '../../styles/grid';
+import pageTitle from '../../styles/page-title';
 import panel from '../../styles/panel';
 import smallMuted from '../../styles/small-muted';
 import { libraryContext } from '../../services/contexts';
@@ -23,7 +24,7 @@ export class Letter extends LitElement {
   });
 
   static get styles() {
-    return [smallMuted, panel, grid];
+    return [smallMuted, panel, grid, pageTitle];
   }
   protected readonly library = new ServiceConsumer(
     this,
@@ -40,8 +41,20 @@ export class Letter extends LitElement {
     return html` <artist-in-grid .artist=${artist}></artist-in-grid> `;
   }
   render() {
-    return html` ${(this.artists.value ?? []).map((artist: Artist) =>
-      this._renderArtist(artist),
-    )}`;
+    const artists = this.artists.value ?? [];
+    let letter = this.letter;
+    try {
+      letter = decodeURIComponent(letter);
+    } catch {
+      // shown as it is
+    }
+    return html`<h2 class="page-title">
+        ${letter}
+        <span class="page-subtitle"
+          >${artists.length}
+          ${artists.length === 1 ? 'artist' : 'artists'}</span
+        >
+      </h2>
+      ${artists.map((artist: Artist) => this._renderArtist(artist))}`;
   }
 }

@@ -57,7 +57,7 @@ export default css`
       outline: none;
     }
   }
-  [role='menuitem'] {
+  [role^='menuitem'] {
     position: relative;
     display: flex;
     align-items: center;
@@ -81,9 +81,42 @@ export default css`
       outline: 2px solid var(--focus-ring);
       outline-offset: -2px;
     }
+    .accel,
+    .update-badge {
+      margin-inline-start: auto;
+      padding-inline-start: 1.5rem;
+    }
+    .accel {
+      opacity: var(--dim-opacity);
+      font-size: 0.875rem;
+    }
     .update-badge {
       position: static;
-      margin-inline-start: auto;
+      padding: 0;
     }
+  }
+  /* a radio item: a dot before the chosen one */
+  .check {
+    flex: 0 0 auto;
+    width: 6px;
+    height: 6px;
+    margin-inline-end: 10px;
+    border-radius: 50%;
+  }
+  [aria-checked='true'] .check {
+    background: currentColor;
+  }
+  /* GtkPopoverMenu: a section's label, dimmed and in bold, and a hairline
+     between sections */
+  .section-label {
+    padding: 6px 12px 3px;
+    font-size: 0.875rem;
+    font-weight: 700;
+    opacity: var(--dim-opacity);
+  }
+  [role='separator'] {
+    height: 1px;
+    margin: 6px 0;
+    background: var(--border-colour);
   }
 `;

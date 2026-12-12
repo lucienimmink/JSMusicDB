@@ -1,11 +1,11 @@
 import { clear, createStore } from 'idb-keyval';
 import { LitElement, html, nothing } from 'lit';
-import { customElement, property, state } from 'lit/decorators.js';
+import { customElement, query, state } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import boxedList from '../../styles/boxed-list';
-import splitView from '../../styles/split-view';
 import buttons from '../../styles/buttons';
 import forms from '../../styles/forms';
+import dialog from '../../styles/dialog';
 import settings from '../../styles/settings';
 import {
   libraryContext,
@@ -25,12 +25,12 @@ import {
   getJwt,
   getRescan,
   getServer,
-  getVersion,
   resetServer,
 } from '../../utils/node-mp3stream';
 import {
   DEFAULT_SETTINGS,
   getLastParsed,
+  getScrobbleCache,
   getSettings,
   PLAYLIST_SIZE,
   type SettingName,
@@ -39,12 +39,10 @@ import {
 } from '../../utils/settings';
 import { albumsIcon } from '../icons/albums';
 import { appearanceIcon } from '../icons/appearance';
-import { chevronLeftIcon } from '../icons/chevron-left';
-import { chevronRightIcon } from '../icons/chevron-right';
-import { infoIcon } from '../icons/info';
 import { peopleIcon } from '../icons/people';
 import { playIcon } from '../icons/play';
-import '../app-link/app-link';
+import { timesIcon } from '../icons/times';
+import '../alerts/update-alert';
 import musicdb, { type MusicDB, updateAndRefresh } from '../musicdb';
 import { LOCALE } from '../../utils/date';
 import { formatDuration } from '../../utils/time';
@@ -60,20 +58,31 @@ const PAGES = [
   { id: 'playback', title: 'Playback', icon: playIcon },
   { id: 'appearance', title: 'Appearance', icon: appearanceIcon },
   { id: 'library', title: 'Library', icon: albumsIcon },
-  { id: 'about', title: 'About', icon: infoIcon },
 ] as const;
 type Page = (typeof PAGES)[number];
+type PageId = Page['id'];
+const isPageId = (id: unknown): id is PageId =>
+  PAGES.some(page => page.id === id);
 
 const PARSED_DATE_FORMATTER = new Intl.DateTimeFormat(LOCALE, {
   dateStyle: 'full',
   timeStyle: 'medium',
 });
 
-@customElement('settings-nav')
-export class SettingsNav extends LitElement {
-  /** The page from the route; empty for the page list. */
-  @property()
-  page = '';
+/**
+ * AdwPreferencesDialog: the preferences as a dialog over the current view,
+ * with a view switcher for its pages. show() opens it, at a page if given.
+ */
+@customElement('preferences-dialog')
+export class PreferencesDialog extends LitElement {
+  @state()
+  page: PageId = PAGES[0].id;
+  @state()
+  private open = false;
+  @query('dialog')
+  private dialog?: HTMLDialogElement;
+  @query('.dialog-content')
+  private content?: HTMLElement;
   @state()
   settings: Settings;
   stats: any;
@@ -87,10 +96,13 @@ export class SettingsNav extends LitElement {
   mdb: MusicDB | null;
   @state()
   isReloading: boolean;
+  /** Tracks in the local scrobble cache, saved by manual scrobbling. */
+  @state()
+  private savedScrobbles = 0;
   showVersion: boolean;
 
   static get styles() {
-    return [buttons, forms, boxedList, settings, splitView];
+    return [buttons, forms, boxedList, dialog, settings];
   }
   private readonly settingsService = new ServiceConsumer(this, settingsContext);
   private readonly session = new ServiceConsumer(
@@ -133,13 +145,11 @@ export class SettingsNav extends LitElement {
   }
   private async _loadAccounts() {
     this.settings = await getSettings();
+    this.savedScrobbles =
+      ((await getScrobbleCache()) as unknown[] | undefined)?.length ?? 0;
     this.lastFMUsername = await getLastFMUserName();
     void this._loadListenBrainz(this.settings.listenbrainzToken);
     this.mp3stream = await getServer();
-    if (this.mp3stream && this.stats) {
-      this.stats.mp3stream = await getVersion(this.mp3stream);
-      this.requestUpdate();
-    }
   }
   private async _init() {
     const mdb = await musicdb;
@@ -410,6 +420,7 @@ export class SettingsNav extends LitElement {
     );
   }
   private _renderScrobbling() {
+    const saved = this.savedScrobbles;
     return this._group(
       'scrobbling',
       'Scrobbling',
@@ -419,6 +430,15 @@ export class SettingsNav extends LitElement {
           'Manual scrobbling',
           'Save Last.fm scrobbles to send later instead of right away',
         )}
+        ${
+          saved
+            ? this._actionRow(
+                'Saved scrobbles',
+                `${saved} ${saved === 1 ? 'track' : 'tracks'} waiting to be sent`,
+                nothing,
+              )
+            : nothing
+        }
       </div>`,
     );
   }
@@ -488,8 +508,15 @@ export class SettingsNav extends LitElement {
         ${this._switchRow(
           'browseColumns',
           'Browse with columns',
-          'Replace Artists, Albums and Years in the menu with a column browser',
+          'Replace Artists and Albums with columns of artists, albums and tracks',
           false,
+          'wide-only',
+        )}
+        ${this._switchRow(
+          'letterBar',
+          'Letter bar',
+          'Show a bar of letters under the header bar to jump to artists',
+          Boolean(this.settings?.browseColumns),
           'wide-only',
         )}
         ${this._switchRow(
@@ -602,16 +629,6 @@ export class SettingsNav extends LitElement {
       </dl>`,
     );
   }
-  private _renderAbout() {
-    return this._group(
-      'about',
-      'Versions',
-      html`<dl class="boxed-list">
-        ${this._propertyRow('Version', import.meta.env.PACKAGE_VERSION)}
-        ${this._propertyRow('node-mp3stream version', this.stats?.mp3stream)}
-      </dl>`,
-    );
-  }
   private _renderPage(page: Page) {
     switch (page.id) {
       case 'accounts':
@@ -621,55 +638,105 @@ export class SettingsNav extends LitElement {
       case 'appearance':
         return html`${this._renderAppearance()} ${this._renderNowPlaying()}`;
       case 'library':
-        return html`${this._renderLibrary()} ${this._renderUpcomingReleases()}`;
-      case 'about':
-        return html`${this._renderStatistics()} ${this._renderAbout()}`;
+        return html`${this._renderLibrary()} ${this._renderStatistics()}
+        ${this._renderUpcomingReleases()}`;
     }
   }
-  /* AdwNavigationSplitView: the sidebar lists the pages and the content shows
-     one of them. Narrow screens show either the list or the chosen page. */
+  /** Opens the dialog, at the given page if there is one. */
+  async show(page?: string) {
+    if (isPageId(page)) this.page = page;
+    void this._loadAccounts();
+    this.open = true;
+    await this.updateComplete;
+    if (!this.dialog?.open) this.dialog?.showModal();
+  }
+  close() {
+    this.dialog?.close();
+  }
+  private _onClose = () => {
+    this.open = false;
+  };
+  private _select(page: PageId) {
+    if (page === this.page) return;
+    this.page = page;
+    if (this.content) this.content.scrollTop = 0;
+  }
+  /* A tab list: the arrow keys, Home and End move to a page and show it. */
+  private _onTabKeydown = (e: KeyboardEvent) => {
+    const index = PAGES.findIndex(({ id }) => id === this.page);
+    const forward = this.matches(':dir(rtl)') ? 'ArrowLeft' : 'ArrowRight';
+    const back = forward === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
+    const next = {
+      [forward]: (index + 1) % PAGES.length,
+      [back]: (index - 1 + PAGES.length) % PAGES.length,
+      Home: 0,
+      End: PAGES.length - 1,
+    }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    this._select(PAGES[next].id);
+    void this.updateComplete.then(() =>
+      this.shadowRoot
+        ?.querySelector<HTMLElement>(`#tab-${PAGES[next].id}`)
+        ?.focus(),
+    );
+  };
+  /* The view switcher sits in the header bar on wide screens and in a bar
+     at the bottom on phones, as AdwViewSwitcherBar does (settings styles). */
   render() {
-    const selected = PAGES.find(({ id }) => id === this.page);
-    const current = selected ?? PAGES[0];
-    return html`<div class="split-view ${selected ? 'has-page' : ''}">
-      <nav class="sidebar" aria-labelledby="settings-title">
-        <h2 class="sidebar-title" id="settings-title">Preferences</h2>
-        <ul class="boxed-list navigation-list">
-          ${PAGES.map(
-            ({ id, title, icon }) =>
-              html`<li>
-                <app-link
-                  href="/settings/${id}"
-                  text
-                  flex
-                  current=${ifDefined(id === current.id ? 'page' : undefined)}
-                >
-                  <span class="row">
-                    <span class="row-icon">${icon}</span>
-                    ${this._rowText(title)}
-                    <span class="row-chevron">${chevronRightIcon}</span>
-                  </span>
-                </app-link>
-              </li>`,
-          )}
-        </ul>
-      </nav>
-      <section class="preferences-page" aria-labelledby="page-title">
-        <header class="page-header">
-          <app-link
-            href="/settings"
-            text
-            class="back-button"
-            title="Preferences"
+    const current = PAGES.find(({ id }) => id === this.page) ?? PAGES[0];
+    return html`<dialog
+      aria-labelledby="preferences-title"
+      closedby="any"
+      @close=${this._onClose}
+    >
+      <header class="dialog-header">
+        <span class="start"></span>
+        <h2 class="dialog-title" id="preferences-title">Preferences</h2>
+        <span class="end">
+          <button
+            type="button"
+            class="header-button close-button"
+            aria-label="Close"
+            title="Close"
+            @click=${this.close}
           >
-            <span class="back-button-content">
-              ${chevronLeftIcon}<span class="sr-only">Back to preferences</span>
-            </span>
-          </app-link>
-          <h2 class="page-title" id="page-title">${current.title}</h2>
-        </header>
-        ${this._renderPage(current)}
-      </section>
-    </div>`;
+            ${timesIcon}
+          </button>
+        </span>
+      </header>
+      <div
+        class="switcher"
+        role="tablist"
+        aria-label="Preferences pages"
+        @keydown=${this._onTabKeydown}
+      >
+        ${PAGES.map(({ id, title, icon }) => {
+          const selected = id === current.id;
+          return html`<button
+            type="button"
+            role="tab"
+            id="tab-${id}"
+            aria-selected=${selected ? 'true' : 'false'}
+            aria-controls="page"
+            tabindex=${selected ? 0 : -1}
+            ?autofocus=${selected}
+            @click=${() => this._select(id)}
+          >
+            <span class="tab-icon">${icon}</span>
+            <span class="tab-label">${title}</span>
+          </button>`;
+        })}
+      </div>
+      ${this.open ? html`<update-alert></update-alert>` : nothing}
+      <div
+        class="dialog-content"
+        id="page"
+        role="tabpanel"
+        aria-labelledby="tab-${current.id}"
+      >
+        <div class="preferences-page">${this._renderPage(current)}</div>
+      </div>
+    </dialog>`;
   }
 }

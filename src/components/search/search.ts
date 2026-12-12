@@ -3,6 +3,7 @@ import { LitElement, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import container from '../../styles/container';
 import headers from '../../styles/headers';
+import pageTitle from '../../styles/page-title';
 import search from '../../styles/search';
 import smallMuted from '../../styles/small-muted';
 import warn from '../../styles/warn';
@@ -66,7 +67,15 @@ export class SearchNav extends LitElement {
   }
 
   static get styles() {
-    return [container, headers, smallMuted, warn, search, albumArtTransition];
+    return [
+      container,
+      headers,
+      smallMuted,
+      warn,
+      search,
+      albumArtTransition,
+      pageTitle,
+    ];
   }
   protected readonly library = new ServiceConsumer(
     this,
@@ -75,7 +84,35 @@ export class SearchNav extends LitElement {
       library.on('refresh', () => void this.results.run(), { signal });
     },
   );
-  private readonly navigation = new ServiceConsumer(this, navigationContext);
+  private readonly navigation = new ServiceConsumer(
+    this,
+    navigationContext,
+    (navigation, signal) => {
+      navigation.on('search-focus', () => this._focusFirstResult(), {
+        signal,
+      });
+    },
+  );
+  protected updated() {
+    // the search bar asked for the focus before these results were there
+    if (this.results.value && this.navigation.value?.takeSearchFocus()) {
+      this._focusFirstResult();
+    }
+  }
+  /** Puts the focus on the first result, as Enter in the search bar asks. */
+  private async _focusFirstResult() {
+    await this.results.taskComplete.catch(() => undefined);
+    await this.updateComplete;
+    const first =
+      this.renderRoot.querySelector<HTMLElement>('app-link, li.track');
+    if (!first) return;
+    this.navigation.value?.takeSearchFocus();
+    const target =
+      first.localName === 'app-link'
+        ? first.shadowRoot?.querySelector<HTMLElement>('a')
+        : first;
+    target?.focus();
+  }
   constructor() {
     super();
     this.activeroute = '';
@@ -202,7 +239,12 @@ export class SearchNav extends LitElement {
             (track: Track) => html`
               <li
                 class="track"
+                tabindex="0"
+                role="link"
                 @click=${(e: Event) => this._handleTrackClick(e, track)}
+                @keydown=${(e: KeyboardEvent) => {
+                  if (e.key === 'Enter') this._handleTrackClick(e, track);
+                }}
               >
                 <span class="title">
                   ${track.title} <br />
@@ -231,6 +273,10 @@ export class SearchNav extends LitElement {
   }
   render() {
     return html`
+      <h2 class="page-title">
+        Search
+        <span class="page-subtitle">“${this.query}”</span>
+      </h2>
       ${this.artists?.list.length ? this._renderArtists() : nothing}
       ${this.albums?.list.length ? this._renderAlbums() : nothing}
       ${this.tracks?.list.length ? this._renderTracks() : nothing}

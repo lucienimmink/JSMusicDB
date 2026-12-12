@@ -11,8 +11,12 @@ import {
 import type { NowPlayingTitle } from '../../services/navigation-service';
 import { ServiceConsumer } from '../../services/service-consumer';
 import { getJwt, getServer, setupStream } from '../../utils/node-mp3stream';
-import { sidebarIcon } from '../icons/sidebar';
+import { topLevelView, type ViewId } from '../../utils/views';
+import { chevronLeftIcon } from '../icons/chevron-left';
+import { searchIcon } from '../icons/search';
+import '../main-menu/albums-menu';
 import '../main-menu/main-menu';
+import '../view-switcher/view-switcher';
 import musicdb from '../musicdb';
 import {
   NodeMp3StreamEventSource,
@@ -30,15 +34,11 @@ type ProgressConnection = {
 /** Headings of the app's own pages, after the most specific route. */
 const PAGE_TITLES: [RegExp, string][] = [
   [/^\/$/, 'Home'],
-  [/^\/letters/, 'Letters'],
   [/^\/artists/, 'Artists'],
-  [/^\/albums/, 'Albums'],
-  [/^\/years?(\/|$)/, 'Years'],
   [/^\/browse/, 'Browse'],
+  [/^\/albums/, 'Albums'],
   [/^\/playlists/, 'Playlists'],
   [/^\/playing/, 'Now playing'],
-  [/^\/scrobble-cache/, 'Local scrobble cache'],
-  [/^\/settings/, 'Preferences'],
 ];
 
 @customElement('main-header')
@@ -49,6 +49,15 @@ export class Header extends LitElement {
   album: string;
   @property()
   route: string;
+  /** The view to mark in the view switcher. */
+  @property()
+  view: ViewId | '' = '';
+  /** The last page of each view, for the view switcher. */
+  @property({ attribute: false })
+  viewRoutes: Partial<Record<ViewId, string>> = {};
+  /** Browse with columns is on: the switcher shows Browse. */
+  @property({ type: Boolean })
+  columns = false;
 
   private readonly details = new Task(this, {
     task: async ([artist, album]) => {
@@ -79,6 +88,8 @@ export class Header extends LitElement {
   progressInt: number;
   @state()
   dynamicTitle: string;
+  @state()
+  private searchOpen = false;
   private progressStream: NodeMp3StreamEventSource | undefined;
   private progressGeneration = 0;
   private readonly navigation = new ServiceConsumer(
@@ -86,6 +97,10 @@ export class Header extends LitElement {
     navigationContext,
     (navigation, signal) => {
       navigation.on('title-change', title => this._doChangeTitle(title), {
+        signal,
+      });
+      this.searchOpen = navigation.searchOpen;
+      navigation.on('search-change', ({ open }) => (this.searchOpen = open), {
         signal,
       });
     },
@@ -122,10 +137,7 @@ export class Header extends LitElement {
     this.customWindowsControl =
       navigator?.windowControlsOverlay?.visible || false;
   }
-  _toggleMenu = (e: Event) => {
-    e.preventDefault();
-    this.navigation.value?.requestMenu();
-  };
+  private _back = () => this.navigation.value?.goBack(this.route);
   connectedCallback() {
     super.connectedCallback();
     if (navigator.windowControlsOverlay) {
@@ -301,27 +313,61 @@ export class Header extends LitElement {
     }
     return html`<span class="title">${this.pageTitle}</span>`;
   }
+  /* An AdwHeaderBar. On wide screens the view switcher is in the centre of
+     every page, and a page pushed onto a view adds a back button at the
+     start; its title is in the page. On phones, where the switcher is a bar
+     at the bottom of the screen, the centre has the page's title. The
+     search button and the main menu are at the end of every page; the
+     Albums view adds its own menu. */
   render() {
-    return html`<h1
-      class="${this.customWindowsControl ? 'customWindowControls' : ''} ${
-        this.route === '/playing' ? 'playing' : ''
-      }"
+    const view = topLevelView(this.route);
+    const top = view !== null;
+    return html`<div
+      class="headerbar ${this.customWindowsControl ? 'customWindowControls' : ''}"
     >
       <div class="start">
-        <button
-          class="sidebar-toggle"
-          @click=${this._toggleMenu}
-          title="Show sidebar"
-          aria-label="Show sidebar"
-        >
-          ${sidebarIcon}
-        </button>
+        ${
+          top
+            ? nothing
+            : html`<button
+                class="back"
+                @click=${this._back}
+                title="Back"
+                aria-label="Back"
+                aria-keyshortcuts="Alt+ArrowLeft"
+              >
+                ${chevronLeftIcon}
+              </button>`
+        }
       </div>
-      <div class="window-title">${this._renderTitle()}</div>
+      <div class="centre">
+        <view-switcher
+          view=${this.view}
+          .top=${top}
+          ?columns=${this.columns}
+          .routes=${this.viewRoutes}
+        ></view-switcher>
+        <h1 class="window-title">${this._renderTitle()}</h1>
+      </div>
       <div class="end">
         ${this._renderReloading()}
-        <main-menu class="collapsed-only"></main-menu>
+        ${
+          view === 'albums'
+            ? html`<albums-menu route=${this.route}></albums-menu>`
+            : nothing
+        }
+        <button
+          class="search-toggle ${this.searchOpen ? 'pressed' : ''}"
+          @click=${() => this.navigation.value?.requestSearch()}
+          aria-pressed=${this.searchOpen ? 'true' : 'false'}
+          title="Search (Ctrl+F)"
+          aria-label="Search"
+          aria-keyshortcuts="Control+F"
+        >
+          ${searchIcon}
+        </button>
+        <main-menu></main-menu>
       </div>
-    </h1>`;
+    </div>`;
   }
 }

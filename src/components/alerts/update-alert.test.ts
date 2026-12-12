@@ -27,7 +27,7 @@ describe('<update-alert>', () => {
 
   it('renders nothing without a waiting update', async () => {
     const { alert } = await mount();
-    expect(alert.shadowRoot!.querySelector('.alert')).toBeNull();
+    expect(alert.shadowRoot!.querySelector('.banner')).toBeNull();
   });
 
   it('shows a banner whose button starts the update', async () => {
@@ -36,7 +36,7 @@ describe('<update-alert>', () => {
     updates.setAvailable(apply);
     await alert.updateComplete;
 
-    const banner = alert.shadowRoot!.querySelector('.alert');
+    const banner = alert.shadowRoot!.querySelector('.banner');
     expect(banner?.textContent).toContain('new version');
     banner!.querySelector('button')!.click();
     expect(apply).toHaveBeenCalledOnce();
@@ -48,7 +48,7 @@ describe('<update-alert>', () => {
     await alert.updateComplete;
     updates.setAvailable(undefined);
     await alert.updateComplete;
-    expect(alert.shadowRoot!.querySelector('.alert')).toBeNull();
+    expect(alert.shadowRoot!.querySelector('.banner')).toBeNull();
   });
 });
 
@@ -57,7 +57,7 @@ describe('<update-alert> update check', () => {
     document.body.innerHTML = '';
   });
 
-  it('checks for a new version each time the settings page opens', async () => {
+  it('checks for a new version each time the preferences dialog opens', async () => {
     const root = new TestRoot();
     const updates = new UpdateService();
     const check = vi.fn(async () => {});

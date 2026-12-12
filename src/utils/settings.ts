@@ -18,6 +18,8 @@ export interface Settings {
   replaygain: boolean;
   followTrack: boolean;
   browseColumns: boolean;
+  /** The bar of letters under the header bar, on wide screens. */
+  letterBar: boolean;
   /** Height of the column browser's panes, in percent of the viewport. */
   browseSplit: number;
   showNowPlayingInAlbumOverlay: boolean;
@@ -43,6 +45,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   replaygain: true,
   followTrack: true,
   browseColumns: false,
+  letterBar: false,
   browseSplit: 33,
   showNowPlayingInAlbumOverlay: true,
   feed: '',

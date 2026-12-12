@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { LibraryService } from './library-service';
-import { NavigationService } from './navigation-service';
+import { dialogForRoute, NavigationService } from './navigation-service';
 import {
   PLAY_PLAYER,
   PlayerService,
@@ -213,15 +213,56 @@ describe('NavigationService', () => {
     vi.unstubAllGlobals();
   });
 
-  it('defaults menu requests to a toggle', () => {
+  it('goes back while the page before is the app’s, or else up', () => {
+    const back = vi.fn();
+    const replaceState = vi.fn();
+    vi.stubGlobal('history', { back, replaceState });
     const navigation = new NavigationService(() => undefined);
-    const actions: string[] = [];
-    navigation.on('menu-request', ({ action }) => actions.push(action));
+    const paths: string[] = [];
+    navigation.on('navigate', ({ path }) => paths.push(path));
 
-    navigation.requestMenu();
-    navigation.requestMenu('close');
+    vi.stubGlobal('navigation', { canGoBack: true });
+    navigation.goBack('/letter/C/artist/CURE');
+    expect(back).toHaveBeenCalledOnce();
+    expect(paths).toEqual([]);
 
-    expect(actions).toEqual(['toggle', 'close']);
+    vi.stubGlobal('navigation', { canGoBack: false });
+    navigation.goBack('/letter/C/artist/CURE/album/DISINTEGRATION');
+    const up = '/letter/C/artist/CURE';
+    expect(replaceState).toHaveBeenCalledWith({ path: up }, '', up);
+    expect(paths).toEqual([up]);
+    vi.unstubAllGlobals();
+  });
+
+  it('asks for a dialog, at a page', () => {
+    const navigation = new NavigationService(() => undefined);
+    const requests: unknown[] = [];
+    navigation.on('dialog-request', request => requests.push(request));
+
+    navigation.openDialog('preferences', 'library');
+    navigation.openDialog('about');
+
+    expect(requests).toEqual([
+      { dialog: 'preferences', page: 'library' },
+      { dialog: 'about', page: undefined },
+    ]);
+  });
+
+  it('turns the old preferences addresses into dialogs', () => {
+    expect(dialogForRoute('/settings')).toEqual({ dialog: 'preferences' });
+    expect(dialogForRoute('/settings/')).toEqual({ dialog: 'preferences' });
+    expect(dialogForRoute('/settings/appearance')).toEqual({
+      dialog: 'preferences',
+      page: 'appearance',
+    });
+    expect(dialogForRoute('/settings/about')).toEqual({ dialog: 'about' });
+    expect(dialogForRoute('/scrobble-cache')).toEqual({
+      dialog: 'preferences',
+      page: 'accounts',
+    });
+    expect(dialogForRoute('/')).toBeNull();
+    expect(dialogForRoute('/settings-of-mine')).toBeNull();
+    expect(dialogForRoute('/search/settings')).toBeNull();
   });
 });
 

@@ -1,18 +1,17 @@
 import { css } from 'lit';
 
-/* A libadwaita header bar for the page: the sidebar button at the start, the
-   page's title (an AdwWindowTitle) in the centre and the main menu at the
-   end. While the sidebar is docked beside the page, it has the app's name
-   and the main menu, so this bar drops both buttons.
+/* A libadwaita header bar: a back button at the start of a pushed page; the
+   view switcher in the centre on wide screens, or on phones the page's
+   title (an AdwWindowTitle); search and the menus at the end.
 
-   The last top bar casts the shade: this one, or the letter bar below it,
-   which then sets --main-header-shadow to none. */
+   The last top bar casts the shade: this one, or the search bar or letter
+   bar below it, which then sets --main-header-shadow to none. */
 export default css`
   ::selection {
     background-color: var(--primary);
     color: var(--letter-color);
   }
-  h1 {
+  .headerbar {
     display: grid;
     grid-template-columns: 1fr minmax(0, max-content) 1fr;
     align-items: center;
@@ -26,20 +25,13 @@ export default css`
         7px +
           100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)
       );
-    background: var(--headerbar-bg-seethrough);
+    /* solid, on every page and screen size */
+    background: var(--headerbar-bg);
     box-shadow: var(--main-header-shadow, var(--headerbar-raised-shadow));
     color: var(--text-color);
     transition: var(--colour-transition);
     font-size: 1rem;
     font-weight: 400;
-    @media (min-width: 576px) {
-      background: var(--headerbar-bg);
-    }
-    /* now playing is full-bleed: the header floats over it */
-    &.playing {
-      background: var(--headerbar-bg-seethrough);
-      box-shadow: none;
-    }
     &.customWindowControls {
       app-region: drag;
     }
@@ -75,7 +67,8 @@ export default css`
     &:hover {
       background: var(--hover-bg);
     }
-    &:active {
+    &:active,
+    &.pressed {
       background: var(--active-bg);
     }
     &:focus-visible {
@@ -86,16 +79,38 @@ export default css`
   svg {
     width: 20px;
   }
-  /* the sidebar is docked: its header bar has the app's name and menu */
-  @media (min-width: 1024px) {
-    h1:not(.playing) {
-      .sidebar-toggle,
-      .collapsed-only {
-        display: none;
-      }
+  .back svg {
+    &:dir(rtl) {
+      scale: -1 1;
+    }
+  }
+  .centre {
+    display: flex;
+    justify-content: center;
+    min-width: 0;
+  }
+  /* the switcher on wide screens, the title on phones, where the switcher
+     is the bar at the bottom. The title stays the page's heading for
+     screen readers. */
+  @media (min-width: 576px) {
+    .window-title {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+  @media (max-width: 575.98px) {
+    .centre view-switcher {
+      display: none;
     }
   }
   .window-title {
+    margin: 0;
+    font-size: inherit;
+    font-weight: inherit;
     display: flex;
     flex-direction: column;
     align-items: center;

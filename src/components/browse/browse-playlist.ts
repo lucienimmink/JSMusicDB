@@ -86,7 +86,9 @@ export class BrowsePlaylist extends LitElement {
           display: grid;
           gap: 1.5rem;
           box-sizing: border-box;
-          padding: 1.5rem 1.5rem 3rem;
+          /* the floating player covers the end of the pane: room to scroll
+             the last track clear of it */
+          padding: 1.5rem 1.5rem calc(3rem + var(--player-height, 0px));
         }
         header {
           display: flex;

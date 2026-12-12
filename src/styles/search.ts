@@ -54,6 +54,10 @@ export default css`
       overflow: hidden;
     }
   }
+  .track:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -2px;
+  }
   .track {
     display: flex;
     flex-direction: row;

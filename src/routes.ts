@@ -1,7 +1,7 @@
 import { Routes } from '@lit-labs/router';
 import { html, type TemplateResult } from 'lit';
 import { LitMusicdb } from './LitMusicdb.js';
-import { navigationService } from './services/navigation-service';
+import { ALBUMS_BY_YEAR } from './utils/views';
 
 const renderCallback = (
   html: TemplateResult,
@@ -10,7 +10,6 @@ const renderCallback = (
 ) => {
   const pattern = new URLPattern({ pathname: url });
   if (!pattern.test(controller?.route, location.origin)) return;
-  navigationService.requestMenu('close');
   const htmlElement = document.querySelector('html');
   if (url === '/playing') {
     htmlElement?.classList.add('np');
@@ -30,19 +29,6 @@ const renderCallback = (
 
 // The column browser: /browse, /browse/:artist and /browse/:artist/:album.
 const BROWSE = '/browse{/:artist}?{/:album}?';
-
-// One template for every settings route, so moving between its pages keeps
-// the same element.
-const settings = (page = '') =>
-  html`<update-alert></update-alert
-    ><settings-nav .page=${page}></settings-nav>`;
-const enterSettings = async () => {
-  await Promise.all([
-    import('./components/settings/settings'),
-    import('./components/alerts/update-alert'),
-  ]);
-  return true;
-};
 
 export default (controller: LitMusicdb) =>
   new Routes(controller, [
@@ -142,28 +128,16 @@ export default (controller: LitMusicdb) =>
       },
     },
     {
-      name: 'settings',
-      path: '/settings',
-      render: () => renderCallback(settings(), '/settings', controller),
-      enter: enterSettings,
-    },
-    {
-      name: 'settings-page',
-      pattern: new URLPattern({ pathname: '/settings/:page' }),
-      render: props =>
-        renderCallback(settings(props.page), '/settings/:page', controller),
-      enter: enterSettings,
-    },
-    {
+      // the Albums view, grouped by year
       name: 'years',
-      path: '/years',
+      path: ALBUMS_BY_YEAR,
       render: () => {
         return renderCallback(
           html`<years-nav
             exportparts="album-art"
             .hasVisiblePlayer=${controller.showPlayer}
           ></years-nav>`,
-          '/years',
+          ALBUMS_BY_YEAR,
           controller,
         );
       },
@@ -204,23 +178,6 @@ export default (controller: LitMusicdb) =>
       },
       enter: async () => {
         await import('./components/albums/albums');
-        return true;
-      },
-    },
-    {
-      name: 'letters',
-      path: '/letters',
-      render: () => {
-        return renderCallback(
-          html`<letters-nav
-            .hasVisiblePlayer=${controller.showPlayer}
-          ></letters-nav>`,
-          '/letters',
-          controller,
-        );
-      },
-      enter: async () => {
-        await import('./components/letters/letters');
         return true;
       },
     },

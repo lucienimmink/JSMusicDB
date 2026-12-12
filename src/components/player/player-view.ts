@@ -177,15 +177,17 @@ export const renderPlayer = (player: PlayerViewModel): TemplateResult => html`
     player.track
       ? html`
           <div class="player">
-            ${renderProgressBar(player, player.track)}
-            <div class="row">
-              ${renderArt(player, player.track)}
-              ${
-                player.hasErrorWhilePlaying
-                  ? html`<div class="error">Error loading music data</div>`
-                  : html`${renderDetails(player, player.track)}
-                    ${renderControls(player)}`
-              }
+            ${renderArt(player, player.track)}
+            <div class="main">
+              ${renderProgressBar(player, player.track)}
+              <div class="row">
+                ${
+                  player.hasErrorWhilePlaying
+                    ? html`<div class="error">Error loading music data</div>`
+                    : html`${renderDetails(player, player.track)}
+                      ${renderControls(player)}`
+                }
+              </div>
             </div>
           </div>
         `

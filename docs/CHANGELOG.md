@@ -7,19 +7,56 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Search from anywhere: the search button in the header bar, Ctrl+F, or just
+  start typing outside a field. A search field slides down over the header
+  bar and the results follow as you type. Enter moves to the first result;
+  clicking or tapping elsewhere tucks the field away and keeps the results.
+  Escape or ✕ closes the search and takes you back to where you were. Track
+  results can now be opened with the keyboard too.
+- A Keyboard Shortcuts window in the main menu, or with Ctrl+?, and Ctrl+,
+  to open Preferences.
+- A new About window with the version, links to the website, the source
+  code and the issue tracker, credits, the licence, and the versions of the
+  app and your server for troubleshooting.
+
 ### Changed
 
-- The window follows libadwaita's split view. On wide screens the side menu
-  is a sidebar with labels, its own header bar with the app's name and the
-  main menu, and a search entry. On narrower screens and on Now playing, the
-  sidebar button at the start of the header bar opens it over the page; a
-  swipe, a tap on the page or Escape closes it. The page is dimmed behind
-  it instead of blurred.
+- Tabs for Home, Artists, Albums and Playlists replace the side menu. On
+  wide screens they sit in the middle of the header bar and the page gets
+  the full width of the window; on a phone they are a bar at the bottom of
+  the screen, on every page. Each tab takes you back to where you left that
+  view.
+- Artists, albums, letters, search results and Now playing open as pages
+  on top of a view, with a back button at the top left. Alt+Left and your
+  browser's Back work too. On wide screens the tabs stay in the header bar
+  and these pages show their title at the top: an artist's name and number
+  of albums, a letter, or what you searched for.
+- Years is now part of Albums: choose "Group by name" or "Group by year"
+  in the ⋯ menu at the top right of Albums. With Browse with columns on,
+  wide screens have a Browse tab in place of Artists and Albums, and every
+  link to an artist or album opens it in the column browser.
+- The letter bar is now a setting, off by default: Preferences ›
+  Appearance › Letter bar. The Letters page is gone; the jump list on
+  Artists and Albums does the same. Old links to Letters and Years take you
+  to the right view.
+- Tracks saved by manual scrobbling are counted in Preferences › Accounts.
+- The player floats above the page as a rounded card, instead of being
+  attached to the bottom of the window, with the progress bar next to the
+  album art. Pages, the column browser too, now use the window's full
+  height and scroll on under the player.
 - The header bar shows the page's title in the centre, with the artist below
   an album's name and the query below a search.
-- Settings is now Preferences, in a new main menu (☰) at the end of the
-  header bar, or at the top of the sidebar, next to About JSMusicDB. An
-  update waiting is marked on the menu button.
+- Settings is now Preferences, a window over the page you are on instead
+  of a page of its own, with tabs for Accounts, Playback, Appearance and
+  Library; on a phone it fills the screen with the tabs at the bottom.
+  Open a page of it straight from the new main menu (☰) at the end of the
+  header bar. Old links to the settings pages
+  still work. The library statistics moved to Library.
+- An update waiting is marked on the menu button, and the menu then starts
+  with "Restart to update". In Preferences it shows as a banner with a
+  Restart button.
 
 ## [4.4.2] - 2026-12-12
 

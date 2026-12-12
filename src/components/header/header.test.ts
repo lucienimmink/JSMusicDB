@@ -6,6 +6,7 @@ import { NavigationService } from '../../services/navigation-service';
 import { UpdateService } from '../../services/update-service';
 import './header';
 import type { Header } from './header';
+import type { ViewSwitcher } from '../view-switcher/view-switcher';
 
 vi.mock('../musicdb', () => ({ default: Promise.resolve({}) }));
 vi.mock('../../utils/node-mp3stream', () => ({
@@ -41,19 +42,51 @@ describe('<main-header>', () => {
     document.body.innerHTML = '';
   });
 
-  it('has the sidebar button at the start and the main menu at the end', async () => {
-    const { header, navigation } = await mount();
+  it('has the view switcher on a view and the main menu on every page', async () => {
+    const { header } = await mount('/albums');
     const root = header.shadowRoot!;
-    const toggle = root.querySelector<HTMLButtonElement>(
-      '.start .sidebar-toggle',
-    )!;
-    expect(toggle.getAttribute('aria-label')).toBe('Show sidebar');
+    expect(root.querySelector('.centre view-switcher')).not.toBeNull();
+    expect(root.querySelector('.start .back')).toBeNull();
     expect(root.querySelector('.end main-menu')).not.toBeNull();
+    // the Albums view has its own menu
+    expect(root.querySelector('.end albums-menu')).not.toBeNull();
+
+    header.route = '/artists';
+    await header.updateComplete;
+    expect(root.querySelector('.end albums-menu')).toBeNull();
+    expect(root.querySelector('.end main-menu')).not.toBeNull();
+  });
+
+  it('keeps the switcher and adds a back button on a pushed page', async () => {
+    const { header, navigation } = await mount('/letter/C/artist/CURE');
+    const root = header.shadowRoot!;
+    const switcher = root.querySelector<ViewSwitcher>('.centre view-switcher')!;
+    expect(switcher).not.toBeNull();
+    expect(switcher.top).toBe(false);
+    expect(root.querySelector('.end main-menu')).not.toBeNull();
+    const back = root.querySelector<HTMLButtonElement>('.start .back')!;
+    expect(back.getAttribute('aria-label')).toBe('Back');
+
+    const goBack = vi.spyOn(navigation, 'goBack').mockImplementation(() => {});
+    back.click();
+    expect(goBack).toHaveBeenCalledWith('/letter/C/artist/CURE');
+  });
+
+  it('has a search button that toggles the search bar and shows its state', async () => {
+    const { header, navigation } = await mount();
+    const button = header.shadowRoot!.querySelector<HTMLButtonElement>(
+      '.end .search-toggle',
+    )!;
+    expect(button.getAttribute('aria-pressed')).toBe('false');
 
     const requests: string[] = [];
-    navigation.on('menu-request', ({ action }) => requests.push(action));
-    toggle.click();
+    navigation.on('search-request', ({ action }) => requests.push(action));
+    button.click();
     expect(requests).toEqual(['toggle']);
+
+    navigation.setSearchOpen(true);
+    await header.updateComplete;
+    expect(button.getAttribute('aria-pressed')).toBe('true');
   });
 
   it('titles the page in the centre', async () => {
