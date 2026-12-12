@@ -279,6 +279,26 @@ These are taken with the screenshot script described [below](#screenshots-for-th
   </tr>
 </table>
 
+### Now playing with the playlist open
+
+<table>
+  <tr>
+    <th></th>
+    <th>Light</th>
+    <th>Dark</th>
+  </tr>
+  <tr>
+    <th>Desktop</th>
+    <td align="center"><img src="public/assets/screenshot-playing-playlist-light.webp" width="480" alt="The now playing screen with the playlist slid up below the player controls, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-playing-playlist-dark.webp" width="480" alt="The now playing screen with the playlist slid up below the player controls, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th>Mobile</th>
+    <td align="center"><img src="public/assets/screenshot-playing-playlist-light-xs.webp" width="200" alt="The now playing screen with the playlist slid up below the player controls on a phone, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-playing-playlist-dark-xs.webp" width="200" alt="The now playing screen with the playlist slid up below the player controls on a phone, in dark mode" /></td>
+  </tr>
+</table>
+
 ### Now playing with small album art
 
 <table>
