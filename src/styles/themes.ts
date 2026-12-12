@@ -17,11 +17,12 @@ export const light = css`
     --background: #fafafb;
     --background2: #ebebed;
     --background3: #ffffff;
-    /* libadwaita's bar colours: header and bottom bars, and the sidebar */
+    /* libadwaita's bar colours: header and bottom bars, and the sidebars */
     --headerbar-bg: #ffffff;
     --headerbar-shade: rgb(0 0 6 / 12%);
     --headerbar-soft-shade: rgb(0 0 6 / 5%);
     --sidebar-bg: #ebebed;
+    --secondary-sidebar-bg: #f3f3f5;
     --sidebar-shade: rgb(0 0 6 / 7%);
     --text-color: rgb(0 0 6 / 80%);
     --border-colour: rgb(0 0 6 / 15%);
@@ -57,11 +58,12 @@ export const dark = css`
     --background: #222226;
     --background2: #2e2e32;
     --background3: #36363a;
-    /* libadwaita's bar colours: header and bottom bars, and the sidebar */
+    /* libadwaita's bar colours: header and bottom bars, and the sidebars */
     --headerbar-bg: #2e2e32;
     --headerbar-shade: rgb(0 0 6 / 36%);
     --headerbar-soft-shade: rgb(0 0 6 / 20%);
     --sidebar-bg: #2e2e32;
+    --secondary-sidebar-bg: #28282c;
     --sidebar-shade: rgb(0 0 6 / 25%);
     --text-color: #ffffff;
     --border-colour: rgb(255 255 255 / 15%);

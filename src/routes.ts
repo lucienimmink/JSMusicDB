@@ -19,7 +19,9 @@ const renderCallback = (
   }
   const outletElement =
     controller.shadowRoot?.querySelector<HTMLElement>('#outlet');
-  if (outletElement) {
+  // only while a navigation's view transition runs: the app sets the name
+  // when it starts one, and clears it when it is over
+  if (outletElement?.style.viewTransitionName) {
     outletElement.style.viewTransitionName =
       url.includes('/playing') || url.includes('/playlists/') ? '' : 'outlet';
   }

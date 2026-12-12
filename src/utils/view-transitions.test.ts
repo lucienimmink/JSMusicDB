@@ -116,4 +116,36 @@ describe('view transitions', () => {
 
     expect(logError).toHaveBeenCalledWith('View transition failed:', error);
   });
+
+  it('calls done once the transition has finished, or was skipped', async () => {
+    let rejectFinished!: (error: DOMException) => void;
+    const finished = new Promise<void>((_, reject) => {
+      rejectFinished = reject;
+    });
+    vi.stubGlobal('document', {
+      hidden: false,
+      startViewTransition: vi.fn(() => ({
+        ready: Promise.resolve(),
+        updateCallbackDone: Promise.resolve(),
+        finished,
+      })),
+    });
+    const done = vi.fn();
+
+    startViewTransition(() => {}, undefined, done);
+    await Promise.resolve();
+    expect(done).not.toHaveBeenCalled();
+
+    rejectFinished(new DOMException('Transition was skipped', 'AbortError'));
+    await vi.waitFor(() => expect(done).toHaveBeenCalledOnce());
+  });
+
+  it('calls done after the update when the document is hidden', async () => {
+    vi.stubGlobal('document', { hidden: true, startViewTransition: vi.fn() });
+    const done = vi.fn();
+
+    startViewTransition(async () => {}, undefined, done);
+
+    await vi.waitFor(() => expect(done).toHaveBeenCalledOnce());
+  });
 });

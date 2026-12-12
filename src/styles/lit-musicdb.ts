@@ -114,6 +114,16 @@ export default css`
     flex-direction: column;
     justify-content: center;
     align-items: center;
+    gap: 1.5rem;
+    /* an AdwStatusPage with a spinner for its icon */
+    loading-indicator {
+      width: 64px;
+    }
+    .loading-title {
+      margin: 0;
+      font-size: 1.75rem;
+      font-weight: 800;
+    }
     transition:
       opacity 1s ease-out,
       display 1s allow-discrete;

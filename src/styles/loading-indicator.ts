@@ -2,63 +2,57 @@ import { css } from 'lit';
 
 export const loadingIndicator = css`
   :host {
-    width: 180px;
+    display: inline-block;
+    width: 32px;
+    aspect-ratio: 1;
+    color: inherit;
   }
-  .progress-bar {
-    height: 6px;
+  svg {
     display: block;
-    transition: width 0.1s linear;
-    position: relative;
-    background: transparent;
-    width: 320px;
+    width: 100%;
+    height: 100%;
+    animation: spinner-turn 1.2s linear infinite;
   }
-  .progress-circle {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 4px;
-    height: 4px;
-    border-radius: 50%;
-    animation: progress-bar-animation 3s infinite;
-    background-color: var(--primary);
-    &:nth-child(2) {
-      animation-delay: 200ms;
-    }
-    &:nth-child(3) {
-      animation-delay: 400ms;
-    }
-    &:nth-child(4) {
-      animation-delay: 600ms;
-    }
-    &:nth-child(5) {
-      animation-delay: 800ms;
+  circle {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 6;
+  }
+  .track {
+    opacity: 0.15;
+  }
+  .arc {
+    stroke-linecap: round;
+    stroke-dasharray: 1 120;
+    animation: spinner-arc 1.5s ease-in-out infinite;
+  }
+  @keyframes spinner-turn {
+    to {
+      transform: rotate(360deg);
     }
   }
-  ::slotted(*) {
-    margin-block-end: 0.5em;
-    text-align: center;
-    font-variant-numeric: tabular-nums;
-    font-family: inherit;
-  }
-  @keyframes progress-bar-animation {
+  @keyframes spinner-arc {
     0% {
-      transform: translate(0, 0);
-      animation-timing-function: ease-in;
-      opacity: 0;
+      stroke-dasharray: 1 120;
+      stroke-dashoffset: 0;
     }
-    30% {
-      transform: translate(60px, 0);
-      animation-timing-function: linear;
-      opacity: 1;
-    }
-    70% {
-      transform: translate(120px, 0);
-      animation-timing-function: ease-out;
-      opacity: 1;
+    50% {
+      stroke-dasharray: 72 120;
+      stroke-dashoffset: -28;
     }
     100% {
-      transform: translate(180px, 0);
-      opacity: 0;
+      stroke-dasharray: 72 120;
+      stroke-dashoffset: -99;
+    }
+  }
+  /* with less motion it only turns, slowly, with a fixed arc */
+  @media (prefers-reduced-motion: reduce) {
+    svg {
+      animation-duration: 3s;
+    }
+    .arc {
+      animation: none;
+      stroke-dasharray: 25 120;
     }
   }
 `;

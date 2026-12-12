@@ -7,6 +7,7 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import browse from '../../styles/browse';
 import buttons from '../../styles/buttons';
+import frostedGlass from '../../styles/frosted-glass';
 import smallMuted from '../../styles/small-muted';
 import {
   libraryContext,
@@ -145,7 +146,7 @@ export class BrowseView extends LitElement {
   private followedId: string | undefined;
 
   static get styles() {
-    return [buttons, smallMuted, browse];
+    return [buttons, smallMuted, frostedGlass, browse];
   }
 
   private readonly index = new Task(this, {
@@ -603,7 +604,10 @@ export class BrowseView extends LitElement {
 
   private _renderArtist = (item: ArtistItem, index: number) => {
     if (isLetter(item)) {
-      return html`<div class="header letter" role="presentation">
+      return html`<div
+        class="header letter ${index === 0 ? 'first' : ''}"
+        role="presentation"
+      >
         <button
           type="button"
           tabindex="-1"
@@ -638,7 +642,7 @@ export class BrowseView extends LitElement {
       id="column-artists"
       aria-labelledby="artists-title"
     >
-      <div class="column-header">
+      <div class="column-header frosted-glass">
         <h2 id="artists-title">Artists</h2>
       </div>
       <lit-virtualizer
@@ -688,6 +692,7 @@ export class BrowseView extends LitElement {
         <span class="album-name">${album.name}</span>
         <span class="small muted">${year(album) || nothing}</span>
       </span>
+      <span class="count small muted">${album.tracks.length}</span>
     </li>`;
   }
 
@@ -698,7 +703,7 @@ export class BrowseView extends LitElement {
       id="column-albums"
       aria-labelledby="albums-title"
     >
-      <div class="column-header">
+      <div class="column-header frosted-glass">
         <h2 id="albums-title">${artist?.name ?? 'Albums'}</h2>
       </div>
       ${
@@ -754,7 +759,7 @@ export class BrowseView extends LitElement {
       id="column-tracks"
       aria-labelledby="tracks-title"
     >
-      <div class="column-header">
+      <div class="column-header frosted-glass">
         <h2 id="tracks-title">
           ${
             album

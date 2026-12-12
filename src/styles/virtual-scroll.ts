@@ -19,6 +19,11 @@ export default css`
     /* no line under a heading: only between rows */
     li.header {
       border-bottom-color: transparent;
+      /* inset like the cards (see headers.ts), so not the full width */
+      inline-size: calc(100% - 1.5rem);
+      @media (min-width: 768px) {
+        inline-size: 100%;
+      }
     }
 
     /* The rows under a heading form one boxed list. The virtualizer places
@@ -69,9 +74,12 @@ export default css`
       border: 0;
       content-visibility: visible;
 
+      /* the list item is what sticks, so its heading's line follows it */
+      container-type: scroll-state;
       .header {
         position: relative;
         top: 0;
+        container-type: normal;
       }
       @media (min-width: 1024px) {
         top: var(--app-top, 100px);

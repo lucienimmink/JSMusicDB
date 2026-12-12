@@ -180,9 +180,12 @@ describe('<browse-view>', () => {
     expect(view.shadowRoot!.textContent).toContain('Choose an artist');
   });
 
-  it('shows the albums of the selected album artist with their year', async () => {
+  it('shows the albums of the selected album artist with their year and number of tracks', async () => {
     const view = await mount('ABBA');
-    expect(texts(view, 'albums')).toEqual(['Arrival 1976', 'Voulez-Vous 1979']);
+    expect(texts(view, 'albums')).toEqual([
+      'Arrival 1976 2',
+      'Voulez-Vous 1979 1',
+    ]);
     expect(view.shadowRoot!.querySelector('#tracks')).toBeNull();
     expect(view.shadowRoot!.textContent).toContain('Choose an album');
   });
@@ -198,7 +201,7 @@ describe('<browse-view>', () => {
 
   it('lists compilations under their album artist only', async () => {
     const view = await mount('VARIOUS%20ARTISTS', 'HITS');
-    expect(texts(view, 'albums')).toEqual(['Hits 1990']);
+    expect(texts(view, 'albums')).toEqual(['Hits 1990 2']);
     expect(options(view, 'tracks')).toHaveLength(2);
   });
 

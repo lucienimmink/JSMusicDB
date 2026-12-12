@@ -2,6 +2,7 @@ import '@lit-labs/virtualizer';
 import { LitElement, PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import boxedList from '../../styles/boxed-list';
+import splitView from '../../styles/split-view';
 import buttons from '../../styles/buttons';
 import container from '../../styles/container';
 import headers from '../../styles/headers';
@@ -130,6 +131,7 @@ export class LetterNav extends LitElement {
       boxedList,
       trackList,
       playlists,
+      splitView,
     ];
   }
   protected async willUpdate(

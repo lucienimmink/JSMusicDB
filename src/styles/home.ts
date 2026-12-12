@@ -150,15 +150,28 @@ export default css`
       width: auto;
     }
   }
+  /* Recently added: always two rows. The container has a set width at each
+     breakpoint, so each has its own number of columns, and only the albums
+     for two rows show (the page loads 12: enough for 6 columns). */
   .grid {
-    display: flex;
-    flex-wrap: wrap;
-    margin: var(--distance) 0 3rem;
-    justify-content: center;
+    --columns: 2;
     --distance: 3vw;
+    display: grid;
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
     gap: var(--distance);
+    margin: var(--distance) 0 3rem;
+    /* the page has no side padding on narrow screens */
+    padding-inline: var(--distance);
     @media (min-width: 768px) {
+      --columns: 4;
       --distance: 16px;
+      padding-inline: 0;
+    }
+    @media (min-width: 1024px) {
+      --columns: 5;
+    }
+    @media (min-width: 2040px) {
+      --columns: 6;
     }
   }
   .hq-icon {
@@ -167,26 +180,26 @@ export default css`
     position: relative;
     top: 0.1em;
   }
+  /* two rows of --columns: keep these in step with .grid's breakpoints */
   album-in-grid {
     display: block;
+    min-width: 0;
     transition: transform 0.2s ease-in-out;
-    @media (min-width: 768px) {
-      &:nth-child(9),
-      &:nth-child(10),
-      &:nth-child(11),
-      &:nth-child(12) {
-        display: none;
-      }
+    &:nth-child(n + 5) {
+      display: none;
     }
-    @media (min-width: 1024px) {
-      &:nth-child(9),
-      &:nth-child(10) {
+    @media (min-width: 768px) {
+      &:nth-child(-n + 8) {
         display: block;
       }
     }
-    @media (min-width: 1400px) {
-      &:nth-child(11),
-      &:nth-child(12) {
+    @media (min-width: 1024px) {
+      &:nth-child(-n + 10) {
+        display: block;
+      }
+    }
+    @media (min-width: 2040px) {
+      &:nth-child(-n + 12) {
         display: block;
       }
     }
