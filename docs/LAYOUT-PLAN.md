@@ -298,3 +298,10 @@ Work to check, and finish where needed, before the new layout ships.
    smaller text size there, or another way to show more of a long name
    (two lines, or a title that scrolls). Start with the player's track
    title and artist, and the rows of the lists.
+6. **Install size claims.** The README and the website say the app needs
+   about 57 KB (gzipped) to start, and that every other view loads only when
+   it is needed. Build the app and measure the start-up code again: the new
+   layout adds the search bar and the view switcher to it and drops the
+   sidebar, and the preferences dialog is preloaded once the app is idle.
+   Update the number in [README.md](../README.md) and
+   [site/index.html](../site/index.html) (twice) if it changed.
