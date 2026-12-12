@@ -19,12 +19,9 @@ export default css`
     position: relative;
     z-index: 1;
   }
-  /* A disc's heading sits above its card of tracks, whose rounded top needs
-     no line under the heading. */
+  /* A disc's heading sits above its card of tracks */
   .header {
     z-index: 2;
-    border-bottom: 0;
-    margin-bottom: 0;
     padding-bottom: 0.5rem;
   }
   album-details {

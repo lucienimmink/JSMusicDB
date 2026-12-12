@@ -16,6 +16,43 @@ export default css`
       width: 100%;
       content-visibility: auto;
     }
+    /* no line under a heading: only between rows */
+    li.header {
+      border-bottom-color: transparent;
+    }
+
+    /* The rows under a heading form one boxed list. The virtualizer places
+       each row on its own, so every row is a slice of the card: the first
+       and last round its corners, and each clips its shadow to the card's
+       outer edges, so no shadow shows between rows. */
+    li.boxed {
+      --shadow-room: -1rem;
+      inline-size: calc(100% - 1.5rem);
+      margin-inline: 0.75rem;
+      overflow: hidden;
+      background: var(--background3);
+      box-shadow: var(--card-shadow);
+      clip-path: inset(0 var(--shadow-room));
+      transition: var(--colour-transition);
+      &.first {
+        border-start-start-radius: var(--radius-large);
+        border-start-end-radius: var(--radius-large);
+        clip-path: inset(var(--shadow-room) var(--shadow-room) 0);
+      }
+      &.last {
+        border-end-start-radius: var(--radius-large);
+        border-end-end-radius: var(--radius-large);
+        border-bottom-color: transparent;
+        clip-path: inset(0 var(--shadow-room) var(--shadow-room));
+      }
+      &.first.last {
+        clip-path: none;
+      }
+      @media (min-width: 768px) {
+        inline-size: 100%;
+        margin-inline: 0;
+      }
+    }
 
     li.pinned-header {
       position: sticky;

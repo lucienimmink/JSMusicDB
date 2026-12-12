@@ -53,6 +53,18 @@ export default css`
       background-color: var(--button-active-bg);
     }
   }
+  /* neutral, with red text: unlink, clear, delete */
+  .btn-destructive {
+    border: 1px solid transparent;
+    background-color: var(--button-bg);
+    color: var(--error-color);
+    &:hover {
+      background-color: var(--button-hover-bg);
+    }
+    &:active {
+      background-color: var(--button-active-bg);
+    }
+  }
   .btn-transparent,
   .btn-link {
     color: var(--primary);

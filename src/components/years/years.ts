@@ -10,6 +10,7 @@ import { libraryContext } from '../../services/contexts';
 import { ServiceConsumer } from '../../services/service-consumer';
 import {
   StickyHeaderController,
+  groupEdges,
   handleScroll,
 } from '../../utils/virtual-scroll';
 import '../app-link/app-link';
@@ -128,7 +129,10 @@ export class LetterNav extends LitElement {
   }
   private _renderAlbum(album: Album, index: number) {
     return html`
-      <li data-index=${index}>
+      <li
+        class="boxed ${groupEdges(this.albums, index, isHeader)}"
+        data-index=${index}
+      >
         <album-in-list .album=${album} exportparts="album-art"></album-in-list>
       </li>
     `;

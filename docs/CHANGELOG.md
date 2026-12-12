@@ -24,7 +24,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The player keeps its frosted glass, with the same shade line on top.
 - Settings › Appearance hides what does nothing on the screen you use:
   "Browse with columns" needs a window at least 1024 pixels wide, and the
-  Now Playing settings for the visualisation need 768.
+  Now playing settings for the visualisation need 768.
+- On the Artists, Albums and Years pages, the artists under each letter and
+  the albums under each artist or year are grouped in a rounded card, like
+  the lists in Settings.
+- Section headings no longer have a line under them, on every page, and
+  settings group titles are in sentence case, as the new
+  [style guide](STYLEGUIDE.md) asks.
 - In the column browser, the column headers stand out: they have the sidebar
   colour, a shade line below and a larger title. The playing track has no
   line below it.
