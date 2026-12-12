@@ -305,3 +305,20 @@ Work to check, and finish where needed, before the new layout ships.
    sidebar, and the preferences dialog is preloaded once the app is idle.
    Update the number in [README.md](../README.md) and
    [site/index.html](../site/index.html) (twice) if it changed.
+7. **The track overlay.** The track details ("Properties",
+   [track-info.ts](../src/components/track/track-info.ts)) are still the
+   old modal. Check them against the dialog guidelines in the
+   [style guide](STYLEGUIDE.md#dialogs) and bring them in line:
+   - The shared dialog styles ([dialog.ts](../src/styles/dialog.ts)) in
+     place of its own: a header bar with the title in the centre and the
+     round close button at the end, closing on Escape, the close button and
+     a click outside it (`closedby="any"`), full screen on phones.
+   - Sentence case for the close button's label and title ("Close").
+   - The details as a boxed list of property rows, as Preferences and
+     About show them, instead of a table, with the album art above them.
+   - The focus goes back to the track it was opened from once it closes.
+8. **The player's progress bar.** It now stops short of the player's end,
+   clear of the rounded corner, with a round end of its own
+   ([player.ts](../src/styles/player.ts)). Let it run to the very end of
+   the player, so the whole width shows the track's progress, with the
+   player's corner rounding it off.
