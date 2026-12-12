@@ -75,11 +75,10 @@ export default css`
     height: calc(100vh - 129px);
     overflow-y: auto;
     transform: translateY(calc(100vh - 100px));
+    /* .bottom scrolls, so it clips what sticks out of its content: the
+       padding gives the card's shadow room and the list some air */
     .playlist {
-      height: calc(100vh - 155px);
-      lit-virtualizer {
-        height: calc(100vh - 155px);
-      }
+      padding-block: 1.5rem;
       track-in-list {
         width: 100%;
         cursor: pointer;
@@ -334,7 +333,9 @@ export default css`
     #visualisation.active {
       display: block;
       width: 100vw;
-      height: 100vh;
+      /* as tall as .top, under the 50px header bar: any taller and it
+         hangs over the playlist when that is slid up */
+      height: calc(100vh - 50px);
       position: absolute;
       canvas {
         display: block;
@@ -400,7 +401,7 @@ export default css`
       border-radius: 999px;
     }
     .bottom .playlist {
-      padding: 0 10vw;
+      padding-inline: 10vw;
     }
     .album-art {
       position: relative;

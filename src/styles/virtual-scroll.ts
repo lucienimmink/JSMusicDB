@@ -24,9 +24,16 @@ export default css`
     /* The rows under a heading form one boxed list. The virtualizer places
        each row on its own, so every row is a slice of the card: the first
        and last round its corners, and each clips its shadow to the card's
-       outer edges, so no shadow shows between rows. */
+       outer edges, so no shadow shows between rows. The virtualizer
+       positions rows absolutely, so they stack in DOM order and a heading
+       (which has a background) would paint over the shadow of the row
+       before it: lift the rows above the headings, which have z-index 1
+       (see headers.ts). This stays inside the virtualizer, whose layout
+       containment makes it a stacking context, so the pinned heading
+       outside it is still drawn over the rows. */
     li.boxed {
       --shadow-room: -1rem;
+      z-index: 2;
       inline-size: calc(100% - 1.5rem);
       margin-inline: 0.75rem;
       overflow: hidden;

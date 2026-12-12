@@ -213,6 +213,8 @@
       <symbol id="i-expand" viewBox="0 0 16 16"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9" /></symbol>
       <symbol id="i-chevron" viewBox="0 0 16 16"><path d="m6 3.5 4.5 4.5L6 12.5" /></symbol>
       <symbol id="i-code" viewBox="0 0 16 16"><path d="m5 4.5-3.5 3.5L5 11.5M11 4.5l3.5 3.5-3.5 3.5M9.5 2.5l-3 11" /></symbol>
+      <symbol id="i-swipe" viewBox="0 0 16 16"><path d="M8 1.5v13M1.5 8h13" /><path d="M6 3.5 8 1.5l2 2M6 12.5l2 2 2-2M3.5 6 1.5 8l2 2M12.5 6l2 2-2 2" /></symbol>
+      <symbol id="i-queue" viewBox="0 0 16 16"><path d="M2 4h9M2 8h9M2 12h5" /><path d="M10 10v4l3.5-2z" /></symbol>
       <symbol id="i-lock" viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="7" rx="1.5" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" /></symbol>
     </svg>
 
@@ -355,6 +357,11 @@
               <p>A real app on desktop and mobile, with media keys and shortcuts for previous, play/pause and next track.</p>
             </article>
             <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-swipe" /></svg></span>
+              <h3>Swipe your way around</h3>
+              <p>All from the now playing screen: swipe the album art for the previous or next track, swipe up to see what plays next, swipe sideways to open the menu on your phone.</p>
+            </article>
+            <article class="feature card">
               <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-scrobble" /></svg></span>
               <h3>Scrobbling built in</h3>
               <p>Link Last.fm and ListenBrainz. Your home page shows what you recently listened to, from other devices too.</p>
@@ -428,6 +435,7 @@
           <input class="tour-radio" type="radio" name="view" id="v-browse" />
           <input class="tour-radio" type="radio" name="view" id="v-playlists" />
           <input class="tour-radio" type="radio" name="view" id="v-playing" />
+          <input class="tour-radio" type="radio" name="view" id="v-up-next" />
           <input class="tour-radio" type="radio" name="view" id="v-settings" />
 
           <div class="view-switcher">
@@ -437,6 +445,7 @@
             <label for="v-browse"><svg class="icon" aria-hidden="true"><use href="#i-columns" /></svg>Browse</label>
             <label for="v-playlists"><svg class="icon" aria-hidden="true"><use href="#i-list" /></svg>Playlists</label>
             <label for="v-playing"><svg class="icon" aria-hidden="true"><use href="#i-play" /></svg>Now playing</label>
+            <label for="v-up-next"><svg class="icon" aria-hidden="true"><use href="#i-queue" /></svg>Up next</label>
             <label for="v-settings"><svg class="icon" aria-hidden="true"><use href="#i-settings" /></svg>Settings</label>
           </div>
 
@@ -452,7 +461,7 @@
           </figure>
           <div class="viewer" id="viewer-home" popover role="dialog" aria-label="Home screenshot">
             <div class="viewer-bar">
-              <span class="viewer-title">Home <span class="viewer-count">1 / 7</span></span>
+              <span class="viewer-title">Home <span class="viewer-count">1 / 8</span></span>
               <button class="viewer-close" type="button" popovertarget="viewer-home" popovertargetaction="hide" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close" /></svg></button>
             </div>
             <div class="viewer-image">
@@ -476,7 +485,7 @@
           </figure>
           <div class="viewer" id="viewer-album" popover role="dialog" aria-label="Album screenshot">
             <div class="viewer-bar">
-              <span class="viewer-title">Album <span class="viewer-count">2 / 7</span></span>
+              <span class="viewer-title">Album <span class="viewer-count">2 / 8</span></span>
               <button class="viewer-close" type="button" popovertarget="viewer-album" popovertargetaction="hide" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close" /></svg></button>
             </div>
             <div class="viewer-image">
@@ -500,7 +509,7 @@
           </figure>
           <div class="viewer" id="viewer-artists" popover role="dialog" aria-label="Artists screenshot">
             <div class="viewer-bar">
-              <span class="viewer-title">Artists <span class="viewer-count">3 / 7</span></span>
+              <span class="viewer-title">Artists <span class="viewer-count">3 / 8</span></span>
               <button class="viewer-close" type="button" popovertarget="viewer-artists" popovertargetaction="hide" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close" /></svg></button>
             </div>
             <div class="viewer-image">
@@ -524,7 +533,7 @@
           </figure>
           <div class="viewer" id="viewer-browse" popover role="dialog" aria-label="Browse screenshot">
             <div class="viewer-bar">
-              <span class="viewer-title">Browse <span class="viewer-count">4 / 7</span></span>
+              <span class="viewer-title">Browse <span class="viewer-count">4 / 8</span></span>
               <button class="viewer-close" type="button" popovertarget="viewer-browse" popovertargetaction="hide" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close" /></svg></button>
             </div>
             <div class="viewer-image">
@@ -548,7 +557,7 @@
           </figure>
           <div class="viewer" id="viewer-playlists" popover role="dialog" aria-label="Playlists screenshot">
             <div class="viewer-bar">
-              <span class="viewer-title">Playlists <span class="viewer-count">5 / 7</span></span>
+              <span class="viewer-title">Playlists <span class="viewer-count">5 / 8</span></span>
               <button class="viewer-close" type="button" popovertarget="viewer-playlists" popovertargetaction="hide" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close" /></svg></button>
             </div>
             <div class="viewer-image">
@@ -572,16 +581,40 @@
           </figure>
           <div class="viewer" id="viewer-playing" popover role="dialog" aria-label="Now playing screenshot">
             <div class="viewer-bar">
-              <span class="viewer-title">Now playing <span class="viewer-count">6 / 7</span></span>
+              <span class="viewer-title">Now playing <span class="viewer-count">6 / 8</span></span>
               <button class="viewer-close" type="button" popovertarget="viewer-playing" popovertargetaction="hide" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close" /></svg></button>
             </div>
             <div class="viewer-image">
               <picture class="viewer-picture light-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-playing-light-xs.webp" /><img src="../public/assets/screenshot-playing-small-art-light.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="Now playing with compact album art, the spectrum analyzer and a glass control panel, in light mode" /></picture>
               <picture class="viewer-picture dark-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-playing-dark-xs.webp" /><img src="../public/assets/screenshot-playing-small-art-dark.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="Now playing with compact album art, the spectrum analyzer and a glass control panel, in dark mode" /></picture>
               <button class="viewer-nav viewer-prev" type="button" popovertarget="viewer-playlists" data-viewer-go="viewer-prev" aria-label="Previous: Playlists"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
-              <button class="viewer-nav viewer-next" type="button" popovertarget="viewer-settings" data-viewer-go="viewer-next" aria-label="Next: Settings"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
+              <button class="viewer-nav viewer-next" type="button" popovertarget="viewer-up-next" data-viewer-go="viewer-next" aria-label="Next: Up next"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
             </div>
             <p class="viewer-caption dim-label">Choose a spectrum analyzer or classic LEDs, with large or compact album art. All controls share one glass panel.</p>
+          </div>
+
+          <figure class="tour-panel" data-view="up-next">
+            <button class="zoom" type="button" popovertarget="viewer-up-next" aria-label="View the Up next screenshot larger">
+              <span class="window">
+              <picture class="light-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-playing-playlist-light-xs.webp" /><img src="../public/assets/screenshot-playing-playlist-light.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="The now playing screen with the playlist slid up below the player controls, in light mode" /></picture>
+              <picture class="dark-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-playing-playlist-dark-xs.webp" /><img src="../public/assets/screenshot-playing-playlist-dark.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="The now playing screen with the playlist slid up below the player controls, in dark mode" /></picture>
+              </span>
+              <span class="zoom-hint" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-expand" /></svg></span>
+            </button>
+            <figcaption><strong>Up next.</strong> <span class="dim-label">Swipe up on the now playing screen to see the playlist, and swipe the album art for the previous or next track. On your phone, swipe sideways to open the menu.</span></figcaption>
+          </figure>
+          <div class="viewer" id="viewer-up-next" popover role="dialog" aria-label="Up next screenshot">
+            <div class="viewer-bar">
+              <span class="viewer-title">Up next <span class="viewer-count">7 / 8</span></span>
+              <button class="viewer-close" type="button" popovertarget="viewer-up-next" popovertargetaction="hide" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close" /></svg></button>
+            </div>
+            <div class="viewer-image">
+              <picture class="viewer-picture light-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-playing-playlist-light-xs.webp" /><img src="../public/assets/screenshot-playing-playlist-light.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="The now playing screen with the playlist slid up below the player controls, in light mode" /></picture>
+              <picture class="viewer-picture dark-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-playing-playlist-dark-xs.webp" /><img src="../public/assets/screenshot-playing-playlist-dark.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="The now playing screen with the playlist slid up below the player controls, in dark mode" /></picture>
+              <button class="viewer-nav viewer-prev" type="button" popovertarget="viewer-playing" data-viewer-go="viewer-prev" aria-label="Previous: Now playing"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
+              <button class="viewer-nav viewer-next" type="button" popovertarget="viewer-settings" data-viewer-go="viewer-next" aria-label="Next: Settings"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
+            </div>
+            <p class="viewer-caption dim-label">Swipe up on the now playing screen to see the playlist, and swipe the album art for the previous or next track. On your phone, swipe sideways to open the menu.</p>
           </div>
 
           <figure class="tour-panel" data-view="settings">
@@ -596,13 +629,13 @@
           </figure>
           <div class="viewer" id="viewer-settings" popover role="dialog" aria-label="Settings screenshot">
             <div class="viewer-bar">
-              <span class="viewer-title">Settings <span class="viewer-count">7 / 7</span></span>
+              <span class="viewer-title">Settings <span class="viewer-count">8 / 8</span></span>
               <button class="viewer-close" type="button" popovertarget="viewer-settings" popovertargetaction="hide" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close" /></svg></button>
             </div>
             <div class="viewer-image">
               <picture class="viewer-picture light-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-settings-light-xs.webp" /><img src="../public/assets/screenshot-settings-light.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="Settings with theme, scrobbling accounts and playlist options, in light mode" /></picture>
               <picture class="viewer-picture dark-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-settings-dark-xs.webp" /><img src="../public/assets/screenshot-settings-dark.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="Settings with theme, scrobbling accounts and playlist options, in dark mode" /></picture>
-              <button class="viewer-nav viewer-prev" type="button" popovertarget="viewer-playing" data-viewer-go="viewer-prev" aria-label="Previous: Now playing"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
+              <button class="viewer-nav viewer-prev" type="button" popovertarget="viewer-up-next" data-viewer-go="viewer-prev" aria-label="Previous: Up next"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
               <button class="viewer-nav viewer-next" type="button" popovertarget="viewer-home" data-viewer-go="viewer-next" aria-label="Next: Home"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
             </div>
             <p class="viewer-caption dim-label">Theme, dynamic accent colour, scrobbling accounts and playlist size, neatly arranged in grouped lists.</p>

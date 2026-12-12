@@ -63,6 +63,14 @@ const SHOTS = [
     sizes: BOTH,
   },
   {
+    name: 'playing-playlist',
+    route: '/playing',
+    settings: { smallArt: false, classicVis: false },
+    openPlaylist: true,
+    settle: 3000,
+    sizes: BOTH,
+  },
+  {
     name: 'playing-small-art',
     route: '/playing',
     settings: { smallArt: true, classicVis: false },
@@ -358,6 +366,18 @@ const openAlbumArt = async () => {
     .catch(() => log('  no now-playing bar in the album art view'));
 };
 
+// Slides the playlist up over the now playing screen. It is closed again by
+// the next shot, which re-renders the page via home.
+const openPlaylist = async () => {
+  const toggle = await page.waitForSelector('>>> now-playing >>> .btn-toggle', {
+    timeout: 10000,
+  });
+  await toggle.evaluate(element => element.click());
+  await page.waitForSelector('>>> now-playing >>> .wrapper.bottomShown', {
+    timeout: 10000,
+  });
+};
+
 // Shows a sign-in screen over the app without signing out, through the
 // dev-server-only toggleLogin(), and fills it with DUMMY_LOGIN.
 const showLogin = async kind => {
@@ -606,6 +626,7 @@ const takeShot = async (shot, theme, size, routes = {}) => {
     await page.evaluate(y => window.scrollTo(0, y), shot.scroll);
   }
   if (shot.openAlbumArt) await openAlbumArt();
+  if (shot.openPlaylist) await openPlaylist();
   if (shot.fakeUpdate) await setUpdateAvailable(true);
   if (shot.login) await showLogin(shot.login);
   await sleep(shot.settle ?? 1500);
