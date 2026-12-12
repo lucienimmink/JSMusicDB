@@ -17,6 +17,8 @@ import { searchIcon } from '../icons/search';
 import '../main-menu/albums-menu';
 import '../main-menu/main-menu';
 import '../view-switcher/view-switcher';
+import '../scan-progress/scan-progress';
+import { initScanPreview, type ScanPreview } from '../../utils/scan-preview';
 import musicdb from '../musicdb';
 import {
   NodeMp3StreamEventSource,
@@ -138,8 +140,13 @@ export class Header extends LitElement {
       navigator?.windowControlsOverlay?.visible || false;
   }
   private _back = () => this.navigation.value?.goBack(this.route);
+  /** Dev server only: removes window.fakeScan, see scan-preview. */
+  private stopScanPreview?: () => void;
   connectedCallback() {
     super.connectedCallback();
+    if (import.meta.env.DEV) {
+      this.stopScanPreview = initScanPreview(this._showScanPreview);
+    }
     if (navigator.windowControlsOverlay) {
       navigator.windowControlsOverlay.addEventListener(
         'geometrychange',
@@ -150,6 +157,8 @@ export class Header extends LitElement {
   }
   disconnectedCallback() {
     super.disconnectedCallback();
+    this.stopScanPreview?.();
+    this.stopScanPreview = undefined;
     this._stopProgressUpdates();
     if (navigator.windowControlsOverlay) {
       navigator.windowControlsOverlay.removeEventListener(
@@ -242,6 +251,14 @@ export class Header extends LitElement {
       this._changeTitle();
     }
   };
+  /** Shows scan progress as _updateProgress does, but without telling the
+   * library service, so nothing reloads. For fakeScan() on the dev server. */
+  private _showScanPreview = (progress: ScanPreview) => {
+    this.isReloading = progress !== false;
+    this.progress = progress === undefined ? 'scan' : `${progress || 0}%`;
+    this.progressInt = progress || 0;
+    this._changeTitle();
+  };
   private setDocumentTitle() {
     document.title = !this.customWindowsControl
       ? this.dynamicTitle
@@ -273,18 +290,14 @@ export class Header extends LitElement {
     }
     return 'JSMusicDB';
   }
+  /* While the server scans the collection: a progress ring that opens the
+     details, as GNOME Files shows a running operation. */
   private _renderReloading() {
-    return html`${
-      this.isReloading
-        ? html`${
-            !this.customWindowsControl
-              ? html`<progress-spinner>${this.progress}</progress-spinner>`
-              : html`<progress-bar progress="${this.progressInt}"
-                  >${this.progress}</progress-bar
-                >`
-          }`
-        : nothing
-    }`;
+    if (!this.isReloading) return nothing;
+    const known = this.progress.endsWith('%');
+    return html`<scan-progress
+      .progress=${known ? this.progressInt : undefined}
+    ></scan-progress>`;
   }
   /** An AdwWindowTitle: the page's title, and a subtitle below it. */
   private _renderTitle() {

@@ -48,6 +48,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the card. Pointing at the progress bar shows the time above it. Pages,
   the column browser too, now use the window's full height and scroll on
   under the player.
+- While your server updates the collection, a small progress ring shows
+  in the header bar; click it to see how far it is.
 - On a phone, lists and the player use slightly smaller text, so more of a
   long name fits.
 - A track's Properties window is tidier: the album art on top, then the
