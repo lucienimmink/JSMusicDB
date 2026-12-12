@@ -459,9 +459,9 @@ export class LitMusicdb extends LitElement {
     return html`
       <track-info-modal></track-info-modal>
       <main
-        class=${
+        class="${
           this.browseColumns || isBrowse(this.route) ? 'no-letter-nav' : ''
-        }
+        } ${this.route === '/playing' ? 'playing' : ''}"
       >
         ${
           this.hasToken && this.hasData

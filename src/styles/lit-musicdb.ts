@@ -7,9 +7,14 @@ export default css`
      the header only. */
   main {
     --app-top: 50px;
+    /* the docked sidebar beside the page, or none while it is an overlay */
+    --nav-width: 0px;
     touch-action: pan-y pinch-zoom;
     @media (min-width: 1024px) {
       --app-top: 100px;
+      &:not(.playing) {
+        --nav-width: 220px;
+      }
     }
   }
   main.no-letter-nav {
@@ -23,9 +28,9 @@ export default css`
     margin: 0;
     padding: 0;
     position: fixed;
-    left: env(titlebar-area-x, 0);
+    left: max(env(titlebar-area-x, 0px), var(--nav-width));
+    right: 0;
     top: env(titlebar-area-y, 0);
-    width: 100%;
     z-index: 4;
     view-transition-name: main-header;
   }
@@ -37,7 +42,7 @@ export default css`
   }
   letter-nav {
     position: fixed;
-    inset-inline: 0;
+    inset-inline: var(--nav-width) 0;
     top: 50px;
     z-index: 2;
     display: none;
@@ -52,7 +57,9 @@ export default css`
       display: block;
     }
     @media (min-width: 1024px) {
-      display: block;
+      main:not(.playing) > & {
+        display: block;
+      }
     }
   }
   #outlet {
@@ -65,7 +72,7 @@ export default css`
     }
     @media (min-width: 1024px) {
       margin-top: var(--app-top);
-      margin-left: 75px;
+      margin-left: var(--nav-width);
       min-height: calc(100vh - var(--app-top) - 50px);
       &.player {
         min-height: calc(100vh - var(--app-top) - 90px);

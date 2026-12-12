@@ -65,22 +65,35 @@ describe('side-nav menu requests', () => {
   });
 });
 
-describe('side-nav update indicator', () => {
+describe('side-nav overlay', () => {
   afterEach(() => {
     document.body.innerHTML = '';
+    document.documentElement.className = '';
   });
 
-  it('marks the settings icon while an update is waiting', async () => {
-    const { nav, updates } = await mount();
-    const badge = () => nav.shadowRoot!.querySelector('.update-badge');
-    expect(badge()).toBeNull();
+  it('is inert while closed and closes on Escape or a tap on the page', async () => {
+    const { nav, navigation } = await mount();
+    const panel = () => nav.shadowRoot!.querySelector('.sidebar')!;
+    expect(panel().hasAttribute('inert')).toBe(true);
 
-    updates.setAvailable(() => {});
+    navigation.requestMenu('open');
     await nav.updateComplete;
-    expect(badge()).not.toBeNull();
+    expect(panel().hasAttribute('inert')).toBe(false);
 
-    updates.setAvailable(undefined);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(nav.open).toBe(false);
+
+    navigation.requestMenu('open');
     await nav.updateComplete;
-    expect(badge()).toBeNull();
+    nav.shadowRoot!.querySelector<HTMLElement>('.scrim')!.click();
+    expect(nav.open).toBe(false);
+  });
+
+  it('holds the app name and the main menu, not settings', async () => {
+    const { nav } = await mount();
+    const root = nav.shadowRoot!;
+    expect(root.querySelector('.sidebar-title')?.textContent).toBe('JSMusicDB');
+    expect(root.querySelector('main-menu')).not.toBeNull();
+    expect(root.querySelector('app-link[href="/settings"]')).toBeNull();
   });
 });

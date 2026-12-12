@@ -62,7 +62,7 @@ export default css`
   }
   @media (min-width: 1024px) {
     .sidebar {
-      inset-inline-start: 75px;
+      inset-inline-start: var(--nav-width, 0px);
     }
   }
 `;

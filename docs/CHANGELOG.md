@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The window follows libadwaita's split view. On wide screens the side menu
+  is a sidebar with labels, its own header bar with the app's name and the
+  main menu, and a search entry. On narrower screens and on Now playing, the
+  sidebar button at the start of the header bar opens it over the page; a
+  swipe, a tap on the page or Escape closes it. The page is dimmed behind
+  it instead of blurred.
+- The header bar shows the page's title in the centre, with the artist below
+  an album's name and the query below a search.
+- Settings is now Preferences, in a new main menu (☰) at the end of the
+  header bar, or at the top of the sidebar, next to About JSMusicDB. An
+  update waiting is marked on the menu button.
+
 ## [4.4.2] - 2026-12-12
 
 ### Added

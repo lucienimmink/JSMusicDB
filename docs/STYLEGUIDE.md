@@ -29,13 +29,13 @@ copy their values into a component.
 
 ### Surfaces
 
-| Token            | Light     | Dark      | Use                                                    |
-| ---------------- | --------- | --------- | ------------------------------------------------------ |
-| `--background`   | `#fafafb` | `#222226` | The window: page backgrounds.                          |
-| `--background2`  | `#ebebed` | `#2e2e32` | Recessed areas inside a page.                          |
-| `--background3`  | `#ffffff` | `#36363a` | Cards and boxed lists.                                 |
-| `--headerbar-bg` | `#ffffff` | `#2e2e32` | Header bar, letter bar and other top and bottom bars.  |
-| `--sidebar-bg`   | `#ebebed` | `#2e2e32` | The side menu and the column browser's column headers. |
+| Token            | Light     | Dark      | Use                                                   |
+| ---------------- | --------- | --------- | ----------------------------------------------------- |
+| `--background`   | `#fafafb` | `#222226` | The window: page backgrounds.                         |
+| `--background2`  | `#ebebed` | `#2e2e32` | Recessed areas inside a page.                         |
+| `--background3`  | `#ffffff` | `#36363a` | Cards and boxed lists.                                |
+| `--headerbar-bg` | `#ffffff` | `#2e2e32` | Header bar, letter bar and other top and bottom bars. |
+| `--sidebar-bg`   | `#ebebed` | `#2e2e32` | The sidebar and the column browser's column headers.  |
 
 Each surface has a matching shade for the edge where it meets the page:
 `--headerbar-shade` (with `--headerbar-soft-shade` for its shadow) and
@@ -79,8 +79,9 @@ element's own text colour, so they work on every surface:
 | `--button-hover-bg`  | That button or item under the pointer.         |
 | `--button-active-bg` | That button or item being pressed.             |
 
-A selected item in a navigation list (the side menu, the browser's columns)
-is neutral: `--button-bg` and bold text, not the accent.
+A selected item in a navigation list (the sidebar, the browser's columns)
+is neutral: `--button-bg` and bold text, not the accent, as libadwaita's
+`.navigation-sidebar` does.
 
 ## Shape and depth
 
@@ -101,39 +102,58 @@ is neutral: `--button-bg` and bold text, not the accent.
 ### The window
 
 ```
-┌─────────────────────────────────────────────┐
-│ Header bar                                  │  top bars: one unit,
-│ Letter bar (wide screens)                   │  shade under the last one
-├──────┬──────────────────────────────────────┤
-│ Side │                                      │
-│ menu │  Page                                │
-│      │                                      │
-├──────┴──────────────────────────────────────┤
+┌──────────────┬──────────────────────────────┐
+│ JSMusicDB  ☰ │        Header bar            │  top bars: one unit,
+│ Search       │ Letter bar (wide screens)    │  shade under the last one
+│ Home         ├──────────────────────────────┤
+│ Artists      │                              │
+│ …            │  Page                        │
+├──────────────┴──────────────────────────────┤
 │ Player (while something plays)              │  bottom bar
 └─────────────────────────────────────────────┘
 ```
 
+The window follows libadwaita's AdwOverlaySplitView and the GNOME HIG.
+
+- **The sidebar** has the sidebar colour, with its shade against the page.
+  On wide screens it is docked beside the page, `--nav-width` wide, from the
+  top of the window to the player. Its own header bar holds the app's name
+  and the main menu, above a search entry and the views, each a labelled
+  row.
+- **Collapsed**, on narrower screens and on Now playing, the sidebar is an
+  overlay. The header bar's sidebar button (`sidebar-show-symbolic`) at the
+  start opens it; it slides over the page, which is dimmed behind it, not
+  blurred and not pushed aside. A swipe back, a tap on the page or Escape
+  closes it; it has no close button.
+- **The header bar** has the page's title in the centre, with a subtitle
+  where it helps (an album's artist, a search's query). While the sidebar
+  is collapsed it also has the sidebar button at the start and the main
+  menu at the end.
+- **The main menu** (`open-menu-symbolic`, "Main menu") holds the app-wide
+  items only: Preferences and About JSMusicDB. It is never for moving
+  between views; the sidebar does that. An update waiting is marked on its
+  button and on Preferences.
 - **Top bars** stack into one unit in the header bar's colour. Only the lowest
   bar casts the shade: the letter bar when it shows, otherwise the header bar.
   A new bar under the header follows the same rule.
-- **The side menu** has the sidebar colour, with its shade against the page.
 - **The player** is a bottom bar with the shade line on top. It is frosted
   glass: the page shows through, blurred.
 - **Full-screen views** such as Now playing go edge to edge. The header bar
-  floats over them, see-through and without a shade.
+  floats over them, see-through and without a shade, and the sidebar is
+  collapsed.
 
 Pages that scroll set their sticky headings below `--app-top`, the height of
 the bars above them.
 
 ### Screen sizes
 
-| Name | From   | What changes                                                    |
-| ---- | ------ | --------------------------------------------------------------- |
-| sm   | 0      | Phone: one column, menu behind the menu button.                 |
-| md   | 576px  | Larger phone or small tablet: the header shows the artist name. |
-| lg   | 768px  | Tablet: the visualisation on the now playing screen.            |
-| xl   | 1024px | Desktop: the side menu, the letter bar and the column browser.  |
-| xxl  | 1400px | Wide desktop.                                                   |
+| Name | From   | What changes                                                     |
+| ---- | ------ | ---------------------------------------------------------------- |
+| sm   | 0      | Phone: one column, the sidebar behind the sidebar button.        |
+| md   | 576px  | Larger phone or small tablet.                                    |
+| lg   | 768px  | Tablet: the visualisation on the now playing screen.             |
+| xl   | 1024px | Desktop: the docked sidebar, the letter bar, the column browser. |
+| xxl  | 1400px | Wide desktop.                                                    |
 
 Use these breakpoints, written as `min-width` queries, and the helpers in
 [`responsive.ts`](../src/styles/responsive.ts) (`md-up`, `xl-up`, `lg-down`
