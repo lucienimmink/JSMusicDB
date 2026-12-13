@@ -355,6 +355,13 @@ Build these alongside the host. Each one tests a different part:
 - **Paste playlist:** a playlist source; turns a pasted list of track IDs
   into a playlist and plays it. It was built into the app until 4.4.2, and
   moves here to prove `playlistSources` and the play and queue commands.
+- **Manual scrobbling:** a settings row and a settings page; holds back
+  Last.fm scrobbles and sends them later. It was built into the app until
+  4.5.1, and needs a way to hold back the app's own scrobble and to send
+  signed scrobbles without seeing the secret. See
+  [plugins/manual-scrobbling.md](plugins/manual-scrobbling.md).
+
+Features waiting to become plugins are described in [`plugins/`](plugins/).
 
 ## Phases
 

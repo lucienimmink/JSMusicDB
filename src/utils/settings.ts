@@ -2,7 +2,6 @@ import { get, set } from 'idb-keyval';
 
 const LAST_PARSED = 'last-parsed';
 const SETTINGS = 'settings';
-const SCROBBLE_CACHE = 'scrobble-cache';
 
 export type Theme = 'light' | 'dark' | 'system';
 
@@ -13,7 +12,6 @@ export interface Settings {
   classicVis: boolean;
   smallArt: boolean;
   playliststate: boolean;
-  manualScrobble: boolean;
   continues: boolean;
   replaygain: boolean;
   followTrack: boolean;
@@ -40,7 +38,6 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   classicVis: false,
   smallArt: true,
   playliststate: true,
-  manualScrobble: false,
   continues: true,
   replaygain: true,
   followTrack: true,
@@ -99,6 +96,3 @@ export const getPlaylistSize = async (): Promise<number> => {
     ? size
     : PLAYLIST_SIZE.default;
 };
-export const getScrobbleCache = () => get(SCROBBLE_CACHE);
-export const setScrobbleCache = (cachedTracks: Array<any>) =>
-  set(SCROBBLE_CACHE, cachedTracks);

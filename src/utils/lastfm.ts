@@ -2,7 +2,6 @@ import { del, get, set } from 'idb-keyval';
 import { Encryption } from './encryption';
 import { fetchWithTimeout } from './fetch';
 import { SK } from './lastfm-session';
-import { getScrobbleCache, getSettings, setScrobbleCache } from './settings';
 
 export const LASTFMAPIKEY = import.meta.env.VITE_LASTFM_APIKEY;
 export const LASTFMSECRET = import.meta.env.VITE_LASTFM_SECRET;
@@ -254,22 +253,6 @@ export const scrobbleTrack = async (track: any) => {
       now.getSeconds(),
     ) / 1000;
 
-  const settings: any = await getSettings();
-  const manualScrobble = settings?.manualScrobble;
-
-  if (manualScrobble) {
-    let scrobbleList: any = await getScrobbleCache();
-    if (!scrobbleList) {
-      scrobbleList = [];
-    }
-    scrobbleList.unshift({
-      artist: track.trackArtist,
-      album: track.album.name,
-      track: track.title,
-      timestamp: timestamp.toString(),
-    });
-    return setScrobbleCache(scrobbleList);
-  }
   const sk: any = await get(SK);
   if (!sk) {
     throw Error('No sign key');
