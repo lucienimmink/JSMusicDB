@@ -1,4 +1,5 @@
 import { get, set } from 'idb-keyval';
+import type { HistoryPeriod, SourceKind } from './history/model';
 
 const LAST_PARSED = 'last-parsed';
 const SETTINGS = 'settings';
@@ -25,6 +26,14 @@ export interface Settings {
   recentlyListenedLimit: string;
   listenbrainzToken: string;
   playlistSize: number;
+  /** Listening history: where it comes from when both accounts are linked. */
+  historySource: SourceKind;
+  /** Listening history: the period it opens with. */
+  historyPeriod: HistoryPeriod;
+  /** This week's listening as a panel on the home page. */
+  historyHomePanel: boolean;
+  /** Listening history: leave out what is not in the collection. */
+  historyOnlyOwned: boolean;
 }
 export type SettingName = keyof Settings;
 
@@ -49,6 +58,10 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   recentlyListenedLimit: '4',
   listenbrainzToken: '',
   playlistSize: 100,
+  historySource: 'lastfm',
+  historyPeriod: 'week',
+  historyHomePanel: false,
+  historyOnlyOwned: false,
 };
 
 /**

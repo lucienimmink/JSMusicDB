@@ -46,6 +46,12 @@ import '../alerts/update-alert';
 import musicdb, { type MusicDB, updateAndRefresh } from '../musicdb';
 import { LOCALE } from '../../utils/date';
 import { formatDuration } from '../../utils/time';
+import {
+  isPeriod,
+  isSourceKind,
+  PERIODS,
+  SOURCE_NAME,
+} from '../../utils/history/model';
 
 type SwitchSetting = {
   [K in SettingName]: Settings[K] extends boolean ? K : never;
@@ -174,6 +180,14 @@ export class PreferencesDialog extends AppDialog {
   }
   private _setTheme(e: Event) {
     return this._save('theme', (e.target as HTMLSelectElement).value as Theme);
+  }
+  private _setHistorySource(e: Event) {
+    const { value } = e.target as HTMLSelectElement;
+    if (isSourceKind(value)) return this._save('historySource', value);
+  }
+  private _setHistoryPeriod(e: Event) {
+    const { value } = e.target as HTMLSelectElement;
+    if (isPeriod(value)) return this._save('historyPeriod', value);
   }
   private _setText(prop: 'feed', e: Event) {
     const input = e.target as HTMLInputElement;
@@ -402,6 +416,69 @@ export class PreferencesDialog extends AppDialog {
       </div>`,
     );
   }
+  /* Shown once Last.fm or ListenBrainz is linked; the source only when
+     both are. */
+  private _renderHistory() {
+    const lastFMLinked =
+      !!this.lastFMUsername && this.lastFMUsername !== 'mdb-skipped';
+    const listenBrainzLinked =
+      !!this.listenBrainz && this.listenBrainz !== 'skipped';
+    if (!lastFMLinked && !listenBrainzLinked) return nothing;
+    return this._group(
+      'history',
+      'Listening history',
+      html`<div class="boxed-list">
+        ${
+          lastFMLinked && listenBrainzLinked
+            ? html`<label class="row">
+                ${this._rowText('Source', 'Read your history from this account')}
+                <select
+                  name="historySource"
+                  @change=${(e: Event) => this._setHistorySource(e)}
+                >
+                  ${(['lastfm', 'listenbrainz'] as const).map(
+                    kind =>
+                      html`<option
+                        value=${kind}
+                        ?selected=${this.settings?.historySource === kind}
+                      >
+                        ${SOURCE_NAME[kind]}
+                      </option>`,
+                  )}
+                </select>
+              </label>`
+            : nothing
+        }
+        <label class="row">
+          ${this._rowText('Period to open with')}
+          <select
+            name="historyPeriod"
+            @change=${(e: Event) => this._setHistoryPeriod(e)}
+          >
+            ${PERIODS.map(
+              ({ id, label }) =>
+                html`<option
+                  value=${id}
+                  ?selected=${this.settings?.historyPeriod === id}
+                >
+                  ${label}
+                </option>`,
+            )}
+          </select>
+        </label>
+        ${this._switchRow(
+          'historyHomePanel',
+          'This week on the home page',
+          "Show this week's top artist, top album and scrobbles on the home page",
+        )}
+        ${this._switchRow(
+          'historyOnlyOwned',
+          'Only your collection',
+          'Leave out music that is not in your collection',
+        )}
+      </div>`,
+    );
+  }
   private _renderPlayback() {
     return this._group(
       'playback',
@@ -592,7 +669,7 @@ export class PreferencesDialog extends AppDialog {
   private _renderPage(page: Page) {
     switch (page.id) {
       case 'accounts':
-        return html`${this._renderAccounts()}`;
+        return html`${this._renderAccounts()} ${this._renderHistory()}`;
       case 'playback':
         return this._renderPlayback();
       case 'appearance':

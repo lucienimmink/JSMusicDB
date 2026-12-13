@@ -83,6 +83,7 @@
               "Streams your own music collection from node-mp3stream",
               "Installable on desktop and mobile, with media keys",
               "Last.fm and ListenBrainz scrobbling",
+              "Listening history from Last.fm or ListenBrainz",
               "A column browser with album artists, albums and tracks side by side, with filters, made for the keyboard",
               "Smart playlists, artist radio and ListenBrainz Weekly Jams",
               "FLAC and ReplayGain per album",
@@ -214,6 +215,7 @@
       <symbol id="i-chevron" viewBox="0 0 16 16"><path d="m6 3.5 4.5 4.5L6 12.5" /></symbol>
       <symbol id="i-code" viewBox="0 0 16 16"><path d="m5 4.5-3.5 3.5L5 11.5M11 4.5l3.5 3.5-3.5 3.5M9.5 2.5l-3 11" /></symbol>
       <symbol id="i-swipe" viewBox="0 0 16 16"><path d="M8 1.5v13M1.5 8h13" /><path d="M6 3.5 8 1.5l2 2M6 12.5l2 2 2-2M3.5 6 1.5 8l2 2M12.5 6l2 2-2 2" /></symbol>
+      <symbol id="i-history" viewBox="0 0 16 16"><path d="M2.5 13.5h11" /><path d="M4.5 11V8M8 11V3.5M11.5 11V6" /></symbol>
       <symbol id="i-queue" viewBox="0 0 16 16"><path d="M2 4h9M2 8h9M2 12h5" /><path d="M10 10v4l3.5-2z" /></symbol>
       <symbol id="i-search" viewBox="0 0 16 16"><circle cx="6.75" cy="6.75" r="4.75" /><path d="m10.25 10.25 4 4" /></symbol>
       <symbol id="i-tabs" viewBox="0 0 16 16"><rect x="1.5" y="4.5" width="13" height="7" rx="3.5" /><path d="M6 4.5v7M10 4.5v7" /></symbol>
@@ -414,7 +416,7 @@
             <article class="feature card">
               <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-scrobble" /></svg></span>
               <h3>Scrobbling built in</h3>
-              <p>Link Last.fm and ListenBrainz. Your home page shows what you recently listened to, from other devices too.</p>
+              <p>Link Last.fm and ListenBrainz. Your home page shows what you recently listened to, from other devices too, and your listening history looks back over a week, a month, a year or all time.</p>
             </article>
             <article class="feature card">
               <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-list" /></svg></span>
@@ -484,6 +486,7 @@
           <input class="tour-radio" type="radio" name="view" id="v-artists" />
           <input class="tour-radio" type="radio" name="view" id="v-browse" />
           <input class="tour-radio" type="radio" name="view" id="v-playlists" />
+          <input class="tour-radio" type="radio" name="view" id="v-history" />
           <input class="tour-radio" type="radio" name="view" id="v-playing" />
           <input class="tour-radio" type="radio" name="view" id="v-up-next" />
           <input class="tour-radio" type="radio" name="view" id="v-settings" />
@@ -494,6 +497,7 @@
             <label for="v-artists"><svg class="icon" aria-hidden="true"><use href="#i-people" /></svg>Artists</label>
             <label for="v-browse"><svg class="icon" aria-hidden="true"><use href="#i-columns" /></svg>Browse</label>
             <label for="v-playlists"><svg class="icon" aria-hidden="true"><use href="#i-list" /></svg>Playlists</label>
+            <label for="v-history"><svg class="icon" aria-hidden="true"><use href="#i-history" /></svg>History</label>
             <label for="v-playing"><svg class="icon" aria-hidden="true"><use href="#i-play" /></svg>Now playing</label>
             <label for="v-up-next"><svg class="icon" aria-hidden="true"><use href="#i-queue" /></svg>Up next</label>
             <label for="v-settings"><svg class="icon" aria-hidden="true"><use href="#i-settings" /></svg>Preferences</label>
@@ -502,25 +506,25 @@
           <figure class="tour-panel" data-view="home">
             <button class="zoom" type="button" popovertarget="viewer-home" aria-label="View the Home screenshot larger">
               <span class="window">
-              <picture class="light-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-home-light-xs.webp" /><img src="../public/assets/screenshot-home-light.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="The home page with recently listened tracks and recently added albums, in light mode" /></picture>
-              <picture class="dark-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-home-dark-xs.webp" /><img src="../public/assets/screenshot-home-dark.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="The home page with recently listened tracks and recently added albums, in dark mode" /></picture>
+              <picture class="light-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-home-light-xs.webp" /><img src="../public/assets/screenshot-home-light.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="The home page with recently listened tracks, this week's top artist and album and recently added albums, in light mode" /></picture>
+              <picture class="dark-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-home-dark-xs.webp" /><img src="../public/assets/screenshot-home-dark.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="The home page with recently listened tracks, this week's top artist and album and recently added albums, in dark mode" /></picture>
               </span>
               <span class="zoom-hint" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-expand" /></svg></span>
             </button>
-            <figcaption><strong>Home.</strong> <span class="dim-label">What you recently listened to on Last.fm or ListenBrainz, your newest albums and new releases from an RSS feed.</span></figcaption>
+            <figcaption><strong>Home.</strong> <span class="dim-label">What you recently listened to on Last.fm or ListenBrainz, this week's top artist and album, your newest albums and new releases from an RSS feed.</span></figcaption>
           </figure>
           <div class="viewer" id="viewer-home" popover role="dialog" aria-label="Home screenshot">
             <div class="viewer-bar">
-              <span class="viewer-title">Home <span class="viewer-count">1 / 8</span></span>
+              <span class="viewer-title">Home <span class="viewer-count">1 / 9</span></span>
               <button class="viewer-close" type="button" popovertarget="viewer-home" popovertargetaction="hide" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close" /></svg></button>
             </div>
             <div class="viewer-image">
-              <picture class="viewer-picture light-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-home-light-xs.webp" /><img src="../public/assets/screenshot-home-light.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="The home page with recently listened tracks and recently added albums, in light mode" /></picture>
-              <picture class="viewer-picture dark-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-home-dark-xs.webp" /><img src="../public/assets/screenshot-home-dark.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="The home page with recently listened tracks and recently added albums, in dark mode" /></picture>
+              <picture class="viewer-picture light-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-home-light-xs.webp" /><img src="../public/assets/screenshot-home-light.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="The home page with recently listened tracks, this week's top artist and album and recently added albums, in light mode" /></picture>
+              <picture class="viewer-picture dark-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-home-dark-xs.webp" /><img src="../public/assets/screenshot-home-dark.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="The home page with recently listened tracks, this week's top artist and album and recently added albums, in dark mode" /></picture>
               <button class="viewer-nav viewer-prev" type="button" popovertarget="viewer-settings" data-viewer-go="viewer-prev" aria-label="Previous: Preferences"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
               <button class="viewer-nav viewer-next" type="button" popovertarget="viewer-album" data-viewer-go="viewer-next" aria-label="Next: Album"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
             </div>
-            <p class="viewer-caption dim-label">What you recently listened to on Last.fm or ListenBrainz, your newest albums and new releases from an RSS feed.</p>
+            <p class="viewer-caption dim-label">What you recently listened to on Last.fm or ListenBrainz, this week's top artist and album, your newest albums and new releases from an RSS feed.</p>
           </div>
 
           <figure class="tour-panel" data-view="album">
@@ -535,7 +539,7 @@
           </figure>
           <div class="viewer" id="viewer-album" popover role="dialog" aria-label="Album screenshot">
             <div class="viewer-bar">
-              <span class="viewer-title">Album <span class="viewer-count">2 / 8</span></span>
+              <span class="viewer-title">Album <span class="viewer-count">2 / 9</span></span>
               <button class="viewer-close" type="button" popovertarget="viewer-album" popovertargetaction="hide" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close" /></svg></button>
             </div>
             <div class="viewer-image">
@@ -559,7 +563,7 @@
           </figure>
           <div class="viewer" id="viewer-artists" popover role="dialog" aria-label="Artists screenshot">
             <div class="viewer-bar">
-              <span class="viewer-title">Artists <span class="viewer-count">3 / 8</span></span>
+              <span class="viewer-title">Artists <span class="viewer-count">3 / 9</span></span>
               <button class="viewer-close" type="button" popovertarget="viewer-artists" popovertargetaction="hide" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close" /></svg></button>
             </div>
             <div class="viewer-image">
@@ -583,7 +587,7 @@
           </figure>
           <div class="viewer" id="viewer-browse" popover role="dialog" aria-label="Browse screenshot">
             <div class="viewer-bar">
-              <span class="viewer-title">Browse <span class="viewer-count">4 / 8</span></span>
+              <span class="viewer-title">Browse <span class="viewer-count">4 / 9</span></span>
               <button class="viewer-close" type="button" popovertarget="viewer-browse" popovertargetaction="hide" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close" /></svg></button>
             </div>
             <div class="viewer-image">
@@ -607,16 +611,40 @@
           </figure>
           <div class="viewer" id="viewer-playlists" popover role="dialog" aria-label="Playlists screenshot">
             <div class="viewer-bar">
-              <span class="viewer-title">Playlists <span class="viewer-count">5 / 8</span></span>
+              <span class="viewer-title">Playlists <span class="viewer-count">5 / 9</span></span>
               <button class="viewer-close" type="button" popovertarget="viewer-playlists" popovertargetaction="hide" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close" /></svg></button>
             </div>
             <div class="viewer-image">
               <picture class="viewer-picture light-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-playlists-light-xs.webp" /><img src="../public/assets/screenshot-playlists-light.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="Playlists: the current playlist, loved tracks, radio and Weekly Jams, in light mode" /></picture>
               <picture class="viewer-picture dark-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-playlists-dark-xs.webp" /><img src="../public/assets/screenshot-playlists-dark.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="Playlists: the current playlist, loved tracks, radio and Weekly Jams, in dark mode" /></picture>
               <button class="viewer-nav viewer-prev" type="button" popovertarget="viewer-browse" data-viewer-go="viewer-prev" aria-label="Previous: Browse"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
-              <button class="viewer-nav viewer-next" type="button" popovertarget="viewer-playing" data-viewer-go="viewer-next" aria-label="Next: Now playing"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
+              <button class="viewer-nav viewer-next" type="button" popovertarget="viewer-history" data-viewer-go="viewer-next" aria-label="Next: History"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
             </div>
             <p class="viewer-caption dim-label">From your loved Last.fm tracks to artist radio and your weekly ListenBrainz mix. You set the length.</p>
+          </div>
+
+          <figure class="tour-panel" data-view="history">
+            <button class="zoom" type="button" popovertarget="viewer-history" aria-label="View the History screenshot larger">
+              <span class="window">
+              <picture class="light-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-history-light-xs.webp" /><img src="../public/assets/screenshot-history-light.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="Listening history for a month: the scrobbles with the change from the month before, the top artist, album and track, a timeline of scrobbles per day and a listening clock of weekdays against hours, in light mode" /></picture>
+              <picture class="dark-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-history-dark-xs.webp" /><img src="../public/assets/screenshot-history-dark.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="Listening history for a month: the scrobbles with the change from the month before, the top artist, album and track, a timeline of scrobbles per day and a listening clock of weekdays against hours, in dark mode" /></picture>
+              </span>
+              <span class="zoom-hint" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-expand" /></svg></span>
+            </button>
+            <figcaption><strong>History.</strong> <span class="dim-label">Look back at a week, a month, a year or all time: your scrobbles with the change from the period before, a timeline, a listening clock and your top artists, albums and tracks, from Last.fm or ListenBrainz.</span></figcaption>
+          </figure>
+          <div class="viewer" id="viewer-history" popover role="dialog" aria-label="History screenshot">
+            <div class="viewer-bar">
+              <span class="viewer-title">History <span class="viewer-count">6 / 9</span></span>
+              <button class="viewer-close" type="button" popovertarget="viewer-history" popovertargetaction="hide" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close" /></svg></button>
+            </div>
+            <div class="viewer-image">
+              <picture class="viewer-picture light-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-history-light-xs.webp" /><img src="../public/assets/screenshot-history-light.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="Listening history for a month: the scrobbles with the change from the month before, the top artist, album and track, a timeline of scrobbles per day and a listening clock of weekdays against hours, in light mode" /></picture>
+              <picture class="viewer-picture dark-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-history-dark-xs.webp" /><img src="../public/assets/screenshot-history-dark.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="Listening history for a month: the scrobbles with the change from the month before, the top artist, album and track, a timeline of scrobbles per day and a listening clock of weekdays against hours, in dark mode" /></picture>
+              <button class="viewer-nav viewer-prev" type="button" popovertarget="viewer-playlists" data-viewer-go="viewer-prev" aria-label="Previous: Playlists"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
+              <button class="viewer-nav viewer-next" type="button" popovertarget="viewer-playing" data-viewer-go="viewer-next" aria-label="Next: Now playing"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
+            </div>
+            <p class="viewer-caption dim-label">Look back at a week, a month, a year or all time: your scrobbles with the change from the period before, a timeline, a listening clock and your top artists, albums and tracks, from Last.fm or ListenBrainz.</p>
           </div>
 
           <figure class="tour-panel" data-view="playing">
@@ -631,13 +659,13 @@
           </figure>
           <div class="viewer" id="viewer-playing" popover role="dialog" aria-label="Now playing screenshot">
             <div class="viewer-bar">
-              <span class="viewer-title">Now playing <span class="viewer-count">6 / 8</span></span>
+              <span class="viewer-title">Now playing <span class="viewer-count">7 / 9</span></span>
               <button class="viewer-close" type="button" popovertarget="viewer-playing" popovertargetaction="hide" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close" /></svg></button>
             </div>
             <div class="viewer-image">
               <picture class="viewer-picture light-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-playing-light-xs.webp" /><img src="../public/assets/screenshot-playing-small-art-light.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="Now playing with compact album art, the spectrum analyzer and a glass control panel, in light mode" /></picture>
               <picture class="viewer-picture dark-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-playing-dark-xs.webp" /><img src="../public/assets/screenshot-playing-small-art-dark.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="Now playing with compact album art, the spectrum analyzer and a glass control panel, in dark mode" /></picture>
-              <button class="viewer-nav viewer-prev" type="button" popovertarget="viewer-playlists" data-viewer-go="viewer-prev" aria-label="Previous: Playlists"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
+              <button class="viewer-nav viewer-prev" type="button" popovertarget="viewer-history" data-viewer-go="viewer-prev" aria-label="Previous: History"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
               <button class="viewer-nav viewer-next" type="button" popovertarget="viewer-up-next" data-viewer-go="viewer-next" aria-label="Next: Up next"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
             </div>
             <p class="viewer-caption dim-label">Choose a spectrum analyzer or classic LEDs, with large or compact album art. All controls share one glass panel.</p>
@@ -655,7 +683,7 @@
           </figure>
           <div class="viewer" id="viewer-up-next" popover role="dialog" aria-label="Up next screenshot">
             <div class="viewer-bar">
-              <span class="viewer-title">Up next <span class="viewer-count">7 / 8</span></span>
+              <span class="viewer-title">Up next <span class="viewer-count">8 / 9</span></span>
               <button class="viewer-close" type="button" popovertarget="viewer-up-next" popovertargetaction="hide" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close" /></svg></button>
             </div>
             <div class="viewer-image">
@@ -679,7 +707,7 @@
           </figure>
           <div class="viewer" id="viewer-settings" popover role="dialog" aria-label="Preferences screenshot">
             <div class="viewer-bar">
-              <span class="viewer-title">Preferences <span class="viewer-count">8 / 8</span></span>
+              <span class="viewer-title">Preferences <span class="viewer-count">9 / 9</span></span>
               <button class="viewer-close" type="button" popovertarget="viewer-settings" popovertargetaction="hide" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close" /></svg></button>
             </div>
             <div class="viewer-image">
