@@ -40,7 +40,7 @@ The [`docs`](docs/) folder has the rest of the documentation:
 | [Application events](docs/EVENTS.md)        | The shared services, their commands and notifications.                 |
 | [node-mp3stream server events](docs/SSE.md) | The live events node-mp3stream sends, such as scan progress.           |
 | [Plugins plan](docs/PLUGINS-PLAN.md)        | A proposal for plugins uploaded to node-mp3stream.                     |
-| [Plugins](docs/plugins/)                    | Features set to come back as plugins, such as manual scrobbling.       |
+| [Plugins](docs/plugins/)                    | Plugins to build: manual scrobbling, listening history and lyrics.     |
 | [Code of conduct](docs/CODE_OF_CONDUCT.md)  | How we treat each other in this project.                               |
 
 ## Screenshots
