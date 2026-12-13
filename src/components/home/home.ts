@@ -222,8 +222,16 @@ export class HomeNav extends LitElement {
    * The track that is playing has its own row at the top; once it has been
    * scrobbled it also shows up as a listen, so that copy is left out.
    */
+  /**
+   * The track that is playing or paused right now. A stopped player has
+   * none: its last track is neither, and shows only as a listen.
+   */
+  private get _nowPlaying() {
+    const track = this.currentTrack;
+    return track?.isPlaying || track?.isPaused ? track : null;
+  }
   private _isCurrentListen(track: RecentTrack) {
-    const current = this.currentTrack;
+    const current = this._nowPlaying;
     if (!current || track.dummy) return false;
     const same = (a?: string, b?: string) =>
       a?.trim().toLowerCase() === b?.trim().toLowerCase();
@@ -238,12 +246,12 @@ export class HomeNav extends LitElement {
     const tracks = this.recent.tracks
       .filter(track => !this._isCurrentListen(track))
       .slice(0, this.recent.limit);
-    if (!tracks.length && !this.currentTrack) return nothing;
+    if (!tracks.length && !this._nowPlaying) return nothing;
 
     return html`<div class="container">
       <h2 class="header">Recently listened</h2>
       <ol class="recent">
-        ${this.currentTrack ? this._renderCurrentTrack() : nothing}
+        ${this._nowPlaying ? this._renderCurrentTrack() : nothing}
         ${tracks.map(track => this._renderRecentTrack(track))}
       </ol>
     </div>`;
