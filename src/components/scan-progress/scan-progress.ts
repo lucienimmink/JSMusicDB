@@ -20,28 +20,37 @@ export class ScanProgress extends PopoverMenu {
     return [
       mainMenu,
       css`
+        /* in the accent colour, as the progress bar in the popover is */
+        .ring,
+        loading-indicator {
+          color: var(--primary);
+          transition: var(--colour-transition);
+        }
         .ring {
           display: block;
-          width: 16px;
-          height: 16px;
+          width: 18px;
+          height: 18px;
           rotate: -90deg;
           circle {
             fill: none;
             stroke: currentColor;
-            stroke-width: 2.5;
+            stroke-width: 3;
           }
           .track {
-            opacity: 0.15;
+            opacity: 0.25;
           }
           .bar {
-            transition: stroke-dashoffset 0.3s ease-out;
+            stroke-linecap: round;
+            transition:
+              stroke-dashoffset 0.3s ease-out,
+              var(--colour-transition);
             @media (prefers-reduced-motion: reduce) {
               transition: none;
             }
           }
         }
         loading-indicator {
-          width: 16px;
+          width: 18px;
         }
         [popover] {
           box-sizing: border-box;

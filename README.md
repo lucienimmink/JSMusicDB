@@ -4,10 +4,12 @@
 
 [Open www.jsmusicdb.com](https://www.jsmusicdb.com) · [What's new](docs/CHANGELOG.md) · [Getting started](#getting-started)
 
+> **New in 4.5: a brand new layout.** Tabs for Home, Artists, Albums and Playlists replace the side menu: in the header bar on wide screens, in a bar at the bottom on phones. Search from anywhere by just typing, open Preferences as a window from the main menu, and let the player float above the page. See the [screenshots](#screenshots) and the [changelog](docs/CHANGELOG.md).
+
 ## Why JSMusicDB
 
 - **Your music, your server.** Stream your own files in full quality, FLAC included, with ReplayGain and automatic recovery when a stream stalls. Your sign-in stays with your own server; JSMusicDB never stores it.
-- **Made for browsing.** Explore your library by letter, artist, album and year, in a column browser with artists, albums and tracks side by side, or search it. Albums get large artwork from MusicBrainz, fanart.tv, Deezer and more, and the accent colour follows the album that is playing.
+- **Made for browsing.** Tabs for Home, Artists, Albums and Playlists, with the page using the full width of the window and the player floating above it. Group albums by name or year, browse in columns with artists, albums and tracks side by side, or just start typing to search. Albums get large artwork from MusicBrainz, fanart.tv, Deezer and more, and the accent colour follows the album that is playing.
 - **A now playing screen to leave open.** A spectrum analyzer or classic LEDs, with large or compact album art, in light, dark or system theme.
 - **Playlists that write themselves.** Radio by preference, artist radio, random tracks, your loved and most played tracks from Last.fm and your ListenBrainz _Weekly Jams_. Or paste a list of tracks.
 - **Your listening history, where you want it.** Scrobble to Last.fm, ListenBrainz or both, and see what you played recently on the home page, next to recently added albums and new releases from an RSS feed.
@@ -37,12 +39,13 @@ The [`docs`](docs/) folder has the rest of the documentation:
 | [Style guide](docs/STYLEGUIDE.md)           | How the app looks, moves and reads, and how to build screens that fit. |
 | [Application events](docs/EVENTS.md)        | The shared services, their commands and notifications.                 |
 | [node-mp3stream server events](docs/SSE.md) | The live events node-mp3stream sends, such as scan progress.           |
+| [Layout plan](docs/LAYOUT-PLAN.md)          | How the 4.5 layout was designed: view switcher, search and dialogs.    |
 | [Plugins plan](docs/PLUGINS-PLAN.md)        | A proposal for plugins uploaded to node-mp3stream.                     |
 | [Code of conduct](docs/CODE_OF_CONDUCT.md)  | How we treat each other in this project.                               |
 
 ## Screenshots
 
-These are taken with the screenshot script described [below](#screenshots-for-the-readme-and-app-manifest), in light and dark, on desktop (1920×1040) and mobile (651×951).
+These are taken with the screenshot script described [below](#screenshots-for-the-readme-and-app-manifest), in light and dark, on desktop (1920×1040) and mobile (540×789, below the 576px breakpoint so the phone layout shows).
 
 ### Home
 
@@ -625,7 +628,7 @@ The node-mp3stream client types in `src/api/node-mp3stream/generated/` are gener
 
 ## Screenshots for the README and app manifest
 
-The screenshots in `public/assets/` are taken with `scripts/screenshots.mjs`. It drives your installed Chrome or Edge, plays "Star of Sirrah" from Ayreon's _The Source_ (or another track you choose) from your own library and saves each view in light and dark as WebP (`screenshot-<view>-<theme>.webp`): 1920×1040 for desktop and 651×951 (`-xs`) for mobile.
+The screenshots in `public/assets/` are taken with `scripts/screenshots.mjs`. It drives your installed Chrome or Edge, plays "Star of Sirrah" from Ayreon's _The Source_ (or another track you choose) from your own library and saves each view in light and dark as WebP (`screenshot-<view>-<theme>.webp`): 1920×1040 for desktop and 540×789 (`-xs`) for mobile, narrower than the 576px breakpoint so phones get their own layout.
 
 1. Start the dev server with `pnpm start` and keep it running.
 2. Log in once: `pnpm screenshots --login` opens a Chrome window. Log in to your music server, Last.fm and ListenBrainz (or skip Last.fm and ListenBrainz); the window closes by itself once all three are saved. The session is kept in `.screenshots-profile/` (ignored by git), separate from your normal browser profile.

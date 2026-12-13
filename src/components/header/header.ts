@@ -329,7 +329,9 @@ export class Header extends LitElement {
   /* An AdwHeaderBar. On wide screens the view switcher is in the centre of
      every page, and a page pushed onto a view adds a back button at the
      start; its title is in the page. On phones, where the switcher is a bar
-     at the bottom of the screen, the centre has the page's title. The
+     at the bottom of the screen, the centre has the page's title. While
+     the server scans the collection, its progress ring is at the start,
+     after the back button, so the buttons at the end never move. The
      search button and the main menu are at the end of every page; the
      Albums view adds its own menu. */
   render() {
@@ -352,6 +354,7 @@ export class Header extends LitElement {
                 ${chevronLeftIcon}
               </button>`
         }
+        ${this._renderReloading()}
       </div>
       <div class="centre">
         <view-switcher
@@ -363,7 +366,6 @@ export class Header extends LitElement {
         <h1 class="window-title">${this._renderTitle()}</h1>
       </div>
       <div class="end">
-        ${this._renderReloading()}
         ${
           view === 'albums'
             ? html`<albums-menu route=${this.route}></albums-menu>`

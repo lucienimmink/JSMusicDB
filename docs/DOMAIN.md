@@ -65,7 +65,7 @@ changes it. The code is in [`src/utils/player.ts`](../src/utils/player.ts).
 
 The track the player is on, and the full-screen page that shows it
 (`/playing`). That page has large album art, a **visualiser** and the
-playback controls. The small bar at the bottom of the window is the
+playback controls. The small card floating above the page is the
 **player**.
 
 ### Scrobble
@@ -73,8 +73,8 @@ playback controls. The small bar at the bottom of the window is the
 To report a played track to Last.fm or ListenBrainz, so it shows up in the
 user's listening history there. A track counts as played after half its
 length or four minutes, whichever comes first. With **manual scrobbling** on,
-Last.fm scrobbles wait in the **scrobble cache** (`/scrobble-cache`) until the
-user sends them.
+Last.fm scrobbles wait in the **scrobble cache**. Preferences › Accounts shows
+how many are waiting (`/scrobble-cache` opens it there).
 
 ### Accounts
 
@@ -109,8 +109,8 @@ taken from the selected album instead. The code is in
 
 The column browser at `/browse`: album artists, albums and tracks side by
 side, with the current playlist underneath. It is only on wide screens.
-**Browse with columns** in Settings makes it the main way to browse, in place
-of Letters, Artists, Albums and Years. The code is in
+With **Browse with columns** on, in Preferences › Appearance, it is the
+**Browse** view, in place of Artists and Albums. The code is in
 [`src/components/browse/`](../src/components/browse/).
 
 ## The system
@@ -122,7 +122,7 @@ of Letters, Artists, Albums and Years. The code is in
 | **Server**                    | The address of the user's node-mp3stream, entered at sign-in.                                                                                                                                                                          |
 | **Stream**                    | The audio of one track, fetched from the server while it plays. Recovering from a **stalled** stream (no data for 15 seconds) is automatic, up to twice per track.                                                                     |
 | **Scan** / **rescan**         | The server reading the music folder and rebuilding the collection file. **Rescan** in Preferences › Library asks for one; **scan progress** shows as a progress ring in the header bar while it runs, with the details in its popover. |
-| **Last parsed**               | When the app last loaded the collection file, shown in Settings.                                                                                                                                                                       |
+| **Last parsed**               | When the app last loaded the collection file, shown in Preferences › Library.                                                                                                                                                          |
 | **SSE**                       | Server-sent events: the live connection over which node-mp3stream announces scan progress and playback events. See [SSE.md](SSE.md).                                                                                                   |
 | **JWT** / **token**           | The access token node-mp3stream gives after sign-in, sent with every request. It is renewed with a refresh token; when renewal fails, the session has **expired** and the user signs in again.                                         |
 | **Last.fm**                   | An online service for listening history. JSMusicDB uses it for scrobbling, loved tracks, top tracks and artists, similar artists and album art.                                                                                        |
@@ -153,7 +153,7 @@ of Letters, Artists, Albums and Years. The code is in
 
 | Term                            | Meaning                                                                                                                                                                                                                          |
 | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Player**                      | The bar at the bottom of the window, and the `<lit-player>` element behind it, which owns the `<audio>` element. It is only there while something is playing (**active**).                                                       |
+| **Player**                      | The card floating above the page, and the `<lit-player>` element behind it, which owns the `<audio>` element. It is only there while something is playing (**active**).                                                          |
 | **Now playing**                 | The playing track, and the full-screen `/playing` page.                                                                                                                                                                          |
 | **Current track**               | The track the player is on, playing or paused.                                                                                                                                                                                   |
 | **Position**                    | How far into the current track playback is.                                                                                                                                                                                      |
@@ -189,13 +189,13 @@ get, between 10 and 250.
 
 ## Listening history
 
-| Term                  | Meaning                                                                                                                                                                     |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Scrobble**          | See [Scrobble](#scrobble).                                                                                                                                                  |
-| **Manual scrobbling** | Saving Last.fm scrobbles to send later, instead of right away.                                                                                                              |
-| **Scrobble cache**    | The scrobbles waiting to be sent, and the `/scrobble-cache` page that sends them.                                                                                           |
-| **Recently listened** | The last tracks the user played, from Last.fm or ListenBrainz, on the home page.                                                                                            |
-| **New releases**      | Albums from an RSS **feed** the user sets in Settings, on the home page. Releases by artists in the collection link to them; "(Lossless)" in the feed marks them as hi-res. |
+| Term                  | Meaning                                                                                                                                                                                  |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Scrobble**          | See [Scrobble](#scrobble).                                                                                                                                                               |
+| **Manual scrobbling** | Saving Last.fm scrobbles to send later, instead of right away.                                                                                                                           |
+| **Scrobble cache**    | The scrobbles waiting to be sent, counted in Preferences › Accounts.                                                                                                                     |
+| **Recently listened** | The last tracks the user played, from Last.fm or ListenBrainz, on the home page.                                                                                                         |
+| **New releases**      | Albums from an RSS **feed** the user sets in Preferences › Library, on the home page. Releases by artists in the collection link to them; "(Lossless)" in the feed marks them as hi-res. |
 
 ## Accounts and sign-in
 
@@ -257,10 +257,10 @@ details.
 
 ## Words to avoid
 
-| Avoid                               | Say instead                                      | Why                                                                                     |
-| ----------------------------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------- |
-| queue                               | current playlist                                 | JSMusicDB has no separate queue; playing something replaces the current playlist.       |
-| song                                | track                                            | The code and UI say track.                                                              |
-| login (for Last.fm or ListenBrainz) | link                                             | Those accounts are linked and unlinked; only node-mp3stream is signed in to and out of. |
-| library page                        | the page's name (Artists, Albums, Years, Browse) | There is no single library page.                                                        |
-| skin, theme colour                  | accent colour                                    | Theme means light, dark or system.                                                      |
+| Avoid                               | Say instead                               | Why                                                                                     |
+| ----------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------- |
+| queue                               | current playlist                          | JSMusicDB has no separate queue; playing something replaces the current playlist.       |
+| song                                | track                                     | The code and UI say track.                                                              |
+| login (for Last.fm or ListenBrainz) | link                                      | Those accounts are linked and unlinked; only node-mp3stream is signed in to and out of. |
+| library page                        | the view's name (Artists, Albums, Browse) | There is no single library page.                                                        |
+| skin, theme colour                  | accent colour                             | Theme means light, dark or system.                                                      |

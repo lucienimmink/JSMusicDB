@@ -6,12 +6,12 @@ Let people extend JSMusicDB without forking it. A plugin is a zip file that the
 owner of a node-mp3stream server uploads to that server. Every JSMusicDB that
 signs in to the server then loads it. A plugin can:
 
-- add pages, with their own route and entry in the side menu,
+- add pages, with their own route and an entry in the main menu,
 - hook into lifecycle events, such as the app starting, an account changing, a
   track starting or the library being rescanned,
 - add small pieces of UI to the places the app offers for it, such as a panel
   on the home page or an action on the now-playing screen,
-- keep its own settings, shown on the settings page.
+- keep its own settings, shown in Preferences.
 
 This plan explores the idea: what a plugin looks like, what node-mp3stream and
 JSMusicDB each need, the security trade-offs, and how to get there in small
@@ -87,7 +87,7 @@ lyrics-1.2.0.zip
   prefixes the plugin's routes, custom element names and storage, so plugins
   cannot clash with each other or with the app.
 - `jsmusicdb` is the range of plugin API versions it works with. The app skips
-  a plugin whose range it does not satisfy and explains why in the settings.
+  a plugin whose range it does not satisfy and explains why in Preferences.
 - `contributes` lists what the plugin adds, so the app can show the menu
   entries, actions and settings before the plugin's code has loaded, and only
   load the code when it is needed.
@@ -195,7 +195,7 @@ the other services:
   routes, menu entries and actions, without a reload.
 - `activate` runs with a time limit and inside `try`/`catch`. A plugin that
   fails is marked as failed for this session and shown with its error in
-  Settings › Plugins. The rest of the app carries on.
+  Preferences › Plugins. The rest of the app carries on.
 - On `plugins-changed`, it reads the list again and applies the difference.
 
 ### The host API
@@ -232,10 +232,12 @@ mutating what it received.
 - A page is a custom element named `{id}-…`, defined by the plugin. The app
   renders it inside the usual outlet, with view transitions and the shared
   header.
-- Pages appear in the side menu, in a _Plugins_ group below the app's own
-  entries, with the title and icon from the manifest.
+- Pages appear in the main menu, in a _Plugins_ section below Preferences,
+  with the title and icon from the manifest. They open as pushed pages, with
+  a back button. The view switcher keeps to the app's own views: it only has
+  room for three to five.
 - When a page's code fails to load, the outlet shows a short error with a link
-  to Settings › Plugins, instead of an empty page.
+  to Preferences › Plugins, instead of an empty page.
 
 ### Extension points
 
@@ -246,7 +248,7 @@ manifest's `contributes`:
 - `nowPlayingActions`: a button on the now-playing screen.
 - `albumActions`: an action on the album page.
 - `trackActions`: an action in the track info dialog.
-- `settingsPages`: a page under Settings, for plugins whose settings do not fit
+- `settingsPages`: a page in Preferences, for plugins whose settings do not fit
   the declarative rows.
 
 Start with the first two, and add more when a real plugin needs one.
@@ -261,9 +263,9 @@ Start with the first two, and add more when a real plugin needs one.
 - Document the custom properties plugins may rely on and treat them as part of
   the plugin API: renaming one is a breaking change.
 
-### Settings › Plugins
+### Preferences › Plugins
 
-A new settings page, next to Accounts:
+A new page in Preferences, next to Accounts:
 
 - Lists the server's plugins: name, version, author, description and status
   (enabled, disabled, failed to load, needs a newer JSMusicDB).
@@ -367,12 +369,12 @@ client in JSMusicDB.
 ### 2. Host with lifecycle hooks
 
 Add `PluginService`, the host API for lifecycle, playback, library, settings,
-storage and notifications, and Settings › Plugins with enable, disable and
+storage and notifications, and Preferences › Plugins with enable, disable and
 errors. Ship the webhook scrobbler as the first example.
 
 ### 3. Pages
 
-Plugin routes, the _Plugins_ group in the side menu, shared styles and
+Plugin routes, the _Plugins_ section in the main menu, shared styles and
 `host.lit`. Ship the lyrics plugin.
 
 ### 4. Extension points
@@ -392,7 +394,7 @@ they need.
 ## Risks
 
 - **Security.** Plugins in the page can read every secret the app holds. This
-  is the main reason for the hybrid approach and the warning in the settings.
+  is the main reason for the hybrid approach and the warning in Preferences.
 - **API lock-in.** Every event, command and CSS custom property plugins can
   see becomes something the app cannot change freely. Keep the first API
   small, and version it.

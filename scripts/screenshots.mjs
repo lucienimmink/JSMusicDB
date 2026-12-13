@@ -22,7 +22,9 @@ const OUTPUT = resolve('public/assets');
 
 const VIEWPORTS = {
   wide: { width: 1920, height: 1040, suffix: '' },
-  narrow: { width: 651, height: 951, suffix: '-xs' },
+  // below the app's 576px breakpoint, so the phone layout shows: the view
+  // switcher as a bar at the bottom and the view's title in the header bar
+  narrow: { width: 540, height: 789, suffix: '-xs' },
 };
 
 const THEMES = ['light', 'dark'];
