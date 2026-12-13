@@ -30,7 +30,6 @@ import {
   type Playlist,
 } from '../../utils/player';
 import { getSettingByName } from '../../utils/settings';
-import { seekFraction, setSeekHover } from '../../utils/seekbar';
 import { isFling, SwipeRecognizer, type SwipeEnd } from '../../utils/swipe';
 import type { AlbumArt } from '../album-art/album-art';
 import { startViewTransition } from '../../utils/view-transitions';
@@ -54,24 +53,22 @@ export class NowPlaying extends LitElement {
   private nextArtElements!: NodeListOf<HTMLElement>;
   @query('dialog')
   private dialog!: HTMLDialogElement | null;
-  @queryAll('album-art')
-  private albumArtElements!: NodeListOf<AlbumArt>;
   @property()
-  route: string;
+  route = '';
   @property({ type: Boolean })
-  hasError: boolean;
+  hasError = false;
   @state()
-  track: Track | null;
+  track: Track | null = null;
   @state()
-  isShuffled: boolean;
+  isShuffled = false;
   @state()
-  hasCanvas: boolean;
+  hasCanvas = false;
   @state()
-  smallArt: boolean;
+  smallArt = false;
   @state()
-  classicVis: boolean;
+  classicVis = false;
   @state()
-  isBottomShown: boolean;
+  isBottomShown = false;
   @state()
   private playlistProgress: number | undefined;
   @state()
@@ -84,7 +81,7 @@ export class NowPlaying extends LitElement {
   private leftTrackId: string | undefined;
   private leftTrackTimer: number | undefined;
   @state()
-  playlist: Playlist | null;
+  playlist: Playlist | null = null;
   visualizer: AudioMotionAnalyzer | undefined;
   private visualizeTimer: number | undefined;
   private visualizeGeneration = 0;
@@ -122,31 +119,20 @@ export class NowPlaying extends LitElement {
     },
   );
 
-  static get styles() {
-    return [
-      container,
-      progress,
-      seekbar,
-      buttons,
-      controls,
-      frostedGlass,
-      trackList,
-      nowPlaying,
-      smallMuted,
-      motion,
-    ];
-  }
+  static styles = [
+    container,
+    progress,
+    seekbar,
+    buttons,
+    controls,
+    frostedGlass,
+    trackList,
+    nowPlaying,
+    smallMuted,
+    motion,
+  ];
   constructor() {
     super();
-    this.route = '';
-    this.isShuffled = false;
-    this.hasCanvas = false;
-    this.smallArt = false;
-    this.classicVis = false;
-    this.isBottomShown = false;
-    this.playlist = null;
-    this.track = null;
-    this.hasError = false;
     Promise.all([
       getSettingByName('visual'),
       getSettingByName('classicVis'),
@@ -330,15 +316,6 @@ export class NowPlaying extends LitElement {
     tmp.isPlaying = false;
     tmp.isPaused = false;
     return tmp;
-  }
-  _setPosition(e: MouseEvent | TouchEvent) {
-    if (!this.track) return;
-    const point = 'changedTouches' in e ? e.changedTouches[0] : e;
-    const perc = seekFraction(point, e.currentTarget as HTMLElement);
-    this.playback.value?.setPosition((this.track.duration / 1000) * perc);
-  }
-  _setHoverPosition(e: PointerEvent) {
-    if (this.track) setSeekHover(e, this.track.duration);
   }
   _previous() {
     if (this._canSlide('previous')) return void this._slideArt('previous');
@@ -548,14 +525,6 @@ export class NowPlaying extends LitElement {
     event.preventDefault();
     this._closeModal();
   }
-  async updated() {
-    const albumArtElements = this.albumArtElements;
-    albumArtElements?.forEach(albumArt => {
-      if (albumArt.offsetWidth && albumArt.dimension !== albumArt.offsetWidth) {
-        albumArt.setAttribute('dimension', String(albumArt.offsetWidth));
-      }
-    });
-  }
   render() {
     return renderNowPlaying({
       titleKey: this.titleKey,
@@ -576,8 +545,7 @@ export class NowPlaying extends LitElement {
       isShuffled: this.isShuffled,
       artSwipe: this.artSwipe,
       controlsSwipe: this.controlsSwipe,
-      onSeek: event => this._setPosition(event),
-      onSeekHover: event => this._setHoverPosition(event),
+      onSeek: seconds => this.playback.value?.setPosition(seconds),
       onOpenModal: () => this._openModal(),
       onCloseModal: () => this._closeModal(),
       onCancelModal: event => this._cancelModal(event),

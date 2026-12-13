@@ -1,8 +1,8 @@
-import { LitElement, css, html, nothing } from 'lit';
-import { customElement, query } from 'lit/decorators.js';
+import { css, html, nothing } from 'lit';
+import { customElement } from 'lit/decorators.js';
 import boxedList from '../../styles/boxed-list';
 import dialog from '../../styles/dialog';
-import { timesIcon } from '../icons/times';
+import { AppDialog, DIALOG_ID, dialogHeader } from '../dialog/app-dialog';
 
 type Shortcut = { title: string; subtitle?: string; keys: string[][] };
 
@@ -48,75 +48,66 @@ const SECTIONS: { title: string; shortcuts: Shortcut[] }[] = [
  * its keys. The playback keys are the media keys of a keyboard or headset.
  */
 @customElement('shortcuts-dialog')
-export class ShortcutsDialog extends LitElement {
-  @query('dialog')
-  private dialog?: HTMLDialogElement;
+export class ShortcutsDialog extends AppDialog {
+  static styles = [
+    boxedList,
+    dialog,
+    css`
+      :host {
+        display: contents;
+      }
+      dialog {
+        --dialog-width: 32rem;
+      }
+      .sections {
+        display: grid;
+        gap: 1.5rem;
+        padding: 0 1rem 1.5rem;
+      }
+      section {
+        display: grid;
+        gap: 0.75rem;
+      }
+      h3 {
+        margin: 0;
+        padding-inline: 0.125rem;
+        font-size: 0.9375rem;
+        font-weight: 700;
+      }
+      .boxed-list {
+        list-style: none;
+      }
+      .keys {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: end;
+        align-items: center;
+        gap: 0.25rem;
+        font-size: 0.875rem;
+      }
+      .combination {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+      }
+      .or {
+        opacity: var(--dim-opacity);
+      }
+      kbd {
+        min-width: 1.5em;
+        padding: 0.125rem 0.5rem;
+        border-radius: var(--radius-small);
+        background: var(--button-bg);
+        box-shadow: inset 0 -1px var(--border-colour);
+        font: inherit;
+        font-weight: 700;
+        text-align: center;
+      }
+    `,
+  ];
 
-  static get styles() {
-    return [
-      boxedList,
-      dialog,
-      css`
-        :host {
-          display: contents;
-        }
-        dialog {
-          --dialog-width: 32rem;
-        }
-        .sections {
-          display: grid;
-          gap: 1.5rem;
-          padding: 0 1rem 1.5rem;
-        }
-        section {
-          display: grid;
-          gap: 0.75rem;
-        }
-        h3 {
-          margin: 0;
-          padding-inline: 0.125rem;
-          font-size: 0.9375rem;
-          font-weight: 700;
-        }
-        .boxed-list {
-          list-style: none;
-        }
-        .keys {
-          display: flex;
-          flex-wrap: wrap;
-          justify-content: end;
-          align-items: center;
-          gap: 0.25rem;
-          font-size: 0.875rem;
-        }
-        .combination {
-          display: inline-flex;
-          align-items: center;
-          gap: 0.25rem;
-        }
-        .or {
-          opacity: var(--dim-opacity);
-        }
-        kbd {
-          min-width: 1.5em;
-          padding: 0.125rem 0.5rem;
-          border-radius: var(--radius-small);
-          background: var(--button-bg);
-          box-shadow: inset 0 -1px var(--border-colour);
-          font: inherit;
-          font-weight: 700;
-          text-align: center;
-        }
-      `,
-    ];
-  }
-
-  async show() {
-    await this.updateComplete;
-    if (!this.dialog?.open) this.dialog?.showModal();
-  }
-  close() {
-    this.dialog?.close();
+  show() {
+    return this.showModal();
   }
   private _keys(keys: string[][]) {
     return html`<span class="keys">
@@ -132,22 +123,16 @@ export class ShortcutsDialog extends LitElement {
     </span>`;
   }
   render() {
-    return html`<dialog aria-labelledby="shortcuts-title" closedby="any">
-      <header class="dialog-header">
-        <span class="start"></span>
-        <h2 class="dialog-title" id="shortcuts-title">Keyboard Shortcuts</h2>
-        <span class="end">
-          <button
-            type="button"
-            class="header-button close-button"
-            aria-label="Close"
-            title="Close"
-            @click=${this.close}
-          >
-            ${timesIcon}
-          </button>
-        </span>
-      </header>
+    return html`<dialog
+      id=${DIALOG_ID}
+      aria-labelledby="shortcuts-title"
+      closedby="any"
+    >
+      ${dialogHeader(
+        html`<h2 class="dialog-title" id="shortcuts-title">
+          Keyboard Shortcuts
+        </h2>`,
+      )}
       <div class="dialog-content">
         <div class="sections">
           ${SECTIONS.map(

@@ -35,9 +35,9 @@ export class AlbumDetails extends LitElement {
   @query('album-art-overlay')
   private overlay?: AlbumArtOverlay;
   @property()
-  artist: string;
+  artist = '';
   @property()
-  album: string;
+  album = '';
 
   private readonly details = new Task(this, {
     task: async ([artist, album]) =>
@@ -48,7 +48,7 @@ export class AlbumDetails extends LitElement {
     return this.details.value === undefined ? DUMMY_ALBUM : this.details.value;
   }
   @state()
-  replayGainApplied: boolean;
+  replayGainApplied = false;
   @state()
   private heroArt: string | null = null;
 
@@ -62,15 +62,17 @@ export class AlbumDetails extends LitElement {
     },
   );
 
-  static get styles() {
-    return [container, buttons, albumDetails, smallMuted, responsive, motion];
-  }
+  static styles = [
+    container,
+    buttons,
+    albumDetails,
+    smallMuted,
+    responsive,
+    motion,
+  ];
 
   constructor() {
     super();
-    this.artist = '';
-    this.album = '';
-    this.replayGainApplied = false;
     void this._doToggleSettings();
   }
 

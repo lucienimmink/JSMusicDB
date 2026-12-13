@@ -1,0 +1,86 @@
+// @vitest-environment happy-dom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { TOAST_TIMEOUT, type AppToast } from './app-toast';
+import './app-toast';
+import { ToastEvent } from './toast-event';
+
+const mount = async () => {
+  const toast = document.createElement('app-toast') as AppToast;
+  document.body.append(toast);
+  await toast.updateComplete;
+  return toast;
+};
+const text = (toast: AppToast) =>
+  toast.shadowRoot!.querySelector('.title')?.textContent?.trim();
+const spinner = (toast: AppToast) =>
+  toast.shadowRoot!.querySelector('loading-indicator');
+const settle = async (toast: AppToast) => {
+  await vi.advanceTimersByTimeAsync(0);
+  await toast.updateComplete;
+};
+
+describe('<app-toast>', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    document.body.replaceChildren();
+  });
+
+  it('shows a toast in a live region, and hides it after a while', async () => {
+    const toast = await mount();
+    window.dispatchEvent(new ToastEvent('Saved'));
+    await toast.updateComplete;
+    expect(toast.shadowRoot!.querySelector('[role=status]')).not.toBeNull();
+    expect(text(toast)).toBe('Saved');
+    expect(spinner(toast)).toBeNull();
+
+    await vi.advanceTimersByTimeAsync(TOAST_TIMEOUT);
+    await toast.updateComplete;
+    expect(text(toast)).toBeUndefined();
+  });
+
+  it('waits with a spinner, then says how it went', async () => {
+    const toast = await mount();
+    const { promise, resolve } = Promise.withResolvers<string>();
+    window.dispatchEvent(new ToastEvent('Working…', { pending: promise }));
+    await toast.updateComplete;
+    expect(text(toast)).toBe('Working…');
+    expect(spinner(toast)).not.toBeNull();
+
+    // it stays while it waits
+    await vi.advanceTimersByTimeAsync(TOAST_TIMEOUT * 2);
+    expect(text(toast)).toBe('Working…');
+
+    resolve('Done');
+    await settle(toast);
+    expect(text(toast)).toBe('Done');
+    expect(spinner(toast)).toBeNull();
+  });
+
+  it('says it failed when what it waits for fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const toast = await mount();
+    window.dispatchEvent(
+      new ToastEvent('Working…', {
+        pending: Promise.reject(new Error('no')),
+        failure: 'It did not work',
+      }),
+    );
+    await settle(toast);
+    expect(text(toast)).toBe('It did not work');
+  });
+
+  it('stays closed once closed', async () => {
+    const toast = await mount();
+    const { promise, resolve } = Promise.withResolvers<string>();
+    window.dispatchEvent(new ToastEvent('Working…', { pending: promise }));
+    await toast.updateComplete;
+    toast.shadowRoot!.querySelector<HTMLButtonElement>('.close')!.click();
+    await toast.updateComplete;
+    expect(text(toast)).toBeUndefined();
+
+    resolve('Done');
+    await settle(toast);
+    expect(text(toast)).toBeUndefined();
+  });
+});

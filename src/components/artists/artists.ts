@@ -31,9 +31,9 @@ const isHeader = (item: ArtistListItem): item is LetterHeader =>
 @customElement('artists-nav')
 export class LetterNav extends LitElement {
   @property()
-  activeroute: string;
+  activeroute = '';
   @property({ type: Boolean })
-  hasVisiblePlayer: boolean;
+  hasVisiblePlayer = false;
 
   private readonly list = new Task(this, {
     task: async () => {
@@ -59,9 +59,7 @@ export class LetterNav extends LitElement {
     () => this.artists,
     isHeader,
   );
-  static get styles() {
-    return [container, headers, smallMuted, virtualScroll];
-  }
+  static styles = [container, headers, smallMuted, virtualScroll];
   _handleJump = ({ label }: JumpEvent) => {
     const scroller = this.shadowRoot?.querySelector('lit-virtualizer');
     const index = this.artists.findIndex(
@@ -77,11 +75,6 @@ export class LetterNav extends LitElement {
       library.on('refresh', () => void this.list.run(), { signal });
     },
   );
-  constructor() {
-    super();
-    this.activeroute = '';
-    this.hasVisiblePlayer = false;
-  }
   private _openJumpList(current: string | number) {
     this.renderRoot.querySelector<JumpList>('jump-list')?.open(current);
   }

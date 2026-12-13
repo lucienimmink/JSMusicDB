@@ -4,13 +4,16 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  '@addasoft/musicdbcore@2.0.1': 8a321dc83d828b12e43e8711832c8db0257aa4008390242203d54d7200d1e8f2
+
 importers:
 
   .:
     dependencies:
       '@addasoft/musicdbcore':
         specifier: 2.0.1
-        version: 2.0.1(diacritics-normalizr@1.0.3)(fuse.js@7.5.0)
+        version: 2.0.1(patch_hash=8a321dc83d828b12e43e8711832c8db0257aa4008390242203d54d7200d1e8f2)(diacritics-normalizr@1.0.3)(fuse.js@7.5.0)
       '@lit-labs/router':
         specifier: ^0.1.4
         version: 0.1.4
@@ -26,12 +29,6 @@ importers:
       audiomotion-analyzer:
         specifier: ^4.5.4
         version: 4.5.4
-      diacritics-normalizr:
-        specifier: ^1.0.3
-        version: 1.0.3
-      fast-average-color:
-        specifier: ^9.6.0
-        version: 9.6.0
       fuse.js:
         specifier: ^7.5.0
         version: 7.5.0
@@ -44,9 +41,6 @@ importers:
       openapi-typesafe-fetch:
         specifier: 1.0.0-rc.16
         version: 1.0.0-rc.16
-      tslib:
-        specifier: ^2.9.1
-        version: 2.9.1
     devDependencies:
       '@custom-elements-manifest/analyzer':
         specifier: ^0.11.0
@@ -2042,10 +2036,6 @@ packages:
     resolution: {integrity: sha512-KfYbmpRm0VbLjEvVa9yGwCi9GI34xvi7A/HXYWQO65CSD2u3MczUJSuwXKFIxlGsgBQizV9q5J9NHj4VG0n+pA==}
     engines: {node: '>=12.0.0'}
 
-  fast-average-color@9.6.0:
-    resolution: {integrity: sha512-ysLmWrUZb0E7WJ0ikJaXrbo0qEHBS3R6zT8aYlSknpiIzd8hJ+O1Gv3Gi4VNl1pO8YZGREC3vjWK7uqk/49ZuA==}
-    engines: {node: '>= 12'}
-
   fast-deep-equal@3.1.3:
     resolution: {integrity: sha512-f3qQ9oQy9j2AhBe/H9VC91wLmKBCCU/gDOnKNAYG5hswO7BLKj09Hc5HYNz9cGI++xlpDCIgDaitVs03ATR84Q==}
 
@@ -3477,7 +3467,7 @@ packages:
 
 snapshots:
 
-  '@addasoft/musicdbcore@2.0.1(diacritics-normalizr@1.0.3)(fuse.js@7.5.0)':
+  '@addasoft/musicdbcore@2.0.1(patch_hash=8a321dc83d828b12e43e8711832c8db0257aa4008390242203d54d7200d1e8f2)(diacritics-normalizr@1.0.3)(fuse.js@7.5.0)':
     dependencies:
       diacritics-normalizr: 1.0.3
       fuse.js: 7.5.0
@@ -5385,8 +5375,6 @@ snapshots:
   eta@4.6.1: {}
 
   expect-type@1.4.0: {}
-
-  fast-average-color@9.6.0: {}
 
   fast-deep-equal@3.1.3: {}
 

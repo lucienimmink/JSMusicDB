@@ -9,9 +9,7 @@ import gridItem from '../../styles/grid-item';
 
 @customElement('artist-in-grid')
 export class ArtistInGrid extends LitElement {
-  static get styles() {
-    return [smallMuted, gridItem, panel, frostedGlass];
-  }
+  static styles = [smallMuted, gridItem, panel, frostedGlass];
   @property({ attribute: false })
   artist: Artist | undefined;
 

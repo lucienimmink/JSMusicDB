@@ -14,7 +14,7 @@ import type { Artist } from '../musicdb';
 @customElement('artists-in-letter')
 export class Letter extends LitElement {
   @property()
-  letter: string;
+  letter = '';
   private readonly artists = new Task(this, {
     task: async ([letter]) =>
       (await musicdb).letters[
@@ -23,9 +23,7 @@ export class Letter extends LitElement {
     args: () => [this.letter],
   });
 
-  static get styles() {
-    return [smallMuted, panel, grid, pageTitle];
-  }
+  static styles = [smallMuted, panel, grid, pageTitle];
   protected readonly library = new ServiceConsumer(
     this,
     libraryContext,
@@ -33,10 +31,6 @@ export class Letter extends LitElement {
       library.on('refresh', () => void this.artists.run(), { signal });
     },
   );
-  constructor() {
-    super();
-    this.letter = '';
-  }
   private _renderArtist(artist: Artist) {
     return html` <artist-in-grid .artist=${artist}></artist-in-grid> `;
   }

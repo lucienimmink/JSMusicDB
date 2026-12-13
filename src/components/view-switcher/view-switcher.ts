@@ -1,7 +1,5 @@
 import { html, LitElement, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
-import { navigationContext } from '../../services/contexts';
-import { ServiceConsumer } from '../../services/service-consumer';
 import viewSwitcher from '../../styles/view-switcher';
 import { VIEWS, type ViewId } from '../../utils/views';
 import { albumsIcon } from '../icons/albums';
@@ -43,18 +41,7 @@ export class ViewSwitcher extends LitElement {
   @property({ attribute: false })
   routes: Partial<Record<ViewId, string>> = {};
 
-  private readonly navigation = new ServiceConsumer(this, navigationContext);
-
-  static get styles() {
-    return [viewSwitcher];
-  }
-
-  private _go(e: MouseEvent, path: string) {
-    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
-    e.preventDefault();
-    if (path !== location.pathname) history.pushState({ path }, '', path);
-    this.navigation.value?.navigate(path);
-  }
+  static styles = [viewSwitcher];
 
   render() {
     return html`<nav aria-label="Views">
@@ -73,7 +60,6 @@ export class ViewSwitcher extends LitElement {
             <a
               href=${path}
               aria-current=${current ? (this.top ? 'page' : 'true') : nothing}
-              @click=${(e: MouseEvent) => this._go(e, path)}
             >
               <span class="icon" aria-hidden="true">${ICONS[id]}</span>
               <span class="label">${title}</span>

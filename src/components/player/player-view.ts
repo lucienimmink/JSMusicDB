@@ -1,6 +1,5 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
-import { styleMap } from 'lit/directives/style-map.js';
 import { heartIcon, lovedHeartIcon } from '../icons/heart';
 import { nextIcon } from '../icons/next';
 import { pauseIcon } from '../icons/pause';
@@ -10,6 +9,7 @@ import { randomIcon } from '../icons/random';
 import { timesIcon } from '../icons/times';
 import type { Track } from '../musicdb';
 import { renderDisc } from '../track/disc-view';
+import { renderSeekBar } from './seek-bar';
 import { slideInClass, type SlideDirection } from '../../utils/animations';
 
 interface PlayerViewModel {
@@ -31,8 +31,7 @@ interface PlayerViewModel {
   onCanPlay: () => void;
   onPlaying: () => void;
   onLoadStart: () => void;
-  onSeek: (event: Event) => void;
-  onSeekHover: (event: PointerEvent) => void;
+  onSeek: (seconds: number) => void;
   onPrevious: () => void;
   onTogglePlayPause: () => void;
   onNext: () => void;
@@ -147,28 +146,8 @@ const renderArt = (player: PlayerViewModel, track: Track) => html`
   </app-link>
 `;
 
-const renderProgressBar = (player: PlayerViewModel, track: Track) => html`
-  <div
-    class="progress"
-    @click=${player.onSeek}
-    @pointermove=${player.onSeekHover}
-  >
-    <div class="track">
-      <div
-        class="progress-bar progress-buffered-bar"
-        style=${styleMap({
-          '--progress-perc': (track.buffered.end / track.duration) * 100 + '%',
-        })}
-      ></div>
-      <div
-        class="progress-bar ${player.isPlaying ? '' : 'paused'}"
-        style=${styleMap({
-          '--progress-perc': (track.position / track.duration) * 100 + '%',
-        })}
-      ></div>
-    </div>
-  </div>
-`;
+const renderProgressBar = (player: PlayerViewModel, track: Track) =>
+  renderSeekBar({ track, onSeek: player.onSeek });
 
 const renderAudioTag = (player: PlayerViewModel) =>
   keyed(

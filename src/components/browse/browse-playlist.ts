@@ -14,7 +14,6 @@ import {
   type Playlist,
 } from '../../utils/player';
 import { getSettingByName } from '../../utils/settings';
-import { followScroll } from '../../utils/follow-scroll';
 import musicdb from '../musicdb';
 import '../album-art/album-art';
 import '../album/album-art-overlay';
@@ -22,6 +21,7 @@ import type { AlbumArtOverlay } from '../album/album-art-overlay';
 import '../app-link/app-link';
 import '../track/track';
 import { renderTrackInList } from '../track/track-in-list-view';
+import { followScroll } from '../../utils/follow-scroll';
 import type { Album, Track } from '../musicdb';
 
 const signature = (playlist: Playlist | null) =>
@@ -73,104 +73,102 @@ export class BrowsePlaylist extends LitElement {
   private refreshes = 0;
   private latestRefresh: Promise<void> = Promise.resolve();
 
-  static get styles() {
-    return [
-      smallMuted,
-      trackList,
-      css`
-        /* A preferences-style page: it scrolls as a whole, with the
-           playlist's title above its tracks in a boxed list. */
-        :host {
-          display: block;
-          min-height: 0;
-          overflow-y: auto;
-          overscroll-behavior: contain;
-          /* following the playing track scrolls smoothly */
-          --follow-scroll: smooth;
-          @media (prefers-reduced-motion: reduce) {
-            --follow-scroll: auto;
-          }
+  static styles = [
+    smallMuted,
+    trackList,
+    css`
+      /* A preferences-style page: it scrolls as a whole, with the
+         playlist's title above its tracks in a boxed list. */
+      :host {
+        display: block;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        /* following the playing track scrolls smoothly */
+        --follow-scroll: smooth;
+        @media (prefers-reduced-motion: reduce) {
+          --follow-scroll: auto;
         }
-        .page {
-          display: grid;
-          gap: 1.5rem;
-          box-sizing: border-box;
-          /* the floating player covers the end of the pane: room to scroll
-             the last track clear of it */
-          padding: 1.5rem 1.5rem calc(3rem + var(--player-height, 0px));
+      }
+      .page {
+        display: grid;
+        gap: 1.5rem;
+        box-sizing: border-box;
+        /* the floating player covers the end of the pane: room to scroll
+           the last track clear of it */
+        padding: 1.5rem 1.5rem calc(3rem + var(--player-height, 0px));
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+        min-width: 0;
+        h2 {
+          margin: 0;
+          font-size: 1.5rem;
+          font-weight: 800;
         }
-        header {
-          display: flex;
-          align-items: center;
-          gap: 1.5rem;
-          min-width: 0;
-          h2 {
-            margin: 0;
-            font-size: 1.5rem;
-            font-weight: 800;
-          }
-          p {
-            margin: 0;
-          }
-          h2,
-          p {
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-          }
-          app-link {
-            color: inherit;
-          }
+        p {
+          margin: 0;
         }
-        .details {
-          display: grid;
-          gap: 0.25rem;
-          min-width: 0;
-        }
-        album-art {
-          flex: none;
-          width: 128px;
-          height: 128px;
-          border-radius: var(--radius-medium);
+        h2,
+        p {
           overflow: hidden;
-          box-shadow: var(--card-shadow);
-          cursor: pointer;
-          &:focus-visible {
-            outline: 2px solid var(--focus-ring);
-            outline-offset: 2px;
-          }
-          /* the large art in the overlay takes over its transition name */
-          &:has(~ album-art-overlay[open]) {
-            view-transition-name: none !important;
-          }
+          text-overflow: ellipsis;
+          white-space: nowrap;
         }
-        /* rows are positioned absolutely: give them the full width */
-        lit-virtualizer > * {
-          box-sizing: border-box;
-          inline-size: 100%;
+        app-link {
+          color: inherit;
         }
-        .disc {
-          display: grid;
-          gap: 0.5rem;
+      }
+      .details {
+        display: grid;
+        gap: 0.25rem;
+        min-width: 0;
+      }
+      album-art {
+        flex: none;
+        width: 128px;
+        height: 128px;
+        border-radius: var(--radius-medium);
+        overflow: hidden;
+        box-shadow: var(--card-shadow);
+        cursor: pointer;
+        &:focus-visible {
+          outline: 2px solid var(--focus-ring);
+          outline-offset: 2px;
         }
-        .disc-title {
-          margin: 0;
-          padding-inline: 0.125rem;
-          font-size: 1rem;
-          font-weight: 700;
+        /* the large art in the overlay takes over its transition name */
+        &:has(~ album-art-overlay[open]) {
+          view-transition-name: none !important;
         }
-        .empty {
-          display: grid;
-          place-items: center;
-          min-height: 100%;
-          margin: 0;
-          padding: 1rem;
-          box-sizing: border-box;
-          text-align: center;
-        }
-      `,
-    ];
-  }
+      }
+      /* rows are positioned absolutely: give them the full width */
+      lit-virtualizer > * {
+        box-sizing: border-box;
+        inline-size: 100%;
+      }
+      .disc {
+        display: grid;
+        gap: 0.5rem;
+      }
+      .disc-title {
+        margin: 0;
+        padding-inline: 0.125rem;
+        font-size: 1rem;
+        font-weight: 700;
+      }
+      .empty {
+        display: grid;
+        place-items: center;
+        min-height: 100%;
+        margin: 0;
+        padding: 1rem;
+        box-sizing: border-box;
+        text-align: center;
+      }
+    `,
+  ];
 
   protected readonly settingsService = new ServiceConsumer(
     this,

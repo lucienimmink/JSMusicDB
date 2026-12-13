@@ -90,12 +90,36 @@ describe('@addasoft/musicdbcore 2 (TypeScript source)', () => {
     expect(core.years['1969'].albums).toHaveLength(1);
   });
 
-  it('returns undefined for unknown artists and searches typed models', () => {
+  it('returns undefined for unknown artists and searches typed models', async () => {
     const core = parse();
 
     expect(core.getArtistByName('Nobody')).toBeUndefined();
-    expect(core.searchTrack('come together').map(t => t.id)).toContain('t1');
-    expect(core.searchAlbum('abbey').map(a => a.name)).toContain('Abbey Road');
+    expect((await core.searchTrack('come together')).map(t => t.id)).toContain(
+      't1',
+    );
+    expect((await core.searchAlbum('abbey')).map(a => a.name)).toContain(
+      'Abbey Road',
+    );
+  });
+
+  it('groups artists under their first letter without its accent', () => {
+    const core = new musicdbcore();
+    core.parseSourceJson(
+      ['Émilie Simon', 'Øystein Sevåg', 'Ærosmith'].map((artist, i) =>
+        row({
+          id: `x${i}`,
+          artist,
+          albumartist: artist,
+          album: `Album ${i}`,
+          title: `Track ${i}`,
+          number: 1,
+          file: `x/${i}.mp3`,
+        }),
+      ),
+      true,
+    );
+
+    expect(Object.keys(core.letters).sort()).toEqual(['A', 'E', 'O']);
   });
 
   it('continues with the next album and wraps to the next artist', () => {

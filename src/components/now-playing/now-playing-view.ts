@@ -14,6 +14,7 @@ import { playIcon } from '../icons/play';
 import { playlistsIcon } from '../icons/playlists';
 import { previousIcon } from '../icons/previous';
 import { randomIcon } from '../icons/random';
+import { renderSeekBar } from '../player/seek-bar';
 import { renderTrackInList } from '../track/track-in-list-view';
 import './../track/track.js';
 import type { Track } from '../musicdb';
@@ -45,8 +46,7 @@ interface NowPlayingViewModel {
   isShuffled: boolean;
   artSwipe: SwipeRecognizer;
   controlsSwipe: SwipeRecognizer;
-  onSeek: (event: MouseEvent) => void;
-  onSeekHover: (event: PointerEvent) => void;
+  onSeek: (seconds: number) => void;
   onOpenModal: () => void;
   onCancelModal: (event: Event) => void;
   onCloseModal: () => void;
@@ -66,7 +66,6 @@ const renderBackdrop = (track: Track) =>
       objectFit="cover"
       transparent
       no-lazy
-      static
       .album=${track.album.name}
       .artist=${track.album.artist.albumArtist || track.album.artist.name}
     ></album-art>
@@ -106,7 +105,6 @@ const renderArt = (
     <album-art
       objectFit="contain"
       transparent
-      static
       no-lazy
       .album=${track.album.name}
       .artist=${track.album.artist.albumArtist || track.album.artist.name}
@@ -127,7 +125,6 @@ const renderArt = (
               .mbid=${player.track.album.mbid}
               dimension="${player.modalDimension}"
               visible="true"
-              ?static=${true}
               @click=${player.onCloseModal}
             ></album-art>
           </dialog>`
@@ -169,28 +166,7 @@ const renderTimeControls = (player: PlayingViewModel) => html`
     <span class="time start"
       >${formatClock(player.track.position, player.track.duration)}</span
     >
-    <div
-      class="progress"
-      @click=${player.onSeek}
-      @pointermove=${player.onSeekHover}
-    >
-      <div class="track">
-        <div
-          class="progress-bar progress-buffered-bar"
-          style=${styleMap({
-            '--progress-perc':
-              (player.track.buffered.end / player.track.duration) * 100 + '%',
-          })}
-        ></div>
-        <div
-          class="progress-bar ${player.track.isPlaying ? '' : 'paused'}"
-          style=${styleMap({
-            '--progress-perc':
-              (player.track.position / player.track.duration) * 100 + '%',
-          })}
-        ></div>
-      </div>
-    </div>
+    ${renderSeekBar({ track: player.track, onSeek: player.onSeek })}
     <span class="time stop">${formatClock(player.track.duration)}</span>
   </div>
 `;

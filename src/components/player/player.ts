@@ -50,11 +50,12 @@ import {
 } from '../../utils/player';
 import type { Track } from '../musicdb';
 import { getSettingByName } from '../../utils/settings';
-import { seekFraction, setSeekHover } from '../../utils/seekbar';
 import { renderPlayer } from './player-view';
 
 const ONEMINUTE = 1 * 60 * 1000;
 const FOURMINUTES = 4 * ONEMINUTE;
+/** Last.fm only takes tracks longer than this. */
+const MIN_SCROBBLE_DURATION = 30 * 1000;
 const STREAM_STALL_TIMEOUT_MS = 15000;
 const MAX_STREAM_STALL_RECOVERIES = 2;
 
@@ -67,32 +68,30 @@ const dbToGain = (db: number) => Math.pow(10, db / 20);
 @customElement('lit-player')
 export class Album extends LitElement {
   @property()
-  route: string;
+  route = '';
   @state()
   playlist: Playlist | undefined;
   /* a state, so a resumed track shows at once, before the browser lets its
      audio start (after the first click on the page) */
   @state()
-  track: Track | null;
+  track: Track | null = null;
   @state()
-  isPlaying: boolean;
+  isPlaying = false;
+  hasScrobbled = false;
   @state()
-  timePlayed: number;
-  hasScrobbled: boolean;
+  isLoved = false;
+  art = '';
   @state()
-  isLoved: boolean;
-  art: string;
+  isShuffled = false;
+  useDynamicAccentColor = false;
+  gain = 0;
   @state()
-  isShuffled: boolean;
-  useDynamicAccentColor: boolean;
-  gain: number;
+  hasErrorWhilePlaying = false;
+  doNavigateToAlbum = false;
+  listenbrainzToken = '';
   @state()
-  hasErrorWhilePlaying: boolean;
-  doNavigateToAlbum: boolean;
-  @state()
-  listenbrainzToken: string;
-  @state()
-  private audioGeneration: number;
+  private audioGeneration = 0;
+  private listeners: AbortController | undefined;
 
   @query('audio')
   private audioElement!: HTMLAudioElement | null;
@@ -144,35 +143,18 @@ export class Album extends LitElement {
     },
   );
 
-  static get styles() {
-    return [
-      progress,
-      seekbar,
-      controls,
-      responsive,
-      buttons,
-      player,
-      smallMuted,
-      motion,
-    ];
-  }
+  static styles = [
+    progress,
+    seekbar,
+    controls,
+    responsive,
+    buttons,
+    player,
+    smallMuted,
+    motion,
+  ];
   constructor() {
     super();
-    this.route = '';
-    this.track = null;
-    this.isPlaying = false;
-    this.timePlayed = 0;
-    this.hasScrobbled = false;
-    this.isLoved = false;
-    this.art = '';
-    this.isShuffled = false;
-    this.useDynamicAccentColor = false;
-    this.gain = 0;
-    this.hasErrorWhilePlaying = false;
-    this.doNavigateToAlbum = false;
-    this.listenbrainzToken = '';
-    this.audioGeneration = 0;
-
     getCurrentPlaylist().then(playlist => {
       this.playlist = playlist;
       getCurrentTime().then(time => {
@@ -214,13 +196,17 @@ export class Album extends LitElement {
   }
   connectedCallback() {
     super.connectedCallback();
-    window.addEventListener('pagehide', this._flushPosition);
-    document.addEventListener('visibilitychange', this._flushPosition);
+    this.listeners = new AbortController();
+    const { signal } = this.listeners;
+    window.addEventListener('pagehide', this._flushPosition, { signal });
+    document.addEventListener('visibilitychange', this._flushPosition, {
+      signal,
+    });
   }
   disconnectedCallback() {
     super.disconnectedCallback();
-    window.removeEventListener('pagehide', this._flushPosition);
-    document.removeEventListener('visibilitychange', this._flushPosition);
+    this.listeners?.abort();
+    this.listeners = undefined;
     this._flushPosition();
     this.playback.value?.setAudioSource(undefined);
     playingAccentArt(null);
@@ -419,10 +405,7 @@ export class Album extends LitElement {
         track: track,
         type: PLAY_PLAYER,
       });
-      this.timePlayed = Math.floor(performance.now());
-      if (!this.hasScrobbled && this.timePlayed > ONEMINUTE) {
-        this._scrobble();
-      }
+      if (!this.hasScrobbled) this._scrobble();
       if (player.duration) {
         navigator.mediaSession.setPositionState({
           duration: player.duration,
@@ -434,6 +417,7 @@ export class Album extends LitElement {
   _scrobble() {
     const track = this.track;
     if (!track) return;
+    if (track.duration <= MIN_SCROBBLE_DURATION) return;
     if (track.position > FOURMINUTES || track.position > track.duration / 2) {
       scrobbleTrack(track);
       if (this.listenbrainzToken) {
@@ -452,32 +436,20 @@ export class Album extends LitElement {
       this.playback.value?.publishScrobble(track, this.isLoved);
     }
   }
+  /**
+   * Tells the system what plays, art or not. The art is the image the
+   * Cloudinary URL fetches: full size, not the player's thumbnail.
+   */
   _onloadstart() {
     const track = this.track;
     if (!track) return;
-    let imageType;
-    let artlocation;
-    if (this.art) {
-      imageType = this.art.split('.').pop();
-      const url = this.art.split('https://');
-      if (url.length > 1) {
-        artlocation = `https://${url.pop()}`;
-      }
-    }
-    if (imageType && artlocation) {
-      navigator.mediaSession.metadata = new MediaMetadata({
-        title: track.title,
-        artist: track.trackArtist,
-        album: track.album?.name ?? '',
-        artwork: [
-          {
-            src: artlocation,
-            sizes: '1000x1000',
-            type: `image/${imageType}`,
-          },
-        ],
-      });
-    }
+    const original = this.art.lastIndexOf('https://');
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: track.title,
+      artist: track.trackArtist,
+      album: track.album?.name ?? '',
+      artwork: original === -1 ? [] : [{ src: this.art.slice(original) }],
+    });
   }
   _onplay() {
     const track = this.track;
@@ -784,17 +756,6 @@ export class Album extends LitElement {
     this._stop();
     await setCurrentTime(0);
   }
-  _setPosition(e: MouseEvent | TouchEvent) {
-    const track = this.track;
-    if (!track) return;
-    const point = 'changedTouches' in e ? e.changedTouches[0] : e;
-    const perc = seekFraction(point, e.currentTarget as HTMLElement);
-    const pos = (track.duration / 1000) * perc;
-    this._play(pos);
-  }
-  _setHoverPosition(e: PointerEvent) {
-    if (this.track) setSeekHover(e, this.track.duration);
-  }
   _toggleLoved() {
     const track = this.track;
     if (!track) return;
@@ -886,8 +847,7 @@ export class Album extends LitElement {
         this._resetStreamStallRecovery();
       },
       onLoadStart: () => this._onloadstart(),
-      onSeek: event => this._setPosition(event as MouseEvent),
-      onSeekHover: event => this._setHoverPosition(event),
+      onSeek: seconds => void this._play(seconds),
       onPrevious: () => this._previous(),
       onTogglePlayPause: () => this._togglePlayPause(),
       onNext: () => this._next(),

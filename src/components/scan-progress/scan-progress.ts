@@ -16,83 +16,81 @@ export class ScanProgress extends PopoverMenu {
   @property({ type: Number })
   progress: number | undefined;
 
-  static get styles() {
-    return [
-      mainMenu,
-      css`
-        /* in the accent colour, as the progress bar in the popover is */
-        .ring,
-        loading-indicator {
-          color: var(--primary);
-          transition: var(--colour-transition);
+  static styles = [
+    mainMenu,
+    css`
+      /* in the accent colour, as the progress bar in the popover is */
+      .ring,
+      loading-indicator {
+        color: var(--primary);
+        transition: var(--colour-transition);
+      }
+      .ring {
+        display: block;
+        width: 18px;
+        height: 18px;
+        rotate: -90deg;
+        circle {
+          fill: none;
+          stroke: currentColor;
+          stroke-width: 3;
         }
-        .ring {
-          display: block;
-          width: 18px;
-          height: 18px;
-          rotate: -90deg;
-          circle {
-            fill: none;
-            stroke: currentColor;
-            stroke-width: 3;
-          }
-          .track {
-            opacity: 0.25;
-          }
-          .bar {
-            stroke-linecap: round;
-            transition:
-              stroke-dashoffset 0.3s ease-out,
-              var(--colour-transition);
-            @media (prefers-reduced-motion: reduce) {
-              transition: none;
-            }
+        .track {
+          opacity: 0.25;
+        }
+        .bar {
+          stroke-linecap: round;
+          transition:
+            stroke-dashoffset 0.3s ease-out,
+            var(--colour-transition);
+          @media (prefers-reduced-motion: reduce) {
+            transition: none;
           }
         }
-        loading-indicator {
-          width: 18px;
-        }
-        [popover] {
-          box-sizing: border-box;
-          width: 18rem;
-          padding: 12px;
-        }
-        .title {
-          margin: 0;
-          font-weight: 700;
-        }
-        .subtitle {
-          margin: 0.25rem 0 0.75rem;
-          font-size: 0.875rem;
-          opacity: var(--dim-opacity);
-        }
-        /* GtkProgressBar: a thin accent bar on a faint track */
-        progress {
-          display: block;
-          width: 100%;
-          height: 6px;
-          appearance: none;
-          border: 0;
-          border-radius: 999px;
-          overflow: hidden;
+      }
+      loading-indicator {
+        width: 18px;
+      }
+      [popover] {
+        box-sizing: border-box;
+        width: 18rem;
+        padding: 12px;
+      }
+      .title {
+        margin: 0;
+        font-weight: 700;
+      }
+      .subtitle {
+        margin: 0.25rem 0 0.75rem;
+        font-size: 0.875rem;
+        opacity: var(--dim-opacity);
+      }
+      /* GtkProgressBar: a thin accent bar on a faint track */
+      progress {
+        display: block;
+        width: 100%;
+        height: 6px;
+        appearance: none;
+        border: 0;
+        border-radius: 999px;
+        overflow: hidden;
+        background: var(--progress-background);
+        color: var(--primary);
+        &::-webkit-progress-bar {
           background: var(--progress-background);
-          color: var(--primary);
-          &::-webkit-progress-bar {
-            background: var(--progress-background);
-          }
-          &::-webkit-progress-value {
-            border-radius: 999px;
-            background: var(--primary);
-            transition: width 0.3s ease-out;
-          }
-          &::-moz-progress-bar {
-            border-radius: 999px;
-            background: var(--primary);
-          }
         }
-      `,
-    ];
-  }
+        &::-webkit-progress-value {
+          border-radius: 999px;
+          background: var(--primary);
+          transition: width 0.3s ease-out;
+        }
+        &::-moz-progress-bar {
+          border-radius: 999px;
+          background: var(--primary);
+        }
+      }
+    `,
+  ];
 
   private get known() {
     return typeof this.progress === 'number' && !Number.isNaN(this.progress);
@@ -126,7 +124,7 @@ export class ScanProgress extends PopoverMenu {
   render() {
     return html`
       <button
-        class="menu-button ${this.open ? 'open' : ''}"
+        class="menu-button"
         popovertarget="scan-progress"
         aria-haspopup="dialog"
         @pointerdown=${() => (this.byPointer = true)}

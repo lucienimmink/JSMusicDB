@@ -1,48 +1,46 @@
-import { html, LitElement, nothing, PropertyValues } from 'lit';
-import { customElement, property } from 'lit/decorators.js';
-import smallMuted from '../../styles/small-muted';
+import { html, nothing, PropertyValues } from 'lit';
+import { customElement, property, state } from 'lit/decorators.js';
+import popoverMenu from '../../styles/popover-menu';
 import trackNav from '../../styles/track-nav';
 import { playerContext } from '../../services/contexts';
+import { artistPath, trackAlbumPath } from '../../services/navigation-service';
 import type { PlayerTrackUpdate } from '../../services/player-service';
 import { ServiceConsumer } from '../../services/service-consumer';
 import { pauseIcon } from '../icons/pause';
 import { playIcon } from '../icons/play';
-import { infoIcon } from '../icons/info';
-import buttons from '../../styles/buttons';
+import { viewMoreIcon } from '../icons/view-more';
+import { PopoverMenu } from '../main-menu/popover-menu';
+import { ToastEvent } from '../toast/toast-event';
 import { OpenTrackInfoEvent } from './track-info-event';
 import type { Track } from '../musicdb';
 import { formatClock } from '../../utils/time';
 import { hasMoreDiscs } from './disc-view';
 
 @customElement('track-in-list')
-export class TrackInList extends LitElement {
+export class TrackInList extends PopoverMenu {
   @property()
-  track: Track | null;
+  track: Track | null = null;
   @property({ type: String })
-  type: string;
+  type = 'album';
   @property({ type: String })
-  context: string;
+  context = '';
   @property({ type: Boolean })
-  showAlbum: boolean;
+  showAlbum = false;
   @property({ type: Boolean, reflect: true })
-  isActive: boolean;
+  isActive = false;
   @property({ type: Boolean })
-  showDisc: boolean;
+  showDisc = true;
   @property({ type: Number })
   playcount: number | undefined;
+  /** In a listbox, which moves the focus itself: the menu button is not a tab stop. */
+  @property({ type: Boolean, attribute: 'in-listbox' })
+  inListbox = false;
+  /** Whether the track is loved on Last.fm, looked up when its menu opens;
+   *  undefined until then, and without Last.fm. */
+  @state()
+  private loved: boolean | undefined;
 
-  static get styles() {
-    return [smallMuted, trackNav, buttons];
-  }
-  constructor() {
-    super();
-    this.track = null;
-    this.type = 'album';
-    this.context = '';
-    this.showAlbum = false;
-    this.isActive = false;
-    this.showDisc = true;
-  }
+  static styles = [trackNav, popoverMenu];
   protected readonly playback = new ServiceConsumer(
     this,
     playerContext,
@@ -72,106 +70,231 @@ export class TrackInList extends LitElement {
     super.disconnectedCallback();
     this.isActive = false;
   }
-  protected updated(_changedProperties: PropertyValues): void {
-    if (_changedProperties.has('track')) {
+  protected willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has('track') && changed.get('track')?.id !== this.track?.id) {
+      this.loved = undefined;
+    }
+    if (changed.has('track')) {
       this.isActive = !!(this.track?.isPlaying || this.track?.isPaused);
     }
   }
 
+  /** The duration; under it the time played, in the playing row, or the
+   *  file type in a list of tracks from many albums. */
   private _renderTime() {
-    return html`${formatClock(this.track?.duration ?? 0)} <br />
-      ${
-        this.track?.isPlaying || this.track?.isPaused
-          ? html`
-              <span class="small muted if-active"
-                >${formatClock(this.track?.position ?? 0, this.track?.duration)}</span
-              >
-            `
-          : nothing
-      }
-      ${
-        this.type !== 'album' && !this.track?.isPlaying && !this.track?.isPaused
-          ? html` <span class="small muted">${this.track?.type}</span> `
-          : nothing
-      }`;
+    const track = this.track;
+    const below = this.isActive
+      ? formatClock(track?.position ?? 0, track?.duration)
+      : this.type !== 'album'
+        ? track?.type
+        : undefined;
+    return html`<span class="time">
+      <span>${formatClock(track?.duration ?? 0)}</span>
+      ${below ? html`<span class="time-below">${below}</span>` : nothing}
+    </span>`;
   }
   private get _showsDisc() {
     return (
       this.showDisc && this.context !== 'album' && hasMoreDiscs(this.track)
     );
   }
-  private _renderNumber() {
-    return this._showsDisc
-      ? html`<span class="disc">${this.track?.disc} &bull;</span>
-          ${this.track?.number}`
-      : html` ${this.track?.number} `;
+  /** Playing or paused, as an icon with its word for assistive technology. */
+  private _renderState() {
+    const playing = this.track?.isPlaying;
+    return html`<span class="state"
+      >${playing ? playIcon : pauseIcon}<span class="sr-only"
+        >${playing ? 'Playing' : 'Paused'}</span
+      ></span
+    >`;
   }
-  private _showInfo(e: Event) {
-    e.stopPropagation();
-    e.stopImmediatePropagation();
+  private _renderNumber() {
+    if (this.isActive) return this._renderState();
+    return this._showsDisc
+      ? html`${this.track?.disc} &bull; ${this.track?.number}`
+      : this.track?.number;
+  }
+  private _renderSubtitle() {
+    const parts = [
+      this.track?.trackArtist,
+      this.showAlbum ? this.track?.album?.name : undefined,
+      this.playcount === undefined
+        ? undefined
+        : `Played ${this.playcount} ${this.playcount === 1 ? 'time' : 'times'}`,
+    ].filter(Boolean);
+    return parts.length
+      ? html`<span class="subtitle">${parts.join(' • ')}</span>`
+      : nothing;
+  }
+  private _showInfo() {
+    this._close();
     if (this.track) this.dispatchEvent(new OpenTrackInfoEvent(this.track));
   }
+  /** Opening the menu looks up whether the track is loved. */
+  private _menuToggle = (e: ToggleEvent) => {
+    this._onToggle(e);
+    const track = this.track;
+    if (e.newState !== 'open' || !track) return;
+    void import('./track-actions')
+      .then(actions => actions.lovedState(track))
+      .then(loved => {
+        if (this.track?.id === track.id) this.loved = loved;
+      });
+  };
+  private async _toggleLoved() {
+    const track = this.track;
+    if (!track || this.loved === undefined) return;
+    this._close();
+    const loved = !this.loved;
+    this.loved = loved;
+    try {
+      const actions = await import('./track-actions');
+      await actions.setLoved(track, loved, this.playback.value);
+    } catch (error) {
+      console.error('Unable to change the loved state:', error);
+      if (this.track?.id === track.id) this.loved = !loved;
+    }
+  }
+  /** Builds the radio, which takes a while: a toast says so, and then
+   *  that it plays, or that it could not be made. */
+  private _startArtistRadio() {
+    const track = this.track;
+    const name = track?.album?.artist?.name;
+    if (!track || !name) return;
+    this._close();
+    const playback = this.playback.value;
+    const pending = import('./track-actions')
+      .then(actions => actions.startArtistRadio(track, playback))
+      .then(() => `Playing artist radio for ${name}`);
+    this.dispatchEvent(
+      new ToastEvent(`Creating artist radio for ${name}…`, {
+        pending,
+        failure: `Could not create an artist radio for ${name}`,
+      }),
+    );
+  }
+  /** A link in the menu navigates; the menu closes behind it. */
+  private _followLink() {
+    this.menu?.hidePopover?.();
+  }
+  /**
+   * The menu, in sections as a GtkPopoverMenu: what to play and Last.fm,
+   * where to go, and the properties. Going to the album is left out where
+   * the list is that album.
+   */
+  private _renderMenu() {
+    const track = this.track;
+    const artist = track?.album?.artist;
+    const item = (label: string, action: () => void) =>
+      html`<button role="menuitem" tabindex="-1" @click=${action}>
+        ${label}
+      </button>`;
+    const link = (label: string, href: string) =>
+      html`<a
+        role="menuitem"
+        tabindex="-1"
+        href=${href}
+        @click=${this._followLink}
+        >${label}</a
+      >`;
+    return html`
+      ${artist ? item('Start artist radio', () => this._startArtistRadio()) : nothing}
+      ${
+        this.loved === undefined
+          ? nothing
+          : item(this.loved ? 'Unlove track' : 'Love track', () =>
+              this._toggleLoved(),
+            )
+      }
+      ${
+        artist
+          ? html`<div role="separator"></div>
+              ${
+                this.type !== 'album'
+                  ? link('Go to album', trackAlbumPath({ ...track, artist }))
+                  : nothing
+              }
+              ${link('Go to artist', artistPath(artist))}
+              <div role="separator"></div>`
+          : nothing
+      }
+      ${item('Properties', () => this._showInfo())}
+    `;
+  }
+  /** The menu lives in the row: its clicks do not play the track, and its
+   *  keys do not move a listbox around it or run the app's shortcuts. */
+  private _contain(e: Event) {
+    e.stopPropagation();
+  }
+  private _menuKeydown(e: KeyboardEvent) {
+    this._onKeydown(e);
+    e.stopPropagation();
+  }
+  /**
+   * An activatable AdwActionRow: the number (or the playing state), the
+   * title over a dimmed subtitle, the time, and a menu button at the end,
+   * all centred in the row's height. Outside a listbox the title is a
+   * button that stretches over the whole row, so the row takes the focus
+   * and plays with Enter or Space, as a click on it does; in a listbox
+   * the list does that itself.
+   */
   render() {
+    const numbered = this.type === 'album';
+    const title = this.track?.title;
     return html`
       <div
         class="track ${this.isActive ? 'active' : ''} ${
-          this.context === 'album' ? 'album-track' : ''
+          this.inListbox ? 'in-listbox' : ''
         }"
       >
         ${
-          this.type === 'album'
-            ? html`
-                <span class="num ${this._showsDisc ? 'with-disc' : ''}">
-                  ${
-                    this.isActive
-                      ? html`
-                          ${
-                            this.track?.isPlaying
-                              ? html`${playIcon}`
-                              : html`${pauseIcon}`
-                          }
-                        `
-                      : this._renderNumber()
-                  }
-                </span>
-              `
+          numbered
+            ? html`<span class="num ${this._showsDisc ? 'with-disc' : ''}"
+                >${this._renderNumber()}</span
+              >`
             : nothing
         }
-        <span class="title">
-          ${
-            this.type !== 'album'
-              ? html`
-                  ${
-                    this.isActive
-                      ? html`
-                          ${
-                            this.track?.isPlaying
-                              ? html`${playIcon}`
-                              : html`${pauseIcon}`
-                          }
-                        `
-                      : nothing
-                  }
-                `
-              : nothing
-          }
-          ${this.track?.title}${
-            this.playcount === undefined
-              ? nothing
-              : html` <span class="small muted"
-                  >(${this.playcount} ${this.playcount === 1 ? 'time' : 'times'}
-                  played)</span
-                >`
-          }
-          <br />
-          <span class="small muted"
-            >${this.track?.trackArtist}${
-              this.showAlbum ? html` • ${this.track?.album?.name}` : nothing
+        <span class="text">
+          <span class="title"
+            >${!numbered && this.isActive ? this._renderState() : nothing}${
+              this.inListbox
+                ? html`<span class="label">${title}</span>`
+                : html`<button type="button" class="label activate">
+                    ${title}
+                  </button>`
             }</span
           >
+          ${this._renderSubtitle()}
         </span>
-        <span class="info" @click=${this._showInfo}>${infoIcon}</span>
-        <span class="time"> ${this._renderTime()} </span>
+        ${this._renderTime()}
+        <button
+          type="button"
+          class="menu-button"
+          popovertarget="track-menu"
+          aria-haspopup="menu"
+          aria-label="Track menu"
+          title="Track menu"
+          tabindex=${this.inListbox ? -1 : nothing}
+          @pointerdown=${() => (this.byPointer = true)}
+          @keydown=${(e: KeyboardEvent) => {
+            this.byPointer = false;
+            this._contain(e);
+          }}
+          @click=${this._contain}
+        >
+          ${viewMoreIcon}
+        </button>
+        <div
+          id="track-menu"
+          popover
+          role="menu"
+          tabindex="-1"
+          aria-label="Track menu"
+          @toggle=${this._menuToggle}
+          @keydown=${this._menuKeydown}
+          @click=${this._contain}
+        >
+          ${this._renderMenu()}
+        </div>
       </div>
     `;
   }

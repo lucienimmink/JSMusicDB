@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest';
 import { LibraryService } from './library-service';
 import { dialogForRoute, NavigationService } from './navigation-service';
@@ -8,6 +9,7 @@ import {
   type PlayerTrack,
 } from './player-service';
 import { SettingsService } from './settings-service';
+import { FakeNavigation } from '../test/fake-navigation';
 
 const settingsStore = vi.hoisted(() => new Map<string, unknown>());
 vi.mock('../utils/settings', () => ({
@@ -152,10 +154,10 @@ describe('NavigationService', () => {
     const classes = new Set<string>();
     return {
       classList: {
-        contains: (name: string) => classes.has(name),
         toggle: (name: string, force: boolean) =>
           force ? classes.add(name) : classes.delete(name),
       },
+      matches: () => classes.has('playing'),
       classes,
     };
   };
@@ -163,75 +165,83 @@ describe('NavigationService', () => {
   it('locks scrolling except on the now playing view', () => {
     const root = createRoot();
     const navigation = new NavigationService(() => root as any);
-
     navigation.setScrollLocked(true);
     expect(root.classes.has('noscroll')).toBe(true);
     navigation.setScrollLocked(false);
     expect(root.classes.has('noscroll')).toBe(false);
-
-    root.classes.add('np');
+    // the app shell has its playing attribute: html:has(...) matches
+    root.classes.add('playing');
     navigation.setScrollLocked(true);
     expect(root.classes.has('noscroll')).toBe(false);
   });
 
-  it('routes to the album of a track and replaces the history entry', () => {
-    const replaceState = vi.fn();
-    vi.stubGlobal('history', { replaceState });
-    const navigation = new NavigationService(() => undefined);
-    const paths: string[] = [];
-    navigation.on('navigate', ({ path }) => paths.push(path));
-
+  it('routes to the album of a track in place of the current entry', () => {
+    const fake = new FakeNavigation();
+    const navigation = new NavigationService(
+      () => undefined,
+      () => fake as any,
+    );
     navigation.showTrackAlbum({
       id: 'track-1',
       artist: { letter: { escapedLetter: 'B' }, escapedName: 'Beatles' },
       album: { escapedName: 'Abbey%20Road' },
     });
-
-    const path = '/letter/B/artist/Beatles/album/Abbey%20Road';
-    expect(replaceState).toHaveBeenCalledWith({}, '', `${path}?id=track-1`);
-    expect(paths).toEqual([path]);
-    vi.unstubAllGlobals();
+    expect(fake.entries).toEqual([
+      {
+        url: '/letter/B/artist/Beatles/album/Abbey%20Road?id=track-1',
+        type: 'replace',
+      },
+    ]);
   });
 
   it('selects the track in the column browser while it is open', () => {
-    const replaceState = vi.fn();
-    vi.stubGlobal('history', { replaceState });
-    vi.stubGlobal('location', { pathname: '/browse/ABBA' });
-    const navigation = new NavigationService(() => undefined);
-    const paths: string[] = [];
-    navigation.on('navigate', ({ path }) => paths.push(path));
-
+    history.replaceState(null, '', '/browse/ABBA');
+    const fake = new FakeNavigation();
+    const navigation = new NavigationService(
+      () => undefined,
+      () => fake as any,
+    );
     navigation.showTrackAlbum({
       id: 'track-1',
       artist: { escapedName: 'VARIOUS%20ARTISTS' },
       album: { escapedName: 'HITS' },
     });
-
-    const path = '/browse/VARIOUS%20ARTISTS/HITS';
-    expect(replaceState).toHaveBeenCalledWith({ path }, '', path);
-    expect(paths).toEqual([path]);
-    vi.unstubAllGlobals();
+    expect(fake.entries).toEqual([
+      { url: '/browse/VARIOUS%20ARTISTS/HITS', type: 'replace' },
+    ]);
   });
 
   it('goes back while the page before is the app’s, or else up', () => {
-    const back = vi.fn();
-    const replaceState = vi.fn();
-    vi.stubGlobal('history', { back, replaceState });
-    const navigation = new NavigationService(() => undefined);
-    const paths: string[] = [];
-    navigation.on('navigate', ({ path }) => paths.push(path));
+    const fake = new FakeNavigation();
+    const navigation = new NavigationService(
+      () => undefined,
+      () => fake as any,
+    );
 
-    vi.stubGlobal('navigation', { canGoBack: true });
+    fake.canGoBack = true;
     navigation.goBack('/letter/C/artist/CURE');
-    expect(back).toHaveBeenCalledOnce();
-    expect(paths).toEqual([]);
+    expect(fake.entries).toEqual([{ url: '', type: 'traverse' }]);
 
-    vi.stubGlobal('navigation', { canGoBack: false });
+    fake.canGoBack = false;
     navigation.goBack('/letter/C/artist/CURE/album/DISINTEGRATION');
-    const up = '/letter/C/artist/CURE';
-    expect(replaceState).toHaveBeenCalledWith({ path: up }, '', up);
-    expect(paths).toEqual([up]);
-    vi.unstubAllGlobals();
+    expect(fake.entries.at(-1)).toEqual({
+      url: '/letter/C/artist/CURE',
+      type: 'replace',
+    });
+  });
+
+  it('pushes a new entry, or replaces the current one', () => {
+    const fake = new FakeNavigation();
+    const navigation = new NavigationService(
+      () => undefined,
+      () => fake as any,
+    );
+    navigation.navigate('/artists');
+    navigation.navigate('/albums', { replace: true });
+    expect(fake.entries).toEqual([
+      { url: '/artists', type: 'push' },
+      { url: '/albums', type: 'replace' },
+    ]);
   });
 
   it('asks for a dialog, at a page', () => {

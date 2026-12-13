@@ -45,28 +45,28 @@ import type { Playlist } from '../../utils/player';
 @customElement('playlists-nav')
 export class LetterNav extends LitElement {
   @property()
-  activeroute: string;
+  activeroute = '';
   @state()
-  max: number;
+  max = PLAYLIST_SIZE.default;
   @property()
-  current: Playlist | null;
+  current: Playlist | null = null;
   @property()
-  lastFMUserName: string;
+  lastFMUserName = '';
   @property()
-  playlistId: string;
+  playlistId = '';
   @state()
-  hasListenBrainzToken: boolean;
+  hasListenBrainzToken = false;
   @state()
-  showStartArtistSelection: boolean;
+  showStartArtistSelection = false;
   @state()
-  playlist: Playlist | null;
+  playlist: Playlist | null = null;
   @state()
-  artists: Artist[];
+  artists: Artist[] = [];
   @state()
-  loading: boolean;
+  loading = false;
   @state()
-  newPlaylistLength: number;
-  currentPlaylistId: string;
+  newPlaylistLength = 0;
+  currentPlaylistId = '';
   private syncedPlaylist: unknown = null;
   private syncedTrackState = '';
   private readonly playback = new ServiceConsumer(
@@ -115,20 +115,18 @@ export class LetterNav extends LitElement {
     },
   );
 
-  static get styles() {
-    return [
-      headers,
-      container,
-      smallMuted,
-      responsive,
-      buttons,
-      forms,
-      boxedList,
-      trackList,
-      playlists,
-      splitView,
-    ];
-  }
+  static styles = [
+    headers,
+    container,
+    smallMuted,
+    responsive,
+    buttons,
+    forms,
+    boxedList,
+    trackList,
+    playlists,
+    splitView,
+  ];
   protected async willUpdate(
     _changedProperties: PropertyValues<this>,
   ): Promise<void> {
@@ -266,7 +264,6 @@ export class LetterNav extends LitElement {
     e.preventDefault();
     const switchTo = (e.target as HTMLSelectElement).value;
     const path = `/playlists/${switchTo}`;
-    window.history.pushState({ path }, '', path);
     this.navigation.value?.navigate(path);
   }
   _reloadPlaylist(id: string) {
@@ -329,21 +326,6 @@ export class LetterNav extends LitElement {
   }
   private async _loadListenBrainzToken() {
     this.hasListenBrainzToken = !!(await getSettingByName('listenbrainzToken'));
-  }
-  constructor() {
-    super();
-    this.activeroute = '';
-    this.current = null;
-    this.lastFMUserName = '';
-    this.playlist = null;
-    this.showStartArtistSelection = false;
-    this.artists = [];
-    this.loading = false;
-    this.max = PLAYLIST_SIZE.default;
-    this.playlistId = '';
-    this.hasListenBrainzToken = false;
-    this.currentPlaylistId = '';
-    this.newPlaylistLength = 0;
   }
   render() {
     return renderPlaylists({

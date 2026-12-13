@@ -1,6 +1,6 @@
 import { formatClock } from './time';
 
-export const seekFraction = (e: MouseEvent | Touch, bar: HTMLElement) => {
+const seekFraction = (e: MouseEvent | Touch, bar: HTMLElement) => {
   const { left, width } = bar.getBoundingClientRect();
   return width ? Math.min(Math.max((e.clientX - left) / width, 0), 1) : 0;
 };

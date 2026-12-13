@@ -84,6 +84,15 @@ export default css`
       filter: blur(4px);
       opacity: 0.8;
     }
+    .placeholder {
+      box-sizing: border-box;
+      background: var(--background-album-art);
+      fill: none;
+      stroke: var(--default-art-color);
+      stroke-width: 4;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
     > a:hover {
       background: var(--hover-bg);
     }

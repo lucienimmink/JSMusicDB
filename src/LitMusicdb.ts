@@ -3,6 +3,7 @@ import { customElement, query, state } from 'lit/decorators.js';
 import { provide } from '@lit/context';
 import './components/album-art/album-art';
 import './components/app-link/app-link';
+import './components/toast/app-toast';
 import './components/header/header';
 import './components/search/search-bar';
 import './components/letter-nav/letter-nav';
@@ -16,7 +17,6 @@ import musicdb, {
 import { html as staticHtml, literal } from 'lit/static-html.js';
 import router from './routes';
 import litMusicdb from './styles/lit-musicdb';
-import { dark, light } from './styles/themes';
 import { getSK } from './utils/lastfm-session';
 import { isListenBrainzSetUp } from './utils/listenbrainz-session';
 import { launchQueue } from './utils/launch-queue';
@@ -26,7 +26,6 @@ import {
   initLoginPreview,
   type LoginPreview,
 } from './utils/login-preview';
-import { setDocumentStyles } from './utils/document-styles';
 import { startViewTransition } from './utils/view-transitions';
 import { getSettingByName } from './utils/settings';
 import {
@@ -138,7 +137,7 @@ export class LitMusicdb extends LitElement {
   updates: UpdateService = updateService;
 
   @state()
-  showPlayer: boolean;
+  showPlayer = false;
   /** With the column browser on, it is a view of its own on wide screens. */
   @state()
   browseColumns = false;
@@ -152,15 +151,15 @@ export class LitMusicdb extends LitElement {
   @state()
   private viewRoutes: Partial<Record<ViewId, string>> = {};
   @state()
-  loading: boolean;
+  loading = true;
   @state()
-  hasData: boolean;
+  hasData = false;
   @state()
-  hasSK: boolean;
+  hasSK = true;
   @state()
-  hasToken: boolean;
+  hasToken = true;
   @state()
-  hasListenBrainz: boolean;
+  hasListenBrainz = true;
   /** Dev server only: a sign-in screen shown without signing out. */
   @state()
   loginPreview: LoginPreview | null = null;
@@ -169,7 +168,7 @@ export class LitMusicdb extends LitElement {
   private stopLoginPreview: (() => void) | undefined;
 
   @state()
-  route: string;
+  route = '';
   /**
    * The route the outlet shows, which the routes check before they render.
    * It follows `route` inside the view transition, so the old page is still
@@ -178,13 +177,13 @@ export class LitMusicdb extends LitElement {
   outletRoute = '';
 
   @state()
-  letter: string;
+  letter = '';
   @state()
-  artist: string;
+  artist = '';
   @state()
-  album: string;
+  album = '';
 
-  appRouter: Routes;
+  appRouter: Routes = router(this);
 
   /** The dialogs loaded so far; each stays in the page once loaded. */
   @state()
@@ -192,33 +191,11 @@ export class LitMusicdb extends LitElement {
 
   private listeners: AbortController | undefined;
 
-  static get styles() {
-    return [litMusicdb];
-  }
+  static styles = [litMusicdb];
 
-  constructor() {
-    super();
-    this.route = '';
-    this.showPlayer = false;
-    this.loading = true;
-    this.hasData = false;
-    this.hasSK = true;
-    this.hasToken = true;
-    this.hasListenBrainz = true;
-
-    this.letter = '';
-    this.artist = '';
-    this.album = '';
-
-    this.appRouter = router(this);
-  }
   connectedCallback() {
     super.connectedCallback();
-    window.addEventListener('popstate', this._handlePopState);
-    window.addEventListener('keydown', this._handleKeydown);
-    this.addEventListener(OpenTrackInfoEvent.eventName, this._openTrackInfo);
-    this.addEventListener(AlbumArtEvent.eventName, this._setAlbumArt);
-    this._listenToServices();
+    this._listen();
     void getSettingByName('browseColumns').then(
       on => (this.browseColumns = !!on),
     );
@@ -231,29 +208,37 @@ export class LitMusicdb extends LitElement {
           this.loginPreviewBanner = showBanner;
         },
       );
-      this.addEventListener(CLOSE_LOGIN_PREVIEW, this._closeLoginPreview);
+      this.addEventListener(CLOSE_LOGIN_PREVIEW, this._closeLoginPreview, {
+        signal: this.listeners?.signal,
+      });
     }
     this._init();
   }
   disconnectedCallback() {
     super.disconnectedCallback();
-    window.removeEventListener('popstate', this._handlePopState);
-    window.removeEventListener('keydown', this._handleKeydown);
-    this.removeEventListener(OpenTrackInfoEvent.eventName, this._openTrackInfo);
-    this.removeEventListener(AlbumArtEvent.eventName, this._setAlbumArt);
     this.listeners?.abort();
     this.listeners = undefined;
     this.stopLoginPreview?.();
     this.stopLoginPreview = undefined;
-    this.removeEventListener(CLOSE_LOGIN_PREVIEW, this._closeLoginPreview);
   }
   private _closeLoginPreview = () => {
     this.loginPreview = null;
   };
-  private _listenToServices() {
+  /** Everything the app listens to, until it is disconnected. */
+  private _listen() {
     this.listeners?.abort();
     this.listeners = new AbortController();
     const { signal } = this.listeners;
+    globalThis.navigation?.addEventListener('navigate', this._intercept, {
+      signal,
+    });
+    window.addEventListener('keydown', this._handleKeydown, { signal });
+    this.addEventListener(OpenTrackInfoEvent.eventName, this._openTrackInfo, {
+      signal,
+    });
+    this.addEventListener(AlbumArtEvent.eventName, this._setAlbumArt, {
+      signal,
+    });
     this.player.on(
       'active-change',
       ({ active }) => {
@@ -270,23 +255,16 @@ export class LitMusicdb extends LitElement {
     this.settings.on('change', change => this._doToggleSetting(change), {
       signal,
     });
-    systemDarkMode.addEventListener(
-      'change',
-      async () => {
-        if ((await getSettingByName('theme')) === 'system') {
-          void this._getTheme(true);
-        }
-      },
-      { signal },
-    );
+    // the CSS follows the system's colour scheme; the window's colour,
+    // from the meta tag, is set from it
+    systemDarkMode.addEventListener('change', () => syncThemeColor(), {
+      signal,
+    });
     this.session.on(
       'account-change',
       ({ account }) => void this._accountChanged(account),
       { signal },
     );
-    this.navigation.on('navigate', ({ path }) => void this._changeUrl(path), {
-      signal,
-    });
     this.navigation.on(
       'dialog-request',
       ({ dialog, page }) => void this._openDialog(dialog, page),
@@ -333,8 +311,31 @@ export class LitMusicdb extends LitElement {
     await modal?.updateComplete;
     modal?.open(track);
   };
-  private _handlePopState = (event: PopStateEvent) => {
-    this._changeUrl(event.state?.path);
+  /**
+   * Every navigation within the app, from a link, from the navigation
+   * service, or Back and Forward, shows its page in place. Downloads,
+   * reloads and other origins are left to the browser. The app scrolls and
+   * moves the focus itself, as it did before the Navigation API.
+   */
+  private _intercept = (event: NavigateEvent) => {
+    if (
+      !event.canIntercept ||
+      event.hashChange ||
+      event.downloadRequest !== null ||
+      event.formData ||
+      event.navigationType === 'reload'
+    ) {
+      return;
+    }
+    const url = new URL(event.destination.url);
+    if (url.origin !== location.origin) return;
+    event.intercept({
+      scroll: 'manual',
+      focusReset: 'manual',
+      handler: async () => {
+        await this._changeUrl(url.pathname);
+      },
+    });
   };
   private _initServiceWorkerRefresh() {
     if ('serviceWorker' in window.navigator) {
@@ -441,29 +442,31 @@ export class LitMusicdb extends LitElement {
     if (step) void SETUP_STEPS[step].load();
     if (this.showPlayer) void import('./components/player/player');
   }
-  protected _changeUrl(url = '/') {
-    // Preferences are a dialog over Home now: an old address opens it.
+  /**
+   * Where an address leads instead, or null when it shows as it is. An old
+   * preferences address opens its dialog over Home.
+   */
+  private _rewrite(url: string): string | null {
     const dialog = dialogForRoute(url);
     if (dialog) {
-      window.history.replaceState({ path: '/' }, '', '/');
       void this._openDialog(dialog.dialog, dialog.page);
-      url = '/';
+      return '/';
     }
     // pages that became part of a view
     const redirect = redirectFor(url);
-    if (redirect) {
-      window.history.replaceState({ path: redirect }, '', redirect);
-      url = redirect;
-    }
+    if (redirect) return redirect;
     // with the column browser on, where it fits, an artist or album opens
     // in it
-    const browse =
-      this.browseColumns && matchMedia(BROWSE_FITS).matches
-        ? browsePathFor(url)
-        : null;
-    if (browse) {
-      window.history.replaceState({ path: browse }, '', browse);
-      url = browse;
+    return this.browseColumns && matchMedia(BROWSE_FITS).matches
+      ? browsePathFor(url)
+      : null;
+  }
+  protected _changeUrl(url = '/') {
+    const rewrite = this._rewrite(url);
+    if (rewrite) {
+      // a navigation of its own, in place of this one
+      this.navigation.navigate(rewrite, { replace: true });
+      return;
     }
     const own = topLevelView(url);
     if (own) this.viewRoutes = { ...this.viewRoutes, [own]: url };
@@ -531,13 +534,11 @@ export class LitMusicdb extends LitElement {
   _doToggleSetting(change: SettingChange) {
     if (change.source !== this) this._toggleSetting(change);
   }
+  /** The theme chosen, as the colour scheme base.css picks the colours by. */
   async _getTheme(animate = false) {
     const theme = await getSettingByName('theme');
-    const isDark =
-      theme === 'dark' || (theme === 'system' && systemDarkMode.matches);
-    const css = isDark ? dark : light;
     const apply = () => {
-      setDocumentStyles('theme', css.styleSheet ?? css.cssText);
+      document.documentElement.dataset.theme = theme;
       syncThemeColor();
     };
     if (animate) startViewTransition(apply, ['theme']);
@@ -644,6 +645,7 @@ export class LitMusicdb extends LitElement {
           <loading-indicator label="Loading your music"></loading-indicator>
           <p class="loading-title">Loading your music</p>
         </div>
+        <app-toast></app-toast>
       </main>
     `;
   }

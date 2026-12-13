@@ -9,33 +9,46 @@ export interface RGBColor {
 
 type ColorCallback = (color: RGBColor) => void;
 
+/** How small the art is drawn to average it: plenty for one colour. */
+const SAMPLE_SIZE = 16;
+
+/**
+ * The art's average colour, as a root mean square of its pixels (which
+ * keeps it from turning muddy), from a small copy of the image: the browser
+ * scales it down, so few pixels are read.
+ */
 export function getDominantColorByURL(url: string, cb: ColorCallback): void {
-  const clone = new Image();
-  clone.crossOrigin = 'Anonymous';
-  clone.addEventListener(
-    'load',
-    async () => {
-      const { FastAverageColor } = await import('fast-average-color');
-      const canvas = document.createElement('canvas');
-      const context = canvas.getContext('2d');
-      canvas.width = clone.width;
-      canvas.height = clone.height;
-      if (!context) return;
-
-      context.drawImage(clone, 0, 0);
-
-      const fac = new FastAverageColor();
-      const rgb = fac.getColor(canvas).value;
-      cb({
-        r: Math.floor(rgb[0]),
-        g: Math.floor(rgb[1]),
-        b: Math.floor(rgb[2]),
-        a: 1,
-      });
-    },
-    false,
-  );
-  clone.src = url;
+  const image = new Image();
+  image.crossOrigin = 'anonymous';
+  image.addEventListener('load', () => {
+    const context = new OffscreenCanvas(SAMPLE_SIZE, SAMPLE_SIZE).getContext(
+      '2d',
+      { willReadFrequently: true },
+    );
+    if (!context) return;
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(image, 0, 0, SAMPLE_SIZE, SAMPLE_SIZE);
+    const { data } = context.getImageData(0, 0, SAMPLE_SIZE, SAMPLE_SIZE);
+    let r = 0;
+    let g = 0;
+    let b = 0;
+    let weight = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      const alpha = data[i + 3] / 255;
+      r += data[i] ** 2 * alpha;
+      g += data[i + 1] ** 2 * alpha;
+      b += data[i + 2] ** 2 * alpha;
+      weight += alpha;
+    }
+    if (!weight) return;
+    cb({
+      r: Math.floor(Math.sqrt(r / weight)),
+      g: Math.floor(Math.sqrt(g / weight)),
+      b: Math.floor(Math.sqrt(b / weight)),
+      a: 1,
+    });
+  });
+  image.src = url;
 }
 export function addCustomCss(colors: { rgba: RGBColor }): void {
   const { rgba } = colors;

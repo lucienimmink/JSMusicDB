@@ -19,7 +19,7 @@ import type { RecentTrack } from '../../utils/recently-played';
 import { getJwt, getRSSFeed, getServer } from '../../utils/node-mp3stream';
 import { parseReleaseFeed, type Release } from '../../utils/release-feed';
 import { getSettingByName } from '../../utils/settings';
-import { cdSVG } from '../icons/cd';
+import { albumPlaceholder } from '../album-art/defaultart';
 import { lovedHeartIcon } from '../icons/heart';
 import { hqIcon } from '../icons/hq';
 import musicdb from '../musicdb';
@@ -37,9 +37,9 @@ const DATE_TIME_FORMATTER = new Intl.DateTimeFormat(LOCALE, {
 @customElement('home-nav')
 export class HomeNav extends LitElement {
   @state()
-  recentAdded: Array<any>;
+  recentAdded: Array<any> = [];
   @state()
-  newReleases: Release[];
+  newReleases: Release[] = [];
   private feedRequest = 0;
   @state()
   currentTrack: any = null;
@@ -47,14 +47,7 @@ export class HomeNav extends LitElement {
 
   private readonly LATEST_ADDITIONS = 12;
 
-  static get styles() {
-    return [container, headers, smallMuted, panel, home];
-  }
-  constructor() {
-    super();
-    this.recentAdded = [];
-    this.newReleases = [];
-  }
+  static styles = [container, headers, smallMuted, panel, home];
   protected readonly library = new ServiceConsumer(
     this,
     libraryContext,
@@ -189,11 +182,13 @@ export class HomeNav extends LitElement {
       <div>
         ${
           track.dummy
-            ? html`<img
-                src="data:image/svg+xml;base64,${btoa(cdSVG)}"
-                class="album-art"
-                alt=""
-              />`
+            ? html`<svg
+                class="album-art placeholder"
+                viewBox="0 0 128 128"
+                aria-hidden="true"
+              >
+                ${albumPlaceholder}
+              </svg>`
             : html`<album-art
                 artist=${track.artist}
                 album=${track.album}

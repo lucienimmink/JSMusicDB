@@ -29,6 +29,7 @@ const waitFor = async (condition: () => boolean, timeout = 5000) => {
 
 describe('<lit-musicdb>', () => {
   let app: any;
+  let navigation: import('./test/fake-navigation').FakeNavigation;
 
   beforeAll(async () => {
     document.startViewTransition = ((
@@ -54,6 +55,8 @@ describe('<lit-musicdb>', () => {
     });
     vi.stubGlobal('MediaMetadata', class {});
     vi.stubGlobal('requestIdleCallback', () => 0);
+    const { stubNavigation } = await import('./test/fake-navigation');
+    navigation = stubNavigation();
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => new Response('{}', { status: 404 })),
@@ -105,6 +108,30 @@ describe('<lit-musicdb>', () => {
     expect(app.route).toBe('/letter/C/artist/CURE');
     matchMedia.mockRestore();
     app.browseColumns = false;
+  });
+
+  it('shows the page of a navigation in place, but leaves reloads alone', async () => {
+    navigation.navigate('/artists');
+    await waitFor(() => app.route === '/artists');
+
+    const intercept = vi.fn();
+    const outside = (fields: object) =>
+      Object.assign(new Event('navigate'), {
+        canIntercept: true,
+        hashChange: false,
+        downloadRequest: null,
+        formData: null,
+        navigationType: 'push',
+        destination: { url: location.href },
+        intercept,
+        ...fields,
+      });
+    navigation.dispatchEvent(outside({ navigationType: 'reload' }));
+    navigation.dispatchEvent(outside({ downloadRequest: 'cover.jpg' }));
+    navigation.dispatchEvent(
+      outside({ destination: { url: 'https://elsewhere.example/' } }),
+    );
+    expect(intercept).not.toHaveBeenCalled();
   });
 
   it('marks the view a page was pushed onto', async () => {

@@ -12,7 +12,7 @@ import type { Album } from '../musicdb';
 @customElement('albums-in-artist')
 export class Artist extends LitElement {
   @property()
-  artist: string;
+  artist = '';
   private readonly albums = new Task(this, {
     task: async ([artist]) => {
       const found = (await musicdb).artists[artist];
@@ -25,9 +25,7 @@ export class Artist extends LitElement {
   });
   @state()
   active = false;
-  static get styles() {
-    return [grid, pageTitle];
-  }
+  static styles = [grid, pageTitle];
   protected readonly library = new ServiceConsumer(
     this,
     libraryContext,
@@ -35,10 +33,6 @@ export class Artist extends LitElement {
       library.on('refresh', () => void this.albums.run(), { signal });
     },
   );
-  constructor() {
-    super();
-    this.artist = '';
-  }
   private _renderAlbum(album: Album) {
     return html`
       <album-in-grid .album=${album} exportparts="album-art"></album-in-grid>

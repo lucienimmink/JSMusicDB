@@ -86,9 +86,7 @@ export abstract class LoginStep extends LitElement {
   protected abstract readonly submitLabel: string;
   protected readonly previewText: string = 'Preview: you are still signed in';
 
-  static get styles() {
-    return [container, buttons, forms, modals, boxedList, login];
-  }
+  static styles = [container, buttons, forms, modals, boxedList, login];
 
   /** The fields, and any hint below them. */
   protected abstract renderFields(): TemplateResult;

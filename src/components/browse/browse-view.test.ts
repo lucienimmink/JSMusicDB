@@ -13,19 +13,31 @@ vi.mock('idb-keyval', () => ({
 // no layout for the real one to measure.
 vi.mock('@lit-labs/virtualizer', async () => {
   const { render, html } = await import('lit');
+  /* As lit-virtualizer: it takes new items only once its layout has
+     loaded, after its own update, knows no row before that, and says when
+     it has laid out rows (rangeChanged). */
   class FakeVirtualizer extends HTMLElement {
     private _items: unknown[] = [];
     private _renderItem: (item: unknown, index: number) => unknown = () => null;
+    revealed: number[] = [];
     set items(items: unknown[]) {
-      this._items = items;
-      this._render();
+      setTimeout(() => {
+        this._items = items;
+        this._render();
+        this.dispatchEvent(new Event('rangeChanged'));
+      });
+    }
+    get updateComplete() {
+      return Promise.resolve(true);
     }
     set renderItem(renderItem: (item: unknown, index: number) => unknown) {
       this._renderItem = renderItem;
       this._render();
     }
-    element() {
-      return { scrollIntoView: () => {} };
+    element(index: number) {
+      return this._items[index] === undefined
+        ? undefined
+        : { scrollIntoView: () => void this.revealed.push(index) };
     }
     private _render() {
       render(
@@ -118,6 +130,7 @@ vi.mock('../../utils/player', async importOriginal => ({
   setCurrentPlaylist: async () => {},
 }));
 
+const { stubNavigation } = await import('../../test/fake-navigation');
 const { navigationContext, playerContext } =
   await import('../../services/contexts');
 const { NavigationService } = await import('../../services/navigation-service');
@@ -130,13 +143,12 @@ customElements.define('browse-view-test-root', TestRoot);
 
 let navigation: InstanceType<typeof NavigationService>;
 let player: InstanceType<typeof PlayerService>;
-let paths: string[];
+let fake: ReturnType<typeof stubNavigation>;
 
 const mount = async (artist = '', album = '', playing = true) => {
   const root = new TestRoot();
+  fake = stubNavigation();
   navigation = new NavigationService(() => document.documentElement);
-  paths = [];
-  navigation.on('navigate', ({ path }) => paths.push(path));
   new ContextProvider(root, {
     context: navigationContext,
     initialValue: navigation,
@@ -249,21 +261,19 @@ describe('<browse-view>', () => {
 
   it('selects an artist with a new history entry, and an album in place', async () => {
     const view = await mount();
-    const pushState = vi.spyOn(history, 'pushState');
-    const replaceState = vi.spyOn(history, 'replaceState');
 
     options(view, 'artists')[1].click();
-    expect(paths).toEqual(['/browse/VARIOUS%20ARTISTS']);
-    expect(pushState).toHaveBeenCalledOnce();
+    expect(fake.urls).toEqual(['/browse/VARIOUS%20ARTISTS']);
+    expect(fake.entries[0].type).toBe('push');
 
     view.artist = 'VARIOUS%20ARTISTS';
     await view.updateComplete;
     options(view, 'albums')[0].click();
-    expect(paths).toEqual([
+    expect(fake.urls).toEqual([
       '/browse/VARIOUS%20ARTISTS',
       '/browse/VARIOUS%20ARTISTS/HITS',
     ]);
-    expect(replaceState).toHaveBeenCalledOnce();
+    expect(fake.entries[1].type).toBe('replace');
   });
 
   it('plays the whole album, starting at the chosen track', async () => {
@@ -303,7 +313,7 @@ describe('<browse-view>', () => {
     expect(artists.getAttribute('aria-activedescendant')).toBe('artists-3');
 
     press('Enter');
-    expect(paths).toEqual(['/browse/VARIOUS%20ARTISTS']);
+    expect(fake.urls).toEqual(['/browse/VARIOUS%20ARTISTS']);
   });
 
   it('marks the keyboard position in the artist list', async () => {
@@ -327,7 +337,7 @@ describe('<browse-view>', () => {
       );
       await view.updateComplete;
     }
-    expect(paths).toEqual(['/browse/VARIOUS%20ARTISTS']);
+    expect(fake.urls).toEqual(['/browse/VARIOUS%20ARTISTS']);
     // still the old albums: the focus waits for the route
     expect(view.shadowRoot!.activeElement).toBe(artists);
     view.artist = 'VARIOUS%20ARTISTS';
@@ -352,11 +362,14 @@ describe('<browse-view>', () => {
       input.value = text;
       input.dispatchEvent(new InputEvent('input'));
       await view.updateComplete;
+      // the virtualizer takes the new rows a moment later
+      await new Promise(resolve => setTimeout(resolve));
     };
     const key = async (view: BrowseView, target: HTMLElement, key: string) => {
       const event = new KeyboardEvent('keydown', { key, cancelable: true });
       target.dispatchEvent(event);
       await view.updateComplete;
+      await new Promise(resolve => setTimeout(resolve));
       return event;
     };
 
@@ -398,7 +411,7 @@ describe('<browse-view>', () => {
       const view = await mount();
       await type(view, 'artists', 'various');
       await key(view, filter(view, 'artists'), 'Enter');
-      expect(paths).toEqual(['/browse/VARIOUS%20ARTISTS']);
+      expect(fake.urls).toEqual(['/browse/VARIOUS%20ARTISTS']);
       view.artist = 'VARIOUS%20ARTISTS';
       await view.updateComplete;
       await view.updateComplete;
@@ -451,6 +464,7 @@ describe('<browse-view>', () => {
       // a link, Back or the playing track selects ABBA
       view.artist = 'ABBA';
       await view.updateComplete;
+      await new Promise(resolve => setTimeout(resolve));
       expect(filter(view, 'artists').value).toBe('');
       expect(texts(view, 'artists')).toHaveLength(2);
     });
@@ -538,14 +552,11 @@ describe('<browse-view>', () => {
       tracks: arrival.tracks.map((track: any) => ({ ...track })),
     };
     try {
-      const replaceState = vi.spyOn(history, 'replaceState');
       await mount();
-      await vi.waitFor(() => expect(paths).toEqual(['/browse/ABBA/ARRIVAL']));
-      expect(replaceState).toHaveBeenCalledWith(
-        { path: '/browse/ABBA/ARRIVAL' },
-        '',
-        '/browse/ABBA/ARRIVAL',
+      await vi.waitFor(() =>
+        expect(fake.urls).toEqual(['/browse/ABBA/ARRIVAL']),
       );
+      expect(fake.entries[0].type).toBe('replace');
     } finally {
       current.playlist = before;
     }
@@ -555,7 +566,7 @@ describe('<browse-view>', () => {
     const view = await mount();
     const playlist = view.shadowRoot!.querySelector('browse-playlist')!;
     await vi.waitFor(() => expect(playlist.playlist).toBe(current.playlist));
-    expect(paths).toEqual([]);
+    expect(fake.urls).toEqual([]);
   });
 
   it('follows the playing track to its album, and shows artist, album and track', async () => {
@@ -569,7 +580,7 @@ describe('<browse-view>', () => {
       scrolled.mockClear();
       player.publishTrackChange({ track: { ...hits.tracks[1] } });
       await vi.waitFor(() =>
-        expect(paths).toEqual(['/browse/VARIOUS%20ARTISTS/HITS']),
+        expect(fake.urls).toEqual(['/browse/VARIOUS%20ARTISTS/HITS']),
       );
       // the route sets the selection
       view.artist = 'VARIOUS%20ARTISTS';
@@ -583,6 +594,13 @@ describe('<browse-view>', () => {
     } finally {
       scrolled.mockRestore();
     }
+  });
+
+  it('shows the artist of the address it opens on', async () => {
+    const view = await mount('ABBA', 'VOULEZ-VOUS');
+    const artists = view.shadowRoot!.querySelector<any>('#artists')!;
+    // A, ABBA, V, Various Artists
+    await vi.waitFor(() => expect(artists.revealed).toEqual([1]));
   });
 
   it('opens the album art overlay from the playlist’s album art', async () => {

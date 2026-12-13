@@ -1,9 +1,16 @@
 // @vitest-environment happy-dom
 import { ContextProvider } from '@lit/context';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { playerContext } from '../../services/contexts';
 import { PLAY_PLAYER, PlayerService } from '../../services/player-service';
 import './track';
+
+const actions = vi.hoisted(() => ({
+  lovedState: vi.fn(async (): Promise<boolean | undefined> => undefined),
+  setLoved: vi.fn(async () => {}),
+  startArtistRadio: vi.fn(async () => {}),
+}));
+vi.mock('./track-actions', () => actions);
 
 class TestRoot extends HTMLElement {}
 customElements.define('track-test-root', TestRoot);
@@ -52,7 +59,8 @@ describe('track-in-list playback updates', () => {
       await settle(rows);
     }
 
-    expect(renders.get(rows[3])).toBe(21);
+    // once per tick: becoming active does not take a render of its own
+    expect(renders.get(rows[3])).toBe(20);
     expect(rows.filter(row => renders.has(row) && row !== rows[3])).toEqual([]);
   });
 
@@ -74,5 +82,157 @@ describe('track-in-list playback updates', () => {
     expect(rows[1].track.isPlaying).toBe(false);
     expect(renders.get(rows[1])).toBe(rendersWhileActive + 1);
     expect(rows[2].isActive).toBe(true);
+  });
+});
+
+describe('track-in-list menu', () => {
+  it('opens the properties from its menu, without playing the track', async () => {
+    const { rows } = await mountRows(1);
+    const [row] = rows;
+    const host = vi.fn();
+    const info = vi.fn();
+    row.addEventListener('click', host);
+    row.addEventListener('open-track-info', info);
+    const root = row.shadowRoot!;
+
+    const button = root.querySelector('.menu-button')!;
+    expect(button.getAttribute('popovertarget')).toBe('track-menu');
+    expect(button.getAttribute('aria-haspopup')).toBe('menu');
+    button.click();
+
+    const item = root.querySelector('#track-menu [role=menuitem]')!;
+    expect(item.textContent!.trim()).toBe('Properties');
+    item.click();
+
+    expect(info).toHaveBeenCalledOnce();
+    expect(info.mock.calls[0][0].track).toBe(row.track);
+    expect(host).not.toHaveBeenCalled();
+  });
+});
+
+describe('track-in-list row', () => {
+  it('is a button over the whole row, which plays as a click on the row does', async () => {
+    const { rows } = await mountRows(1);
+    const [row] = rows;
+    const host = vi.fn();
+    row.addEventListener('click', host);
+    const activate = row.shadowRoot!.querySelector('button.activate')!;
+    expect(activate.textContent!.trim()).toBe('Track 0');
+    activate.click();
+    expect(host).toHaveBeenCalledOnce();
+  });
+
+  it('leaves activation to a listbox around it', async () => {
+    const { rows } = await mountRows(1);
+    const [row] = rows;
+    row.inListbox = true;
+    await row.updateComplete;
+    const root = row.shadowRoot!;
+    expect(root.querySelector('.activate')).toBeNull();
+    expect(root.querySelector('.label')!.textContent).toBe('Track 0');
+    expect(root.querySelector('.menu-button')!.getAttribute('tabindex')).toBe(
+      '-1',
+    );
+  });
+
+  it('says the playing state in words, and the play count in the subtitle', async () => {
+    const { player, rows } = await mountRows(1);
+    const [row] = rows;
+    row.playcount = 3;
+    player.publishTrackUpdate({
+      track: { ...row.track, trackArtist: 'Artist', isPlaying: true },
+    });
+    await row.updateComplete;
+    const root = row.shadowRoot!;
+    expect(root.querySelector('.num .sr-only')!.textContent).toBe('Playing');
+    expect(root.querySelector('.subtitle')!.textContent).toBe(
+      'Artist • Played 3 times',
+    );
+  });
+});
+
+describe('track-in-list menu items', () => {
+  const artist = {
+    name: 'Metallica',
+    escapedName: 'Metallica',
+    letter: { escapedLetter: 'M' },
+  };
+  const withAlbum = (row: any, type = 'playlist') => {
+    row.type = type;
+    row.track = {
+      ...row.track,
+      album: {
+        name: 'Death Magnetic',
+        escapedName: 'Death%20Magnetic',
+        artist,
+      },
+    };
+    return row.updateComplete;
+  };
+  const items = (row: any) =>
+    [...row.shadowRoot!.querySelectorAll('[role=menuitem]')].map(
+      (item: Element) => [item.textContent!.trim(), item.getAttribute('href')],
+    );
+  const open = async (row: any) => {
+    const menu = row.shadowRoot!.querySelector('#track-menu')!;
+    const toggle = new Event('toggle') as any;
+    toggle.newState = 'open';
+    menu.dispatchEvent(toggle);
+    await new Promise(resolve => setTimeout(resolve));
+    await row.updateComplete;
+  };
+
+  it('offers radio, the album, the artist and the properties', async () => {
+    const { rows } = await mountRows(1);
+    await withAlbum(rows[0]);
+    expect(items(rows[0])).toEqual([
+      ['Start artist radio', null],
+      [
+        'Go to album',
+        '/letter/M/artist/Metallica/album/Death%20Magnetic?id=t0',
+      ],
+      ['Go to artist', '/letter/M/artist/Metallica'],
+      ['Properties', null],
+    ]);
+  });
+
+  it('leaves out the album in a list of that album', async () => {
+    const { rows } = await mountRows(1);
+    await withAlbum(rows[0], 'album');
+    expect(items(rows[0]).map(([label]) => label)).not.toContain('Go to album');
+  });
+
+  it('offers to love or unlove, once Last.fm says which', async () => {
+    const { player, rows } = await mountRows(1);
+    const [row] = rows;
+    await withAlbum(row);
+    actions.lovedState.mockResolvedValueOnce(true);
+    await open(row);
+    const unlove = [...row.shadowRoot!.querySelectorAll('[role=menuitem]')][1];
+    expect(unlove.textContent.trim()).toBe('Unlove track');
+
+    unlove.click();
+    await new Promise(resolve => setTimeout(resolve));
+    await row.updateComplete;
+    expect(actions.setLoved).toHaveBeenCalledWith(row.track, false, player);
+    expect(items(row)[1][0]).toBe('Love track');
+  });
+
+  it('starts the artist radio, with a toast while it is made', async () => {
+    const { player, rows } = await mountRows(1);
+    await withAlbum(rows[0]);
+    const toast = vi.fn();
+    rows[0].addEventListener('show-toast', toast);
+    rows[0].shadowRoot!.querySelector('[role=menuitem]')!.click();
+    await new Promise(resolve => setTimeout(resolve));
+    expect(actions.startArtistRadio).toHaveBeenCalledWith(
+      rows[0].track,
+      player,
+    );
+    const [[event]] = toast.mock.calls;
+    expect(event.title).toBe('Creating artist radio for Metallica…');
+    await expect(event.pending).resolves.toBe(
+      'Playing artist radio for Metallica',
+    );
   });
 });

@@ -1,14 +1,13 @@
-import { createStore, del, get, set, type UseStore } from 'idb-keyval';
+import { del, get, set } from 'idb-keyval';
 import { LitElement, PropertyValues, html } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import albumArt from '../../styles/album-art';
+import { artStore } from './art-store';
 import {
-  defaultAlbumLight,
-  defaultArtistLight,
+  albumPlaceholder,
+  artistPlaceholder,
   defaultPixel,
-  defaultAlbumDark,
-  defaultArtistDark,
 } from './defaultart';
 import { fetchArtForAlbum, fetchArtForArtist } from './fetchArt';
 import sharedCache from './shared-cache';
@@ -16,10 +15,6 @@ import {
   cloudinaryImageUrl,
   isEmptyCloudinaryUrl,
 } from './provider/cloudinary';
-import { settingsContext } from '../../services/contexts';
-import { ServiceConsumer } from '../../services/service-consumer';
-import type { SettingChange } from '../../services/settings-service';
-import { getSettingByName } from './../../utils/settings';
 
 type ArtKey = {
   artist: string;
@@ -35,7 +30,10 @@ type ArtRequest = ArtKey & {
 const resizeObserver = new ResizeObserver(entries => {
   for (const entry of entries) {
     const element = entry.target as HTMLElement;
-    const dimension = Math.round(Number(entry.contentRect.width)).toString();
+    const width = Math.round(entry.contentRect.width);
+    // hidden, as in a closed dialog: keep the size it had
+    if (!width) continue;
+    const dimension = String(width);
     if (element.getAttribute('dimension') !== dimension) {
       element.setAttribute('dimension', dimension);
     }
@@ -57,56 +55,39 @@ const intersectionObserver = new IntersectionObserver(
 
 @customElement('album-art')
 export class AlbumArt extends LitElement {
+  /** The art's URL; empty when there is none and the placeholder shows. */
   @property()
-  art: string;
-  @property({ type: Object })
-  customStore: UseStore;
+  art = defaultPixel;
   @property()
-  objectFit: string;
+  objectFit = 'cover';
   @property()
   album?: string;
   @property()
   artist?: string;
   @property({ type: Boolean })
-  static: boolean;
+  static = false;
   @property({ type: Boolean })
-  transparent: boolean;
+  transparent = false;
   @property({ type: Number })
-  dimension: number;
+  dimension = 300;
   @property({ type: Boolean, attribute: 'no-lazy' })
-  noLazy: boolean;
+  noLazy = false;
   @property()
-  visible: string;
+  visible = 'false';
   @property()
-  mbid: string;
+  mbid = '';
   @state()
-  loading: boolean;
+  loading = false;
   @state()
-  isDefault: boolean;
-  @state()
-  theme: string;
+  isDefault = false;
   private artRequestGeneration = 0;
+  /** Resolves once there is art to show, or the placeholder instead. */
+  private readonly artReady = Promise.withResolvers<void>();
+  private readonly customStore = artStore;
 
   ARTBASE = `https://res.cloudinary.com/jsmusicdb-com/image/fetch/f_auto,q_auto`;
 
-  static get styles() {
-    return [albumArt];
-  }
-  constructor() {
-    super();
-    this.art = defaultPixel;
-    this.customStore = createStore('album-art-db', 'album-art-store');
-    this.objectFit = 'cover';
-    this.transparent = false;
-    this.dimension = 300;
-    this.static = false;
-    this.noLazy = false;
-    this.visible = 'false';
-    this.loading = false;
-    this.isDefault = false;
-    this.theme = 'light';
-    this.mbid = '';
-  }
+  static styles = [albumArt];
   public getDimensions() {
     this.dimension =
       Number(this.shadowRoot?.querySelector('img')?.getAttribute('width')) ||
@@ -132,45 +113,45 @@ export class AlbumArt extends LitElement {
 
     this.initArt();
   }
-  defaultArt() {
-    if (this.album) {
-      return this.theme === 'dark' ? defaultAlbumDark : defaultAlbumLight;
-    }
-    return this.theme === 'dark' ? defaultArtistDark : defaultArtistLight;
+  protected updated() {
+    if (this.isDefault || this.art !== defaultPixel) this.artReady.resolve();
   }
   render() {
+    const alt = `${this.artist}${this.album ? ` - ${this.album}` : ''}`;
+    if (this.isDefault) {
+      return html`<svg
+        class="default ${this.transparent ? 'transparent' : ''}"
+        viewBox="0 0 128 128"
+        role="img"
+        aria-label=${alt}
+        width=${this.dimension}
+        height=${this.dimension}
+      >
+        ${this.album ? albumPlaceholder : artistPlaceholder}
+      </svg>`;
+    }
     return html`
       <img
         src="${this.art}"
-        alt="${this.artist}${this.album ? ` - ${this.album}` : ''}"
+        alt=${alt}
         style=${styleMap({ objectFit: this.objectFit })}
         @load=${() => {
           this.loading = false;
         }}
-        @error=${(e: Event) => {
+        @error=${() => {
           this.loading = false;
-          (e.currentTarget as HTMLImageElement).src = this.defaultArt();
+          this.isDefault = true;
         }}
         class="${this.transparent ? 'transparent ' : ''} ${
-          this.isDefault ? 'default' : ''
-        } ${this.loading && !this.isDefault ? 'loading' : ''}"
+          this.loading ? 'loading' : ''
+        }"
         width="${this.dimension}"
         height="${this.dimension}"
         crossorigin="anonymous"
-        fetchpriority="high"
-        loading="eager"
+        decoding="async"
+        fetchpriority=${this.noLazy ? 'high' : 'auto'}
       />
     `;
-  }
-  private async setTheme(themeSetting?: string) {
-    const theme = themeSetting ?? (await getSettingByName('theme'));
-    if (theme === 'system') {
-      this.theme = window.matchMedia('(prefers-color-scheme: dark)').matches
-        ? 'dark'
-        : 'light';
-    } else {
-      this.theme = theme ?? 'light';
-    }
   }
   disconnectedCallback() {
     super.disconnectedCallback();
@@ -179,7 +160,6 @@ export class AlbumArt extends LitElement {
   }
   async connectedCallback() {
     super.connectedCallback();
-    void this.setTheme();
     this.artist = this.artist === 'undefined' ? undefined : this.artist;
     this.album = this.album === 'undefined' ? undefined : this.album;
     if (!this.static) {
@@ -187,39 +167,18 @@ export class AlbumArt extends LitElement {
     }
     intersectionObserver.observe(this);
   }
-  protected readonly settingsService = new ServiceConsumer(
-    this,
-    settingsContext,
-    (settings, signal) => {
-      settings.on('change', change => void this._doToggleSetting(change), {
-        signal,
-      });
-    },
-  );
-  async _doToggleSetting(setting: SettingChange) {
-    if (setting.setting === 'theme') {
-      this.setTheme(setting.value);
-    }
-  }
   /**
    * Resolves once the art, or the default art, is drawn, for a view
    * transition to wait for before it takes its picture of the page. Until
    * then the image is a transparent pixel.
    */
   async shown(): Promise<void> {
-    for (;;) {
-      await this.updateComplete;
-      const img = this.renderRoot.querySelector('img');
-      if (
-        img &&
-        this.art !== defaultPixel &&
-        img.getAttribute('src') === this.art
-      ) {
-        await img.decode().catch(() => {});
-        return;
-      }
-      await new Promise(resolve => setTimeout(resolve, 16));
-    }
+    await this.artReady.promise;
+    await this.updateComplete;
+    await this.renderRoot
+      .querySelector('img')
+      ?.decode()
+      .catch(() => {});
   }
   dispatch() {
     const evt = new CustomEvent('art', {
@@ -445,7 +404,7 @@ export class AlbumArt extends LitElement {
     if (!this._isCurrentArtRequest(request)) return;
 
     this.isDefault = isDefault;
-    this.art = art || this.defaultArt();
+    this.art = art;
     this.dispatch();
   }
 }

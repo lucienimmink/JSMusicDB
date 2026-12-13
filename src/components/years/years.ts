@@ -51,9 +51,9 @@ export class LetterNav extends LitElement {
     return this.list.value?.albums ?? [];
   }
   @property()
-  activeroute: string;
+  activeroute = '';
   @property({ type: Boolean })
-  hasVisiblePlayer: boolean;
+  hasVisiblePlayer = false;
 
   private readonly stickyHeader = new StickyHeaderController(
     this,
@@ -61,9 +61,7 @@ export class LetterNav extends LitElement {
     isHeader,
   );
 
-  static get styles() {
-    return [headers, container, smallMuted, virtualScroll];
-  }
+  static styles = [headers, container, smallMuted, virtualScroll];
   _handleJump = ({ label }: JumpEvent) => {
     const scroller = this.shadowRoot?.querySelector('lit-virtualizer');
     const index = this.albums.findIndex(
@@ -78,11 +76,6 @@ export class LetterNav extends LitElement {
       library.on('refresh', () => void this.list.run(), { signal });
     },
   );
-  constructor() {
-    super();
-    this.activeroute = '';
-    this.hasVisiblePlayer = false;
-  }
   private _openJumpList(current: string | number) {
     this.renderRoot.querySelector<JumpList>('jump-list')?.open(current);
   }

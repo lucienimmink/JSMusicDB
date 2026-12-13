@@ -1,26 +1,13 @@
 // @vitest-environment happy-dom
-import { ContextProvider } from '@lit/context';
 import { afterEach, describe, expect, it } from 'vitest';
-import { navigationContext } from '../../services/contexts';
-import { NavigationService } from '../../services/navigation-service';
 import './view-switcher';
 import type { ViewSwitcher } from './view-switcher';
 
-class TestRoot extends HTMLElement {}
-customElements.define('view-switcher-test-root', TestRoot);
-
 const mount = async () => {
-  const root = new TestRoot();
-  const navigation = new NavigationService(() => document.documentElement);
-  new ContextProvider(root, {
-    context: navigationContext,
-    initialValue: navigation,
-  });
-  document.body.append(root);
   const switcher = document.createElement('view-switcher') as ViewSwitcher;
-  root.attachShadow({ mode: 'open' }).append(switcher);
+  document.body.append(switcher);
   await switcher.updateComplete;
-  return { switcher, navigation };
+  return { switcher };
 };
 
 const tabs = (switcher: ViewSwitcher) => [
@@ -56,18 +43,15 @@ describe('<view-switcher>', () => {
     expect(current()).toEqual([null, null, null, 'true', null]);
   });
 
-  it('goes back to where each view was left', async () => {
-    const { switcher, navigation } = await mount();
+  it('links back to where each view was left', async () => {
+    const { switcher } = await mount();
     switcher.routes = { albums: '/albums/by-year' };
     await switcher.updateComplete;
-    const paths: string[] = [];
-    navigation.on('navigate', ({ path }) => paths.push(path));
 
     const [home, , , albums] = tabs(switcher);
+    // plain links: the app shell intercepts their navigation
     expect(albums.getAttribute('href')).toBe('/albums/by-year');
-    albums.click();
-    home.click();
-    expect(paths).toEqual(['/albums/by-year', '/']);
+    expect(home.getAttribute('href')).toBe('/');
   });
 
   it('marks Browse, and Artists and Albums, for the styles to choose from', async () => {

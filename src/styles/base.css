@@ -1,5 +1,61 @@
+/*
+ * The theme. Every colour that differs between light and dark is a
+ * light-dark() pair, so the colour scheme alone picks the theme: the system's
+ * by default, or the one chosen in Preferences (data-theme on the root).
+ */
 :root {
-  --primary: #3584e4;
+  color-scheme: light dark;
+  &[data-theme='light'] {
+    color-scheme: light;
+  }
+  &[data-theme='dark'] {
+    color-scheme: dark;
+  }
+
+  /* the accent: libadwaita blue, or the album art's colour, kept light
+     enough on dark and dark enough on light for text on it */
+  --primary: var(--dynamic-primary, light-dark(#1a5fb4, #78aeed));
+  --dynamic-primary: light-dark(
+    oklch(from var(--dynamic-accent) min(l, 0.46) min(c, 0.2) h),
+    oklch(from var(--dynamic-accent) max(l, 0.78) min(c, 0.2) h)
+  );
+  --primary-hover: light-dark(var(--darken), var(--lighten));
+
+  --progress: light-dark(var(--lighten), var(--darken));
+  --progress-background: light-dark(rgb(0 0 6 / 15%), rgb(255 255 255 / 15%));
+  --letter-background-hover: light-dark(var(--darken), var(--lighten));
+  --letter-background-active: light-dark(var(--darken30), var(--lighten30));
+
+  --background: light-dark(#fafafb, #222226);
+  --background2: light-dark(#ebebed, #2e2e32);
+  --background3: light-dark(#ffffff, #36363a);
+  /* libadwaita's bar colours: header and bottom bars, and the sidebars */
+  --headerbar-bg: light-dark(#ffffff, #2e2e32);
+  --headerbar-shade: light-dark(rgb(0 0 6 / 12%), rgb(0 0 6 / 36%));
+  --headerbar-soft-shade: light-dark(rgb(0 0 6 / 5%), rgb(0 0 6 / 20%));
+  --sidebar-bg: light-dark(#ebebed, #2e2e32);
+  --secondary-sidebar-bg: light-dark(#f3f3f5, #28282c);
+  --sidebar-shade: light-dark(rgb(0 0 6 / 7%), rgb(0 0 6 / 25%));
+  --text-color: light-dark(rgb(0 0 6 / 80%), #ffffff);
+  --border-colour: light-dark(rgb(0 0 6 / 15%), rgb(255 255 255 / 15%));
+
+  --card-shadow:
+    0 0 0 1px light-dark(rgb(0 0 6 / 3%), rgb(0 0 6 / 9%)),
+    0 1px 3px 1px light-dark(rgb(0 0 6 / 7%), rgb(0 0 6 / 18%)),
+    0 2px 6px 2px light-dark(rgb(0 0 6 / 3%), rgb(0 0 6 / 9%));
+  --dialog-shadow:
+    0 1px 3px 1px light-dark(rgb(0 0 6 / 9%), rgb(0 0 6 / 36%)),
+    0 2px 14px 5px light-dark(rgb(0 0 6 / 15%), rgb(0 0 6 / 40%));
+
+  --error-bg: light-dark(#e01b24, #c01c28);
+  --error-color: light-dark(#c30000, #ff938c);
+  --loved-track-color: light-dark(
+    oklab(from #e01b24 min(l, 0.5) a b),
+    oklab(from #c01c28 max(l, 0.85) a b)
+  );
+}
+
+:root {
   --radius-small: 6px;
   --radius-medium: 9px;
   --radius-large: 12px;
@@ -35,6 +91,8 @@
   --background2-extreme-seethrough: rgb(from var(--background2) r g b / 75%);
   --background-floating-text: rgb(from var(--background2) r g b / 25%);
   --background-album-art: var(--background);
+  /* the disc or people drawn when an album or artist has no art */
+  --default-art-color: light-dark(#65646a, #b9b8bf);
 
   --letter-color: contrast-color(var(--primary));
 
@@ -76,8 +134,9 @@ html {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
+  /* locked under a dialog, and on Now playing */
   &.noscroll,
-  &.np {
+  &:has(lit-musicdb[playing]) {
     overflow-y: hidden;
   }
 }

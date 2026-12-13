@@ -1,7 +1,8 @@
 import { css } from 'lit';
 
 export default css`
-  img {
+  img,
+  .default {
     border-radius: inherit;
     width: 100%;
     height: 100%;
@@ -21,7 +22,13 @@ export default css`
   .transparent {
     background: transparent;
   }
+  /* the placeholder: its stroke follows the theme */
   .default {
+    fill: none;
+    stroke: var(--default-art-color);
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
     filter: var(--album-art-filter);
   }
 `;

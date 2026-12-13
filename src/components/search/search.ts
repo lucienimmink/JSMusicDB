@@ -30,10 +30,10 @@ interface SearchState {
 
 @customElement('search-nav')
 export class SearchNav extends LitElement {
-  private _query: string;
+  private _query = '';
 
   @property()
-  activeroute: string;
+  activeroute = '';
 
   set query(value: string) {
     const oldValue = this._query;
@@ -48,10 +48,15 @@ export class SearchNav extends LitElement {
     task: async ([query]): Promise<SearchState | undefined> => {
       if (!query) return this.results.value;
       const mdb = await musicdb;
+      const [artists, albums, tracks] = await Promise.all([
+        mdb.searchArtist(query),
+        mdb.searchAlbum(query),
+        mdb.searchTrack(query),
+      ]);
       return {
-        artists: this._spliceList(mdb.searchArtist(query), MAX),
-        albums: this._spliceList(mdb.searchAlbum(query), MAX),
-        tracks: this._spliceList(mdb.searchTrack(query), MAX),
+        artists: this._spliceList(artists, MAX),
+        albums: this._spliceList(albums, MAX),
+        tracks: this._spliceList(tracks, MAX),
       };
     },
     args: () => [this.query],
@@ -66,17 +71,15 @@ export class SearchNav extends LitElement {
     return this.results.value?.tracks;
   }
 
-  static get styles() {
-    return [
-      container,
-      headers,
-      smallMuted,
-      warn,
-      search,
-      albumArtTransition,
-      pageTitle,
-    ];
-  }
+  static styles = [
+    container,
+    headers,
+    smallMuted,
+    warn,
+    search,
+    albumArtTransition,
+    pageTitle,
+  ];
   protected readonly library = new ServiceConsumer(
     this,
     libraryContext,
@@ -113,11 +116,6 @@ export class SearchNav extends LitElement {
         : first;
     target?.focus();
   }
-  constructor() {
-    super();
-    this.activeroute = '';
-    this._query = '';
-  }
   _spliceList<T>(results: T[], count: number): SearchResults<T> {
     let ret = false;
     let view = results;
@@ -133,7 +131,6 @@ export class SearchNav extends LitElement {
   _handleTrackClick(e: Event, track: Track) {
     e.preventDefault();
     const path = `/letter/${track.album.artist.letter.escapedLetter}/artist/${track.album.artist.escapedName}/album/${track.album.escapedName}`;
-    window.history.pushState({ path }, '', path);
     this.navigation.value?.navigate(path);
   }
   private _renderOverflow() {
