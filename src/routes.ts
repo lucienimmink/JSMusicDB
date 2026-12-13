@@ -9,7 +9,7 @@ const renderCallback = (
   controller: LitMusicdb,
 ) => {
   const pattern = new URLPattern({ pathname: url });
-  if (!pattern.test(controller?.route, location.origin)) return;
+  if (!pattern.test(controller?.outletRoute, location.origin)) return;
   const htmlElement = document.querySelector('html');
   if (url === '/playing') {
     htmlElement?.classList.add('np');
@@ -240,7 +240,7 @@ export default (controller: LitMusicdb) =>
       path: '/playing',
       render: () => {
         return renderCallback(
-          html`<now-playing></now-playing>`,
+          html`<now-playing exportparts="np-art"></now-playing>`,
           '/playing',
           controller,
         );

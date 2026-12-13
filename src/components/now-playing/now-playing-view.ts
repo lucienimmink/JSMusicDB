@@ -48,6 +48,7 @@ interface NowPlayingViewModel {
   onSeek: (event: MouseEvent) => void;
   onSeekHover: (event: PointerEvent) => void;
   onOpenModal: () => void;
+  onCancelModal: (event: Event) => void;
   onCloseModal: () => void;
   modalDimension: number;
   onPrevious: () => void;
@@ -110,12 +111,14 @@ const renderArt = (
       .album=${track.album.name}
       .artist=${track.album.artist.albumArtist || track.album.artist.name}
       .mbid=${track.album.mbid}
+      part=${position === 'current' ? 'np-art' : nothing}
       @click=${player.onOpenModal}
     ></album-art>
     ${
       position === 'current'
-        ? html`<dialog>
+        ? html`<dialog @cancel=${player.onCancelModal}>
             <album-art
+              part="np-art"
               .album=${player.track.album.name}
               .artist=${
                 player.track.album.artist.albumArtist ||

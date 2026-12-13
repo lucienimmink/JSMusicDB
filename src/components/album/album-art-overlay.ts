@@ -104,18 +104,34 @@ export class AlbumArtOverlay extends LitElement {
     ));
   }
 
+  /*
+   * The `open` attribute moves the album-art transition name from the
+   * thumbnail to the large art, so it changes inside the transition's
+   * update: the old snapshot still has the name on the art it zooms from,
+   * the new one on the art it zooms to, and never on both at once.
+   */
   @eventOptions({ passive: true })
   open() {
     if (this.latestTrack) this.track = { ...this.latestTrack };
-    this.isOpen = true;
-    startViewTransition(() => this.dialog?.showModal());
+    startViewTransition(async () => {
+      this.isOpen = true;
+      this.dialog?.showModal();
+      await this.updateComplete;
+    });
     this.navigation.value?.setScrollLocked(true);
   }
 
   @eventOptions({ passive: true })
   close() {
-    if (this.dialog?.open) startViewTransition(() => this.dialog?.close());
-    this.isOpen = false;
+    if (this.dialog?.open) {
+      startViewTransition(async () => {
+        this.dialog?.close();
+        this.isOpen = false;
+        await this.updateComplete;
+      });
+    } else {
+      this.isOpen = false;
+    }
     this.navigation.value?.setScrollLocked(false);
   }
 

@@ -33,6 +33,7 @@ import { getSettingByName } from '../../utils/settings';
 import { seekFraction, setSeekHover } from '../../utils/seekbar';
 import { isFling, SwipeRecognizer, type SwipeEnd } from '../../utils/swipe';
 import type { AlbumArt } from '../album-art/album-art';
+import { startViewTransition } from '../../utils/view-transitions';
 import { renderNowPlaying } from './now-playing-view';
 import type { Track } from '../musicdb';
 
@@ -519,11 +520,33 @@ export class NowPlaying extends LitElement {
       this.playlistProgress = undefined;
     },
   });
+  /*
+   * The art grows into the large art in the dialog, and back. The dialog
+   * opens and closes inside the view transition, so its art has the
+   * album-art name only in the new snapshot on opening, and only in the old
+   * one on closing; the art it grows from gives up the name while it is
+   * open (see the styles).
+   */
+  /** Resolves once the playing track's art is drawn, or at once without. */
+  async artShown(): Promise<void> {
+    await this.updateComplete;
+    await this.renderRoot
+      .querySelector<AlbumArt>('.current-album-art album-art')
+      ?.shown();
+  }
   _openModal() {
-    this.dialog?.showModal();
+    const dialog = this.dialog;
+    if (!dialog || dialog.open) return;
+    startViewTransition(() => dialog.showModal());
   }
   _closeModal() {
-    this.dialog?.close();
+    const dialog = this.dialog;
+    if (!dialog?.open) return;
+    startViewTransition(() => dialog.close());
+  }
+  private _cancelModal(event: Event) {
+    event.preventDefault();
+    this._closeModal();
   }
   async updated() {
     const albumArtElements = this.albumArtElements;
@@ -557,6 +580,7 @@ export class NowPlaying extends LitElement {
       onSeekHover: event => this._setHoverPosition(event),
       onOpenModal: () => this._openModal(),
       onCloseModal: () => this._closeModal(),
+      onCancelModal: event => this._cancelModal(event),
       modalDimension: Math.min(window.innerHeight, window.innerWidth) - 200,
       onPrevious: () => this._previous(),
       onTogglePlayPause: () => this._togglePlayPause(),

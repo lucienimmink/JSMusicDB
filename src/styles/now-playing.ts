@@ -27,6 +27,10 @@ export default css`
       margin-left: calc((100vw - 100vh) / 4);
     }
   }
+  /* the large art in the dialog takes over the art's transition name */
+  .current-album-art:has(dialog[open]) > album-art {
+    view-transition-name: none !important;
+  }
   dialog {
     border: 0;
     border-radius: var(--radius-large);

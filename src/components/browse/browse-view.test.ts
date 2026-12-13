@@ -212,6 +212,35 @@ describe('<browse-view>', () => {
     );
   });
 
+  it('opens the album art overlay from the tracks header, with the keyboard too', async () => {
+    const view = await mount('ABBA', 'ARRIVAL');
+    const root = view.shadowRoot!;
+    const overlay = root.querySelector('#column-tracks album-art-overlay')!;
+    expect(overlay.getAttribute('album')).toBe('Arrival');
+    const open = vi.spyOn(overlay as any, 'open').mockImplementation(() => {});
+    const art = root.querySelector<HTMLElement>('.header-art')!;
+    art.click();
+    art.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    expect(open).toHaveBeenCalledTimes(2);
+  });
+
+  it('gives the zoom to the art that opens the overlay', async () => {
+    const view = await mount('ABBA', 'ARRIVAL');
+    const root = view.shadowRoot!;
+    const playlist = root.querySelector('browse-playlist')!;
+    const art = root.querySelector<HTMLElement>('.header-art')!;
+    const overlay = root.querySelector('#column-tracks album-art-overlay')!;
+    vi.spyOn(overlay as any, 'open').mockImplementation(() => {});
+    expect(art.hasAttribute('part')).toBe(false);
+    expect(playlist.getAttribute('exportparts')).toBe('album-art');
+    art.click();
+    expect(art.getAttribute('part')).toBe('album-art');
+    expect(playlist.getAttribute('exportparts')).toBe('');
+    playlist.dispatchEvent(new PointerEvent('pointerdown'));
+    expect(art.hasAttribute('part')).toBe(false);
+    expect(playlist.getAttribute('exportparts')).toBe('album-art');
+  });
+
   it('lists compilations under their album artist only', async () => {
     const view = await mount('VARIOUS%20ARTISTS', 'HITS');
     expect(texts(view, 'albums')).toEqual(['Hits 1990 2']);
