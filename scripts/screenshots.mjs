@@ -28,6 +28,11 @@ const VIEWPORTS = {
 };
 
 const THEMES = ['light', 'dark'];
+
+// Settings that change the layout, at the app's defaults for every shot
+// unless the shot sets them: with your own "Browse with columns" on, wide
+// windows would open albums and artists in the column browser instead.
+const LAYOUT_DEFAULTS = { browseColumns: false, letterBar: false };
 const BOTH = ['wide', 'narrow'];
 
 // Every view is taken in each theme. 'album', 'artist' and 'browse' are
@@ -390,9 +395,11 @@ const setUpdateAvailable = available =>
   }, available);
 
 const openAlbumArt = async () => {
-  const art = await page.waitForSelector('>>> [data-testid="album-art"]', {
-    timeout: 10000,
-  });
+  const art = await page
+    .waitForSelector('>>> [data-testid="album-art"]', { timeout: 10000 })
+    .catch(() => {
+      throw new Error(`No album art to open on ${page.url()}`);
+    });
   await sleep(500);
   await art.evaluate(element => element.click());
   await page.waitForSelector('>>> album-details >>> dialog[open]', {
@@ -706,7 +713,8 @@ const takeShot = async (shot, theme, size, routes = {}) => {
   });
   await closeOverlays();
   await setSetting('theme', theme);
-  for (const [setting, value] of Object.entries(shot.settings ?? {})) {
+  const settings = { ...LAYOUT_DEFAULTS, ...shot.settings };
+  for (const [setting, value] of Object.entries(settings)) {
     touched.add(setting);
     await setSetting(setting, value);
   }
