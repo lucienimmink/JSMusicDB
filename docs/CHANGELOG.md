@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The column browser shows the selected album at a glance in the header of
+  its tracks: the album art beside the title, and below it the year, number
+  of tracks and discs, total length, file type and album gain. Point at the
+  line to read all of it when the column is narrow.
+- A close button at the end of the player. It stops the music, puts the
+  player away and resets the saved position, so the playlist starts at the
+  beginning of its track next time. It is there even when a track fails to
+  load.
+
+### Changed
+
+- The accent colour always comes from the playing track, paused or not. The
+  album selected in the column browser only colours the app while nothing
+  plays, and the album page's art when neither does.
+
 ## [4.5.0] - 2026-12-13
 
 ### Added

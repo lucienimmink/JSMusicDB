@@ -48,14 +48,16 @@ export function removeCustomCss(): void {
   syncThemeColor();
 }
 
-// The accent follows album art: the playing track's, or the album page's when
-// nothing plays. A page can pin an album on top of that, as the column browser
-// does with the selected album, until it lets go.
-let followedArt: string | null = null;
+// The accent follows album art. The playing track's always wins; while
+// nothing plays, a page can pin an album, as the column browser does with the
+// selected album, and otherwise the album page's art is followed.
+let playingArt: string | null = null;
 let pinnedArt: string | null = null;
+let followedArt: string | null = null;
 let shownArt: string | null = null;
 
 function showAccentArt(art: string | null): void {
+  if (art === shownArt) return;
   shownArt = art;
   if (!art) {
     removeCustomCss();
@@ -67,23 +69,32 @@ function showAccentArt(art: string | null): void {
   });
 }
 
-/** Takes the accent from `art`, unless a page has pinned an album. */
-export function followAccentArt(art: string | null): void {
-  followedArt = art;
-  if (!pinnedArt) showAccentArt(art);
+const updateAccent = () =>
+  showAccentArt(playingArt ?? pinnedArt ?? followedArt);
+
+/** Takes the accent from the playing track's art; `null` once it stops. */
+export function playingAccentArt(art: string | null): void {
+  playingArt = art;
+  updateAccent();
 }
 
-/** Pins the accent to `art`; `null` goes back to the followed art. */
+/** Takes the accent from a page's album art, while nothing else sets it. */
+export function followAccentArt(art: string | null): void {
+  followedArt = art;
+  updateAccent();
+}
+
+/** Pins the accent to `art` while nothing plays; `null` lets go of it. */
 export function pinAccentArt(art: string | null): void {
-  if (art === pinnedArt) return;
   pinnedArt = art;
-  showAccentArt(art ?? followedArt);
+  updateAccent();
 }
 
 /** Drops every accent, for when the dynamic accent colour is turned off. */
 export function clearAccentArt(): void {
-  followedArt = null;
+  playingArt = null;
   pinnedArt = null;
+  followedArt = null;
   showAccentArt(null);
 }
 

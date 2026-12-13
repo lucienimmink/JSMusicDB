@@ -316,7 +316,7 @@ export class LitMusicdb extends LitElement {
       clearAccentArt();
       return;
     }
-    if (this.showPlayer) return;
+    // the playing track's art wins over it in followAccentArt
     followAccentArt(this.albumArt);
   }
   private _openTrackInfo = async ({ track }: OpenTrackInfoEvent) => {

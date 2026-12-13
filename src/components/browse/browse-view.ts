@@ -32,6 +32,7 @@ import {
 } from '../../utils/listbox';
 import { pinAccentArt } from '../../utils/colour';
 import { playAlbum, sortAlbumTracks } from '../../utils/player';
+import { formatDuration } from '../../utils/time';
 import {
   DEFAULT_SETTINGS,
   getSettingByName,
@@ -332,7 +333,7 @@ export class BrowseView extends LitElement {
     return art.art;
   }
 
-  /** The selected album sets the accent colour, playing or not. */
+  /** The selected album sets the accent colour while nothing plays. */
   private async _pinAccent() {
     if (!this.selectedAlbum) {
       pinAccentArt(null);
@@ -901,6 +902,41 @@ export class BrowseView extends LitElement {
     </li>`;
   }
 
+  /**
+   * The album at a glance in the header: its art beside both rows, and in
+   * the second row, where the other columns have their filter, year, tracks,
+   * length, format and album gain on one line. A narrow column cuts the line
+   * off; its title has it all.
+   */
+  private _renderAlbumMeta(album: Album) {
+    const artist = album.artist?.albumArtist || album.artist?.name || '';
+    const tracks = album.tracks.length;
+    const discs = Object.keys(album.discs ?? {}).length;
+    const length = album.tracks.reduce(
+      (total, { duration }) => total + (duration || 0),
+      0,
+    );
+    const facts = [
+      year(album) ? String(year(album)) : '',
+      `${tracks} track${tracks === 1 ? '' : 's'}`,
+      discs > 1 ? `${discs} discs` : '',
+      formatDuration(length),
+      album.type ? album.type.toUpperCase() : '',
+      Number.isFinite(album.albumGain) ? `Gain ${album.albumGain} dB` : '',
+    ].filter(Boolean);
+    return html`<album-art
+        class="header-art"
+        artist=${artist}
+        album=${album.name}
+        mbid=${album.mbid}
+        dimension="160"
+        static
+      ></album-art>
+      <span class="facts small" title=${facts.join(' • ')}>
+        ${facts.join(' • ')}
+      </span>`;
+  }
+
   private _renderTracks() {
     const album = this.selectedAlbum;
     return html`<section
@@ -908,7 +944,7 @@ export class BrowseView extends LitElement {
       id="column-tracks"
       aria-labelledby="tracks-title"
     >
-      <div class="column-header frosted-glass">
+      <div class="column-header frosted-glass ${album ? 'with-album' : ''}">
         <h2 id="tracks-title">
           ${
             album
@@ -918,6 +954,7 @@ export class BrowseView extends LitElement {
               : 'Tracks'
           }
         </h2>
+        ${album ? this._renderAlbumMeta(album) : nothing}
       </div>
       ${
         album

@@ -291,6 +291,35 @@ export default css`
     }
   }
 
+  /* The tracks' header has no filter: it shows the album at a glance
+     instead, its art beside both rows, the title above and a line of facts
+     below where the filter would be. The rows keep their height, so the
+     titles still line up across the columns. */
+  .column-header.with-album {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0.75rem;
+    padding-inline-start: 0.625rem;
+    h2,
+    .facts {
+      justify-self: start;
+    }
+  }
+  .header-art {
+    grid-row: 1 / span 2;
+    align-self: end;
+    width: 4.625rem;
+    height: 4.625rem;
+    box-shadow: var(--card-shadow);
+  }
+  .facts {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: var(--dim-opacity);
+    font-variant-numeric: tabular-nums;
+  }
+
   browse-playlist {
     flex: 1;
     min-height: 0;
