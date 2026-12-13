@@ -11,7 +11,7 @@
 - **Your music, your server.** Stream your own files in full quality, FLAC included, with ReplayGain and automatic recovery when a stream stalls. Your sign-in stays with your own server; JSMusicDB never stores it.
 - **Made for browsing.** Tabs for Home, Artists, Albums and Playlists, with the page using the full width of the window and the player floating above it. Group albums by name or year, browse in columns with artists, albums and tracks side by side, or just start typing to search. Albums get large artwork from MusicBrainz, fanart.tv, Deezer and more, and the accent colour follows the album that is playing.
 - **A now playing screen to leave open.** A spectrum analyzer or classic LEDs, with large or compact album art, in light, dark or system theme.
-- **Playlists that write themselves.** Radio by preference, artist radio, random tracks, your loved and most played tracks from Last.fm and your ListenBrainz _Weekly Jams_. Or paste a list of tracks.
+- **Playlists that write themselves.** Radio by preference, artist radio, random tracks, your loved and most played tracks from Last.fm and your ListenBrainz _Weekly Jams_. Or paste a list of tracks. Start an artist radio, or love a track, from any track's menu.
 - **Your listening history, where you want it.** Scrobble to Last.fm, ListenBrainz or both, and see what you played recently on the home page, next to recently added albums and new releases from an RSS feed.
 - **Feels like a native app.** Install it on desktop or mobile, control it with media keys, the lock screen and app shortcuts, and let it update itself without cutting off the song you are listening to.
 
@@ -143,6 +143,28 @@ These are taken with the screenshot script described [below](#screenshots-for-th
     <th>Mobile</th>
     <td align="center"><img src="public/assets/screenshot-properties-light-xs.webp" width="200" alt="The Properties dialog of the playing track on a phone, filling the screen, in light mode" /></td>
     <td align="center"><img src="public/assets/screenshot-properties-dark-xs.webp" width="200" alt="The Properties dialog of the playing track on a phone, filling the screen, in dark mode" /></td>
+  </tr>
+</table>
+
+### Track menu
+
+Every track row ends in a ⋯ button. Its menu starts an artist radio, loves or unloves the track on Last.fm, goes to the track's album or artist, and opens its Properties.
+
+<table>
+  <tr>
+    <th></th>
+    <th>Light</th>
+    <th>Dark</th>
+  </tr>
+  <tr>
+    <th>Desktop</th>
+    <td align="center"><img src="public/assets/screenshot-track-menu-light.webp" width="480" alt="The menu of the playing track on its album page: Start artist radio, Unlove track, Go to artist and Properties, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-track-menu-dark.webp" width="480" alt="The menu of the playing track on its album page: Start artist radio, Unlove track, Go to artist and Properties, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th>Mobile</th>
+    <td align="center"><img src="public/assets/screenshot-track-menu-light-xs.webp" width="200" alt="The menu of the playing track on its album page on a phone, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-track-menu-dark-xs.webp" width="200" alt="The menu of the playing track on its album page on a phone, in dark mode" /></td>
   </tr>
 </table>
 
