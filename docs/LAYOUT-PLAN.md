@@ -1,7 +1,7 @@
 # Layout Plan: View Switcher, Search Bar and Preferences Dialog
 
-**Status:** steps 1 to 3 are done, on the `feature/new-layout` branch and
-under Unreleased in the [changelog](CHANGELOG.md). Some parts ended up
+**Status:** steps 1 to 3 are done, on the `feature/new-layout` branch, to
+ship as 4.5.0. They are under Unreleased in the [changelog](CHANGELOG.md). Some parts ended up
 different from the first plan; this document describes what was built, and
 says where it changed. What is left before the layout ships is under
 [Before going live](#before-going-live).
@@ -124,8 +124,7 @@ Phones (below 576px):
   stays a route of its own.
 - **The style guide stays true.** Neutral selection, one accent, the
   surfaces and shades in [STYLEGUIDE.md](STYLEGUIDE.md). Each step updates
-  the guide and the changelog with the change; the screenshots are still to
-  do.
+  the guide and the changelog with the change.
 - **Keyboard first.** Everything here works without a pointer, and keeps
   the focus where people expect it.
 
@@ -313,8 +312,7 @@ see-through.
 - Done: browser checks for the items under
   [Before going live](#before-going-live), with music playing (a silent
   track from a stand-in server).
-- To do: the screenshots (see [Before going live](#before-going-live)), a
-  check in the installed app, a keyboard-only pass through every step, and
+- To do: a check in the installed app, a keyboard-only pass through every step, and
   one with a screen reader.
 
 ## Open questions
@@ -337,11 +335,9 @@ All answered; see the decisions below.
 ## Before going live
 
 Work to check, and finish where needed, before the new layout ships.
-Items 2 to 11 are done; item 1 needs a run of the screenshot script on
-your own library.
+All eleven are done.
 
-1. **Screenshots.** The script is ready for the new layout; the
-   screenshots themselves are still to take.
+1. **Screenshots.** Done: every screenshot is retaken in the new layout.
    - Done: [screenshots.mjs](../scripts/screenshots.mjs) opens Preferences,
      About and Keyboard Shortcuts as dialogs, has a search shot, takes
      Years from `/albums/by-year`, and has new shots of the main menu open
@@ -355,9 +351,10 @@ your own library.
      says "Preferences … ready to restart". The website's text
      ([site-src/index.html](../site-src/index.html)) says Preferences,
      the Browse tab and Restart to update.
-   - To do: run `pnpm screenshots` (it replaces every image in
-     `public/assets`), then `pnpm site:images` for the website's resized
-     copies. Until then the README's new sections show no image.
+   - Done: `pnpm screenshots` and `pnpm site:images`. The README opens
+     with a note on the new layout, and the website announces it as
+     "New in 4.5", in the banner and a section of its own with the Home
+     screenshot (its 960px copies are new in `site:images`).
 2. **App updates on desktop.** Done, checked at 1600px with an update
    announced through `updateService`: the dot and "(update available)"
    label on the main menu button, "Restart to update" as the first menu

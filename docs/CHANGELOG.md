@@ -20,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A new About window with the version, links to the website, the source
   code and the issue tracker, credits, the licence, and the versions of the
   app and your server for troubleshooting.
+- Every screenshot is retaken in the new layout, with new ones of search,
+  the main menu, the Albums menu, a track's Properties, About and Keyboard
+  Shortcuts. The README opens with a note on the new layout, and the
+  website announces it in its banner and a section of its own.
 
 ### Changed
 
@@ -48,8 +52,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the card. Pointing at the progress bar shows the time above it. Pages,
   the column browser too, now use the window's full height and scroll on
   under the player.
-- While your server updates the collection, a small progress ring shows
-  in the header bar; click it to see how far it is.
+- While your server updates the collection, a progress ring in the accent
+  colour shows at the start of the header bar, where it never pushes the
+  other buttons aside; click it to see how far it is.
 - On a phone, lists and the player use slightly smaller text, so more of a
   long name fits.
 - A track's Properties window is tidier: the album art on top, then the

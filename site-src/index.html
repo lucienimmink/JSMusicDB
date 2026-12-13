@@ -86,6 +86,7 @@
               "A column browser with album artists, albums and tracks side by side, made for the keyboard",
               "Smart playlists, artist radio and ListenBrainz Weekly Jams",
               "FLAC and ReplayGain per album",
+              "A layout after GNOME's libadwaita: tabs in the header bar, search from anywhere and a floating player",
               "Light and dark themes with an accent colour from the album art",
               "Updates in the background without interrupting the music"
             ],
@@ -215,6 +216,10 @@
       <symbol id="i-code" viewBox="0 0 16 16"><path d="m5 4.5-3.5 3.5L5 11.5M11 4.5l3.5 3.5-3.5 3.5M9.5 2.5l-3 11" /></symbol>
       <symbol id="i-swipe" viewBox="0 0 16 16"><path d="M8 1.5v13M1.5 8h13" /><path d="M6 3.5 8 1.5l2 2M6 12.5l2 2 2-2M3.5 6 1.5 8l2 2M12.5 6l2 2-2 2" /></symbol>
       <symbol id="i-queue" viewBox="0 0 16 16"><path d="M2 4h9M2 8h9M2 12h5" /><path d="M10 10v4l3.5-2z" /></symbol>
+      <symbol id="i-search" viewBox="0 0 16 16"><circle cx="6.75" cy="6.75" r="4.75" /><path d="m10.25 10.25 4 4" /></symbol>
+      <symbol id="i-tabs" viewBox="0 0 16 16"><rect x="1.5" y="4.5" width="13" height="7" rx="3.5" /><path d="M6 4.5v7M10 4.5v7" /></symbol>
+      <symbol id="i-back" viewBox="0 0 16 16"><path d="M10 3.5 5.5 8l4.5 4.5" /></symbol>
+      <symbol id="i-player" viewBox="0 0 16 16"><path d="M2.5 2.5h11M2.5 5h7" /><rect x="1.5" y="8.5" width="13" height="5" rx="1.5" /><path d="M7 10v2l2-1z" /></symbol>
       <symbol id="i-lock" viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="7" rx="1.5" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" /></symbol>
     </svg>
 
@@ -225,7 +230,7 @@
           JSMusicDB
         </a>
         <nav class="nav" aria-label="Main menu">
-          <a class="btn flat" href="#browse">Browse</a>
+          <a class="btn flat" href="#new-layout">What's new</a>
           <a class="btn flat" href="#features">Features</a>
           <a class="btn flat" href="#tour">Tour</a>
           <a class="btn flat" href="#get-started">Get started</a>
@@ -242,8 +247,8 @@
 
     <div class="banner" role="note">
       <div class="container">
-        <span><strong>New in 4.4:</strong> browse your library in columns, with artists, albums and tracks side by side.</span>
-        <a class="btn" href="#browse">See how</a>
+        <span><strong>New in 4.5:</strong> a brand new layout, with tabs in the header bar, search from anywhere and a floating player.</span>
+        <a class="btn" href="#new-layout">Take a look</a>
       </div>
     </div>
 
@@ -271,8 +276,8 @@
               <img class="dark-only" src="../public/assets/screenshot-playing-small-art-dark.webp" srcset="./images/screenshot-playing-small-art-dark-960.webp 960w, ../public/assets/screenshot-playing-small-art-dark.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" fetchpriority="high" alt="The JSMusicDB now playing screen with compact album art, a full-width spectrum analyzer and a glass control panel, in dark mode" />
             </div>
             <div class="phone" aria-hidden="true">
-              <img class="light-only" src="./images/screenshot-album-light-xs-325.webp" srcset="./images/screenshot-album-light-xs-325.webp 325w, ../public/assets/screenshot-album-light-xs.webp 651w" sizes="224px" width="651" height="951" decoding="async" alt="" />
-              <img class="dark-only" src="./images/screenshot-album-dark-xs-325.webp" srcset="./images/screenshot-album-dark-xs-325.webp 325w, ../public/assets/screenshot-album-dark-xs.webp 651w" sizes="224px" width="651" height="951" decoding="async" alt="" />
+              <img class="light-only" src="./images/screenshot-album-light-xs-325.webp" srcset="./images/screenshot-album-light-xs-325.webp 325w, ../public/assets/screenshot-album-light-xs.webp 540w" sizes="224px" width="540" height="789" decoding="async" alt="" />
+              <img class="dark-only" src="./images/screenshot-album-dark-xs-325.webp" srcset="./images/screenshot-album-dark-xs-325.webp 325w, ../public/assets/screenshot-album-dark-xs.webp 540w" sizes="224px" width="540" height="789" decoding="async" alt="" />
             </div>
           </div>
 
@@ -285,11 +290,57 @@
         </div>
       </section>
 
-      <!-- NEW: COLUMN BROWSER -->
-      <section id="browse" class="spotlight">
+      <!-- NEW: LAYOUT -->
+      <section id="new-layout" class="spotlight">
         <div class="container">
           <div class="section-head">
-            <span class="eyebrow">New in 4.4</span>
+            <span class="eyebrow">New in 4.5</span>
+            <h2>A brand new layout, with more room for your music</h2>
+            <p class="dim-label">The side menu is gone. Tabs in the header bar take you to Home, Artists, Albums and Playlists, the page gets the full width of the window, and the player floats above it. Search, Preferences and everything else are one click or one key away.</p>
+          </div>
+
+          <div class="spotlight-shot window">
+            <img class="light-only" src="../public/assets/screenshot-home-light.webp" srcset="./images/screenshot-home-light-960.webp 960w, ../public/assets/screenshot-home-light.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="The home page with tabs for Home, Artists, Albums and Playlists in the centre of the header bar and the player floating above the page, in light mode" />
+            <img class="dark-only" src="../public/assets/screenshot-home-dark.webp" srcset="./images/screenshot-home-dark-960.webp 960w, ../public/assets/screenshot-home-dark.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="The home page with tabs for Home, Artists, Albums and Playlists in the centre of the header bar and the player floating above the page, in dark mode" />
+          </div>
+
+          <div class="features spotlight-features">
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-tabs" /></svg></span>
+              <h3>Tabs, not a sidebar</h3>
+              <p>Home, Artists, Albums and Playlists sit in the middle of the header bar. On a phone they move to a bar at the bottom, right under your thumb.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-search" /></svg></span>
+              <h3>Search from anywhere</h3>
+              <p>Press Ctrl+F, click the search button or just start typing. Results follow as you type, and Escape takes you back to where you were.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-back" /></svg></span>
+              <h3>Always a way back</h3>
+              <p>Artists, albums and search results open as pages with a back button, and each tab takes you back to where you left it. Group albums by name or by year from the Albums menu.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-player" /></svg></span>
+              <h3>A floating player</h3>
+              <p>The player is a rounded card above the page, with larger album art on wide screens. Your library scrolls on underneath it.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-settings" /></svg></span>
+              <h3>Preferences at hand</h3>
+              <p>Accounts, Playback, Appearance and Library open in one window over the page, straight from the main menu. Ctrl+? lists every keyboard shortcut.</p>
+            </article>
+          </div>
+
+          <p class="spotlight-how dim-label"><svg class="icon" aria-hidden="true"><use href="#i-update" /></svg><span>Nothing to set up: the new layout arrives with the next update. Your bookmarks and old links still take you to the right place.</span></p>
+        </div>
+      </section>
+
+      <!-- COLUMN BROWSER -->
+      <section id="browse">
+        <div class="container">
+          <div class="section-head">
+            <span class="eyebrow">Column browser</span>
             <h2>Browse your library in columns</h2>
             <p class="dim-label">Album artists, their albums and an album's tracks side by side, with what is playing underneath. Find any album in a few clicks, or without touching the mouse.</p>
           </div>
@@ -327,7 +378,7 @@
             </article>
           </div>
 
-          <p class="spotlight-how dim-label"><svg class="icon" aria-hidden="true"><use href="#i-settings" /></svg><span>Turn on <strong>Browse with columns</strong> in Preferences › Appearance. It needs a wide window, like a laptop or desktop.</span></p>
+          <p class="spotlight-how dim-label"><svg class="icon" aria-hidden="true"><use href="#i-settings" /></svg><span>Turn on <strong>Browse with columns</strong> in Preferences › Appearance. On a wide window, like a laptop or desktop, a <strong>Browse</strong> tab then takes the place of Artists and Albums.</span></p>
         </div>
       </section>
 
@@ -359,7 +410,7 @@
             <article class="feature card">
               <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-swipe" /></svg></span>
               <h3>Swipe your way around</h3>
-              <p>All from the now playing screen: swipe the album art for the previous or next track, swipe up to see what plays next, swipe sideways to open the menu on your phone.</p>
+              <p>On the now playing screen, swipe the album art for the previous or next track, or swipe up to see what plays next. On your phone, the tabs sit at the bottom, within reach of your thumb.</p>
             </article>
             <article class="feature card">
               <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-scrobble" /></svg></span>
@@ -601,7 +652,7 @@
               </span>
               <span class="zoom-hint" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-expand" /></svg></span>
             </button>
-            <figcaption><strong>Up next.</strong> <span class="dim-label">Swipe up on the now playing screen to see the playlist, and swipe the album art for the previous or next track. On your phone, swipe sideways to open the menu.</span></figcaption>
+            <figcaption><strong>Up next.</strong> <span class="dim-label">Swipe up on the now playing screen to see the playlist, and swipe the album art for the previous or next track.</span></figcaption>
           </figure>
           <div class="viewer" id="viewer-up-next" popover role="dialog" aria-label="Up next screenshot">
             <div class="viewer-bar">
@@ -614,7 +665,7 @@
               <button class="viewer-nav viewer-prev" type="button" popovertarget="viewer-playing" data-viewer-go="viewer-prev" aria-label="Previous: Now playing"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
               <button class="viewer-nav viewer-next" type="button" popovertarget="viewer-settings" data-viewer-go="viewer-next" aria-label="Next: Preferences"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
             </div>
-            <p class="viewer-caption dim-label">Swipe up on the now playing screen to see the playlist, and swipe the album art for the previous or next track. On your phone, swipe sideways to open the menu.</p>
+            <p class="viewer-caption dim-label">Swipe up on the now playing screen to see the playlist, and swipe the album art for the previous or next track.</p>
           </div>
 
           <figure class="tour-panel" data-view="settings">
@@ -625,7 +676,7 @@
               </span>
               <span class="zoom-hint" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-expand" /></svg></span>
             </button>
-            <figcaption><strong>Preferences.</strong> <span class="dim-label">Theme, dynamic accent colour, scrobbling accounts and playlist size, neatly arranged in grouped lists.</span></figcaption>
+            <figcaption><strong>Preferences.</strong> <span class="dim-label">Theme, dynamic accent colour, scrobbling accounts and playlist size, in one window over the page, opened straight from the main menu.</span></figcaption>
           </figure>
           <div class="viewer" id="viewer-settings" popover role="dialog" aria-label="Preferences screenshot">
             <div class="viewer-bar">
@@ -638,7 +689,7 @@
               <button class="viewer-nav viewer-prev" type="button" popovertarget="viewer-up-next" data-viewer-go="viewer-prev" aria-label="Previous: Up next"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
               <button class="viewer-nav viewer-next" type="button" popovertarget="viewer-home" data-viewer-go="viewer-next" aria-label="Next: Home"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
             </div>
-            <p class="viewer-caption dim-label">Theme, dynamic accent colour, scrobbling accounts and playlist size, neatly arranged in grouped lists.</p>
+            <p class="viewer-caption dim-label">Theme, dynamic accent colour, scrobbling accounts and playlist size, in one window over the page, opened straight from the main menu.</p>
           </div>
         </div>
       </section>
@@ -697,22 +748,22 @@
               <div class="login-shots">
                 <figure>
                   <div class="phone-frame">
-                    <img class="light-only" src="../public/assets/screenshot-login-light-xs.webp" width="651" height="951" loading="lazy" decoding="async" alt="The node-mp3stream sign-in screen with username, password and server fields, filled in with an example account, in light mode" />
-                    <img class="dark-only" src="../public/assets/screenshot-login-dark-xs.webp" width="651" height="951" loading="lazy" decoding="async" alt="The node-mp3stream sign-in screen with username, password and server fields, filled in with an example account, in dark mode" />
+                    <img class="light-only" src="../public/assets/screenshot-login-light-xs.webp" width="540" height="789" loading="lazy" decoding="async" alt="The node-mp3stream sign-in screen with username, password and server fields, filled in with an example account, in light mode" />
+                    <img class="dark-only" src="../public/assets/screenshot-login-dark-xs.webp" width="540" height="789" loading="lazy" decoding="async" alt="The node-mp3stream sign-in screen with username, password and server fields, filled in with an example account, in dark mode" />
                   </div>
                   <figcaption>Sign in to node-mp3stream</figcaption>
                 </figure>
                 <figure>
                   <div class="phone-frame">
-                    <img class="light-only" src="../public/assets/screenshot-login-lastfm-light-xs.webp" width="651" height="951" loading="lazy" decoding="async" alt="The optional Last.fm sign-in screen with a Skip button, filled in with an example account, in light mode" />
-                    <img class="dark-only" src="../public/assets/screenshot-login-lastfm-dark-xs.webp" width="651" height="951" loading="lazy" decoding="async" alt="The optional Last.fm sign-in screen with a Skip button, filled in with an example account, in dark mode" />
+                    <img class="light-only" src="../public/assets/screenshot-login-lastfm-light-xs.webp" width="540" height="789" loading="lazy" decoding="async" alt="The optional Last.fm sign-in screen with a Skip button, filled in with an example account, in light mode" />
+                    <img class="dark-only" src="../public/assets/screenshot-login-lastfm-dark-xs.webp" width="540" height="789" loading="lazy" decoding="async" alt="The optional Last.fm sign-in screen with a Skip button, filled in with an example account, in dark mode" />
                   </div>
                   <figcaption>Link Last.fm, or skip</figcaption>
                 </figure>
                 <figure>
                   <div class="phone-frame">
-                    <img class="light-only" src="../public/assets/screenshot-login-listenbrainz-light-xs.webp" width="651" height="951" loading="lazy" decoding="async" alt="The optional ListenBrainz screen with a user token field and a Skip button, filled in with an example token, in light mode" />
-                    <img class="dark-only" src="../public/assets/screenshot-login-listenbrainz-dark-xs.webp" width="651" height="951" loading="lazy" decoding="async" alt="The optional ListenBrainz screen with a user token field and a Skip button, filled in with an example token, in dark mode" />
+                    <img class="light-only" src="../public/assets/screenshot-login-listenbrainz-light-xs.webp" width="540" height="789" loading="lazy" decoding="async" alt="The optional ListenBrainz screen with a user token field and a Skip button, filled in with an example token, in light mode" />
+                    <img class="dark-only" src="../public/assets/screenshot-login-listenbrainz-dark-xs.webp" width="540" height="789" loading="lazy" decoding="async" alt="The optional ListenBrainz screen with a user token field and a Skip button, filled in with an example token, in dark mode" />
                   </div>
                   <figcaption>Connect ListenBrainz, or skip</figcaption>
                 </figure>

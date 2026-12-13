@@ -72,6 +72,21 @@ describe('<main-header>', () => {
     expect(goBack).toHaveBeenCalledWith('/letter/C/artist/CURE');
   });
 
+  it('shows scan progress at the start, after the back button', async () => {
+    const { header } = await mount('/letter/C/artist/CURE');
+    const root = header.shadowRoot!;
+    expect(root.querySelector('scan-progress')).toBeNull();
+
+    header._updateProgress(42, 'scanning');
+    await header.updateComplete;
+    const start = root.querySelector('.start')!;
+    expect([...start.children].map(child => child.localName)).toEqual([
+      'button',
+      'scan-progress',
+    ]);
+    expect(root.querySelector('.end scan-progress')).toBeNull();
+  });
+
   it('has a search button that toggles the search bar and shows its state', async () => {
     const { header, navigation } = await mount();
     const button = header.shadowRoot!.querySelector<HTMLButtonElement>(

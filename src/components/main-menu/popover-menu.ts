@@ -4,7 +4,8 @@ import { query, state } from 'lit/decorators.js';
 /**
  * A header bar menu button with a popover menu (GtkMenuButton with a
  * GtkPopoverMenu). The popover sits in the top layer, so it is placed below
- * the button, its end lined up with the button's end. The arrow keys, Home
+ * the button, lined up with the button's end; for a button in the start half
+ * of the window, with the button's start. The arrow keys, Home
  * and End move between its items. Subclasses render a `.menu-button` with
  * popovertarget and a `[popover]` with role=menu, its @toggle bound to
  * _onToggle and its @keydown to _onKeydown.
@@ -42,9 +43,13 @@ export abstract class PopoverMenu extends LitElement {
     if (!popover || !button) return;
     const rect = button.getBoundingClientRect();
     const width = popover.offsetWidth;
+    const atStart = rect.left + rect.width / 2 < innerWidth / 2;
     const left = Math.max(
       8,
-      Math.min(rect.right - width, innerWidth - width - 8),
+      Math.min(
+        atStart ? rect.left : rect.right - width,
+        innerWidth - width - 8,
+      ),
     );
     popover.style.top = `${rect.bottom + 6}px`;
     popover.style.left = `${left}px`;

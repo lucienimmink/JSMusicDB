@@ -11,9 +11,15 @@ export default css`
     background-color: var(--primary);
     color: var(--letter-color);
   }
+  /* The centre is centred while it fits between equal start and end
+     columns. The start and end never get narrower than their buttons, so
+     a long title is cut short with an ellipsis instead of running under
+     them, and the buttons keep their size. */
   .headerbar {
     display: grid;
-    grid-template-columns: 1fr minmax(0, max-content) 1fr;
+    grid-template-columns:
+      minmax(max-content, 1fr) minmax(0, max-content)
+      minmax(max-content, 1fr);
     align-items: center;
     gap: 6px;
     box-sizing: border-box;
@@ -41,7 +47,9 @@ export default css`
     display: flex;
     align-items: center;
     gap: 6px;
-    min-width: 0;
+    > * {
+      flex-shrink: 0;
+    }
   }
   .end {
     justify-content: flex-end;

@@ -25,7 +25,7 @@ lives now.
 | ------------------- | ----------------------------------------------------------------- |
 | `PlayerService`     | Playback commands and playback state notifications                |
 | `SettingsService`   | Persisting settings and announcing setting changes                |
-| `NavigationService` | Routing requests, menu requests, scroll lock, now-playing title   |
+| `NavigationService` | Routing, search and dialog requests, scroll lock, page title      |
 | `LibraryService`    | Collection refreshes, library scan progress, SSE connection state |
 | `SessionService`    | Account changes: sign-in, skip, unlink and sign-out               |
 
@@ -41,38 +41,55 @@ the stored playlist itself.
 Kind: **C** command, **S** shared state notification, **A** application
 notification, **L** local UI interaction.
 
-| Former event               | Kind | Producers                                | Consumers                                                                            | Replacement                                                                  |
-| -------------------------- | ---- | ---------------------------------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
-| `start-current-playlist`   | C    | album, playlists, now-playing, app init  | app (show player), player (play)                                                     | `player.startCurrentPlaylist()` + `active-change`                            |
-| `toggle-play-pause-player` | C    | now-playing, album-details, launch queue | player                                                                               | `player.togglePlayPause()`                                                   |
-| `previous-track`           | C    | now-playing, launch queue                | player                                                                               | `player.previous()`                                                          |
-| `next-track`               | C    | now-playing, launch queue                | player                                                                               | `player.next()`                                                              |
-| `set-position`             | C    | now-playing, album-details               | player                                                                               | `player.setPosition(seconds)`                                                |
-| `toggle-loved`             | C    | now-playing                              | player                                                                               | `player.toggleLoved()`                                                       |
-| `toggle-shuffle`           | C    | now-playing                              | player                                                                               | `player.toggleShuffle()`                                                     |
-| `stop-player`              | S    | player                                   | app (hide player)                                                                    | `player.stopped()` → `active-change`                                         |
-| `update-player`            | S    | player (every `timeupdate`/`progress`)   | track rows, album, album-details, now-playing, playlists                             | `track-update` `{ track, type? }`                                            |
-| `update-track`             | S    | player (play, pause, 100 ms after start) | home                                                                                 | `track-change` `{ track, type }`                                             |
-| `toggle-shuffle-updated`   | S    | player                                   | now-playing                                                                          | `shuffle-change` `{ isShuffled }`                                            |
-| `accent-color`             | S    | player                                   | now-playing                                                                          | `accent-color-change` `{ color }`                                            |
-| `player-error`             | S    | player                                   | now-playing                                                                          | `error-change` `{ hasError }`                                                |
-| `load-playlist`            | S    | player (continuous play)                 | playlists                                                                            | `playlist-loading`                                                           |
-| `loaded-playlist`          | S    | player (continuous play)                 | playlists                                                                            | `playlist-loaded`                                                            |
-| `new-playlist-length`      | S    | playlist generators, playlists (paste)   | playlists                                                                            | `playlist-length-change` `{ length }`                                        |
-| `toggle-loved-updated`     | S    | player                                   | none (only ever unsubscribed)                                                        | removed                                                                      |
-| `toggle-setting`           | S    | settings, app (resolved theme)           | app, player, now-playing, album, album-details, album-art, home, release-alert       | `settings.set()` / `notifyChange()` → `change` `{ setting, value, source? }` |
-| `change-url`               | C    | app-link, side-nav, search, playlists    | app                                                                                  | `navigation.navigate(path)` → `navigate`                                     |
-| `navigate-to-album`        | C    | player (follow track)                    | app                                                                                  | `navigation.showTrackAlbum(track)`                                           |
-| `toggle-menu`              | C    | header, routes, app (swipe)              | both side-navs                                                                       | `navigation.requestMenu(action)` → `menu-request`                            |
-| `toggle-overflow-hidden`   | C    | side-nav, album-details, track-info      | app (toggles `noscroll`)                                                             | `navigation.setScrollLocked(locked)` (no event)                              |
-| `change-title`             | S    | player                                   | header                                                                               | `navigation.setNowPlayingTitle()` → `title-change`                           |
-| `refresh`                  | A    | app (service worker data update)         | home, album, albums, artist, artists, letter(s), letter-nav, years, search, settings | `library.refreshed()` → `refresh`                                            |
-| `is-reloading`             | A    | header (scan progress)                   | settings                                                                             | `library.scanProgress()` → `scan-progress`                                   |
-| `done-reloading`           | A    | header (scan finished)                   | app, settings                                                                        | `library.scanFinished()` → `scan-finished`                                   |
-| `has-sse`                  | S    | header                                   | settings                                                                             | `library.setSseConnected()` → `sse-change`                                   |
-| `reset-server`             | A    | settings, expired refresh token          | app (show login)                                                                     | `session.changed('mp3stream')` → `account-change`                            |
-| `reset-lastfm`             | A    | settings                                 | app (show Last.fm login)                                                             | `session.changed('lastfm')` → `account-change`                               |
-| `open-track-modal`         | L    | track rows                               | track info modal                                                                     | DOM `OpenTrackInfoEvent` (`bubbles`, `composed`) → app → `modal.open(track)` |
+| Former event               | Kind | Producers                                                                   | Consumers                                                                            | Replacement                                                                        |
+| -------------------------- | ---- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| `start-current-playlist`   | C    | album, playlists, now-playing, app init                                     | app (show player), player (play)                                                     | `player.startCurrentPlaylist()` + `active-change`                                  |
+| `toggle-play-pause-player` | C    | now-playing, album-details, launch queue                                    | player                                                                               | `player.togglePlayPause()`                                                         |
+| `previous-track`           | C    | now-playing, launch queue                                                   | player                                                                               | `player.previous()`                                                                |
+| `next-track`               | C    | now-playing, launch queue                                                   | player                                                                               | `player.next()`                                                                    |
+| `set-position`             | C    | now-playing, album-details                                                  | player                                                                               | `player.setPosition(seconds)`                                                      |
+| `toggle-loved`             | C    | now-playing                                                                 | player                                                                               | `player.toggleLoved()`                                                             |
+| `toggle-shuffle`           | C    | now-playing                                                                 | player                                                                               | `player.toggleShuffle()`                                                           |
+| `stop-player`              | S    | player                                                                      | app (hide player)                                                                    | `player.stopped()` → `active-change`                                               |
+| `update-player`            | S    | player (every `timeupdate`/`progress`)                                      | track rows, album, album-details, now-playing, playlists                             | `track-update` `{ track, type? }`                                                  |
+| `update-track`             | S    | player (play, pause, 100 ms after start)                                    | home                                                                                 | `track-change` `{ track, type }`                                                   |
+| `toggle-shuffle-updated`   | S    | player                                                                      | now-playing                                                                          | `shuffle-change` `{ isShuffled }`                                                  |
+| `accent-color`             | S    | player                                                                      | now-playing                                                                          | `accent-color-change` `{ color }`                                                  |
+| `player-error`             | S    | player                                                                      | now-playing                                                                          | `error-change` `{ hasError }`                                                      |
+| `load-playlist`            | S    | player (continuous play)                                                    | playlists                                                                            | `playlist-loading`                                                                 |
+| `loaded-playlist`          | S    | player (continuous play)                                                    | playlists                                                                            | `playlist-loaded`                                                                  |
+| `new-playlist-length`      | S    | playlist generators, playlists (paste)                                      | playlists                                                                            | `playlist-length-change` `{ length }`                                              |
+| `toggle-loved-updated`     | S    | player                                                                      | none (only ever unsubscribed)                                                        | removed                                                                            |
+| `toggle-setting`           | S    | settings, app (resolved theme)                                              | app, player, now-playing, album, album-details, album-art, home, release-alert       | `settings.set()` / `notifyChange()` → `change` `{ setting, value, source? }`       |
+| `change-url`               | C    | app-link, view-switcher, search, search-bar, albums-menu, browse, playlists | app                                                                                  | `navigation.navigate(path)` → `navigate`                                           |
+| `navigate-to-album`        | C    | player (follow track)                                                       | app                                                                                  | `navigation.showTrackAlbum(track)`                                                 |
+| `toggle-menu`              | C    | header, routes, app (swipe)                                                 | both side-navs                                                                       | removed with the side menu in 4.5; see `search-request` and `dialog-request` below |
+| `toggle-overflow-hidden`   | C    | album-art-overlay, track-info                                               | app (toggles `noscroll`)                                                             | `navigation.setScrollLocked(locked)` (no event)                                    |
+| `change-title`             | S    | player                                                                      | header                                                                               | `navigation.setNowPlayingTitle()` → `title-change`                                 |
+| `refresh`                  | A    | app (service worker data update)                                            | home, album, albums, artist, artists, letter(s), letter-nav, years, search, settings | `library.refreshed()` → `refresh`                                                  |
+| `is-reloading`             | A    | header (scan progress)                                                      | settings                                                                             | `library.scanProgress()` → `scan-progress`                                         |
+| `done-reloading`           | A    | header (scan finished)                                                      | app, settings                                                                        | `library.scanFinished()` → `scan-finished`                                         |
+| `has-sse`                  | S    | header                                                                      | settings                                                                             | `library.setSseConnected()` → `sse-change`                                         |
+| `reset-server`             | A    | settings, expired refresh token                                             | app (show login)                                                                     | `session.changed('mp3stream')` → `account-change`                                  |
+| `reset-lastfm`             | A    | settings                                                                    | app (show Last.fm login)                                                             | `session.changed('lastfm')` → `account-change`                                     |
+| `open-track-modal`         | L    | track rows                                                                  | track info modal                                                                     | DOM `OpenTrackInfoEvent` (`bubbles`, `composed`) → app → `modal.open(track)`       |
+
+## Navigation requests since 4.5
+
+The new layout added these `NavigationService` events. They never were bus
+events, so they are not in the table above.
+
+| Event            | Payload                                 | Sent by                                                    | Handled by      |
+| ---------------- | --------------------------------------- | ---------------------------------------------------------- | --------------- |
+| `search-request` | `{ action }`: `open`, `close`, `toggle` | `navigation.requestSearch(action)`: header (search button) | search bar      |
+| `search-change`  | `{ open }`                              | `navigation.setSearchOpen(open)`: search bar               | header (toggle) |
+| `search-focus`   | `{}`                                    | `navigation.focusSearchResults()`: search bar, on Enter    | search results  |
+| `dialog-request` | `{ dialog, page? }`                     | `navigation.openDialog(dialog, page)`: main menu           | app (loads it)  |
+
+`dialog` is `preferences`, `about` or `shortcuts`. The search bar catches
+Ctrl+F and type-to-search itself. Old addresses such as `/settings/:page` and
+`/scrobble-cache` are mapped to a dialog by `dialogForRoute()`, and the app
+opens it directly.
 
 ## Behaviour notes
 
@@ -89,4 +106,5 @@ notification, **L** local UI interaction.
     unsubscribing. That leak is gone.
   - Refresh handlers that received the bus bag as their first argument (for
     example `artist._getAlbums(bag)`) are now called without arguments.
-  - The side-nav removes its click listener when it disconnects.
+  - The side-nav removed its click listener when it disconnected. (The side
+    menu itself is gone since 4.5.)
