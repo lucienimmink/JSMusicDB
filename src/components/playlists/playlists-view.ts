@@ -22,8 +22,6 @@ interface PlaylistsViewModel {
   currentPlaylistId: string;
   playlist: Playlist | null;
   showStartArtistSelection: boolean;
-  showPastePlaylistSelection: boolean;
-  pasteError: boolean;
   artists: Artist[];
   loading: boolean;
   newPlaylistLength: number;
@@ -31,7 +29,6 @@ interface PlaylistsViewModel {
   onReloadPlaylist: (id: string) => void;
   onSetPlaylist: (track: Track) => void;
   onGenerateArtistRadio: (event: Event) => void;
-  onImportPlaylist: (event: Event) => void;
 }
 
 const getPlaylistOptions = (view: PlaylistsViewModel): PlaylistOption[] => {
@@ -73,10 +70,7 @@ const getPlaylistOptions = (view: PlaylistsViewModel): PlaylistOption[] => {
     });
   }
 
-  options.push(
-    { id: 'radio', label: 'Artist radio' },
-    { id: 'paste', label: 'Paste playlist' },
-  );
+  options.push({ id: 'radio', label: 'Artist radio' });
   return options;
 };
 
@@ -174,63 +168,6 @@ const renderArtistSelector = (view: PlaylistsViewModel) =>
     </div>`,
   );
 
-const renderPastePlaylistError = (pasteError: boolean) => {
-  if (!pasteError) return nothing;
-  return html`<div
-    class="alert"
-    role="alert"
-    aria-live="assertive"
-    aria-atomic="true"
-  >
-    <p>
-      Give your playlist a name and paste the tracks in JSON format. <br />
-      The JSON should be an array of objects with track IDs, like this:
-    </p>
-    <pre>
-[
-  {
-    "id": "track-id-1"
-  },
-  {
-    "id": "track-id-2",
-  }
-]</pre>
-  </div>`;
-};
-
-const renderPastePlaylistSelector = (view: PlaylistsViewModel) =>
-  renderGroup(
-    'Paste playlist',
-    html`<form class="paste-form" @submit=${view.onImportPlaylist}>
-      ${renderPastePlaylistError(view.pasteError)}
-      <div class="boxed-list">
-        <div class="entry-row">
-          <input
-            type="text"
-            id="playlist-name"
-            name="playlistName"
-            placeholder=" "
-            autocomplete="off"
-          />
-          <label for="playlist-name">Name</label>
-        </div>
-        <div class="entry-row textarea-row">
-          <textarea
-            id="playlist-paste"
-            name="playlistJson"
-            rows="8"
-            placeholder=" "
-            spellcheck="false"
-          ></textarea>
-          <label for="playlist-paste">Tracks, as JSON</label>
-        </div>
-      </div>
-      <div class="actions">
-        <button class="btn btn-primary">Import playlist</button>
-      </div>
-    </form>`,
-  );
-
 const renderPlaylist = (
   view: PlaylistsViewModel,
   playlist: Playlist,
@@ -316,11 +253,7 @@ const renderStatus = (view: PlaylistsViewModel) => {
       </div>`,
     );
   }
-  if (
-    view.playlist ||
-    view.showStartArtistSelection ||
-    view.showPastePlaylistSelection
-  ) {
+  if (view.playlist || view.showStartArtistSelection) {
     return nothing;
   }
   return renderStatusPage(
@@ -339,11 +272,6 @@ export const renderPlaylists = (view: PlaylistsViewModel): TemplateResult => {
       <section class="page">
         ${view.playlist ? renderPlaylist(view, view.playlist, option) : nothing}
         ${view.showStartArtistSelection ? renderArtistSelector(view) : nothing}
-        ${
-          view.showPastePlaylistSelection
-            ? renderPastePlaylistSelector(view)
-            : nothing
-        }
         ${renderStatus(view)}
       </section>
     </div>

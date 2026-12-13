@@ -33,7 +33,6 @@ export type PlaylistType =
   | 'radio'
   | 'loved'
   | 'top'
-  | 'pasted'
   | 'weekly-jams'
   | 'playlist';
 
@@ -118,14 +117,6 @@ export const setIsShuffled = (state: boolean) => {
 };
 export const getIsShuffled = () => {
   return get<boolean | undefined>(IS_SHUFFLED);
-};
-export const getTrackById = async (id: string) => {
-  const mdb = await musicdb;
-  const track = mdb.getTrackById(id);
-  if (!track.id) {
-    throw new Error(`Track with id ${id} not found`);
-  }
-  return track;
 };
 export const getNewPlaylistForRandom = async (
   playlist: PlaylistRequest,
