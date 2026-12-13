@@ -1,0 +1,68 @@
+// @vitest-environment happy-dom
+import { describe, expect, it, vi } from 'vitest';
+import { PLAY_PLAYER, PlayerService } from '../../services/player-service';
+
+vi.mock('idb-keyval', () => ({
+  get: async () => undefined,
+  set: async () => {},
+  del: async () => {},
+  createStore: () => ({}),
+}));
+vi.mock('../album-art/album-art', () => ({}));
+vi.mock('../../utils/lastfm', async importOriginal => ({
+  ...(await importOriginal<typeof import('../../utils/lastfm')>()),
+  announceNowPlaying: async () => {},
+}));
+vi.stubGlobal('MediaMetadata', class {});
+
+Object.defineProperty(navigator, 'mediaSession', {
+  configurable: true,
+  value: { setPositionState: () => {}, setActionHandler: () => {} },
+});
+
+await import('./player');
+
+/** A player that is playing a track on a fake audio element. */
+const playing = () => {
+  const player = document.createElement('lit-player') as any;
+  const service = new PlayerService();
+  // the player sends the same track object each time: note its position
+  const positions: number[] = [];
+  const updates = vi.fn(({ track }) => positions.push(track.position));
+  service.on('track-update', updates);
+  const audio = { currentTime: 0, duration: 300 };
+  Object.defineProperty(player, 'playback', { value: { value: service } });
+  Object.defineProperty(player, 'audioElement', { value: audio });
+  player.track = { id: 't', duration: 20_000, position: 0, buffered: {} };
+  const at = (seconds: number) => {
+    audio.currentTime = seconds;
+    player._ontimeupdate();
+  };
+  return { player, updates, positions, at };
+};
+
+describe('lit-player position updates', () => {
+  it('sends the position once a second, not on every timeupdate', () => {
+    const { updates, positions, at } = playing();
+    for (const time of [0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 2.1]) at(time);
+    expect(updates).toHaveBeenCalledTimes(3);
+    expect(positions).toEqual([0, 1000, 2100]);
+    expect(updates.mock.calls[0][0].type).toBe(PLAY_PLAYER);
+  });
+
+  it('redraws its own bar and time each second', async () => {
+    const { player, at } = playing();
+    const render = vi.spyOn(player, 'requestUpdate');
+    for (const time of [0, 0.25, 0.5, 1, 1.5, 2]) at(time);
+    expect(render).toHaveBeenCalledTimes(3);
+  });
+
+  it('starts counting afresh for the next track', () => {
+    const { player, updates, at } = playing();
+    at(3);
+    player._onloadstart();
+    updates.mockClear();
+    at(3);
+    expect(updates).toHaveBeenCalledOnce();
+  });
+});

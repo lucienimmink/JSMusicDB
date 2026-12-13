@@ -6,6 +6,7 @@ import {
   type AttributePart,
   type PartInfo,
 } from 'lit/directive.js';
+import { keyed } from 'lit/directives/keyed.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { setSeekHover } from '../../utils/seekbar';
 import { formatClock } from '../../utils/time';
@@ -31,6 +32,7 @@ class RangeValue extends Directive {
 const rangeValue = directive(RangeValue);
 
 type SeekTrack = Pick<Track, 'duration' | 'position' | 'isPlaying'> & {
+  id?: Track['id'];
   buffered?: Track['buffered'];
 };
 
@@ -95,17 +97,22 @@ export const renderSeekBar = ({ track, onSeek }: SeekBarModel) => {
       @change=${(event: Event) =>
         seek((event.currentTarget as HTMLInputElement).valueAsNumber)}
     />
-    <div class="track">
-      <div
-        class="progress-bar progress-buffered-bar"
-        style=${styleMap({
-          '--progress-perc': percent(track?.buffered?.end ?? 0),
-        })}
-      ></div>
-      <div
-        class="progress-bar ${track?.isPlaying ? '' : 'paused'}"
-        style=${styleMap({ '--progress-perc': percent(position) })}
-      ></div>
-    </div>
+    <!-- new bars for a new track: they start where it starts, instead of
+         gliding back from where the last one ended -->
+    ${keyed(
+      track?.id,
+      html`<div class="track">
+        <div
+          class="progress-bar progress-buffered-bar"
+          style=${styleMap({
+            '--progress-perc': percent(track?.buffered?.end ?? 0),
+          })}
+        ></div>
+        <div
+          class="progress-bar ${track?.isPlaying ? '' : 'paused'}"
+          style=${styleMap({ '--progress-perc': percent(position) })}
+        ></div>
+      </div>`,
+    )}
   </div>`;
 };
