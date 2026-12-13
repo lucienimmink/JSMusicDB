@@ -108,6 +108,9 @@ export class Album extends LitElement {
   private isRecoveringStream = false;
   private shouldResumePlayback = false;
   private lastKnownPlaybackPosition = 0;
+  /** The whole second last published: positions go out once a second, and
+   *  the progress bars glide in between (CSS). */
+  private publishedSecond = -1;
   private lastPersistedPosition: number | undefined;
   /** Closed with its close button: nothing stores a position any more. */
   private isClosed = false;
@@ -401,10 +404,17 @@ export class Album extends LitElement {
       track.position = player.currentTime * 1000;
       this.lastKnownPlaybackPosition = player.currentTime;
       this._persistPosition(player.currentTime);
-      this.playback.value?.publishTrackUpdate({
-        track: track,
-        type: PLAY_PLAYER,
-      });
+      const second = Math.floor(player.currentTime);
+      if (second !== this.publishedSecond) {
+        this.publishedSecond = second;
+        this.playback.value?.publishTrackUpdate({
+          track: track,
+          type: PLAY_PLAYER,
+        });
+        // the position is on the track object, which changing does not
+        // redraw this player's own bar and time: ask for it
+        this.requestUpdate();
+      }
       if (!this.hasScrobbled) this._scrobble();
       if (player.duration) {
         navigator.mediaSession.setPositionState({
@@ -443,6 +453,7 @@ export class Album extends LitElement {
   _onloadstart() {
     const track = this.track;
     if (!track) return;
+    this.publishedSecond = -1;
     const original = this.art.lastIndexOf('https://');
     navigator.mediaSession.metadata = new MediaMetadata({
       title: track.title,

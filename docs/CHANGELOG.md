@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The progress bars of the player, Now playing and the album art overlay
+  update once a second, with the time next to them, and glide to each new
+  position in between. A new track's bar starts at the beginning instead of
+  sliding back from where the last one ended.
+
+### Fixed
+
+- The player's progress bar and time move every second again; in 4.5.1 they
+  only moved now and then, and when you paused.
+
 ## [4.5.1] - 2026-12-13
 
 ### Added
