@@ -32,7 +32,6 @@ import {
   getNewPlaylistForRandom,
   getNewPlaylistForWeeklyJams,
   getTopTracksForUser,
-  getTrackById,
   setCurrentPlaylist,
 } from '../../utils/player';
 import musicdb from '../musicdb';
@@ -59,10 +58,6 @@ export class LetterNav extends LitElement {
   hasListenBrainzToken: boolean;
   @state()
   showStartArtistSelection: boolean;
-  @state()
-  showPastePlaylistSelection: boolean;
-  @state()
-  pasteError: boolean;
   @state()
   playlist: Playlist | null;
   @state()
@@ -175,7 +170,6 @@ export class LetterNav extends LitElement {
   };
   _setActivePlaylist = (name = 'current') => {
     this.showStartArtistSelection = false;
-    this.showPastePlaylistSelection = false;
 
     if (name === 'current') {
       this.playlist = this.current;
@@ -185,7 +179,6 @@ export class LetterNav extends LitElement {
     this.loading = true;
     this.playlist = null;
     this.showStartArtistSelection = false;
-    this.showPastePlaylistSelection = false;
     try {
       this._updatePlaylist(await createPlaylist());
     } catch (error) {
@@ -222,15 +215,9 @@ export class LetterNav extends LitElement {
 
   _startArtistRadio = () => {
     this.showStartArtistSelection = true;
-    this.showPastePlaylistSelection = false;
     this.playlist = null;
   };
 
-  _startPastePlaylist = () => {
-    this.showStartArtistSelection = false;
-    this.showPastePlaylistSelection = true;
-    this.playlist = null;
-  };
   _populateArtists = () => {
     musicdb.then(mdb => {
       const letters = mdb.sortedLetters;
@@ -249,78 +236,6 @@ export class LetterNav extends LitElement {
     return this._generatePlaylist(() =>
       getNewPlaylistForRadio({ max: this.max, artist }),
     );
-  };
-  private async _resolvePastedTracks(pasteString: string) {
-    const pastedTracks = JSON.parse(pasteString);
-    if (!Array.isArray(pastedTracks) || pastedTracks.length === 0) {
-      throw new Error('Expected a non-empty array of tracks.');
-    }
-
-    return Promise.all(
-      pastedTracks.map(async (track: Track) => {
-        if (!track?.id) {
-          throw new Error('Track ID is missing from pasted playlist.');
-        }
-        return {
-          id: track.id,
-          track: await getTrackById(track.id),
-        };
-      }),
-    );
-  }
-  private _createPastedPlaylist(
-    name: string,
-    resolvedTracks: { id: string; track: Track }[],
-    max: number,
-  ): Playlist {
-    const tracks: Track[] = [];
-    for (const result of resolvedTracks) {
-      if (!result.track) {
-        console.warn('Track not found in database:', result.id);
-        continue;
-      }
-      tracks.push(result.track);
-      this.playback.value?.setPlaylistLength(tracks.length);
-    }
-    return { name, tracks, type: 'pasted', max };
-  }
-  private _showPastePlaylistError(error: unknown) {
-    console.error('Unable to import pasted playlist:', error);
-    this.pasteError = true;
-    this.loading = false;
-    this.showPastePlaylistSelection = true;
-  }
-  _importPlaylist = async (e: Event) => {
-    e.preventDefault();
-    const form = e.target as HTMLFormElement;
-    const name = (form.querySelector('#playlist-name') as HTMLInputElement)
-      .value;
-    const pasteString = (
-      form.querySelector('#playlist-paste') as HTMLTextAreaElement
-    ).value;
-
-    if (!name || !pasteString) {
-      console.warn('Please provide a name and paste your playlist.');
-      this.pasteError = true;
-      return;
-    }
-
-    this.loading = true;
-    this.pasteError = false;
-    this.showStartArtistSelection = false;
-    this.showPastePlaylistSelection = false;
-
-    try {
-      const resolvedTracks = await this._resolvePastedTracks(pasteString);
-      const playlist = this._createPastedPlaylist(
-        name,
-        resolvedTracks,
-        resolvedTracks.length,
-      );
-      this._updatePlaylist(playlist);
-    } catch (error) {
-      this._showPastePlaylistError(error);
-    }
   };
   _update({ track: current }: PlayerTrackUpdate) {
     const syncedState = `${current?.id}|${current?.isPlaying}|${current?.isPaused}`;
@@ -360,7 +275,6 @@ export class LetterNav extends LitElement {
   _doSwitchPlaylist(switchTo: string) {
     this.currentPlaylistId = switchTo;
     this.showStartArtistSelection = false;
-    this.showPastePlaylistSelection = false;
     switch (switchTo) {
       case 'current':
         this._setActivePlaylist('current');
@@ -384,14 +298,9 @@ export class LetterNav extends LitElement {
         this.showStartArtistSelection = true;
         this._startArtistRadio();
         break;
-      case 'paste':
-        this.showPastePlaylistSelection = true;
-        this._startPastePlaylist();
-        break;
       default:
         console.warn(`Unknown playlist: ${switchTo}`);
         this.showStartArtistSelection = false;
-        this.showPastePlaylistSelection = false;
         this.playlist = null;
     }
   }
@@ -428,8 +337,6 @@ export class LetterNav extends LitElement {
     this.lastFMUserName = '';
     this.playlist = null;
     this.showStartArtistSelection = false;
-    this.showPastePlaylistSelection = false;
-    this.pasteError = false;
     this.artists = [];
     this.loading = false;
     this.max = PLAYLIST_SIZE.default;
@@ -448,8 +355,6 @@ export class LetterNav extends LitElement {
       currentPlaylistId: this.currentPlaylistId,
       playlist: this.playlist,
       showStartArtistSelection: this.showStartArtistSelection,
-      showPastePlaylistSelection: this.showPastePlaylistSelection,
-      pasteError: this.pasteError,
       artists: this.artists,
       loading: this.loading,
       newPlaylistLength: this.newPlaylistLength,
@@ -457,7 +362,6 @@ export class LetterNav extends LitElement {
       onReloadPlaylist: id => this._reloadPlaylist(id),
       onSetPlaylist: track => this.setPlaylist(track),
       onGenerateArtistRadio: event => this._generateArtistRadio(event),
-      onImportPlaylist: event => this._importPlaylist(event),
     });
   }
 }

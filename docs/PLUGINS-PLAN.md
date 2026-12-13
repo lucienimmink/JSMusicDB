@@ -250,6 +250,8 @@ manifest's `contributes`:
 - `trackActions`: an action in the track info dialog.
 - `settingsPages`: a page in Preferences, for plugins whose settings do not fit
   the declarative rows.
+- `playlistSources`: an entry on the Playlists page that makes a playlist,
+  from a form of its own or from an outside service.
 
 Start with the first two, and add more when a real plugin needs one.
 
@@ -350,6 +352,9 @@ Build these alongside the host. Each one tests a different part:
 - **Sleep timer:** a now-playing action and playback commands; settings rows.
 - **Webhook scrobbler:** no UI at all; lifecycle events and a settings row
   for the URL.
+- **Paste playlist:** a playlist source; turns a pasted list of track IDs
+  into a playlist and plays it. It was built into the app until 4.4.2, and
+  moves here to prove `playlistSources` and the play and queue commands.
 
 ## Phases
 

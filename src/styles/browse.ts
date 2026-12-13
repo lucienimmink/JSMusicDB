@@ -14,6 +14,11 @@ export default css`
     height: 100%;
     min-height: 0;
     color: var(--text-color);
+    /* following the playing track scrolls smoothly; see follow-scroll.ts */
+    --follow-scroll: smooth;
+    @media (prefers-reduced-motion: reduce) {
+      --follow-scroll: auto;
+    }
   }
 
   /* The panes, above the playlist: --split percent of the viewport, a third

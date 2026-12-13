@@ -14,6 +14,7 @@ import {
   type Playlist,
 } from '../../utils/player';
 import { getSettingByName } from '../../utils/settings';
+import { followScroll } from '../../utils/follow-scroll';
 import musicdb from '../musicdb';
 import '../album-art/album-art';
 import '../album/album-art-overlay';
@@ -68,6 +69,9 @@ export class BrowsePlaylist extends LitElement {
   private list?: LitVirtualizer;
   private shown = '';
   private currentId: string | undefined;
+  /** Counts refreshes: only the latest one is shown. */
+  private refreshes = 0;
+  private latestRefresh: Promise<void> = Promise.resolve();
 
   static get styles() {
     return [
@@ -81,6 +85,11 @@ export class BrowsePlaylist extends LitElement {
           min-height: 0;
           overflow-y: auto;
           overscroll-behavior: contain;
+          /* following the playing track scrolls smoothly */
+          --follow-scroll: smooth;
+          @media (prefers-reduced-motion: reduce) {
+            --follow-scroll: auto;
+          }
         }
         .page {
           display: grid;
@@ -198,22 +207,52 @@ export class BrowsePlaylist extends LitElement {
    * Reads the current playlist again, and shows it if it changed. With
    * nothing playing there is no playlist to show, even if one is saved.
    */
-  async refresh() {
-    const playing = this.playback.value?.active ?? false;
-    const playlist = playing ? ((await getCurrentPlaylist()) ?? null) : null;
-    const next = signature(playlist);
-    if (next === this.shown) return;
-    this.shown = next;
-    const album = await albumOf(playlist);
-    const changed = album !== this.album;
-    this.album = album;
-    this.playlist = playlist;
-    if (changed && album) this.dispatchEvent(new PlayingAlbumEvent(album));
+  refresh() {
+    this.latestRefresh = this._refresh(++this.refreshes);
+    return this.latestRefresh;
+  }
+
+  /** Waits until the refreshes asked for so far are done. */
+  private async _refreshed() {
+    let pending;
+    do {
+      pending = this.latestRefresh;
+      await pending;
+    } while (pending !== this.latestRefresh);
+  }
+
+  /*
+   * Refreshes overlap: several events can ask for one at once, each reading
+   * the stored playlist. Only the latest is shown, so an older one that
+   * finishes last cannot put back a playlist that has gone, or none at all.
+   * It counts as shown only once it is, so one that fails is tried again by
+   * the next.
+   */
+  private async _refresh(run: number) {
+    try {
+      const playing = this.playback.value?.active ?? false;
+      const playlist = playing ? ((await getCurrentPlaylist()) ?? null) : null;
+      if (run !== this.refreshes) return;
+      const next = signature(playlist);
+      if (next === this.shown) return;
+      const album = await albumOf(playlist);
+      if (run !== this.refreshes) return;
+      const changed = album !== this.album;
+      this.shown = next;
+      this.album = album;
+      this.playlist = playlist;
+      if (changed && album) this.dispatchEvent(new PlayingAlbumEvent(album));
+    } catch (error) {
+      console.error('Unable to show the current playlist:', error);
+    }
   }
 
   private async _trackChanged({ track }: PlayerTrackUpdate) {
-    await this.refresh();
+    void this.refresh();
+    await this._refreshed();
     if (!track?.id || track.id === this.currentId) return;
+    // the first track it follows is where it opens; later ones animate
+    const smooth = this.currentId !== undefined;
     this.currentId = track.id;
     // follow the playing track, unless you are looking around the list
     if (this.matches(':hover, :focus-within')) return;
@@ -225,7 +264,10 @@ export class BrowsePlaylist extends LitElement {
       ? this.list.element(index)
       : this.renderRoot.querySelectorAll('track-in-list')[index];
     // in the middle, so the tracks coming up show below it
-    row?.scrollIntoView({ block: 'center' });
+    row?.scrollIntoView({
+      block: 'center',
+      behavior: smooth ? followScroll(this) : 'auto',
+    });
   }
 
   private async _play(track: Track) {
