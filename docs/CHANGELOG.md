@@ -120,6 +120,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Stopping the player, with its ✕ or a stop key, no longer leaves a track
+  marked as paused (or playing) in the lists, or as "Paused right now" on
+  the home page.
 - The playlist below the column browser could stay empty, or show the
   playlist from before, when several changes arrived at once, for example
   while a new playlist started.

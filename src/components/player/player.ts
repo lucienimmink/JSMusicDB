@@ -112,6 +112,8 @@ export class Album extends LitElement {
   private lastPersistedPosition: number | undefined;
   /** Closed with its close button: nothing stores a position any more. */
   private isClosed = false;
+  /** Stopped, not paused: no track is playing or paused until it plays again. */
+  private isStopped = false;
   private readonly playback = new ServiceConsumer(
     this,
     playerContext,
@@ -254,6 +256,7 @@ export class Album extends LitElement {
   async _play(startPosition = 0, track: Track | null = null) {
     const generation = ++this.playbackGeneration;
     this.isClosed = false;
+    this.isStopped = false;
     this._resetStreamStallRecovery();
     this.isRecoveringStream = false;
     this.track = this._selectTrack(track);
@@ -479,6 +482,7 @@ export class Album extends LitElement {
   _onplay() {
     const track = this.track;
     if (!track) return;
+    this.isStopped = false;
     this.isPlaying = true;
     track.isPlaying = true;
     track.isPaused = false;
@@ -514,6 +518,8 @@ export class Album extends LitElement {
     this._clearStreamStallTimer();
     this._flushPosition();
     this.isPlaying = false;
+    // the pause that stopping causes: _stop already cleared the tracks
+    if (this.isStopped) return;
     track.isPlaying = false;
     track.isPaused = true;
     this.playback.value?.publishTrackUpdate({
@@ -740,17 +746,31 @@ export class Album extends LitElement {
     this._shuffleCollection();
     return playlist.tracks[playlist.shuffledIndices?.[index] ?? 0];
   }
+  /**
+   * Stops playing: no track of the playlist is playing or paused any more,
+   * and the lists that show one are told so. The pause it causes leaves
+   * that as it is (see _onpause).
+   */
   _stop() {
     const player = this.audioElement;
-    const track = this.playlist?.tracks[this.playlist.index ?? 0];
+    this.isStopped = true;
+    this.isPlaying = false;
+    for (const track of this.playlist?.tracks ?? []) {
+      track.isPlaying = false;
+      track.isPaused = false;
+    }
+    const track = this.track;
     if (track) {
       track.isPlaying = false;
       track.isPaused = false;
+      this.playback.value?.publishTrackUpdate({ track, type: PAUSE_PLAYER });
+      this.playback.value?.publishTrackChange({ track, type: PAUSE_PLAYER });
     }
     this.shouldResumePlayback = false;
     if (player) {
       player.pause();
     }
+    navigator.mediaSession.playbackState = 'none';
     playingAccentArt(null);
     this.playback.value?.stopped();
   }
