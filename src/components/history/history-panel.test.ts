@@ -18,6 +18,21 @@ vi.mock('../../utils/history', async () => {
   };
 });
 vi.mock('../album-art/album-art', () => ({}));
+vi.mock('../musicdb', () => ({
+  default: Promise.resolve({
+    getArtistByName: (name: string) =>
+      name === 'Sirenia'
+        ? {
+            name: 'Sirenia',
+            albumArtist: '',
+            escapedName: 'SIRENIA',
+            mbid: 'sirenia-mbid',
+            letter: { escapedLetter: 'S' },
+          }
+        : undefined,
+    getAlbumByArtistAndName: () => ({}),
+  }),
+}));
 
 const { HistoryPanel } = await import('./history-panel');
 
@@ -54,6 +69,10 @@ describe('<history-panel>', () => {
     const panel = await mount();
     expect(text(panel, 'h2')).toEqual(['This week']);
     expect(text(panel, '.name')).toEqual(['Sirenia', 'Riddles']);
+    // the artist is in the collection: its art as the artist page has it
+    expect(
+      panel.shadowRoot!.querySelector('album-art')?.getAttribute('mbid'),
+    ).toBe('sirenia-mbid');
     expect(text(panel, '.cards > li:first-child .text')).toEqual([
       'Top artist Sirenia 40 scrobbles',
     ]);
