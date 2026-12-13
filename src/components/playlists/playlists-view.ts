@@ -166,7 +166,7 @@ const renderArtistSelector = (view: PlaylistsViewModel) =>
           ${view.artists.map(
             (artist: Artist) =>
               html`<option value="${artist.escapedName}">
-                ${artist.name}
+                ${artist.albumArtist || artist.name}
               </option>`,
           )}
         </select>

@@ -103,6 +103,32 @@ describe('<search-bar>', () => {
     expect(bar.open).toBe(false);
   });
 
+  it('leaves typing alone in the column browser, but still opens on Ctrl+F', async () => {
+    const wide = vi
+      .spyOn(window, 'matchMedia')
+      .mockReturnValue({ matches: true } as MediaQueryList);
+    const bar = await mount('/browse/ABBA');
+    press('a');
+    await bar.updateComplete;
+    expect(bar.open).toBe(false);
+
+    press('f', { ctrlKey: true });
+    await bar.updateComplete;
+    expect(bar.open).toBe(true);
+    wide.mockRestore();
+  });
+
+  it('searches as you type on /browse when the window is too narrow for the columns', async () => {
+    const narrow = vi
+      .spyOn(window, 'matchMedia')
+      .mockReturnValue({ matches: false } as MediaQueryList);
+    const bar = await mount('/browse');
+    press('a');
+    await bar.updateComplete;
+    expect(bar.open).toBe(true);
+    narrow.mockRestore();
+  });
+
   it('closes on Escape and goes back over the search it added', async () => {
     const bar = await mount();
     const back = vi.spyOn(history, 'back').mockImplementation(() => {});

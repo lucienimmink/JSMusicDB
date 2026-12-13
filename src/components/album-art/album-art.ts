@@ -212,6 +212,7 @@ export class AlbumArt extends LitElement {
   async initArt() {
     const artist = this.artist;
     if (!artist) return;
+    const shown = this.art;
     if (!this.noLazy) this.loading = true;
     this.getDimensions();
     const request: ArtRequest = {
@@ -225,6 +226,12 @@ export class AlbumArt extends LitElement {
       ? `${request.artist}-${request.album}`
       : request.artist;
     await this.updateCache(cacheKey, request);
+    // the image only fires load for a new source: when the art found is the
+    // one already shown, as when it scrolls back into view, nothing would
+    // end the loading state
+    if (this._isCurrentArtRequest(request) && this.art === shown) {
+      this.loading = false;
+    }
   }
   private _isCurrentArtRequest(request: ArtRequest) {
     return (

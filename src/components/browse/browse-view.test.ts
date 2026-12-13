@@ -298,6 +298,122 @@ describe('<browse-view>', () => {
     );
   });
 
+  describe('filters', () => {
+    const filter = (view: BrowseView, column: 'artists' | 'albums') =>
+      view.shadowRoot!.querySelector<HTMLInputElement>(`#${column}-filter`)!;
+    const type = async (
+      view: BrowseView,
+      column: 'artists' | 'albums',
+      text: string,
+    ) => {
+      const input = filter(view, column);
+      input.value = text;
+      input.dispatchEvent(new InputEvent('input'));
+      await view.updateComplete;
+    };
+    const key = async (view: BrowseView, target: HTMLElement, key: string) => {
+      const event = new KeyboardEvent('keydown', { key, cancelable: true });
+      target.dispatchEvent(event);
+      await view.updateComplete;
+      return event;
+    };
+
+    it('filters the artists on any part of the name, ignoring case and accents', async () => {
+      const view = await mount();
+      await type(view, 'artists', 'ÁRTIST');
+      expect(texts(view, 'artists')).toEqual(['Various Artists 1']);
+      expect(
+        view.shadowRoot!.querySelector('#artists .letter')?.textContent,
+      ).toContain('V');
+
+      await type(view, 'artists', 'nobody');
+      expect(view.shadowRoot!.querySelector('#artists')).toBeNull();
+      expect(view.shadowRoot!.textContent).toContain('No artists match');
+
+      await type(view, 'artists', '');
+      expect(texts(view, 'artists')).toHaveLength(2);
+    });
+
+    it('filters the albums of the selected artist, afresh for another artist', async () => {
+      const view = await mount('ABBA');
+      await type(view, 'albums', 'vous');
+      expect(texts(view, 'albums')).toEqual(['Voulez-Vous 1979 1']);
+      await type(view, 'albums', 'nothing');
+      expect(view.shadowRoot!.textContent).toContain('No albums match');
+
+      view.artist = 'VARIOUS%20ARTISTS';
+      await view.updateComplete;
+      expect(filter(view, 'albums').value).toBe('');
+      expect(texts(view, 'albums')).toEqual(['Hits 1990 2']);
+    });
+
+    it('has no album filter to type in before an artist is chosen', async () => {
+      const view = await mount();
+      expect(filter(view, 'albums').disabled).toBe(true);
+    });
+
+    it('chooses the first match on Enter and goes on to its albums', async () => {
+      const view = await mount();
+      await type(view, 'artists', 'various');
+      await key(view, filter(view, 'artists'), 'Enter');
+      expect(paths).toEqual(['/browse/VARIOUS%20ARTISTS']);
+      view.artist = 'VARIOUS%20ARTISTS';
+      await view.updateComplete;
+      await view.updateComplete;
+      expect(view.shadowRoot!.activeElement?.id).toBe('albums');
+    });
+
+    it('moves between the filter and its list with the arrow keys', async () => {
+      const view = await mount();
+      await type(view, 'artists', 'a');
+      await key(view, filter(view, 'artists'), 'ArrowDown');
+      await view.updateComplete;
+      const artists = view.shadowRoot!.querySelector<HTMLElement>('#artists')!;
+      expect(view.shadowRoot!.activeElement).toBe(artists);
+      expect(artists.querySelector('[data-active]')?.textContent).toContain(
+        'ABBA',
+      );
+
+      const up = await key(view, artists, 'ArrowUp');
+      expect(up.defaultPrevented).toBe(true);
+      expect(view.shadowRoot!.activeElement).toBe(filter(view, 'artists'));
+    });
+
+    it('clears on Escape, and goes back to the list when already empty', async () => {
+      const view = await mount();
+      await type(view, 'artists', 'various');
+      const escape = await key(view, filter(view, 'artists'), 'Escape');
+      expect(escape.defaultPrevented).toBe(true);
+      expect(filter(view, 'artists').value).toBe('');
+      expect(texts(view, 'artists')).toHaveLength(2);
+
+      await key(view, filter(view, 'artists'), 'Escape');
+      await view.updateComplete;
+      expect(view.shadowRoot!.activeElement?.id).toBe('artists');
+    });
+
+    it('keeps a filter typed while the selected artist does not match it', async () => {
+      const view = await mount('ABBA', 'ARRIVAL');
+      await type(view, 'artists', 'various');
+      expect(filter(view, 'artists').value).toBe('various');
+      expect(texts(view, 'artists')).toEqual(['Various Artists 1']);
+      // the albums column still shows the selected artist
+      expect(texts(view, 'albums')).toHaveLength(2);
+      await type(view, 'albums', 'voulez');
+      expect(filter(view, 'albums').value).toBe('voulez');
+    });
+
+    it('clears a filter that would hide a selection made elsewhere', async () => {
+      const view = await mount();
+      await type(view, 'artists', 'various');
+      // a link, Back or the playing track selects ABBA
+      view.artist = 'ABBA';
+      await view.updateComplete;
+      expect(filter(view, 'artists').value).toBe('');
+      expect(texts(view, 'artists')).toHaveLength(2);
+    });
+  });
+
   it('resizes the panes from the divider with the keyboard', async () => {
     const view = await mount();
     const divider = view.shadowRoot!.querySelector<HTMLElement>('.divider')!;

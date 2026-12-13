@@ -256,8 +256,8 @@ These are taken with the screenshot script described [below](#screenshots-for-th
   </tr>
   <tr>
     <th>Desktop</th>
-    <td align="center"><img src="public/assets/screenshot-browse-light.webp" width="480" alt="The column browser with album artists, albums and tracks side by side above the playing album and its tracks, in light mode" /></td>
-    <td align="center"><img src="public/assets/screenshot-browse-dark.webp" width="480" alt="The column browser with album artists, albums and tracks side by side above the playing album and its tracks, in dark mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-browse-light.webp" width="480" alt="The column browser with album artists, albums and tracks side by side, filters above the artists and the albums, above the playing album and its tracks, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-browse-dark.webp" width="480" alt="The column browser with album artists, albums and tracks side by side, filters above the artists and the albums, above the playing album and its tracks, in dark mode" /></td>
   </tr>
 </table>
 

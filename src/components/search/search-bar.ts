@@ -4,6 +4,7 @@ import { navigationContext } from '../../services/contexts';
 import type { MenuAction } from '../../services/navigation-service';
 import { ServiceConsumer } from '../../services/service-consumer';
 import forms from '../../styles/forms';
+import { showsColumnBrowser } from '../../utils/views';
 import { searchIcon } from '../icons/search';
 import { timesIcon } from '../icons/times';
 
@@ -41,7 +42,8 @@ const isForSomethingElse = (event: KeyboardEvent) =>
  * outside a field opens it. Results follow as you type: the first query adds
  * a history entry, later ones replace it, so Back leaves the search in one
  * step. Escape or the close button closes it and goes back to where the
- * search started; Enter moves the focus to the first result. Once the focus
+ * search started; Enter moves the focus to the first result. In the column
+ * browser typing does not open it: its columns have their own filters. Once the focus
  * leaves the bar, it hides and the results stay; the header bar then shows
  * the search as a page of its own.
  */
@@ -251,8 +253,10 @@ export class SearchBar extends LitElement {
       void this.show();
       return;
     }
-    // type to search: a printable key, not meant for a field or a list
+    // type to search: a printable key, not meant for a field or a list.
+    // Not in the column browser: its columns have filters of their own.
     if (
+      showsColumnBrowser(this.route) ||
       ctrl ||
       event.altKey ||
       event.key.length !== 1 ||

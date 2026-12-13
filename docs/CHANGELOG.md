@@ -16,7 +16,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   bar and the results follow as you type. Enter moves to the first result;
   clicking or tapping elsewhere tucks the field away and keeps the results.
   Escape or ✕ closes the search and takes you back to where you were. Track
-  results can now be opened with the keyboard too.
+  results can now be opened with the keyboard too. In the column browser,
+  typing does not open the search: its columns have filters of their own.
+- Filters in the column browser: a search field above the artists and
+  above the albums narrows the list as you type, ignoring case and accents.
+  Enter picks the first match and moves on to the next column, Escape
+  clears the filter, and the arrow keys move between a filter and its list.
 - A Keyboard Shortcuts window in the main menu, or with Ctrl+?, and Ctrl+,
   to open Preferences.
 - A new About window with the version, links to the website, the source
@@ -80,6 +85,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - After reopening the app, the player shows the track it resumes right
   away, instead of staying empty until you click somewhere.
+- Album art that scrolls back into view no longer stays faded, as it could
+  on artists with many albums.
+- The artist list for Artist radio shows album artists, as every other
+  artist list does: "Various Artists" or "Alter Bridge" instead of the
+  performer of their first track, such as "69 Eyes" or "Alter Bridge
+  featuring The Parallax Orchestra". Artist radio also asks Last.fm by album
+  artist, so it finds that artist's popular tracks in your collection.
 
 ## [4.4.2] - 2026-12-12
 

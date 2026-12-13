@@ -1,10 +1,10 @@
-import { LitElement, css, html } from 'lit';
+import { LitElement, css, html, nothing } from 'lit';
 import { customElement, query } from 'lit/decorators.js';
 import boxedList from '../../styles/boxed-list';
 import dialog from '../../styles/dialog';
 import { timesIcon } from '../icons/times';
 
-type Shortcut = { title: string; keys: string[][] };
+type Shortcut = { title: string; subtitle?: string; keys: string[][] };
 
 const MAC = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform ?? '');
 const CTRL = MAC ? '⌘' : 'Ctrl';
@@ -24,7 +24,11 @@ const SECTIONS: { title: string; shortcuts: Shortcut[] }[] = [
     title: 'Search',
     shortcuts: [
       { title: 'Search', keys: [[CTRL, 'F']] },
-      { title: 'Search for what you type', keys: [['A–Z'], ['0–9']] },
+      {
+        title: 'Search for what you type',
+        subtitle: 'Not in Browse, which has filters',
+        keys: [['A–Z'], ['0–9']],
+      },
       { title: 'Go to the first result', keys: [['Enter']] },
     ],
   },
@@ -155,9 +159,13 @@ export class ShortcutsDialog extends LitElement {
                     shortcut =>
                       html`<li class="row">
                         <span class="row-text"
-                          ><span class="row-title"
-                            >${shortcut.title}</span
-                          ></span
+                          ><span class="row-title">${shortcut.title}</span>${
+                            shortcut.subtitle
+                              ? html`<span class="row-subtitle"
+                                  >${shortcut.subtitle}</span
+                                >`
+                              : nothing
+                          }</span
                         >
                         ${this._keys(shortcut.keys)}
                       </li>`,

@@ -30,7 +30,9 @@ import { setDocumentStyles } from './utils/document-styles';
 import { startViewTransition } from './utils/view-transitions';
 import { getSettingByName } from './utils/settings';
 import {
+  BROWSE_FITS,
   browsePathFor,
+  isBrowse,
   redirectFor,
   topLevelView,
   viewFor,
@@ -77,11 +79,7 @@ import type { Routes } from '@lit-labs/router';
 
 const systemDarkMode = window.matchMedia('(prefers-color-scheme: dark)');
 
-const isBrowse = (route = '') =>
-  route === '/browse' || route.startsWith('/browse/');
 const isSearch = (route = '') => route.startsWith('/search/');
-/** The column browser needs a wide window (see the browse styles). */
-const BROWSE_FITS = '(min-width: 1024px)';
 
 /** The sign-in steps, in the order the set-up shows them. */
 const SETUP_STEPS = {
