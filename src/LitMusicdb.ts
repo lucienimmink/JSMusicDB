@@ -76,6 +76,7 @@ import {
 } from './services/settings-service';
 import { UpdateService, updateService } from './services/update-service';
 import type { Routes } from '@lit-labs/router';
+import type { NowPlaying } from './components/now-playing/now-playing';
 
 const systemDarkMode = window.matchMedia('(prefers-color-scheme: dark)');
 
@@ -169,6 +170,12 @@ export class LitMusicdb extends LitElement {
 
   @state()
   route: string;
+  /**
+   * The route the outlet shows, which the routes check before they render.
+   * It follows `route` inside the view transition, so the old page is still
+   * drawn when the transition takes its picture of it.
+   */
+  outletRoute = '';
 
   @state()
   letter: string;
@@ -472,8 +479,12 @@ export class LitMusicdb extends LitElement {
       (isSearch(this.route) && isSearch(url))
     ) {
       this.route = url;
+      this.outletRoute = url;
       return this.appRouter.goto(url);
     }
+    // to or from Now playing, the player's art grows into its art and back
+    const types =
+      url === '/playing' || this.route === '/playing' ? ['playing'] : undefined;
     this.route = url;
     this.albumArt = null;
     if (!url.includes('/album/')) void this._updateAccent();
@@ -488,15 +499,30 @@ export class LitMusicdb extends LitElement {
     const transition = ++this.outletTransitions;
 
     const navigate = async () => {
+      this.outletRoute = url;
       window.scrollTo(0, 0);
       await this.appRouter.goto(url);
+      if (url === '/playing') await this._nowPlayingArtShown();
     };
-    return startViewTransition(navigate, undefined, () => {
+    return startViewTransition(navigate, types, () => {
       // a newer navigation has named it for its own transition
       if (outlet && transition === this.outletTransitions) {
         outlet.style.viewTransitionName = '';
       }
     });
+  }
+  /**
+   * Waits, half a second at most, for Now playing to draw its art: the
+   * player's art grows into it, so the transition's picture needs it.
+   */
+  private async _nowPlayingArtShown() {
+    await this.updateComplete;
+    const page = this.shadowRoot?.querySelector<NowPlaying>('now-playing');
+    if (!page) return;
+    await Promise.race([
+      page.artShown(),
+      new Promise(resolve => setTimeout(resolve, 500)),
+    ]);
   }
   async _doRefresh() {
     await refresh();
@@ -580,6 +606,7 @@ export class LitMusicdb extends LitElement {
                   artist="${this.artist}"
                   album="${this.album}"
                   route="${this.route}"
+                  exportparts="player-art"
                   view=${this.view}
                   ?columns=${this.browseColumns}
                   .viewRoutes=${this.viewRoutes}

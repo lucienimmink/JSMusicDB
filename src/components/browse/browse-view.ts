@@ -45,6 +45,8 @@ import '../track/track';
 import '../jump-list/jump-list';
 import { searchIcon } from '../icons/search';
 import type { JumpEvent, JumpList } from '../jump-list/jump-list';
+import '../album/album-art-overlay';
+import type { AlbumArtOverlay } from '../album/album-art-overlay';
 import './browse-playlist';
 import type { BrowsePlaylist, PlayingAlbumEvent } from './browse-playlist';
 import type { AlbumArt } from '../album-art/album-art';
@@ -931,10 +933,54 @@ export class BrowseView extends LitElement {
         mbid=${album.mbid}
         dimension="160"
         static
+        role="button"
+        tabindex="0"
+        aria-label="Show the album art"
+        @click=${this._openOverlay}
+        @keydown=${this._overlayKey}
       ></album-art>
       <span class="facts small" title=${facts.join(' • ')}>
         ${facts.join(' • ')}
       </span>`;
+  }
+
+  /**
+   * The album art in the tracks header opens it large, with what is playing
+   * below it if Preferences say so: the overlay reads that setting itself.
+   */
+  private _openOverlay() {
+    this._zoomFrom('header');
+    this.renderRoot
+      .querySelector<AlbumArtOverlay>('#column-tracks album-art-overlay')
+      ?.open();
+  }
+
+  /**
+   * The art that grows into the album art overlay needs the album-art view
+   * transition name, and only one art on the page may have it: the
+   * playlist's, or the tracks header's while that is the one opened. Set
+   * straight on the DOM, so it is in place before the overlay's transition
+   * starts, without waiting for a render.
+   */
+  private _zoomFrom = (source: 'header' | 'playlist') => {
+    this.playlist?.setAttribute(
+      'exportparts',
+      source === 'playlist' ? 'album-art' : '',
+    );
+    const art = this.renderRoot.querySelector('.header-art');
+    if (source === 'header') art?.setAttribute('part', 'album-art');
+    else art?.removeAttribute('part');
+  };
+  /** Any press in the playlist hands the name back to its art first. */
+  private _playlistPress = {
+    handleEvent: () => this._zoomFrom('playlist'),
+    capture: true,
+  };
+
+  private _overlayKey(event: KeyboardEvent) {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    this._openOverlay();
   }
 
   private _renderTracks() {
@@ -956,6 +1002,16 @@ export class BrowseView extends LitElement {
         </h2>
         ${album ? this._renderAlbumMeta(album) : nothing}
       </div>
+      ${
+        album
+          ? html`<album-art-overlay
+              exportparts="album-art"
+              artist=${album.artist?.albumArtist || album.artist?.name || ''}
+              album=${album.name}
+              mbid=${album.mbid}
+            ></album-art-overlay>`
+          : nothing
+      }
       ${
         album
           ? html`<ul
@@ -989,6 +1045,8 @@ export class BrowseView extends LitElement {
       ${this._renderDivider()}
       <browse-playlist
         exportparts="album-art"
+        @pointerdown=${this._playlistPress}
+        @keydown=${this._playlistPress}
         @playing-album=${this._selectPlayingAlbum}
       ></browse-playlist>
       <p class="too-narrow">

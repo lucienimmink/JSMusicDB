@@ -310,6 +310,15 @@ export default css`
     width: 4.625rem;
     height: 4.625rem;
     box-shadow: var(--card-shadow);
+    cursor: pointer;
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+    /* the large art in the overlay takes over its transition name */
+    #column-tracks:has(album-art-overlay[open]) & {
+      view-transition-name: none !important;
+    }
   }
   .facts {
     max-width: 100%;

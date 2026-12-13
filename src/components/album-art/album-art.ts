@@ -201,6 +201,26 @@ export class AlbumArt extends LitElement {
       this.setTheme(setting.value);
     }
   }
+  /**
+   * Resolves once the art, or the default art, is drawn, for a view
+   * transition to wait for before it takes its picture of the page. Until
+   * then the image is a transparent pixel.
+   */
+  async shown(): Promise<void> {
+    for (;;) {
+      await this.updateComplete;
+      const img = this.renderRoot.querySelector('img');
+      if (
+        img &&
+        this.art !== defaultPixel &&
+        img.getAttribute('src') === this.art
+      ) {
+        await img.decode().catch(() => {});
+        return;
+      }
+      await new Promise(resolve => setTimeout(resolve, 16));
+    }
+  }
   dispatch() {
     const evt = new CustomEvent('art', {
       detail: { art: this.art },

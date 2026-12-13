@@ -142,6 +142,7 @@ const renderArt = (player: PlayerViewModel, track: Track) => html`
       mbid="${track.album.mbid}"
       dimension="96"
       static
+      part="player-art"
     ></album-art>
   </app-link>
 `;

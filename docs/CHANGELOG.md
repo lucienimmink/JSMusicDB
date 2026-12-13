@@ -12,17 +12,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The column browser shows the selected album at a glance in the header of
   its tracks: the album art beside the title, and below it the year, number
   of tracks and discs, total length, file type and album gain. Point at the
-  line to read all of it when the column is narrow.
+  line to read all of it when the column is narrow. Click the art, or press
+  Enter on it, to see it large, with the playing track below it if Preferences ›
+  Appearance › Now playing in album overlay is on.
 - A close button at the end of the player. It stops the music, puts the
   player away and resets the saved position, so the playlist starts at the
   beginning of its track next time. It is there even when a track fails to
   load.
+- The player's album art grows into the art on Now playing when you open
+  it, and back when you leave. On Now playing, clicking the art grows it
+  into the large art, which shrinks back when you close it.
 
 ### Changed
 
 - The accent colour always comes from the playing track, paused or not. The
   album selected in the column browser only colours the app while nothing
   plays, and the album page's art when neither does.
+
+### Fixed
+
+- The album art grows into the large album art, and back when you close
+  it, again: on the album page, above the playlist in the column browser,
+  and from the new art in the tracks header.
 
 ## [4.5.0] - 2026-12-13
 
