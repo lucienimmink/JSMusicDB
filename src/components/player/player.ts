@@ -16,7 +16,7 @@ import {
 import { ServiceConsumer } from '../../services/service-consumer';
 import type { SettingChange } from '../../services/settings-service';
 import type { SlideDirection } from '../../utils/animations';
-import { clearAccentArt, followAccentArt } from '../../utils/colour';
+import { clearAccentArt, playingAccentArt } from '../../utils/colour';
 import {
   announceNowPlaying,
   getLastFMUserName,
@@ -110,6 +110,8 @@ export class Album extends LitElement {
   private shouldResumePlayback = false;
   private lastKnownPlaybackPosition = 0;
   private lastPersistedPosition: number | undefined;
+  /** Closed with its close button: nothing stores a position any more. */
+  private isClosed = false;
   private readonly playback = new ServiceConsumer(
     this,
     playerContext,
@@ -219,12 +221,15 @@ export class Album extends LitElement {
     document.removeEventListener('visibilitychange', this._flushPosition);
     this._flushPosition();
     this.playback.value?.setAudioSource(undefined);
+    playingAccentArt(null);
   }
   private _setAudioSource(source: MediaElementAudioSourceNode | undefined) {
     this.audioSource = source;
     this.playback.value?.setAudioSource(source);
   }
   private _persistPosition(position: number, force = false) {
+    // closed: the stored position stays reset
+    if (this.isClosed) return;
     if (
       !force &&
       this.lastPersistedPosition !== undefined &&
@@ -248,6 +253,7 @@ export class Album extends LitElement {
   }
   async _play(startPosition = 0, track: Track | null = null) {
     const generation = ++this.playbackGeneration;
+    this.isClosed = false;
     this._resetStreamStallRecovery();
     this.isRecoveringStream = false;
     this.track = this._selectTrack(track);
@@ -737,12 +743,26 @@ export class Album extends LitElement {
   _stop() {
     const player = this.audioElement;
     const track = this.playlist?.tracks[this.playlist.index ?? 0];
-    if (track) track.isPlaying = false;
+    if (track) {
+      track.isPlaying = false;
+      track.isPaused = false;
+    }
     this.shouldResumePlayback = false;
     if (player) {
       player.pause();
     }
+    playingAccentArt(null);
     this.playback.value?.stopped();
+  }
+  /**
+   * Closes the player: stops playing, and resets the stored position, so the
+   * playlist starts from the beginning of its track next time.
+   */
+  async _close() {
+    this.isClosed = true;
+    this.navigation.value?.setNowPlayingTitle({ title: null, artist: null });
+    this._stop();
+    await setCurrentTime(0);
   }
   _setPosition(e: MouseEvent | TouchEvent) {
     const track = this.track;
@@ -779,7 +799,7 @@ export class Album extends LitElement {
     this._onloadstart();
   }
   _setDynamicAccentColor() {
-    followAccentArt(this.art);
+    playingAccentArt(this.art || null);
   }
   async _toggleSetting({ setting, value }: SettingChange) {
     switch (setting) {
@@ -853,6 +873,7 @@ export class Album extends LitElement {
       onNext: () => this._next(),
       onToggleLoved: () => this._toggleLoved(),
       onToggleShuffled: () => this._toggleShuffled(),
+      onClose: () => void this._close(),
       onArt: event => this._setArt(event),
     });
   }

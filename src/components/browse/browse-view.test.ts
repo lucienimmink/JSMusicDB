@@ -199,6 +199,19 @@ describe('<browse-view>', () => {
     expect(selected?.textContent).toContain('Arrival');
   });
 
+  it('shows the album at a glance in the tracks header', async () => {
+    const view = await mount('ABBA', 'ARRIVAL');
+    const meta = view.shadowRoot!.querySelector(
+      '#column-tracks .column-header',
+    );
+    expect(meta?.querySelector('album-art')?.getAttribute('album')).toBe(
+      'Arrival',
+    );
+    expect(meta?.querySelector('.facts')?.textContent?.trim()).toMatch(
+      /^1976 • 2 tracks • 2 min/,
+    );
+  });
+
   it('lists compilations under their album artist only', async () => {
     const view = await mount('VARIOUS%20ARTISTS', 'HITS');
     expect(texts(view, 'albums')).toEqual(['Hits 1990 2']);

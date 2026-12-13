@@ -101,8 +101,9 @@ taking the first image. See
 ### Accent colour
 
 The highlight colour of the interface. With **dynamic accent colour** on, it
-is taken from the album art of the playing album. On the browse page it is
-taken from the selected album instead. The code is in
+is taken from the album art of the playing track, paused or not. While
+nothing plays, the browse page takes it from the selected album, and the
+album page from its album. The code is in
 [`src/utils/colour.ts`](../src/utils/colour.ts).
 
 ### Browse
@@ -112,7 +113,9 @@ side, with the current playlist underneath. It is only on wide screens.
 With **Browse with columns** on, in Preferences › Appearance, it is the
 **Browse** view, in place of Artists and Albums. The artists and albums
 columns each have a **filter**, a search field that narrows the list as you
-type; typing elsewhere on the page does not open the search. The code is in
+type; typing elsewhere on the page does not open the search. In place of a
+filter, the tracks column's header shows the selected album at a glance: its
+art, year, tracks, length, type and album gain. The code is in
 [`src/components/browse/`](../src/components/browse/).
 
 ## The system
@@ -153,22 +156,22 @@ type; typing elsewhere on the page does not open the search. The code is in
 
 ## Playback
 
-| Term                            | Meaning                                                                                                                                                                                                                          |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Player**                      | The card floating above the page, and the `<lit-player>` element behind it, which owns the `<audio>` element. It is only there while something is playing (**active**).                                                          |
-| **Now playing**                 | The playing track, and the full-screen `/playing` page.                                                                                                                                                                          |
-| **Current track**               | The track the player is on, playing or paused.                                                                                                                                                                                   |
-| **Position**                    | How far into the current track playback is.                                                                                                                                                                                      |
-| **Shuffle**                     | Playing the current playlist in a random order. The order is saved with the playlist.                                                                                                                                            |
-| **Loved**                       | A track marked as a favourite on Last.fm, with the heart on the now playing page.                                                                                                                                                |
-| **ReplayGain**                  | Evening out loudness between tracks. For an album playlist the player uses the **album gain**, so the album keeps its own dynamics; otherwise each track's **track gain**. Untagged files are turned down by 11 dB.              |
-| **Album gain** / **track gain** | The loudness correction, in dB, stored in the file tags for the whole album or one track.                                                                                                                                        |
-| **Continuous playback**         | When the current playlist ends, starting a new one of the same type: the next album, more random tracks, more radio. Called `continues` in the settings.                                                                         |
-| **Remember playlist**           | Saving the current playlist and position to resume after a restart. Called `playliststate` in the settings.                                                                                                                      |
-| **Follow the playing track**    | When the track changes to another album, showing that album. On the browse page this selects it and scrolls the artist, album and track to the middle of their columns; elsewhere it opens the album page. Called `followTrack`. |
-| **Visualiser**                  | The moving graphic on the now playing page: a **spectrum analyzer**, or **classic** LEDs (`classicVis`).                                                                                                                         |
-| **Media Session**               | The browser feature that puts the playing track on the lock screen and makes media keys work.                                                                                                                                    |
-| **Launch queue**                | Files or shortcuts the operating system opens with the installed app, handled in [`src/utils/launch-queue.ts`](../src/utils/launch-queue.ts).                                                                                    |
+| Term                            | Meaning                                                                                                                                                                                                                                    |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Player**                      | The card floating above the page, and the `<lit-player>` element behind it, which owns the `<audio>` element. It is only there while something is playing (**active**); its close button stops playback and resets the saved **position**. |
+| **Now playing**                 | The playing track, and the full-screen `/playing` page.                                                                                                                                                                                    |
+| **Current track**               | The track the player is on, playing or paused.                                                                                                                                                                                             |
+| **Position**                    | How far into the current track playback is.                                                                                                                                                                                                |
+| **Shuffle**                     | Playing the current playlist in a random order. The order is saved with the playlist.                                                                                                                                                      |
+| **Loved**                       | A track marked as a favourite on Last.fm, with the heart on the now playing page.                                                                                                                                                          |
+| **ReplayGain**                  | Evening out loudness between tracks. For an album playlist the player uses the **album gain**, so the album keeps its own dynamics; otherwise each track's **track gain**. Untagged files are turned down by 11 dB.                        |
+| **Album gain** / **track gain** | The loudness correction, in dB, stored in the file tags for the whole album or one track.                                                                                                                                                  |
+| **Continuous playback**         | When the current playlist ends, starting a new one of the same type: the next album, more random tracks, more radio. Called `continues` in the settings.                                                                                   |
+| **Remember playlist**           | Saving the current playlist and position to resume after a restart. Called `playliststate` in the settings.                                                                                                                                |
+| **Follow the playing track**    | When the track changes to another album, showing that album. On the browse page this selects it and scrolls the artist, album and track to the middle of their columns; elsewhere it opens the album page. Called `followTrack`.           |
+| **Visualiser**                  | The moving graphic on the now playing page: a **spectrum analyzer**, or **classic** LEDs (`classicVis`).                                                                                                                                   |
+| **Media Session**               | The browser feature that puts the playing track on the lock screen and makes media keys work.                                                                                                                                              |
+| **Launch queue**                | Files or shortcuts the operating system opens with the installed app, handled in [`src/utils/launch-queue.ts`](../src/utils/launch-queue.ts).                                                                                              |
 
 ## Playlists
 

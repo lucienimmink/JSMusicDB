@@ -7,6 +7,7 @@ import { pauseIcon } from '../icons/pause';
 import { playIcon } from '../icons/play';
 import { previousIcon } from '../icons/previous';
 import { randomIcon } from '../icons/random';
+import { timesIcon } from '../icons/times';
 import type { Track } from '../musicdb';
 import { renderDisc } from '../track/disc-view';
 import { slideInClass, type SlideDirection } from '../../utils/animations';
@@ -37,6 +38,7 @@ interface PlayerViewModel {
   onNext: () => void;
   onToggleLoved: () => void;
   onToggleShuffled: () => void;
+  onClose: () => void;
   onArt: (event: CustomEvent) => void;
 }
 
@@ -81,6 +83,20 @@ const renderControls = (player: PlayerViewModel) => html`
       title="${player.isShuffled ? 'un' : ''}shuffle playlist"
     >
       ${randomIcon}
+    </button>
+  </div>
+`;
+
+/** Stops playing and puts the player away; shown even after an error. */
+const renderClose = (player: PlayerViewModel) => html`
+  <div class="controls close">
+    <button
+      class="btn"
+      @click=${player.onClose}
+      aria-label="stop and close the player"
+      title="stop and close the player"
+    >
+      ${timesIcon}
     </button>
   </div>
 `;
@@ -187,6 +203,7 @@ export const renderPlayer = (player: PlayerViewModel): TemplateResult => html`
                     : html`${renderDetails(player, player.track)}
                       ${renderControls(player)}`
                 }
+                ${renderClose(player)}
               </div>
             </div>
           </div>
