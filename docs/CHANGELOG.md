@@ -15,6 +15,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and a new track's bar starts at the beginning instead of sliding back
   from where the last one ended.
 
+### Removed
+
+- Manual scrobbling, in Preferences › Accounts. It saved Last.fm scrobbles on
+  the device but never sent them. It is set to come back as a plugin that can
+  send them: see [docs/plugins](plugins/manual-scrobbling.md).
+
 ### Fixed
 
 - The player's progress bar and time move every second again; in 4.5.1 they

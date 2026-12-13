@@ -28,16 +28,13 @@ const SETTINGS_ROUTE = /^\/settings(?:\/([^/?#]+))?\/?$/;
 
 /**
  * The dialog that an old preferences address opens: /settings and
- * /settings/:page are dialogs over Home now, /settings/about is the About
- * dialog, and the local scrobble cache is part of Preferences › Accounts.
+ * /settings/:page are dialogs over Home now, and /settings/about is the About
+ * dialog.
  * Null for any other address.
  */
 export function dialogForRoute(
   path: string,
 ): { dialog: DialogName; page?: string } | null {
-  if (/^\/scrobble-cache\/?$/.test(path)) {
-    return { dialog: 'preferences', page: 'accounts' };
-  }
   const match = SETTINGS_ROUTE.exec(path);
   if (!match) return null;
   const page = match[1];

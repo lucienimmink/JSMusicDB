@@ -87,9 +87,8 @@ events, so they are not in the table above.
 | `dialog-request` | `{ dialog, page? }`                     | `navigation.openDialog(dialog, page)`: main menu           | app (loads it)  |
 
 `dialog` is `preferences`, `about` or `shortcuts`. The search bar catches
-Ctrl+F and type-to-search itself. Old addresses such as `/settings/:page` and
-`/scrobble-cache` are mapped to a dialog by `dialogForRoute()`, and the app
-opens it directly.
+Ctrl+F and type-to-search itself. Old addresses such as `/settings/:page` are
+mapped to a dialog by `dialogForRoute()`, and the app opens it directly.
 
 ## DOM events
 

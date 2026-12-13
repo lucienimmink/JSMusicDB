@@ -31,7 +31,6 @@ import {
 import {
   DEFAULT_SETTINGS,
   getLastParsed,
-  getScrobbleCache,
   getSettings,
   PLAYLIST_SIZE,
   type SettingName,
@@ -95,9 +94,6 @@ export class PreferencesDialog extends AppDialog {
   mdb: MusicDB | null = null;
   @state()
   isReloading = false;
-  /** Tracks in the local scrobble cache, saved by manual scrobbling. */
-  @state()
-  private savedScrobbles = 0;
   showVersion = true;
 
   static styles = [buttons, forms, boxedList, dialog, settings];
@@ -134,8 +130,6 @@ export class PreferencesDialog extends AppDialog {
   }
   private async _loadAccounts() {
     this.settings = await getSettings();
-    this.savedScrobbles =
-      ((await getScrobbleCache()) as unknown[] | undefined)?.length ?? 0;
     this.lastFMUsername = await getLastFMUserName();
     void this._loadListenBrainz(this.settings.listenbrainzToken);
     this.mp3stream = await getServer();
@@ -408,29 +402,6 @@ export class PreferencesDialog extends AppDialog {
       </div>`,
     );
   }
-  private _renderScrobbling() {
-    const saved = this.savedScrobbles;
-    return this._group(
-      'scrobbling',
-      'Scrobbling',
-      html`<div class="boxed-list">
-        ${this._switchRow(
-          'manualScrobble',
-          'Manual scrobbling',
-          'Save Last.fm scrobbles to send later instead of right away',
-        )}
-        ${
-          saved
-            ? this._actionRow(
-                'Saved scrobbles',
-                `${saved} ${saved === 1 ? 'track' : 'tracks'} waiting to be sent`,
-                nothing,
-              )
-            : nothing
-        }
-      </div>`,
-    );
-  }
   private _renderPlayback() {
     return this._group(
       'playback',
@@ -621,7 +592,7 @@ export class PreferencesDialog extends AppDialog {
   private _renderPage(page: Page) {
     switch (page.id) {
       case 'accounts':
-        return html`${this._renderAccounts()} ${this._renderScrobbling()}`;
+        return html`${this._renderAccounts()}`;
       case 'playback':
         return this._renderPlayback();
       case 'appearance':

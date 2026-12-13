@@ -266,10 +266,7 @@ describe('NavigationService', () => {
       page: 'appearance',
     });
     expect(dialogForRoute('/settings/about')).toEqual({ dialog: 'about' });
-    expect(dialogForRoute('/scrobble-cache')).toEqual({
-      dialog: 'preferences',
-      page: 'accounts',
-    });
+    expect(dialogForRoute('/scrobble-cache')).toBeNull();
     expect(dialogForRoute('/')).toBeNull();
     expect(dialogForRoute('/settings-of-mine')).toBeNull();
     expect(dialogForRoute('/search/settings')).toBeNull();

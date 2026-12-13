@@ -72,9 +72,9 @@ playback controls. The small card floating above the page is the
 
 To report a played track to Last.fm or ListenBrainz, so it shows up in the
 user's listening history there. A track counts as played after half its
-length or four minutes, whichever comes first. With **manual scrobbling** on,
-Last.fm scrobbles wait in the **scrobble cache**. Preferences › Accounts shows
-how many are waiting (`/scrobble-cache` opens it there).
+length or four minutes, whichever comes first. **Manual scrobbling**, which
+saved Last.fm scrobbles to send later, is set to come back as a
+[plugin](plugins/manual-scrobbling.md).
 
 ### Accounts
 
@@ -197,8 +197,6 @@ get, between 10 and 250.
 | Term                  | Meaning                                                                                                                                                                                  |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Scrobble**          | See [Scrobble](#scrobble).                                                                                                                                                               |
-| **Manual scrobbling** | Saving Last.fm scrobbles to send later, instead of right away.                                                                                                                           |
-| **Scrobble cache**    | The scrobbles waiting to be sent, counted in Preferences › Accounts.                                                                                                                     |
 | **Recently listened** | The last tracks the user played, from Last.fm or ListenBrainz, on the home page.                                                                                                         |
 | **New releases**      | Albums from an RSS **feed** the user sets in Preferences › Library, on the home page. Releases by artists in the collection link to them; "(Lossless)" in the feed marks them as hi-res. |
 
