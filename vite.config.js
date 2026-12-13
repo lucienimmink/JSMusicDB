@@ -148,7 +148,15 @@ export default defineConfig(({ mode }) => {
               type: 'image/webp',
               form_factor: 'wide',
               label:
-                'Home with recently listened tracks and recently added albums',
+                'Home with recently listened tracks, this week and recently added albums',
+            },
+            {
+              src: '/assets/screenshot-history-dark.webp',
+              sizes: '1920x1040',
+              type: 'image/webp',
+              form_factor: 'wide',
+              label:
+                'Listening history with a timeline and a listening clock in dark mode',
             },
             {
               src: '/assets/screenshot-album-dark.webp',
@@ -233,6 +241,13 @@ export default defineConfig(({ mode }) => {
               type: 'image/webp',
               form_factor: 'narrow',
               label: 'Playlists',
+            },
+            {
+              src: '/assets/screenshot-history-light-xs.webp',
+              sizes: '540x789',
+              type: 'image/webp',
+              form_factor: 'narrow',
+              label: 'Listening history',
             },
             {
               src: '/assets/screenshot-login-dark-xs.webp',

@@ -12,7 +12,7 @@
 - **Made for browsing.** Tabs for Home, Artists, Albums and Playlists, with the page using the full width of the window and the player floating above it. Group albums by name or year, browse in columns with artists, albums and tracks side by side, or just start typing to search. Albums get large artwork from MusicBrainz, fanart.tv, Deezer and more, and the accent colour follows the album that is playing.
 - **A now playing screen to leave open.** A spectrum analyzer or classic LEDs, with large or compact album art, in light, dark or system theme.
 - **Playlists that write themselves.** Radio by preference, artist radio, random tracks, your loved and most played tracks from Last.fm and your ListenBrainz _Weekly Jams_. Or paste a list of tracks. Start an artist radio, or love a track, from any track's menu.
-- **Your listening history, where you want it.** Scrobble to Last.fm, ListenBrainz or both, and see what you played recently on the home page, next to recently added albums and new releases from an RSS feed.
+- **Your listening history, where you want it.** Scrobble to Last.fm, ListenBrainz or both, and see what you played recently on the home page, next to recently added albums and new releases from an RSS feed. Look back further on the _Listening history_ page: your scrobbles over a week, a month, a year or all time, with the change from the period before, a timeline, a listening clock and your top artists, albums and tracks. Turn on _This week on the home page_ for this week's top artist and album on the home page.
 - **Feels like a native app.** Install it on desktop or mobile, control it with media keys, the lock screen and app shortcuts, and let it update itself without cutting off the song you are listening to.
 
 ## For developers
@@ -57,13 +57,13 @@ These are taken with the screenshot script described [below](#screenshots-for-th
   </tr>
   <tr>
     <th>Desktop</th>
-    <td align="center"><img src="public/assets/screenshot-home-light.webp" width="480" alt="The home page, with recently listened tracks, recently added albums and the floating player, in light mode" /></td>
-    <td align="center"><img src="public/assets/screenshot-home-dark.webp" width="480" alt="The home page, with recently listened tracks, recently added albums and the floating player, in dark mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-home-light.webp" width="480" alt="The home page, with recently listened tracks, this week's top artist and album, recently added albums and the floating player, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-home-dark.webp" width="480" alt="The home page, with recently listened tracks, this week's top artist and album, recently added albums and the floating player, in dark mode" /></td>
   </tr>
   <tr>
     <th>Mobile</th>
-    <td align="center"><img src="public/assets/screenshot-home-light-xs.webp" width="200" alt="The home page, with recently listened tracks, recently added albums and the floating player on a phone, in light mode" /></td>
-    <td align="center"><img src="public/assets/screenshot-home-dark-xs.webp" width="200" alt="The home page, with recently listened tracks, recently added albums and the floating player on a phone, in dark mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-home-light-xs.webp" width="200" alt="The home page, with recently listened tracks, this week's top artist and album, recently added albums and the floating player on a phone, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-home-dark-xs.webp" width="200" alt="The home page, with recently listened tracks, this week's top artist and album, recently added albums and the floating player on a phone, in dark mode" /></td>
   </tr>
 </table>
 
@@ -321,6 +321,26 @@ Every track row ends in a ⋯ button. Its menu starts an artist radio, loves or 
     <th>Mobile</th>
     <td align="center"><img src="public/assets/screenshot-playlists-light-xs.webp" width="200" alt="The playlists page, showing the current playlist on a phone, in light mode" /></td>
     <td align="center"><img src="public/assets/screenshot-playlists-dark-xs.webp" width="200" alt="The playlists page, showing the current playlist on a phone, in dark mode" /></td>
+  </tr>
+</table>
+
+### Listening history
+
+<table>
+  <tr>
+    <th></th>
+    <th>Light</th>
+    <th>Dark</th>
+  </tr>
+  <tr>
+    <th>Desktop</th>
+    <td align="center"><img src="public/assets/screenshot-history-light.webp" width="480" alt="Listening history for a month: the scrobbles with the change from the month before, the top artist, album and track, the timeline, the listening clock and the top artists, albums and tracks, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-history-dark.webp" width="480" alt="Listening history for a month: the scrobbles with the change from the month before, the top artist, album and track, the timeline, the listening clock and the top artists, albums and tracks, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th>Mobile</th>
+    <td align="center"><img src="public/assets/screenshot-history-light-xs.webp" width="200" alt="Listening history for a month on a phone: the period and source toggles, the scrobbles and the top artist, album and track, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-history-dark-xs.webp" width="200" alt="Listening history for a month on a phone: the period and source toggles, the scrobbles and the top artist, album and track, in dark mode" /></td>
   </tr>
 </table>
 

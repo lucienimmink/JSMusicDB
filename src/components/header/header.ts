@@ -41,6 +41,7 @@ const PAGE_TITLES: [RegExp, string][] = [
   [/^\/albums/, 'Albums'],
   [/^\/playlists/, 'Playlists'],
   [/^\/playing/, 'Now playing'],
+  [/^\/history/, 'Listening history'],
 ];
 
 @customElement('main-header')

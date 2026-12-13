@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Listening history: a page with what you listened to over the last week,
+  month or year, or ever, from Last.fm or ListenBrainz. Open it from
+  _Listening history_ next to Recently listened on the home page; the period
+  is part of the address, such as `/history/month`.
+  - The number of scrobbles, artists and tracks, with the change in
+    scrobbles from the period before ("+12% on last week"), and your top
+    artist, album and track.
+  - A timeline of scrobbles per day, month or year. Point at a bar to see
+    its number of scrobbles.
+  - A listening clock: weekdays against hours, darker where you listened
+    more; point at an hour to see its number of scrobbles. From Last.fm it is
+    there for a week or a month.
+  - Your top artists, albums and tracks with how often you played them.
+    Those in your collection link to their page.
+  - With both accounts linked, a switch picks where the history comes from.
+- Preferences › Accounts › Listening history: the source, the period to open
+  with, _This week on the home page_ (a panel with this week's top artist,
+  top album and scrobbles: a card each to swipe through on a phone, one
+  card on wider screens) and _Only your collection_.
+
 ### Changed
 
 - The progress bars of the player, Now playing and the album art overlay

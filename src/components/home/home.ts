@@ -18,6 +18,7 @@ import type { SettingChange } from '../../services/settings-service';
 import type { RecentTrack } from '../../utils/recently-played';
 import { getJwt, getRSSFeed, getServer } from '../../utils/node-mp3stream';
 import { parseReleaseFeed, type Release } from '../../utils/release-feed';
+import { HISTORY_ROUTE } from '../../utils/history/model';
 import { getSettingByName } from '../../utils/settings';
 import { albumPlaceholder } from '../album-art/defaultart';
 import { lovedHeartIcon } from '../icons/heart';
@@ -67,9 +68,16 @@ export class HomeNav extends LitElement {
     this,
     settingsContext,
     (settings, signal) => {
-      settings.on('change', change => void this._updateFeed(change), {
-        signal,
-      });
+      settings.on(
+        'change',
+        change => {
+          if (change.setting === 'historyHomePanel') {
+            void this._showHistoryPanel(change.value);
+          }
+          void this._updateFeed(change);
+        },
+        { signal },
+      );
     },
   );
   protected readonly playback = new ServiceConsumer(
@@ -98,6 +106,16 @@ export class HomeNav extends LitElement {
     super.connectedCallback();
 
     void this._init();
+    void getSettingByName('historyHomePanel').then(on =>
+      this._showHistoryPanel(on),
+    );
+  }
+  /** This week's listening, a setting: its code loads only when it is on. */
+  @state()
+  historyPanel = false;
+  private async _showHistoryPanel(on: boolean) {
+    if (on) await import('../history/history-panel');
+    this.historyPanel = on;
   }
   async _init() {
     const mdb = await musicdb;
@@ -244,7 +262,10 @@ export class HomeNav extends LitElement {
     if (!tracks.length && !this._nowPlaying) return nothing;
 
     return html`<div class="container">
-      <h2 class="header">Recently listened</h2>
+      <h2 class="header with-link">
+        Recently listened
+        <a class="header-link" href=${HISTORY_ROUTE}>Listening history</a>
+      </h2>
       <ol class="recent">
         ${this._nowPlaying ? this._renderCurrentTrack() : nothing}
         ${tracks.map(track => this._renderRecentTrack(track))}
@@ -317,9 +338,17 @@ export class HomeNav extends LitElement {
   }
 
   render() {
+    // live listening first, then this week's summary of it
     return html`
-      ${this._renderRecentTracks()} ${this._renderRecentlyAdded()}
-      ${this._renderNewReleases()}
+      ${this._renderRecentTracks()}
+      ${
+        this.historyPanel
+          ? html`<div class="container">
+              <history-panel></history-panel>
+            </div>`
+          : nothing
+      }
+      ${this._renderRecentlyAdded()} ${this._renderNewReleases()}
     `;
   }
 }
