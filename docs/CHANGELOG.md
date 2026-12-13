@@ -11,8 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The progress bars of the player, Now playing and the album art overlay
   update once a second, with the time next to them, and glide to each new
-  position in between. A new track's bar starts at the beginning instead of
-  sliding back from where the last one ended.
+  position in between. A seek, and the buffered part, still move at once,
+  and a new track's bar starts at the beginning instead of sliding back
+  from where the last one ended.
 
 ### Fixed
 

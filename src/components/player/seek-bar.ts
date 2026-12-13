@@ -1,9 +1,10 @@
-import { html, noChange } from 'lit';
+import { html, noChange, nothing } from 'lit';
 import {
   Directive,
   directive,
   PartType,
   type AttributePart,
+  type ElementPart,
   type PartInfo,
 } from 'lit/directive.js';
 import { keyed } from 'lit/directives/keyed.js';
@@ -30,6 +31,38 @@ class RangeValue extends Directive {
   }
 }
 const rangeValue = directive(RangeValue);
+
+/** Further than this, in milliseconds, is a jump rather than playing on. */
+export const JUMP = 2000;
+
+/**
+ * Marks the progress bar with data-jump when its position jumps: back, or
+ * more than JUMP ahead, as a seek does. Playing on, the bar glides a second
+ * to each new position; a jump the CSS makes quick instead.
+ */
+class Jump extends Directive {
+  private last: number | undefined;
+  constructor(part: PartInfo) {
+    super(part);
+    if (part.type !== PartType.ELEMENT) {
+      throw new Error('jump() can only be used on an element');
+    }
+  }
+  // the parameter types jump()'s argument; update() reads it
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  render(_position: number) {
+    return nothing;
+  }
+  update(part: ElementPart, [position]: [number]) {
+    const last = this.last;
+    this.last = position;
+    const jumped =
+      last !== undefined && (position < last || position - last > JUMP);
+    part.element.toggleAttribute('data-jump', jumped);
+    return nothing;
+  }
+}
+const jump = directive(Jump);
 
 type SeekTrack = Pick<Track, 'duration' | 'position' | 'isPlaying'> & {
   id?: Track['id'];
@@ -111,6 +144,7 @@ export const renderSeekBar = ({ track, onSeek }: SeekBarModel) => {
         <div
           class="progress-bar ${track?.isPlaying ? '' : 'paused'}"
           style=${styleMap({ '--progress-perc': percent(position) })}
+          ${jump(position)}
         ></div>
       </div>`,
     )}
