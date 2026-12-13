@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.6.0] - 2026-12-13
+
 ### Added
 
 - Listening history: a page with what you listened to over the last week,
@@ -1081,7 +1083,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v4.5.1...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v4.6.0...HEAD
+[4.6.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.5.1...v4.6.0
 [4.5.1]: https://github.com/lucienimmink/JSMusicDB/compare/v4.5.0...v4.5.1
 [4.5.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.4.2...v4.5.0
 [4.4.2]: https://github.com/lucienimmink/JSMusicDB/compare/v4.4.1...v4.4.2

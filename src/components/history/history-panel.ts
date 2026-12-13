@@ -11,7 +11,11 @@ import {
   historyPath,
   loadHistory,
   type History,
+  type RankedItem,
 } from '../../utils/history';
+
+import musicdb from '../musicdb';
+import { CollectionMatcher, type Ranking } from './collection-match';
 
 import '../album-art/album-art';
 
@@ -31,6 +35,9 @@ const PERCENT = new Intl.NumberFormat(LOCALE, {
 export class HistoryPanel extends LitElement {
   @state()
   private history: History | undefined;
+  /** For the art: the collection's own names and ids where it has them. */
+  @state()
+  private matcher = new CollectionMatcher(undefined);
   private request = 0;
 
   static styles = [
@@ -177,6 +184,21 @@ export class HistoryPanel extends LitElement {
   connectedCallback() {
     super.connectedCallback();
     void this._load();
+    musicdb.then(
+      mdb => (this.matcher = new CollectionMatcher(mdb)),
+      () => {},
+    );
+  }
+
+  private _renderArt(ranking: Ranking, item: RankedItem) {
+    const { artist, album, mbid } = this.matcher.art(ranking, item);
+    return html`<album-art
+      artist=${artist}
+      album=${album ?? ''}
+      mbid=${mbid ?? ''}
+      dimension="70"
+      static
+    ></album-art>`;
   }
 
   private async _load() {
@@ -215,7 +237,7 @@ export class HistoryPanel extends LitElement {
       <ul class="cards" aria-labelledby="this-week">
         <li>
           <a href=${href}>
-            <album-art artist=${artist.name} dimension="70" static></album-art>
+            ${this._renderArt('artists', artist)}
             <span class="text">
               <span class="small muted">Top artist</span>
               <span class="name">${artist.name}</span>
@@ -230,13 +252,7 @@ export class HistoryPanel extends LitElement {
           album
             ? html`<li>
                 <a href=${href}>
-                  <album-art
-                    artist=${album.artist ?? ''}
-                    album=${album.name}
-                    mbid=${album.mbid ?? ''}
-                    dimension="70"
-                    static
-                  ></album-art>
+                  ${this._renderArt('albums', album)}
                   <span class="text">
                     <span class="small muted">Top album</span>
                     <span class="name">${album.name}</span>

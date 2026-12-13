@@ -35,7 +35,8 @@ import {
 } from '../../utils/history';
 import { clearSharedAnswers } from '../../utils/history/listenbrainz';
 import { getSettings } from '../../utils/settings';
-import musicdb, { type Album, type Artist, type MusicDB } from '../musicdb';
+import musicdb, { type MusicDB } from '../musicdb';
+import { CollectionMatcher, type Ranking } from './collection-match';
 import { HistoryResource } from './history-resource';
 
 import '../album-art/album-art';
@@ -71,18 +72,11 @@ const WEEKDAYS = Array.from({ length: 7 }, (_, day) => {
 });
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 
-type Ranking = 'artists' | 'albums' | 'tracks';
-
 const RANKINGS: { id: Ranking; title: string }[] = [
   { id: 'artists', title: 'Top artists' },
   { id: 'albums', title: 'Top albums' },
   { id: 'tracks', title: 'Top tracks' },
 ];
-
-const artistPath = (artist: Artist) =>
-  `/letter/${artist.letter.escapedLetter}/artist/${artist.escapedName}`;
-const albumPath = (album: Album) =>
-  `${artistPath(album.artist)}/album/${album.escapedName}`;
 
 const plural = (count: number, one: string, many: string) =>
   `${NUMBER.format(count)} ${count === 1 ? one : many}`;
@@ -110,6 +104,8 @@ export class HistoryNav extends LitElement {
   private onlyOwned = false;
   @state()
   private mdb: MusicDB | undefined;
+  /** Finds history items in the collection, for their links and art. */
+  private matcher = new CollectionMatcher(undefined);
 
   private readonly overview = new HistoryResource(this, 'overview');
   private readonly timeline = new HistoryResource(this, 'timeline');
@@ -217,7 +213,9 @@ export class HistoryNav extends LitElement {
 
   private async _loadCollection() {
     try {
-      this.mdb = await musicdb;
+      const mdb = await musicdb;
+      this.matcher = new CollectionMatcher(mdb);
+      this.mdb = mdb;
     } catch {
       // without the collection, nothing links to it
     }
@@ -230,20 +228,7 @@ export class HistoryNav extends LitElement {
 
   /** The item's page in the collection, or undefined when it is not there. */
   private _collectionPath(ranking: Ranking, item: RankedItem) {
-    const mdb = this.mdb;
-    if (!mdb) return undefined;
-    if (ranking === 'artists') {
-      const artist = mdb.getArtistByName(item.name);
-      return artist ? artistPath(artist) : undefined;
-    }
-    const artist = item.artist ? mdb.getArtistByName(item.artist) : undefined;
-    if (!artist) return undefined;
-    if (ranking === 'albums') {
-      const album = mdb.getAlbumByArtistAndName(artist, item.name);
-      return album?.name ? albumPath(album) : undefined;
-    }
-    const track = mdb.getTrackByArtistAndName(item.artist ?? '', item.name);
-    return track?.album?.name ? albumPath(track.album) : undefined;
+    return this.matcher.match(ranking, item)?.path;
   }
 
   /* ---------------------------------------------------------- Controls */
@@ -531,12 +516,14 @@ export class HistoryNav extends LitElement {
 
   /* ---------------------------------------------------------- Rankings */
 
+  /* In the collection, the art its own pages show; otherwise found from
+     the service's names. */
   private _renderArt(ranking: Ranking, item: RankedItem, dimension = 50) {
-    const album = ranking === 'albums' ? item.name : item.album;
+    const { artist, album, mbid } = this.matcher.art(ranking, item);
     return html`<album-art
-      artist=${ranking === 'artists' ? item.name : (item.artist ?? '')}
+      artist=${artist}
       album=${album ?? ''}
-      mbid=${ranking === 'artists' ? '' : (item.mbid ?? '')}
+      mbid=${mbid ?? ''}
       dimension=${dimension}
       static
     ></album-art>`;
