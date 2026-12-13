@@ -322,7 +322,11 @@ centred and dimmed, such as "Choose an artist". Don't leave the area blank.
 - A focus ring or selection that moves between items doesn't animate: it is
   already in its final colour, so it never fades in from the text colour.
 - When the playing track changes and the app follows it, scroll it to the
-  middle of its list, so what comes next shows below it.
+  middle of its list, so what comes next shows below it. That scroll is
+  smooth: the list glides to the next track. Opening a page puts it there
+  at once, and so does the keyboard. With reduced motion it jumps too. The
+  choice is in the CSS (`--follow-scroll`, read by
+  [`follow-scroll.ts`](../src/utils/follow-scroll.ts)).
 
 ## Accessibility
 

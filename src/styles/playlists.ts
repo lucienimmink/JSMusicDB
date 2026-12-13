@@ -108,61 +108,6 @@ export default css`
   .row select {
     max-width: 50%;
   }
-  .paste-form {
-    display: grid;
-    gap: 0.75rem;
-  }
-  /* AdwEntryRow for a textarea, like the boxed list's for an input */
-  .textarea-row {
-    textarea {
-      display: block;
-      width: 100%;
-      min-height: 10rem;
-      box-sizing: border-box;
-      margin: 0;
-      padding: 1.75rem 0.875rem 0.625rem;
-      border: 0;
-      border-radius: 0;
-      background: transparent;
-      color: var(--text-color);
-      font:
-        0.875rem / 1.5 ui-monospace,
-        monospace;
-      resize: vertical;
-      outline: none;
-    }
-    label {
-      top: 1.75rem;
-    }
-    &:has(textarea:focus-visible) {
-      outline: 2px solid var(--focus-ring);
-      outline-offset: -2px;
-    }
-    textarea:focus + label,
-    textarea:not(:placeholder-shown) + label {
-      top: 0.5rem;
-      translate: 0;
-      font-size: 0.8125rem;
-    }
-    textarea:focus + label {
-      color: var(--primary);
-      opacity: 1;
-    }
-  }
-  .actions {
-    display: flex;
-    justify-content: flex-end;
-  }
-  .alert {
-    padding: 0.5rem 1rem;
-    border-radius: var(--radius-large);
-    background: rgb(from var(--error-bg) r g b / 15%);
-    color: var(--error-color);
-    pre {
-      margin: 0.5rem 0;
-      white-space: pre-wrap;
-    }
-  }
 
   /* AdwStatusPage: nothing chosen yet, or a playlist on its way */
   .status-page {
