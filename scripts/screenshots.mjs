@@ -51,6 +51,9 @@ const SHOTS = [
   },
   // the Properties dialog of the playing track
   { name: 'properties', route: 'album', openTrackInfo: true, sizes: BOTH },
+  // the ⋯ menu of the playing track's row: artist radio, love, go to the
+  // artist and Properties (on its own album there is no "Go to album")
+  { name: 'track-menu', route: 'album', openTrackMenu: true, sizes: BOTH },
   { name: 'artists', route: '/artists', sizes: BOTH },
   { name: 'letter', route: '/letter/D', sizes: BOTH },
   { name: 'albums', route: '/albums', sizes: BOTH },
@@ -421,13 +424,35 @@ const openMenu = async tag => {
   });
 };
 
-// Opens the Properties of the playing track, from its row's info button.
-const openTrackInfo = async () => {
+// Opens the ⋯ menu of the playing track's row, with a click as a person
+// would: the menu takes the focus without marking an item. It waits for
+// the Last.fm lookup that adds "Love track" or "Unlove track".
+const openTrackMenu = async () => {
   const button = await page.waitForSelector(
-    '>>> track-in-list >>> .track.active .info',
+    '>>> track-in-list >>> .track.active .menu-button',
     { timeout: 10000 },
   );
-  await button.evaluate(element => element.click());
+  await button.click();
+  await page.waitForSelector('>>> track-in-list >>> #track-menu:popover-open', {
+    timeout: 10000,
+  });
+  // "Love track" or "Unlove track"
+  await page
+    .waitForSelector(
+      '>>> track-in-list >>> #track-menu:popover-open ::-p-text(ove track)',
+      { timeout: 5000 },
+    )
+    .catch(() => log('  no Love track item: is Last.fm linked?'));
+};
+
+// Opens the Properties of the playing track, from its row's ⋯ menu.
+const openTrackInfo = async () => {
+  await openTrackMenu();
+  const properties = await page.waitForSelector(
+    '>>> track-in-list >>> #track-menu:popover-open [role=menuitem]:last-child',
+    { timeout: 10000 },
+  );
+  await properties.evaluate(element => element.click());
   await page.waitForSelector('>>> track-info-modal >>> dialog[open]', {
     timeout: 10000,
   });
@@ -731,6 +756,7 @@ const takeShot = async (shot, theme, size, routes = {}) => {
   if (shot.openPlaylist) await openPlaylist();
   if (shot.openMenu) await openMenu(shot.openMenu);
   if (shot.openTrackInfo) await openTrackInfo();
+  if (shot.openTrackMenu) await openTrackMenu();
   if (shot.fakeUpdate) await setUpdateAvailable(true);
   if (shot.openDialog) {
     await page.evaluate(

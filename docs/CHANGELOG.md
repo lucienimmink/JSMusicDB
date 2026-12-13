@@ -22,15 +22,45 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The player's album art grows into the art on Now playing when you open
   it, and back when you leave. On Now playing, clicking the art grows it
   into the large art, which shrinks back when you close it.
+- A ⋯ menu at the end of every track row: start an artist radio, love or
+  unlove the track on Last.fm, go to its album or its artist, and open its
+  Properties. Love and Unlove show once Last.fm says whether the track is
+  loved, and only when Last.fm is linked. Go to album is left out where the
+  list is that album. The menu flips above its button near the bottom of
+  the window.
+- Toasts: a short message at the bottom of the window. Starting an artist
+  radio from a track's menu says that the radio is being made, with a
+  spinner, and then that it plays, or that it could not be made.
+- Track rows on the album page, in playlists and in the now playing queue
+  can be reached with Tab and played with Enter or Space.
+- The seek bars of the player, Now playing and the album art overlay are
+  sliders: drag them, or use the arrow keys (5 seconds), Page Up and Page
+  Down (30 seconds), Home and End. Screen readers read the position.
+- New screenshots of the track menu, and the Properties ones retaken.
 
 ### Changed
 
+- Track rows line up their number, title, time and menu in the middle of
+  the row. The number and time are dimmed; the playing row shows a play or
+  pause icon, and only its title in bold. How often a track was played is
+  part of the line below the title.
+- Search loads its search engine the first time you search, so the app
+  starts with less code.
+- Links in the view switcher and elsewhere are plain links: middle-click
+  or Ctrl+click opens them in a new tab.
 - The accent colour always comes from the playing track, paused or not. The
   album selected in the column browser only colours the app while nothing
   plays, and the album page's art when neither does.
 
 ### Fixed
 
+- Opening the column browser at an address, such as a bookmark or a reload,
+  scrolls the artists to the selected one again.
+- A large music library on a slow server loads again: the app waited only
+  1.5 seconds for it.
+- Tracks of 30 seconds or shorter are no longer scrobbled, as Last.fm asks.
+- The lock screen and media controls show the track also when its album has
+  no art.
 - The album art grows into the large album art, and back when you close
   it, again: on the album page, above the playlist in the column browser,
   and from the new art in the tracks header.

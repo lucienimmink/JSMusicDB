@@ -246,6 +246,28 @@ from it:
 
 Track lists use the same card from [`track-list.ts`](../src/styles/track-list.ts).
 
+### Track rows
+
+[`track-nav.ts`](../src/styles/track-nav.ts): a track row is an activatable
+AdwActionRow, at least 3.5rem high, everything centred in its height:
+
+- **Prefix:** the track number, dimmed and lined up at its end (with the disc,
+  "1 • 4", on albums of more than one disc). The playing row shows a play or
+  pause icon there instead, with "Playing" or "Paused" for screen readers.
+  Lists of tracks from many albums have no number; the icon goes before the
+  title.
+- **Title** over a dimmed subtitle: the track artist, then the album and how
+  often it was played where the list shows them. Long titles wrap.
+- **Suffixes:** the duration, dimmed, with the time played (or the file type)
+  below it; then the ⋯ menu button, flat and round, close to the row's end.
+- **The playing row** is tinted `--primary-subtle` in the accent colour, with
+  only its title in bold.
+- **Activating:** outside a listbox the title is a button stretched over the
+  whole row, so a click anywhere on the row, Enter and Space play the track,
+  and the row shows `--hover-bg` and `--active-bg`. In the column browser's
+  listbox the list moves the focus and plays; the row then has no button and
+  its menu button is not a tab stop.
+
 ### Buttons
 
 From [`buttons.ts`](../src/styles/buttons.ts):
@@ -298,6 +320,35 @@ start. It closes on Escape, the close button or a click outside it
 Addresses that used to be pages, such as `/settings/appearance`, open the
 dialog over Home.
 
+### Menus
+
+[`popover-menu.ts`](../src/styles/popover-menu.ts): a GtkPopoverMenu. A
+`.menu-button` with `popovertarget` opens a `[popover]` of `role="menu"`
+items, in the top layer, anchored to the button with CSS anchor
+positioning: below it and lined up with its end, flipped to its start or
+above it where there is no room. Items are buttons or links with
+`role="menuitem"`, 34px high; a hairline (`role="separator"`) parts the
+sections. Arrow keys, Home and End move between items, Escape or a click
+outside closes it. Items are verbs or places in sentence case: "Start artist
+radio", "Go to artist", "Properties".
+
+- **The track menu** (view-more-symbolic, "Track menu"), at the end of every
+  track row: Start artist radio and Love track or Unlove track; then Go to
+  album (left out where the list is that album) and Go to artist; then
+  Properties. Love and Unlove show once Last.fm says which applies, and not
+  at all without Last.fm.
+
+### Toasts
+
+[`app-toast.ts`](../src/components/toast/app-toast.ts): an AdwToast, a short
+message in a dark pill at the bottom of the window, above the player.
+Send a `ToastEvent` from anywhere with the message; for work that takes a
+while, pass its promise too: the toast shows a spinner until it settles,
+then the message the promise gives, or the failure message. It goes after
+5 seconds or with its close button; a newer toast replaces it. Use it for
+the outcome of an action the page does not already show, never for errors
+that need a decision (use a dialog).
+
 ### Frosted glass
 
 [`frosted-glass.ts`](../src/styles/frosted-glass.ts): a see-through panel
@@ -335,7 +386,9 @@ centred and dimmed, such as "Choose an artist". Don't leave the area blank.
   in a list. A list that you move through with the arrow keys marks its
   current item the same way.
 - **Keyboard:** lists are listboxes with arrow keys, Home, End and
-  type-to-find; Enter opens or plays. Nothing needs a mouse or a hover.
+  type-to-find; Enter opens or plays. Rows outside a listbox, such as track
+  rows, are a Tab stop each and play with Enter or Space. Nothing needs a
+  mouse or a hover.
 - **High contrast:** check Windows high contrast mode (`forced-colors:
 active`). Use system colours there (`SelectedItem`, `LinkText`) for what
   must stand out, and prefer borders to shadows for lines that must stay.
