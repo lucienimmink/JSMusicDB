@@ -104,5 +104,5 @@
     "zip:deploy": "pnpm run zip && pnpm run deploy"
   },
   "type": "module",
-  "version": "4.5.1"
+  "version": "4.6.0"
 }
