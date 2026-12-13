@@ -110,7 +110,9 @@ taken from the selected album instead. The code is in
 The column browser at `/browse`: album artists, albums and tracks side by
 side, with the current playlist underneath. It is only on wide screens.
 With **Browse with columns** on, in Preferences › Appearance, it is the
-**Browse** view, in place of Artists and Albums. The code is in
+**Browse** view, in place of Artists and Albums. The artists and albums
+columns each have a **filter**, a search field that narrows the list as you
+type; typing elsewhere on the page does not open the search. The code is in
 [`src/components/browse/`](../src/components/browse/).
 
 ## The system

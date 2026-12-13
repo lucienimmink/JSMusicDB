@@ -210,18 +210,24 @@ export const getNewPlaylistForRadioPref = async (
 const POPULAR_TRACKS_PER_ARTIST = 50;
 const MAX_ARTISTS_PER_SLOT = 10;
 
+/** The artist as the library files it: the album artist, not the name of
+ * the first track's performer ("Alter Bridge", not "Alter Bridge featuring
+ * The Parallax Orchestra"). */
+const albumArtistName = (artist: Artist) => artist.albumArtist || artist.name;
+
 const _popularTracksLookup = (mdb: MusicDB) => {
   const cache = new Map<Artist, Promise<Track[] | null>>();
   return (artist: Artist) => {
     if (!cache.has(artist)) {
+      const name = albumArtistName(artist);
       cache.set(
         artist,
-        getArtistTopTracks(artist.name, POPULAR_TRACKS_PER_ARTIST).then(
+        getArtistTopTracks(name, POPULAR_TRACKS_PER_ARTIST).then(
           ({ toptracks }) =>
             toptracks
               ? (toptracks.track ?? [])
-                  .map(({ name }: { name: string }) =>
-                    mdb.getTrackByArtistAndName(artist.name, name),
+                  .map(({ name: title }: { name: string }) =>
+                    mdb.getTrackByArtistAndName(name, title),
                   )
                   .filter((track?: Track) => !!track?.id)
               : null,
@@ -489,7 +495,7 @@ const _getNextSimilarArtist = async (
   artist: Artist,
   mdb: MusicDB,
 ): Promise<Artist[]> => {
-  const { similarartists } = await getSimilairArtists(artist.name);
+  const { similarartists } = await getSimilairArtists(albumArtistName(artist));
   const foundSimilar = (similarartists?.artist || [])
     .map(({ name }: { name: string }) => mdb.getArtistByName(name))
     .filter(Boolean);

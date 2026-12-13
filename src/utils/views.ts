@@ -23,6 +23,17 @@ export const VIEWS: readonly View[] = [
   { id: 'playlists', title: 'Playlists', href: '/playlists/current' },
 ];
 
+/** The column browser's routes: /browse, /browse/:artist and so on. */
+export const isBrowse = (route = '') =>
+  route === '/browse' || route.startsWith('/browse/');
+
+/** The column browser needs a wide window (see the browse styles). */
+export const BROWSE_FITS = '(min-width: 1024px)';
+
+/** The column browser is on screen: its route, in a window wide enough. */
+export const showsColumnBrowser = (route = '') =>
+  isBrowse(route) && matchMedia(BROWSE_FITS).matches;
+
 /** Albums grouped by year, chosen in the Albums view's menu. */
 export const ALBUMS_BY_YEAR = '/albums/by-year';
 

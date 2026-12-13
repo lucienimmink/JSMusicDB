@@ -58,6 +58,28 @@ describe('album-art caching', () => {
     expect(store.get('Empty Cache')).toBe(element.art);
   });
 
+  it('ends the loading state when the art found is the one already shown', async () => {
+    store.set('Shown', `${ARTBASE}/https://images.example/shown.jpg`);
+    const element = document.createElement('album-art') as any;
+    element.artist = 'Shown';
+    element.dimension = 236;
+    document.body.append(element);
+    element.visible = 'true';
+    await vi.waitFor(() => expect(element.art).toContain('shown.jpg'));
+    element.loading = false;
+    await element.updateComplete;
+
+    // looked up again, as after a resize while out of view: same art
+    await element.initArt();
+    await element.updateComplete;
+
+    expect(element.art).toContain('shown.jpg');
+    expect(element.loading).toBe(false);
+    expect(
+      element.shadowRoot.querySelector('img').classList.contains('loading'),
+    ).toBe(false);
+  });
+
   it('shows the default art without requesting Cloudinary when nothing is found', async () => {
     fetchArt.fetchArtForArtist.mockRejectedValue(new AggregateError([]));
 

@@ -83,7 +83,7 @@
               "Streams your own music collection from node-mp3stream",
               "Installable on desktop and mobile, with media keys",
               "Last.fm and ListenBrainz scrobbling",
-              "A column browser with album artists, albums and tracks side by side, made for the keyboard",
+              "A column browser with album artists, albums and tracks side by side, with filters, made for the keyboard",
               "Smart playlists, artist radio and ListenBrainz Weekly Jams",
               "FLAC and ReplayGain per album",
               "A layout after GNOME's libadwaita: tabs in the header bar, search from anywhere and a floating player",
@@ -203,7 +203,6 @@
       <symbol id="i-palette" viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13c1 0 1.5-.6 1.5-1.3 0-.9-.8-1.2-.8-2 0-.7.6-1.2 1.3-1.2h1.5a3 3 0 0 0 3-3c0-3-3-5.5-6.5-5.5z" /><circle cx="5" cy="7" r=".6" fill="currentColor" /><circle cx="7.5" cy="4.5" r=".6" fill="currentColor" /><circle cx="10.5" cy="5.5" r=".6" fill="currentColor" /></symbol>
       <symbol id="i-update" viewBox="0 0 16 16"><path d="M13.5 8A5.5 5.5 0 1 1 11.9 4" /><path d="M13.5 2v3h-3" /><path d="M8 5.5v3l1.5 1" /></symbol>
       <symbol id="i-columns" viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5" /><path d="M5.5 2.5v6M10.5 2.5v6M1.5 8.5h13" /></symbol>
-      <symbol id="i-keyboard" viewBox="0 0 16 16"><rect x="1.5" y="3.5" width="13" height="9" rx="1.5" /><path d="M4 6.5h.01M6.67 6.5h.01M9.33 6.5h.01M12 6.5h.01M4.5 9.5h7" /></symbol>
       <symbol id="i-home" viewBox="0 0 16 16"><path d="M2.5 7 8 2.5 13.5 7v6.5h-4v-4h-3v4h-4z" /></symbol>
       <symbol id="i-disc" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" /><circle cx="8" cy="8" r="1.75" /></symbol>
       <symbol id="i-people" viewBox="0 0 16 16"><circle cx="6" cy="5" r="2.5" /><path d="M1.5 14c0-2.5 2-4.5 4.5-4.5s4.5 2 4.5 4.5" /><path d="M10.5 2.6a2.5 2.5 0 0 1 0 4.8M12 9.8c1.5.6 2.5 2.2 2.5 4.2" /></symbol>
@@ -346,8 +345,8 @@
           </div>
 
           <div class="spotlight-shot window">
-            <img class="light-only" src="../public/assets/screenshot-browse-light.webp" srcset="./images/screenshot-browse-light-960.webp 960w, ../public/assets/screenshot-browse-light.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="The column browser with album artists, albums and tracks side by side above the playing album and its tracks, in light mode" />
-            <img class="dark-only" src="../public/assets/screenshot-browse-dark.webp" srcset="./images/screenshot-browse-dark-960.webp 960w, ../public/assets/screenshot-browse-dark.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="The column browser with album artists, albums and tracks side by side above the playing album and its tracks, in dark mode" />
+            <img class="light-only" src="../public/assets/screenshot-browse-light.webp" srcset="./images/screenshot-browse-light-960.webp 960w, ../public/assets/screenshot-browse-light.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="The column browser with album artists, albums and tracks side by side, filters above the artists and the albums, above the playing album and its tracks, in light mode" />
+            <img class="dark-only" src="../public/assets/screenshot-browse-dark.webp" srcset="./images/screenshot-browse-dark-960.webp 960w, ../public/assets/screenshot-browse-dark.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="The column browser with album artists, albums and tracks side by side, filters above the artists and the albums, above the playing album and its tracks, in dark mode" />
           </div>
 
           <div class="features spotlight-features">
@@ -362,9 +361,9 @@
               <p>When the next track starts, the artist, the album and the track scroll to the middle of their columns, so you see what comes next.</p>
             </article>
             <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-keyboard" /></svg></span>
-              <h3>Made for the keyboard</h3>
-              <p>Arrow keys move through a column and into the next. Type the first letters of a name to jump to it, or pick a letter from the jump list.</p>
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-search" /></svg></span>
+              <h3>Find it as you type</h3>
+              <p>Filter the artists or albums by any part of their name; Enter picks the first match. Arrow keys move through a column and into the next, or pick a letter from the jump list.</p>
             </article>
             <article class="feature card">
               <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-list" /></svg></span>
@@ -575,12 +574,12 @@
           <figure class="tour-panel" data-view="browse">
             <button class="zoom" type="button" popovertarget="viewer-browse" aria-label="View the Browse screenshot larger">
               <span class="window">
-              <picture class="light-only"><img src="../public/assets/screenshot-browse-light.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="The column browser with album artists, albums and tracks side by side above the playing album and its tracks, in light mode" /></picture>
-              <picture class="dark-only"><img src="../public/assets/screenshot-browse-dark.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="The column browser with album artists, albums and tracks side by side above the playing album and its tracks, in dark mode" /></picture>
+              <picture class="light-only"><img src="../public/assets/screenshot-browse-light.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="The column browser with album artists, albums and tracks side by side, filters above the artists and the albums, above the playing album and its tracks, in light mode" /></picture>
+              <picture class="dark-only"><img src="../public/assets/screenshot-browse-dark.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="The column browser with album artists, albums and tracks side by side, filters above the artists and the albums, above the playing album and its tracks, in dark mode" /></picture>
               </span>
               <span class="zoom-hint" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-expand" /></svg></span>
             </button>
-            <figcaption><strong>Browse.</strong> <span class="dim-label">Album artists, their albums and an album's tracks side by side, with what is playing underneath. Made for wide screens and the keyboard.</span></figcaption>
+            <figcaption><strong>Browse.</strong> <span class="dim-label">Album artists, their albums and an album's tracks side by side, with what is playing underneath. Filter artists and albums as you type. Made for wide screens and the keyboard.</span></figcaption>
           </figure>
           <div class="viewer" id="viewer-browse" popover role="dialog" aria-label="Browse screenshot">
             <div class="viewer-bar">
@@ -588,12 +587,12 @@
               <button class="viewer-close" type="button" popovertarget="viewer-browse" popovertargetaction="hide" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close" /></svg></button>
             </div>
             <div class="viewer-image">
-              <picture class="viewer-picture light-only"><img src="../public/assets/screenshot-browse-light.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="The column browser with album artists, albums and tracks side by side above the playing album and its tracks, in light mode" /></picture>
-              <picture class="viewer-picture dark-only"><img src="../public/assets/screenshot-browse-dark.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="The column browser with album artists, albums and tracks side by side above the playing album and its tracks, in dark mode" /></picture>
+              <picture class="viewer-picture light-only"><img src="../public/assets/screenshot-browse-light.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="The column browser with album artists, albums and tracks side by side, filters above the artists and the albums, above the playing album and its tracks, in light mode" /></picture>
+              <picture class="viewer-picture dark-only"><img src="../public/assets/screenshot-browse-dark.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="The column browser with album artists, albums and tracks side by side, filters above the artists and the albums, above the playing album and its tracks, in dark mode" /></picture>
               <button class="viewer-nav viewer-prev" type="button" popovertarget="viewer-artists" data-viewer-go="viewer-prev" aria-label="Previous: Artists"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
               <button class="viewer-nav viewer-next" type="button" popovertarget="viewer-playlists" data-viewer-go="viewer-next" aria-label="Next: Playlists"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
             </div>
-            <p class="viewer-caption dim-label">Album artists, their albums and an album's tracks side by side, with what is playing underneath. Made for wide screens and the keyboard.</p>
+            <p class="viewer-caption dim-label">Album artists, their albums and an album's tracks side by side, with what is playing underneath. Filter artists and albums as you type. Made for wide screens and the keyboard.</p>
           </div>
 
           <figure class="tour-panel" data-view="playlists">

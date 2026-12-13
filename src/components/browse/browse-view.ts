@@ -4,9 +4,11 @@ import { Task } from '@lit/task';
 import { LitElement, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
+import { live } from 'lit/directives/live.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import browse from '../../styles/browse';
 import buttons from '../../styles/buttons';
+import forms from '../../styles/forms';
 import frostedGlass from '../../styles/frosted-glass';
 import smallMuted from '../../styles/small-muted';
 import {
@@ -40,6 +42,7 @@ import '../album-art/album-art';
 import '../app-link/app-link';
 import '../track/track';
 import '../jump-list/jump-list';
+import { searchIcon } from '../icons/search';
 import type { JumpEvent, JumpList } from '../jump-list/jump-list';
 import './browse-playlist';
 import type { BrowsePlaylist, PlayingAlbumEvent } from './browse-playlist';
@@ -48,6 +51,8 @@ import type { Album, Track } from '../musicdb';
 
 type Column = 'artists' | 'albums' | 'tracks';
 const COLUMNS: Column[] = ['artists', 'albums', 'tracks'];
+/** The columns with a filter above their list. */
+type FilterColumn = Exclude<Column, 'tracks'>;
 
 interface LetterHeading {
   header: string;
@@ -83,6 +88,14 @@ const withLetters = (artists: BrowseArtist[]) => {
   return items;
 };
 
+/** Text to match a filter against: lower case, without accents. */
+const fold = (text: string) =>
+  text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase();
+
+/** Whether a name contains the filter, ignoring case and accents. */
+const matches = (name: string, filter: string) =>
+  !filter || fold(name).includes(fold(filter));
+
 /** Album tracks in play order, with a heading before each disc. */
 const withDiscs = (album: Album | undefined): TrackItem[] => {
   if (!album) return [];
@@ -103,7 +116,8 @@ const withDiscs = (album: Album | undefined): TrackItem[] => {
 /**
  * The column browser: artists, their albums and the album's tracks side by
  * side, with the current playlist below. The selection lives in the URL
- * (`/browse/:artist/:album`), so the back button and links work.
+ * (`/browse/:artist/:album`), so the back button and links work. The
+ * artists and albums columns each have a filter above their list.
  */
 @customElement('browse-view')
 export class BrowseView extends LitElement {
@@ -120,6 +134,9 @@ export class BrowseView extends LitElement {
     albums: -1,
     tracks: -1,
   };
+  /** What the artists and albums are filtered on, as typed. */
+  @state()
+  private filter: Record<FilterColumn, string> = { artists: '', albums: '' };
   @query('#artists')
   private artistList?: LitVirtualizer;
   /** The panes' height, in percent of the viewport; dragged and kept. */
@@ -146,7 +163,7 @@ export class BrowseView extends LitElement {
   private followedId: string | undefined;
 
   static get styles() {
-    return [buttons, smallMuted, frostedGlass, browse];
+    return [buttons, forms, smallMuted, frostedGlass, browse];
   }
 
   private readonly index = new Task(this, {
@@ -154,8 +171,7 @@ export class BrowseView extends LitElement {
       const mdb = await musicdb;
       const artists = buildBrowseIndex(Object.values(mdb.albums));
       return {
-        items: withLetters(artists),
-        letters: [...new Set(artists.map(({ letter }) => letter))],
+        artists,
         byKey: new Map(artists.map(artist => [artist.key, artist])),
       };
     },
@@ -194,20 +210,65 @@ export class BrowseView extends LitElement {
       ({ escapedName }) => escapedName === this.album,
     );
   }
-  private get artistItems(): ArtistItem[] {
-    return this.index.value?.items ?? [];
-  }
-  private get albums(): Album[] {
-    return this.selectedArtist?.albums ?? [];
-  }
+  /** The artists that match the filter, with their letters. */
+  private artistItems: ArtistItem[] = [];
+  private letters: string[] = [];
+  /** The selected artist's albums that match the filter. */
+  private albums: Album[] = [];
   private trackItems: TrackItem[] = [];
+  /** What artistItems was made from, so it is only made again on a change. */
+  private artistsFrom?: { artists: BrowseArtist[]; filter: string };
 
   protected willUpdate(changed: PropertyValues<this>) {
+    const artistChanged = changed.has('artist');
+    // another artist has other albums: their filter starts afresh
+    if (artistChanged && changed.get('artist') !== undefined) {
+      this.filter = { ...this.filter, albums: '' };
+    }
+    if (artistChanged || changed.has('album')) this._clearHidingFilters();
+    this._filterArtists();
+    const artist = this.selectedArtist;
+    this.albums = (artist?.albums ?? []).filter(album =>
+      matches(album.name, this.filter.albums),
+    );
     // compute once per selection: sorting is not free on big albums
     this.trackItems = withDiscs(this.selectedAlbum);
-    if (changed.has('artist') || changed.has('album')) {
+    if (
+      artistChanged ||
+      changed.has('album') ||
+      (changed as Map<PropertyKey, unknown>).has('filter')
+    ) {
       this._syncActive();
     }
+  }
+
+  /**
+   * A new selection made elsewhere, by a link, Back or the playing track,
+   * shows: a filter that would hide it is cleared. Typing a filter that
+   * hides the current selection leaves both alone.
+   */
+  private _clearHidingFilters() {
+    const artist = this.selectedArtist;
+    const album = this.selectedAlbum;
+    const { artists, albums } = this.filter;
+    const hidesArtist = !!artist && !matches(artist.name, artists);
+    const hidesAlbum = !!album && !matches(album.name, albums);
+    if (!hidesArtist && !hidesAlbum) return;
+    this.filter = {
+      artists: hidesArtist ? '' : artists,
+      albums: hidesAlbum ? '' : albums,
+    };
+  }
+
+  private _filterArtists() {
+    const artists = this.index.value?.artists ?? [];
+    const filter = this.filter.artists;
+    const from = this.artistsFrom;
+    if (from?.artists === artists && from.filter === filter) return;
+    this.artistsFrom = { artists, filter };
+    const shown = artists.filter(({ name }) => matches(name, filter));
+    this.artistItems = withLetters(shown);
+    this.letters = [...new Set(shown.map(({ letter }) => letter))];
   }
 
   connectedCallback() {
@@ -443,6 +504,19 @@ export class BrowseView extends LitElement {
 
   private _onKeydown(column: Column, event: KeyboardEvent) {
     const model = this._model(column);
+    // up from the first row goes to the column's filter
+    if (
+      column !== 'tracks' &&
+      event.key === 'ArrowUp' &&
+      !event.altKey &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      this.active[column] <= firstOption(model)
+    ) {
+      event.preventDefault();
+      this._filterInput(column)?.focus();
+      return;
+    }
     const action = this.keys.action(event, model, this.active[column]);
     if (!action) return;
     event.preventDefault();
@@ -471,6 +545,69 @@ export class BrowseView extends LitElement {
         if (position > 0) this._focusColumn(COLUMNS[position - 1]);
         break;
     }
+  }
+
+  // Filtering --------------------------------------------------------------
+
+  private _filterInput(column: FilterColumn) {
+    return this.renderRoot.querySelector<HTMLInputElement>(`#${column}-filter`);
+  }
+
+  private _setFilter(column: FilterColumn, value: string) {
+    this.filter = { ...this.filter, [column]: value };
+  }
+
+  /**
+   * In a filter: Down goes to the list, Enter chooses the first match and
+   * goes on to the next column, Escape clears the filter, or when it is
+   * empty goes back to the list.
+   */
+  private _filterKeydown(column: FilterColumn, event: KeyboardEvent) {
+    const next = COLUMNS[COLUMNS.indexOf(column) + 1];
+    switch (event.key) {
+      case 'ArrowDown': {
+        event.preventDefault();
+        const first = firstOption(this._model(column));
+        if (this.filter[column] && first >= 0) {
+          this.active = { ...this.active, [column]: first };
+        }
+        this._focusColumn(column);
+        break;
+      }
+      case 'Enter': {
+        event.preventDefault();
+        const first = firstOption(this._model(column));
+        if (first < 0) break;
+        this._focusColumn(next, this._activate(column, first));
+        break;
+      }
+      case 'Escape':
+        event.preventDefault();
+        event.stopPropagation();
+        if (this.filter[column]) this._setFilter(column, '');
+        else this._focusColumn(column);
+        break;
+    }
+  }
+
+  private _renderFilter(column: FilterColumn, label: string, disabled = false) {
+    return html`<div class="filter">
+      ${searchIcon}
+      <input
+        type="search"
+        id="${column}-filter"
+        placeholder="${label}…"
+        aria-label=${label}
+        aria-controls=${column}
+        autocomplete="off"
+        enterkeyhint="go"
+        ?disabled=${disabled}
+        .value=${live(this.filter[column])}
+        @input=${(e: InputEvent) =>
+          this._setFilter(column, (e.target as HTMLInputElement).value)}
+        @keydown=${(e: KeyboardEvent) => this._filterKeydown(column, e)}
+      />
+    </div>`;
   }
 
   private _list(column: Column) {
@@ -644,28 +781,37 @@ export class BrowseView extends LitElement {
     >
       <div class="column-header frosted-glass">
         <h2 id="artists-title">Artists</h2>
+        ${this._renderFilter('artists', 'Filter artists')}
       </div>
-      <lit-virtualizer
-        id="artists"
-        scroller
-        role="listbox"
-        tabindex="0"
-        aria-labelledby="artists-title"
-        aria-activedescendant=${ifDefined(this._activeDescendant('artists'))}
-        .items=${this.artistItems}
-        .renderItem=${
-          // a new function each render, so the rows show the keyboard
-          // position and selection: the virtualizer only redraws for that
-          (item: ArtistItem, index: number) => this._renderArtist(item, index)
-        }
-        @keydown=${(e: KeyboardEvent) => this._onKeydown('artists', e)}
-      ></lit-virtualizer>
+      ${
+        this.filter.artists && !this.artistItems.length
+          ? html`<p class="empty">No artists match</p>`
+          : this._renderArtistList()
+      }
       <jump-list
         label="Jump to letter"
-        .labels=${this.index.value?.letters ?? []}
+        .labels=${this.letters}
         @jump=${this._jumpTo}
       ></jump-list>
     </section>`;
+  }
+
+  private _renderArtistList() {
+    return html`<lit-virtualizer
+      id="artists"
+      scroller
+      role="listbox"
+      tabindex="0"
+      aria-labelledby="artists-title"
+      aria-activedescendant=${ifDefined(this._activeDescendant('artists'))}
+      .items=${this.artistItems}
+      .renderItem=${
+        // a new function each render, so the rows show the keyboard
+        // position and selection: the virtualizer only redraws for that
+        (item: ArtistItem, index: number) => this._renderArtist(item, index)
+      }
+      @keydown=${(e: KeyboardEvent) => this._onKeydown('artists', e)}
+    ></lit-virtualizer>`;
   }
 
   private _renderAlbum(album: Album, index: number) {
@@ -705,25 +851,28 @@ export class BrowseView extends LitElement {
     >
       <div class="column-header frosted-glass">
         <h2 id="albums-title">${artist?.name ?? 'Albums'}</h2>
+        ${this._renderFilter('albums', 'Filter albums', !artist)}
       </div>
       ${
-        artist
-          ? html`<ul
-              id="albums"
-              role="listbox"
-              tabindex="0"
-              aria-labelledby="albums-title"
-              aria-activedescendant=${ifDefined(
-                this._activeDescendant('albums'),
-              )}
-              @keydown=${(e: KeyboardEvent) => this._onKeydown('albums', e)}
-              @art=${() => void this._pinAccent()}
-            >
-              ${this.albums.map((album, index) =>
-                this._renderAlbum(album, index),
-              )}
-            </ul>`
-          : html`<p class="empty">Choose an artist</p>`
+        artist && this.filter.albums && !this.albums.length
+          ? html`<p class="empty">No albums match</p>`
+          : artist
+            ? html`<ul
+                id="albums"
+                role="listbox"
+                tabindex="0"
+                aria-labelledby="albums-title"
+                aria-activedescendant=${ifDefined(
+                  this._activeDescendant('albums'),
+                )}
+                @keydown=${(e: KeyboardEvent) => this._onKeydown('albums', e)}
+                @art=${() => void this._pinAccent()}
+              >
+                ${this.albums.map((album, index) =>
+                  this._renderAlbum(album, index),
+                )}
+              </ul>`
+            : html`<p class="empty">Choose an artist</p>`
       }
     </section>`;
   }

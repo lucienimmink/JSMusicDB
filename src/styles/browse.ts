@@ -70,7 +70,9 @@ export default css`
     }
   }
   .column {
-    --column-header-height: 3.25rem;
+    /* a title row, and below it the filter: the same height in every
+       column, so the shade lines up */
+    --column-header-height: 5.875rem;
     position: relative;
     display: flex;
     flex-direction: column;
@@ -83,16 +85,18 @@ export default css`
 
   /* Each pane's header bar is frosted glass (.frosted-glass) over its list,
      which scrolls underneath it, with the sidebar's shade below and a larger
-     title, centred and cut off with an ellipsis. */
+     title, centred and cut off with an ellipsis. Artists and albums have a
+     filter below the title, a search entry as in a GtkSearchBar. */
   .column-header {
     position: absolute;
     inset: 0 0 auto;
     z-index: 2;
     display: grid;
+    grid-template-rows: 3.25rem auto;
     place-items: center;
     box-sizing: border-box;
     min-height: var(--column-header-height);
-    padding: 0 0.75rem;
+    padding: 0 0.75rem 0.625rem;
     border-bottom: 1px solid var(--sidebar-shade);
     transition: var(--colour-transition);
     h2 {
@@ -106,6 +110,27 @@ export default css`
     }
     app-link {
       color: inherit;
+    }
+  }
+  .filter {
+    position: relative;
+    inline-size: 100%;
+    svg {
+      position: absolute;
+      inset-inline-start: 0.625rem;
+      top: 50%;
+      width: 16px;
+      translate: 0 -50%;
+      opacity: 0.6;
+      pointer-events: none;
+    }
+    input {
+      padding-block: 0.25rem;
+      padding-inline-start: 2.125rem;
+      font-size: 0.9375rem;
+      &:disabled {
+        opacity: var(--dim-opacity);
+      }
     }
   }
 
