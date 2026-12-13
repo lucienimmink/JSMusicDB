@@ -345,10 +345,12 @@ Also:
 
 Build these alongside the host. Each one tests a different part:
 
-- **Lyrics:** a page plus a now-playing action; listens to `track-change`;
-  talks to an outside API.
-- **Listening stats:** a page and a home panel; listens to `scrobble`; keeps
-  data in plugin storage.
+- **Lyrics:** a now-playing action and an overlay on the album art; listens
+  to `track-change` and follows the playback position; talks to an outside
+  API. See [plugins/lyrics.md](plugins/lyrics.md).
+- **Listening history:** a page and a home panel; reads the linked Last.fm or
+  ListenBrainz account; caches answers in plugin storage. See
+  [plugins/history.md](plugins/history.md).
 - **Sleep timer:** a now-playing action and playback commands; settings rows.
 - **Webhook scrobbler:** no UI at all; lifecycle events and a settings row
   for the URL.
