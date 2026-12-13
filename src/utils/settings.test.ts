@@ -8,10 +8,20 @@ vi.mock('idb-keyval', () => ({
   },
 }));
 
-const { DEFAULT_SETTINGS, getSettingByName, getSettings, setSetting } =
-  await import('./settings');
+let settings: typeof import('./settings');
+const { DEFAULT_SETTINGS } = await import('./settings');
 
-beforeEach(() => store.clear());
+beforeEach(async () => {
+  store.clear();
+  // a fresh module: it keeps what it read
+  vi.resetModules();
+  settings = await import('./settings');
+});
+const getSettings = () => settings.getSettings();
+const getSettingByName: typeof import('./settings').getSettingByName = name =>
+  settings.getSettingByName(name);
+const setSetting: typeof import('./settings').setSetting = (name, value) =>
+  settings.setSetting(name, value);
 
 test('unset settings use the defaults', async () => {
   expect(await getSettings()).toEqual(DEFAULT_SETTINGS);
@@ -29,4 +39,14 @@ test('a setting switched off stays off when its default is on', async () => {
 test('only changed settings are stored', async () => {
   await setSetting('theme', 'dark');
   expect(store.get('settings')).toEqual({ theme: 'dark' });
+});
+
+test('reads the database once, and keeps changes', async () => {
+  store.set('settings', { theme: 'dark' });
+  expect(await getSettingByName('theme')).toBe('dark');
+  store.set('settings', { theme: 'light' });
+  expect(await getSettingByName('theme')).toBe('dark');
+  await setSetting('visual', false);
+  expect(await getSettings()).toMatchObject({ theme: 'dark', visual: false });
+  expect(store.get('settings')).toEqual({ theme: 'dark', visual: false });
 });

@@ -1,4 +1,5 @@
-const SLOT_ORDER = ['theme', 'accent'] as const;
+// the theme is in base.css; the accent, from the album art, goes over it
+const SLOT_ORDER = ['accent'] as const;
 export type DocumentStyleSlot = (typeof SLOT_ORDER)[number];
 
 const slots = new Map<DocumentStyleSlot, CSSStyleSheet>();

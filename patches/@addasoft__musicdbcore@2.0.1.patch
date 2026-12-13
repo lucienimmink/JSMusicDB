@@ -1,0 +1,110 @@
+diff --git a/package.json b/package.json
+index cab30188f3656afc6c9f922934c6cbad26772921..7b3a5674c91a2dd7c9c9092b4865a366568e40a9 100644
+--- a/package.json
++++ b/package.json
+@@ -20,7 +20,6 @@
+     "typescript": "^5.9.3"
+   },
+   "peerDependencies": {
+-    "diacritics-normalizr": "^1.0.3",
+     "fuse.js": "^7.0.0"
+   },
+   "scripts": {
+diff --git a/src/org/arielext/musicdb/core.ts b/src/org/arielext/musicdb/core.ts
+index 83ac4f1f7f8a6d2d60ea0533d402375bd578dd1f..3378b8c9a4da6d71934d22962262ed81c4fce1b9 100644
+--- a/src/org/arielext/musicdb/core.ts
++++ b/src/org/arielext/musicdb/core.ts
+@@ -140,20 +140,20 @@ export class musicdbcore {
+       .sort((a, b) => (a < b ? -1 : 1))
+       .map((key) => this.tracks[key]);
+   }
+-  public searchArtist(query: string): Artist[] {
++  public searchArtist(query: string): Promise<Artist[]> {
+     return this.search.doSearch({ query, keys: ["name"], list: this.artistsList() });
+   }
+-  public searchAlbum(query: string): Album[] {
++  public searchAlbum(query: string): Promise<Album[]> {
+     return this.search.doSearch({ query, keys: ["name"], list: this.sortedAlbums });
+   }
+-  public searchTrack(query: string): Track[] {
++  public searchTrack(query: string): Promise<Track[]> {
+     return this.search.doSearch({
+       query,
+       keys: ["title"],
+       list: this.trackList(),
+     });
+   }
+-  public searchTrackByArtistAndTrack(artist: string, title: string): Track[] {
++  public searchTrackByArtistAndTrack(artist: string, title: string): Promise<Track[]> {
+     return this.search.doSearch<Track>({
+       query: { title, artist },
+       keys: [
+diff --git a/src/org/arielext/musicdb/models/Letter.ts b/src/org/arielext/musicdb/models/Letter.ts
+index 053125052ce04a880188ead099dad741be9c8dbf..b35e54900cc2b8635cfb59a7d8d76c4fdca781bc 100644
+--- a/src/org/arielext/musicdb/models/Letter.ts
++++ b/src/org/arielext/musicdb/models/Letter.ts
+@@ -1,4 +1,27 @@
+-import { normalizeSync } from "diacritics-normalizr";
++/** Letters that do not decompose into a base letter and a mark. */
++const FOLDED: Record<string, string> = {
++  Æ: "AE",
++  Ð: "D",
++  Đ: "D",
++  Ħ: "H",
++  Ĳ: "IJ",
++  Ŀ: "L",
++  Ł: "L",
++  Ŋ: "N",
++  Ø: "O",
++  Œ: "OE",
++  Þ: "TH",
++  Ŧ: "T",
++  ẞ: "SS",
++};
++
++/** Upper case text without accents: É becomes E, Ø becomes O. */
++const normalize = (text: string) =>
++  text
++    .normalize("NFD")
++    .replace(/\p{M}/gu, "")
++    .replace(/[ÆÐĐĦĲĿŁŊØŒÞŦẞ]/gu, (c) => FOLDED[c]);
++
+ import Artist from "./Artist.ts";
+ import { sortValue, type SourceJson } from "./SourceJson.ts";
+ 
+@@ -70,7 +93,7 @@ export default class Letter {
+         f = f.substring(s.length);
+       }
+     });
+-    return normalizeSync(f);
++    return normalize(f);
+   }
+   private groupIfSpecialChar(c: string): string {
+     if (
+diff --git a/src/org/arielext/musicdb/models/Search.ts b/src/org/arielext/musicdb/models/Search.ts
+index 0e72b386dff3f4b6bc7d64df30c00d951c1f3f18..0e9e00803717f221395670e3d6ddc82d019ca2cb 100644
+--- a/src/org/arielext/musicdb/models/Search.ts
++++ b/src/org/arielext/musicdb/models/Search.ts
+@@ -1,4 +1,4 @@
+-import Fuse, { type Expression, type FuseOptionKey } from "fuse.js";
++import type { Expression, FuseOptionKey } from "fuse.js";
+ 
+ export interface SearchOptions<T> {
+   query: string | Expression;
+@@ -8,12 +8,14 @@ export interface SearchOptions<T> {
+ }
+ 
+ export default class Search {
+-  public doSearch = <T>({
++  /** Fuse.js loads on the first search, so the collection does not wait for it. */
++  public doSearch = async <T>({
+     query,
+     keys,
+     list,
+     fuziness = 0.25,
+-  }: SearchOptions<T>): T[] => {
++  }: SearchOptions<T>): Promise<T[]> => {
++    const { default: Fuse } = await import("fuse.js");
+     const fuse = new Fuse(list, {
+       keys,
+       threshold: fuziness,

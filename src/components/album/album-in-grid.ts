@@ -10,9 +10,13 @@ import albumArtTransition from '../../styles/album-art-transition';
 
 @customElement('album-in-grid')
 export class AlbumInGrid extends LitElement {
-  static get styles() {
-    return [smallMuted, gridItem, panel, frostedGlass, albumArtTransition];
-  }
+  static styles = [
+    smallMuted,
+    gridItem,
+    panel,
+    frostedGlass,
+    albumArtTransition,
+  ];
   @property({ attribute: false })
   album: Album | undefined;
 

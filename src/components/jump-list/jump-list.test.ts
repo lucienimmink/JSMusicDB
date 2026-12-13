@@ -61,7 +61,7 @@ describe('<jump-list>', () => {
     list.remove();
   });
 
-  it('highlights and focuses the label it is opened on', async () => {
+  it('highlights and autofocuses the label it is opened on', async () => {
     const list = document.createElement('jump-list') as JumpList;
     list.labels = ['A', 'B', 'C'];
     document.body.append(list);
@@ -74,7 +74,11 @@ describe('<jump-list>', () => {
       'true',
       'false',
     ]);
-    expect(list.shadowRoot!.activeElement).toBe(buttons[1]);
+    expect(buttons.map(button => button.hasAttribute('autofocus'))).toEqual([
+      false,
+      true,
+      false,
+    ]);
     list.remove();
   });
 });

@@ -38,7 +38,8 @@ export default css`
     transition: var(--colour-transition);
     font-size: 1rem;
     font-weight: 400;
-    &.customWindowControls {
+    /* an installed app's title bar: drag the window by it */
+    @media (display-mode: window-controls-overlay) {
       app-region: drag;
     }
   }

@@ -73,7 +73,7 @@ lit-musicdb::part(album-art) {
  * Now playing's art, which grows into the large art when clicked. Going to
  * or from Now playing (the "playing" type), the player's art grows into it,
  * or back: no other album art is named then, and the player's only on the
- * other page, while the html element has no np class.
+ * other page, while the app shell has no playing attribute.
  */
 lit-musicdb::part(np-art) {
   view-transition-name: album-art;
@@ -81,8 +81,8 @@ lit-musicdb::part(np-art) {
 html:active-view-transition-type(playing) lit-musicdb::part(album-art) {
   view-transition-name: none;
 }
-html:active-view-transition-type(playing):not(.np)
-  lit-musicdb::part(player-art) {
+html:active-view-transition-type(playing)
+  lit-musicdb:not([playing])::part(player-art) {
   view-transition-name: album-art;
 }
 /* album art growing into (and back from) the album art overlay */

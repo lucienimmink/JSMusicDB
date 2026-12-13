@@ -23,34 +23,32 @@ export default class UpdateAlert extends LitElement {
       );
     },
   );
-  static get styles() {
-    return [
-      buttons,
-      css`
-        :host {
-          display: block;
-        }
+  static styles = [
+    buttons,
+    css`
+      :host {
+        display: block;
+      }
+      .banner {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 0.375rem 1rem;
+        min-height: 3rem;
+        box-sizing: border-box;
+        padding: 0.375rem 1rem;
+        background: color-mix(in srgb, var(--primary) 20%, var(--background));
+        text-align: center;
+        transition: var(--colour-transition);
+      }
+      @media (forced-colors: active) {
         .banner {
-          display: flex;
-          flex-wrap: wrap;
-          align-items: center;
-          justify-content: center;
-          gap: 0.375rem 1rem;
-          min-height: 3rem;
-          box-sizing: border-box;
-          padding: 0.375rem 1rem;
-          background: color-mix(in srgb, var(--primary) 20%, var(--background));
-          text-align: center;
-          transition: var(--colour-transition);
+          border-block: 1px solid CanvasText;
         }
-        @media (forced-colors: active) {
-          .banner {
-            border-block: 1px solid CanvasText;
-          }
-        }
-      `,
-    ];
-  }
+      }
+    `,
+  ];
   private _update = () => this.updates.value?.applyUpdate();
   render() {
     if (!this.available) return nothing;

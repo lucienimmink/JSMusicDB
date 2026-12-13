@@ -6,9 +6,7 @@ import itemInList from '../../styles/item-in-list';
 
 @customElement('artist-in-list')
 export class AlbumInList extends LitElement {
-  static get styles() {
-    return [smallMuted, itemInList];
-  }
+  static styles = [smallMuted, itemInList];
   @property({ attribute: false })
   artist: Artist | undefined;
 

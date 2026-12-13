@@ -169,16 +169,12 @@ export class JumpList extends LitElement {
     }
   `;
 
-  /** Opens it, with `current` highlighted and focused, if given. */
+  /** Opens it, with `current` highlighted and focused (by autofocus), if
+   *  given; otherwise the dialog focuses its first label. */
   async open(current?: string | number) {
     this.current = current === undefined ? undefined : String(current);
     await this.updateComplete;
     this.dialog?.showModal();
-    const button =
-      this.renderRoot.querySelector<HTMLButtonElement>(
-        'button[aria-current="true"]',
-      ) ?? this.renderRoot.querySelector<HTMLButtonElement>('button');
-    button?.focus();
   }
 
   close() {
@@ -218,18 +214,19 @@ export class JumpList extends LitElement {
       @keydown=${this._trapFocus}
     >
       <ul aria-label=${this.label}>
-        ${this.labels.map(
-          label =>
-            html`<li>
-              <button
-                type="button"
-                aria-current=${String(label) === this.current ? 'true' : 'false'}
-                @click=${() => this._jump(label)}
-              >
-                ${label}
-              </button>
-            </li>`,
-        )}
+        ${this.labels.map(label => {
+          const isCurrent = String(label) === this.current;
+          return html`<li>
+            <button
+              type="button"
+              aria-current=${isCurrent ? 'true' : 'false'}
+              ?autofocus=${isCurrent}
+              @click=${() => this._jump(label)}
+            >
+              ${label}
+            </button>
+          </li>`;
+        })}
       </ul>
     </dialog>`;
   }

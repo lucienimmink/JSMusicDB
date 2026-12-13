@@ -1,0 +1,172 @@
+import { css, html, LitElement, nothing } from 'lit';
+import { customElement, state } from 'lit/decorators.js';
+import { timesIcon } from '../icons/times';
+import '../loading-indicator/loading-indicator';
+import { ToastEvent } from './toast-event';
+
+/** How long a toast stays, as an AdwToast's default timeout. */
+export const TOAST_TIMEOUT = 5000;
+
+/**
+ * An AdwToastOverlay: shows the toast a ToastEvent asks for, one at a time,
+ * at the bottom of the window above the player. A newer toast replaces the
+ * one before it. A toast that waits for something shows a spinner and stays
+ * until it is done; then, as any other, it goes after a few seconds or with
+ * its close button. Its region is a live status, so screen readers read it.
+ */
+@customElement('app-toast')
+export class AppToast extends LitElement {
+  @state()
+  private toast: { title: string; busy: boolean } | undefined;
+  private shown = 0;
+  private timer: ReturnType<typeof setTimeout> | undefined;
+  private listeners: AbortController | undefined;
+
+  static styles = css`
+    :host {
+      position: fixed;
+      z-index: 10;
+      inset-inline: 0;
+      bottom: calc(var(--app-bottom, 0px) + 0.75rem);
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .toast {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      box-sizing: border-box;
+      min-height: 2.75rem;
+      max-width: calc(100vw - 1.5rem);
+      padding-block: 0.375rem;
+      padding-inline: 1.25rem 0.375rem;
+      border-radius: 9999px;
+      /* the on-screen-display colours: dark in both themes */
+      background: rgb(0 0 6 / 80%);
+      color: #fff;
+      box-shadow:
+        0 0 0 1px rgb(0 0 6 / 3%),
+        0 2px 8px 2px rgb(0 0 6 / 20%);
+      pointer-events: auto;
+      transition:
+        opacity 0.2s ease-out,
+        translate 0.2s ease-out;
+      @starting-style {
+        opacity: 0;
+        translate: 0 0.75rem;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        transition: none;
+      }
+    }
+    loading-indicator {
+      flex: 0 0 auto;
+      width: 1.125rem;
+    }
+    .title {
+      overflow-wrap: anywhere;
+    }
+    .close {
+      flex: 0 0 auto;
+      display: grid;
+      place-items: center;
+      width: 2rem;
+      height: 2rem;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: none;
+      color: inherit;
+      cursor: pointer;
+      &:hover {
+        background: rgb(255 255 255 / 10%);
+      }
+      &:active {
+        background: rgb(255 255 255 / 20%);
+      }
+      &:focus-visible {
+        outline: 2px solid var(--focus-ring);
+        outline-offset: 2px;
+      }
+      svg {
+        width: 1rem;
+        height: 1rem;
+      }
+    }
+  `;
+
+  connectedCallback() {
+    super.connectedCallback();
+    this.listeners = new AbortController();
+    window.addEventListener(ToastEvent.eventName, this._show, {
+      signal: this.listeners.signal,
+    });
+  }
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.listeners?.abort();
+    clearTimeout(this.timer);
+  }
+
+  private _show = (event: ToastEvent) => {
+    const shown = ++this.shown;
+    clearTimeout(this.timer);
+    const { title, pending, failure } = event;
+    this.toast = { title, busy: !!pending };
+    if (!pending) {
+      this._dismissLater(shown);
+      return;
+    }
+    void pending
+      .catch(error => {
+        console.error(error);
+        return failure;
+      })
+      .then(result => {
+        if (shown !== this.shown) return;
+        this.toast = { title: result, busy: false };
+        this._dismissLater(shown);
+      });
+  };
+  private _dismissLater(shown: number) {
+    this.timer = setTimeout(() => {
+      if (shown === this.shown) this.toast = undefined;
+    }, TOAST_TIMEOUT);
+  }
+  /** Closed, it stays closed: what it waited for does not bring it back. */
+  private _dismiss() {
+    this.shown++;
+    clearTimeout(this.timer);
+    this.toast = undefined;
+  }
+
+  render() {
+    const toast = this.toast;
+    return html`<div role="status">
+      ${
+        toast
+          ? html`<div class="toast">
+              ${
+                toast.busy
+                  ? html`<loading-indicator
+                      aria-hidden="true"
+                    ></loading-indicator>`
+                  : nothing
+              }
+              <span class="title">${toast.title}</span>
+              <button
+                type="button"
+                class="close"
+                aria-label="Close"
+                title="Close"
+                @click=${this._dismiss}
+              >
+                ${timesIcon}
+              </button>
+            </div>`
+          : nothing
+      }
+    </div>`;
+  }
+}

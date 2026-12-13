@@ -44,9 +44,7 @@ export class MainMenu extends PopoverMenu {
     },
   );
 
-  static get styles() {
-    return [mainMenu, updateBadge];
-  }
+  static styles = [mainMenu, updateBadge];
 
   private get _label() {
     return this.updateAvailable ? 'Main menu (update available)' : 'Main menu';
@@ -85,7 +83,7 @@ export class MainMenu extends PopoverMenu {
     const ctrl = MAC ? '⌘' : 'Ctrl';
     return html`
       <button
-        class="menu-button ${this.open ? 'open' : ''}"
+        class="menu-button"
         popovertarget="main-menu"
         aria-haspopup="menu"
         @pointerdown=${() => (this.byPointer = true)}

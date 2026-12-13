@@ -3,19 +3,25 @@ import { html, type TemplateResult } from 'lit';
 import { LitMusicdb } from './LitMusicdb.js';
 import { ALBUMS_BY_YEAR } from './utils/views';
 
+/** Each route's pattern, made once. */
+const patterns = new Map<string, URLPattern>();
+const patternFor = (url: string) => {
+  let pattern = patterns.get(url);
+  if (!pattern) {
+    pattern = new URLPattern({ pathname: url });
+    patterns.set(url, pattern);
+  }
+  return pattern;
+};
+
 const renderCallback = (
   html: TemplateResult,
   url: string,
   controller: LitMusicdb,
 ) => {
-  const pattern = new URLPattern({ pathname: url });
-  if (!pattern.test(controller?.outletRoute, location.origin)) return;
-  const htmlElement = document.querySelector('html');
-  if (url === '/playing') {
-    htmlElement?.classList.add('np');
-  } else {
-    htmlElement?.classList.remove('np');
-  }
+  if (!patternFor(url).test(controller?.outletRoute, location.origin)) return;
+  // Now playing: the page does not scroll (html:has(lit-musicdb[playing]))
+  controller.toggleAttribute('playing', url === '/playing');
   const outletElement =
     controller.shadowRoot?.querySelector<HTMLElement>('#outlet');
   // only while a navigation's view transition runs: the app sets the name

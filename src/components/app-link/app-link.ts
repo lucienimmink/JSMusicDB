@@ -2,48 +2,37 @@ import { html, LitElement, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { customElement, property } from 'lit/decorators.js';
 import appLink from '../../styles/app-link';
-import { navigationContext } from '../../services/contexts';
-import { ServiceConsumer } from '../../services/service-consumer';
 
+/**
+ * A link in the app's styles. A plain link: the app shell intercepts the
+ * navigation (Navigation API), so Ctrl+click and the like work as anywhere.
+ */
 @customElement('app-link')
 export default class Link extends LitElement {
   @property()
   href?: string;
   @property()
-  title: string;
+  title = '';
   @property({ type: Boolean })
-  inline: boolean;
+  inline = false;
   @property({ type: Boolean })
-  flex: boolean;
+  flex = false;
   @property({ type: Boolean })
-  letter: boolean;
+  letter = false;
   @property({ type: Boolean })
-  menu: boolean;
+  menu = false;
   @property({ type: Boolean })
-  text: boolean;
+  text = false;
   /** Passed to the link as aria-current, such as "page". */
   @property({ reflect: true })
   current?: string;
-  static get styles() {
-    return [appLink];
-  }
-  private readonly navigation = new ServiceConsumer(this, navigationContext);
-  constructor() {
-    super();
-    this.title = '';
-    this.inline = false;
-    this.flex = false;
-    this.letter = false;
-    this.menu = false;
-    this.text = false;
-  }
+  static styles = [appLink];
   render() {
     return html`
       <a
         title="${this.title || nothing}"
         href="${ifDefined(this.href)}"
         aria-current="${ifDefined(this.current)}"
-        @click="${this.linkClick}"
         class="${this.inline ? 'inline ' : ''}${this.flex ? 'flex ' : ''}${
           this.letter ? 'letter ' : ''
         }
@@ -53,11 +42,5 @@ export default class Link extends LitElement {
         <span><slot></slot></span>
       </a>
     `;
-  }
-  linkClick(event: Event) {
-    event.preventDefault();
-    window.history.pushState({ path: this.href }, '', this.href);
-    if (this.href) this.navigation.value?.navigate(this.href);
-    else window.scrollTo(0, 0);
   }
 }

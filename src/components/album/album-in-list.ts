@@ -8,9 +8,7 @@ import albumArtTransition from '../../styles/album-art-transition';
 
 @customElement('album-in-list')
 export class AlbumInList extends LitElement {
-  static get styles() {
-    return [smallMuted, itemInList, albumArtTransition];
-  }
+  static styles = [smallMuted, itemInList, albumArtTransition];
   @property({ attribute: false })
   album: Album | undefined;
 

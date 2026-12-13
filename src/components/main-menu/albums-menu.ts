@@ -23,21 +23,18 @@ export class AlbumsMenu extends PopoverMenu {
 
   private readonly navigation = new ServiceConsumer(this, navigationContext);
 
-  static get styles() {
-    return [mainMenu];
-  }
+  static styles = [mainMenu];
 
   private _group(path: string) {
     this._close();
     if (path === this.route) return;
-    history.replaceState({ path }, '', path);
-    this.navigation.value?.navigate(path);
+    this.navigation.value?.navigate(path, { replace: true });
   }
 
   render() {
     return html`
       <button
-        class="menu-button ${this.open ? 'open' : ''}"
+        class="menu-button"
         popovertarget="albums-menu"
         aria-haspopup="menu"
         @pointerdown=${() => (this.byPointer = true)}

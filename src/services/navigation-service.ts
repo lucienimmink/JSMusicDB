@@ -13,7 +13,6 @@ export interface NowPlayingTitle {
 }
 
 export interface NavigationEvents {
-  navigate: { path: string };
   'title-change': NowPlayingTitle;
   /** Asks the search bar to open, close or toggle. */
   'search-request': { action: MenuAction };
@@ -46,36 +45,64 @@ export function dialogForRoute(
   return page ? { dialog: 'preferences', page } : { dialog: 'preferences' };
 }
 
+interface ArtistLocation {
+  letter?: { escapedLetter?: string } | null;
+  escapedName?: string;
+}
 interface TrackLocation {
   id?: string;
-  artist?: {
-    letter?: { escapedLetter?: string } | null;
-    escapedName?: string;
-  } | null;
+  artist?: ArtistLocation | null;
   album?: { escapedName?: string } | null;
 }
 
+const inColumnBrowser = () =>
+  /^\/browse(\/|$)/.test(globalThis.location?.pathname ?? '');
+
+/** An artist's page; in the column browser, the artist selected there. */
+export const artistPath = (artist: ArtistLocation) =>
+  inColumnBrowser()
+    ? browseUrl(artist.escapedName)
+    : `/letter/${artist.letter?.escapedLetter}/artist/${artist.escapedName}`;
+
+/** A track's album, scrolled to the track; in the column browser, its album
+ *  artist and album selected there. */
+export const trackAlbumPath = ({ artist, album, id }: TrackLocation) =>
+  inColumnBrowser()
+    ? browseUrl(artist?.escapedName, album?.escapedName)
+    : `${artistPath(artist ?? {})}/album/${album?.escapedName}?id=${id}`;
+
+/** A navigation that a newer one replaced, which is nothing to report. */
+const ignoreAbort = (error: unknown) => {
+  if (error instanceof DOMException && error.name === 'AbortError') return;
+  console.error('Navigation failed:', error);
+};
+
+/**
+ * Moves around the app with the Navigation API: the app shell intercepts
+ * every navigation, from here, from links and from Back and Forward.
+ */
 export class NavigationService extends TypedEventTarget<NavigationEvents> {
-  constructor(private readonly root: () => HTMLElement | undefined) {
+  constructor(
+    private readonly root: () => HTMLElement | undefined,
+    private readonly history: () => Navigation | undefined = () =>
+      globalThis.navigation,
+  ) {
     super();
   }
 
-  navigate(path: string) {
-    this.emit('navigate', { path });
+  /** Goes to `path`; with `replace`, in place of the current entry. */
+  navigate(path: string, { replace = false } = {}) {
+    const navigation = this.history();
+    if (!navigation) return;
+    const { committed, finished } = navigation.navigate(path, {
+      history: replace ? 'replace' : 'auto',
+    });
+    committed?.catch(ignoreAbort);
+    finished?.catch(ignoreAbort);
   }
 
   showTrackAlbum(track: TrackLocation) {
-    const { artist, album, id } = track;
-    // the column browser selects the track's album artist and album instead
-    if (/^\/browse(\/|$)/.test(globalThis.location?.pathname ?? '')) {
-      const path = browseUrl(artist?.escapedName, album?.escapedName);
-      history.replaceState({ path }, '', path);
-      this.navigate(path);
-      return;
-    }
-    const path = `/letter/${artist?.letter?.escapedLetter}/artist/${artist?.escapedName}/album/${album?.escapedName}`;
-    history.replaceState({}, '', `${path}?id=${id}`);
-    this.navigate(path);
+    this.navigate(trackAlbumPath(track), { replace: true });
   }
 
   openDialog(dialog: DialogName, page?: string) {
@@ -88,16 +115,12 @@ export class NavigationService extends TypedEventTarget<NavigationEvents> {
    */
   goBack(route: string) {
     // the Navigation API lists only this app's own entries
-    const { navigation } = globalThis as {
-      navigation?: { canGoBack?: boolean };
-    };
+    const navigation = this.history();
     if (navigation?.canGoBack) {
-      globalThis.history.back();
+      navigation.back().finished?.catch(ignoreAbort);
       return;
     }
-    const path = parentOf(route);
-    globalThis.history.replaceState({ path }, '', path);
-    this.navigate(path);
+    this.navigate(parentOf(route), { replace: true });
   }
 
   private _searchOpen = false;
@@ -133,9 +156,10 @@ export class NavigationService extends TypedEventTarget<NavigationEvents> {
     return pending;
   }
 
+  /** Now playing never scrolls the page: there it is left alone. */
   setScrollLocked(locked: boolean) {
     const html = this.root();
-    if (!html || html.classList.contains('np')) return;
+    if (!html || html.matches(':has(lit-musicdb[playing])')) return;
     html.classList.toggle('noscroll', locked);
   }
 

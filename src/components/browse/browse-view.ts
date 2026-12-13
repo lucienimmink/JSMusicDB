@@ -172,9 +172,7 @@ export class BrowseView extends LitElement {
   };
   private followedId: string | undefined;
 
-  static get styles() {
-    return [buttons, forms, smallMuted, frostedGlass, browse];
-  }
+  static styles = [buttons, forms, smallMuted, frostedGlass, browse];
 
   private readonly index = new Task(this, {
     task: async () => {
@@ -357,9 +355,7 @@ export class BrowseView extends LitElement {
   // Selecting --------------------------------------------------------------
 
   private _go(path: string, replace: boolean) {
-    if (replace) history.replaceState({ path }, '', path);
-    else history.pushState({ path }, '', path);
-    this.navigation.value?.navigate(path);
+    this.navigation.value?.navigate(path, { replace });
   }
 
   /** Selecting an artist adds a history entry, so Back steps through them. */
@@ -660,12 +656,43 @@ export class BrowseView extends LitElement {
     behavior: ScrollBehavior = 'auto',
   ) {
     if (column === 'artists') {
-      this.artistList?.element(index)?.scrollIntoView({ block, behavior });
+      this._revealArtist(index, { block, behavior });
       return;
     }
     this.renderRoot
       .querySelector(`#${column}-${index}`)
       ?.scrollIntoView({ block, behavior });
+  }
+
+  /** A reveal of an artist that waits for the virtualizer to know it. */
+  private artistReveal?: AbortController;
+  /**
+   * Scrolls an artist into view. The virtualizer takes new items only once
+   * its layout has loaded, some updates after it is given them: on opening
+   * the page it does not know the row yet. Then it reveals the row as soon
+   * as the virtualizer lays out its rows (rangeChanged).
+   */
+  private _revealArtist(index: number, options: ScrollIntoViewOptions) {
+    this.artistReveal?.abort();
+    this.artistReveal = undefined;
+    const list = this.artistList;
+    if (!list) return;
+    if (list.element(index)) {
+      list.element(index)?.scrollIntoView(options);
+      return;
+    }
+    const pending = new AbortController();
+    this.artistReveal = pending;
+    list.addEventListener(
+      'rangeChanged',
+      () => {
+        const row = list.element(index);
+        if (!row) return;
+        pending.abort();
+        row.scrollIntoView(options);
+      },
+      { signal: pending.signal },
+    );
   }
 
   // The divider --------------------------------------------------------------
@@ -913,6 +940,7 @@ export class BrowseView extends LitElement {
         .track=${item}
         type="album"
         context="album"
+        in-listbox
         class="${item.isPlaying || item.isPaused ? 'active' : ''}"
       ></track-in-list>
     </li>`;

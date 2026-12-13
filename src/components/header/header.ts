@@ -46,11 +46,11 @@ const PAGE_TITLES: [RegExp, string][] = [
 @customElement('main-header')
 export class Header extends LitElement {
   @property()
-  artist: string;
+  artist = '';
   @property()
-  album: string;
+  album = '';
   @property()
-  route: string;
+  route = '';
   /** The view to mark in the view switcher. */
   @property()
   view: ViewId | '' = '';
@@ -79,17 +79,18 @@ export class Header extends LitElement {
     return this.details.value?.alb ?? null;
   }
   @state()
-  isReloading: boolean;
+  isReloading = false;
   @state()
-  progress: string;
+  progress = '';
   @state()
   titleData: NowPlayingTitle | undefined;
+  /** The window controls overlay is on: the title bar shows no title. */
+  private customWindowsControl =
+    navigator?.windowControlsOverlay?.visible || false;
   @state()
-  customWindowsControl: boolean;
+  progressInt = 0;
   @state()
-  progressInt: number;
-  @state()
-  dynamicTitle: string;
+  dynamicTitle = '';
   @state()
   private searchOpen = false;
   private progressStream: NodeMp3StreamEventSource | undefined;
@@ -124,21 +125,7 @@ export class Header extends LitElement {
       );
     },
   );
-  static get styles() {
-    return [responsive, header];
-  }
-  constructor() {
-    super();
-    this.artist = '';
-    this.album = '';
-    this.route = '';
-    this.isReloading = false;
-    this.progress = '';
-    this.progressInt = 0;
-    this.dynamicTitle = '';
-    this.customWindowsControl =
-      navigator?.windowControlsOverlay?.visible || false;
-  }
+  static styles = [responsive, header];
   private _back = () => this.navigation.value?.goBack(this.route);
   /** Dev server only: removes window.fakeScan, see scan-preview. */
   private stopScanPreview?: () => void;
@@ -337,9 +324,7 @@ export class Header extends LitElement {
   render() {
     const view = topLevelView(this.route);
     const top = view !== null;
-    return html`<div
-      class="headerbar ${this.customWindowsControl ? 'customWindowControls' : ''}"
-    >
+    return html`<div class="headerbar">
       <div class="start">
         ${
           top

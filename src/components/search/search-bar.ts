@@ -318,13 +318,9 @@ export class SearchBar extends LitElement {
     const query = this.input?.value.trim() ?? '';
     if (!query || query === queryOf(location.pathname)) return;
     const path = `/search/${encodeURIComponent(query)}`;
-    if (this.pushed && queryOf(location.pathname) !== undefined) {
-      history.replaceState({ path }, '', path);
-    } else {
-      history.pushState({ path }, '', path);
-      this.pushed = true;
-    }
-    this.navigation.value?.navigate(path);
+    const replace = this.pushed && queryOf(location.pathname) !== undefined;
+    this.pushed = true;
+    this.navigation.value?.navigate(path, { replace });
   }
 
   render() {

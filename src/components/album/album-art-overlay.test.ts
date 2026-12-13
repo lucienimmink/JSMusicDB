@@ -49,11 +49,11 @@ describe('<album-art-overlay>', () => {
   it('has a seek bar that works as a keyboard slider', async () => {
     const { root, overlay, player } = await mount();
     const seek = vi.spyOn(player, 'setPosition');
-    const slider = overlay.shadowRoot!.querySelector('[role=slider]')!;
+    const slider =
+      overlay.shadowRoot!.querySelector<HTMLInputElement>('input[type=range]')!;
 
-    expect(slider.getAttribute('tabindex')).toBe('0');
-    expect(slider.getAttribute('aria-valuemax')).toBe('207');
-    expect(slider.getAttribute('aria-valuenow')).toBe('61');
+    expect(slider.max).toBe('207');
+    expect(slider.value).toBe('61');
     expect(slider.getAttribute('aria-valuetext')).toMatch(/ of /);
 
     const press = (key: string) =>

@@ -1,18 +1,15 @@
 import { LitElement } from 'lit';
-import { query, state } from 'lit/decorators.js';
+import { query } from 'lit/decorators.js';
 
 /**
  * A header bar menu button with a popover menu (GtkMenuButton with a
- * GtkPopoverMenu). The popover sits in the top layer, so it is placed below
- * the button, lined up with the button's end; for a button in the start half
- * of the window, with the button's start. The arrow keys, Home
- * and End move between its items. Subclasses render a `.menu-button` with
- * popovertarget and a `[popover]` with role=menu, its @toggle bound to
+ * GtkPopoverMenu). The popover sits in the top layer, anchored below the
+ * button in CSS (main-menu styles). The arrow keys, Home and End move between
+ * its items. Subclasses render a `.menu-button` with popovertarget and,
+ * right after it, a `[popover]` with role=menu, its @toggle bound to
  * _onToggle and its @keydown to _onKeydown.
  */
 export abstract class PopoverMenu extends LitElement {
-  @state()
-  protected open = false;
   @query('[popover]')
   protected menu?: HTMLElement;
   @query('.menu-button')
@@ -29,31 +26,11 @@ export abstract class PopoverMenu extends LitElement {
   protected byPointer = false;
 
   protected _onToggle = (e: ToggleEvent) => {
-    this.open = e.newState === 'open';
-    if (!this.open) return;
-    this._place();
+    if (e.newState !== 'open') return;
     if (this.byPointer) this.menu?.focus();
     else this._items[0]?.focus();
     this.byPointer = false;
   };
-
-  private _place() {
-    const popover = this.menu;
-    const button = this.button;
-    if (!popover || !button) return;
-    const rect = button.getBoundingClientRect();
-    const width = popover.offsetWidth;
-    const atStart = rect.left + rect.width / 2 < innerWidth / 2;
-    const left = Math.max(
-      8,
-      Math.min(
-        atStart ? rect.left : rect.right - width,
-        innerWidth - width - 8,
-      ),
-    );
-    popover.style.top = `${rect.bottom + 6}px`;
-    popover.style.left = `${left}px`;
-  }
 
   protected _onKeydown = (e: KeyboardEvent) => {
     const items = this._items;

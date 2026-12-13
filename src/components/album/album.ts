@@ -28,9 +28,9 @@ import type { Track } from '../musicdb';
 @customElement('tracks-in-album')
 export class TracksInAlbum extends LitElement {
   @property()
-  artist: string;
+  artist = '';
   @property()
-  album: string;
+  album = '';
 
   private readonly tracks = new Task(this, {
     task: async ([artist, album]) => {
@@ -62,9 +62,7 @@ export class TracksInAlbum extends LitElement {
   private currentTrackId: string | null = null;
   private followTrack = false;
 
-  static get styles() {
-    return [container, headers, trackList, album];
-  }
+  static styles = [container, headers, trackList, album];
   private readonly playback = new ServiceConsumer(
     this,
     playerContext,
@@ -86,11 +84,6 @@ export class TracksInAlbum extends LitElement {
       settings.on('change', this._toggleSetting, { signal });
     },
   );
-  constructor() {
-    super();
-    this.artist = '';
-    this.album = '';
-  }
   connectedCallback() {
     super.connectedCallback();
     this.currentTrackId = this.playback.value?.currentTrack?.id ?? null;

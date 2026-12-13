@@ -12,14 +12,12 @@ import type { Letter } from '../musicdb';
 @customElement('letter-nav')
 export class LetterNav extends LitElement {
   @property()
-  letter: string;
+  letter = '';
   private readonly letters = new Task(this, {
     task: async () => (await musicdb).sortedLetters,
     args: () => [],
   });
-  static get styles() {
-    return [letterNav];
-  }
+  static styles = [letterNav];
   protected readonly library = new ServiceConsumer(
     this,
     libraryContext,
@@ -27,10 +25,6 @@ export class LetterNav extends LitElement {
       library.on('refresh', () => void this.letters.run(), { signal });
     },
   );
-  constructor() {
-    super();
-    this.letter = '';
-  }
 
   private _renderLetter(letter: Letter) {
     return html`

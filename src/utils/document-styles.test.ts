@@ -5,29 +5,30 @@ import { setDocumentStyles } from './document-styles';
 const sheet = () => new CSSStyleSheet();
 
 describe('document stylesheets', () => {
-  it('keeps the accent colour above the theme whichever is set last', () => {
+  it('puts the accent colour above the sheets already there', () => {
     const foreign = sheet();
     document.adoptedStyleSheets = [foreign];
     const accent = sheet();
-    const theme = sheet();
 
     setDocumentStyles('accent', accent);
-    setDocumentStyles('theme', theme);
 
-    expect(document.adoptedStyleSheets).toEqual([foreign, theme, accent]);
+    expect(document.adoptedStyleSheets).toEqual([foreign, accent]);
   });
 
-  it('replaces and removes a slot without touching other sheets', () => {
+  it('replaces and removes the accent without touching other sheets', () => {
     const foreign = sheet();
-    const oldTheme = sheet();
-    const newTheme = sheet();
+    const later = sheet();
     document.adoptedStyleSheets = [foreign];
-    setDocumentStyles('theme', oldTheme);
     setDocumentStyles('accent', ':root { --primary: red; }');
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, later];
 
-    setDocumentStyles('theme', newTheme);
+    setDocumentStyles('accent', ':root { --primary: blue; }');
+    expect(document.adoptedStyleSheets).toHaveLength(3);
+    expect(document.adoptedStyleSheets.at(-1)?.cssRules[0].cssText).toContain(
+      'blue',
+    );
+
     setDocumentStyles('accent', undefined);
-
-    expect(document.adoptedStyleSheets).toEqual([foreign, newTheme]);
+    expect(document.adoptedStyleSheets).toEqual([foreign, later]);
   });
 });

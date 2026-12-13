@@ -3,6 +3,7 @@ import { ContextProvider } from '@lit/context';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { navigationContext } from '../../services/contexts';
 import { NavigationService } from '../../services/navigation-service';
+import { stubNavigation } from '../../test/fake-navigation';
 import { SEARCH_DELAY } from './search-bar';
 import type { SearchBar } from './search-bar';
 
@@ -10,14 +11,13 @@ class TestRoot extends HTMLElement {}
 customElements.define('search-bar-test-root', TestRoot);
 
 let navigation: NavigationService;
-let paths: string[];
+let fake: ReturnType<typeof stubNavigation>;
 
 const mount = async (route = '/artists') => {
   history.replaceState({}, '', route);
   const root = new TestRoot();
+  fake = stubNavigation();
   navigation = new NavigationService(() => document.documentElement);
-  paths = [];
-  navigation.on('navigate', ({ path }) => paths.push(path));
   new ContextProvider(root, {
     context: navigationContext,
     initialValue: navigation,
@@ -73,7 +73,7 @@ describe('<search-bar>', () => {
     expect(input(bar).value).toBe('a');
 
     vi.advanceTimersByTime(SEARCH_DELAY);
-    expect(paths).toEqual(['/search/a']);
+    expect(fake.urls).toEqual(['/search/a']);
     expect(location.pathname).toBe('/search/a');
     const length = history.length;
 
@@ -81,7 +81,8 @@ describe('<search-bar>', () => {
     input(bar).value = 'ayreon';
     input(bar).dispatchEvent(new Event('input'));
     vi.advanceTimersByTime(SEARCH_DELAY);
-    expect(paths.at(-1)).toBe('/search/ayreon');
+    expect(fake.urls.at(-1)).toBe('/search/ayreon');
+    expect(fake.entries.at(-1)?.type).toBe('replace');
     expect(history.length).toBe(length);
   });
 
@@ -154,7 +155,7 @@ describe('<search-bar>', () => {
     input(bar).dispatchEvent(
       new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }),
     );
-    expect(paths).toEqual(['/search/toto']);
+    expect(fake.urls).toEqual(['/search/toto']);
     expect(focus).toHaveLength(1);
     expect(navigation.takeSearchFocus()).toBe(true);
   });
@@ -183,7 +184,7 @@ describe('<search-bar>', () => {
     expect(bar.open).toBe(false);
     expect(navigation.searchOpen).toBe(false);
     // what was typed is searched for at once, and the results stay
-    expect(paths).toEqual(['/search/cure']);
+    expect(fake.urls).toEqual(['/search/cure']);
     expect(back).not.toHaveBeenCalled();
   });
 

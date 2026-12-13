@@ -1,5 +1,6 @@
-import { clear, createStore } from 'idb-keyval';
-import { LitElement, html, nothing } from 'lit';
+import { clear } from 'idb-keyval';
+import { artStore } from '../album-art/art-store';
+import { html, nothing } from 'lit';
 import { customElement, query, state } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import boxedList from '../../styles/boxed-list';
@@ -41,7 +42,7 @@ import { albumsIcon } from '../icons/albums';
 import { appearanceIcon } from '../icons/appearance';
 import { peopleIcon } from '../icons/people';
 import { playIcon } from '../icons/play';
-import { timesIcon } from '../icons/times';
+import { AppDialog, DIALOG_ID, dialogHeader } from '../dialog/app-dialog';
 import '../alerts/update-alert';
 import musicdb, { type MusicDB, updateAndRefresh } from '../musicdb';
 import { LOCALE } from '../../utils/date';
@@ -74,36 +75,32 @@ const PARSED_DATE_FORMATTER = new Intl.DateTimeFormat(LOCALE, {
  * with a view switcher for its pages. show() opens it, at a page if given.
  */
 @customElement('preferences-dialog')
-export class PreferencesDialog extends LitElement {
+export class PreferencesDialog extends AppDialog {
   @state()
   page: PageId = PAGES[0].id;
   @state()
   private open = false;
-  @query('dialog')
-  private dialog?: HTMLDialogElement;
   @query('.dialog-content')
   private content?: HTMLElement;
   @state()
-  settings: Settings;
-  stats: any;
+  settings: Settings = { ...DEFAULT_SETTINGS };
+  stats: any = {};
   @state()
-  lastFMUsername: any;
+  lastFMUsername: any = '';
   /** The linked user, 'skipped', or null while not set up. */
   @state()
-  listenBrainz: string | null;
+  listenBrainz: string | null = null;
   @state()
-  mp3stream: any;
-  mdb: MusicDB | null;
+  mp3stream: any = '';
+  mdb: MusicDB | null = null;
   @state()
-  isReloading: boolean;
+  isReloading = false;
   /** Tracks in the local scrobble cache, saved by manual scrobbling. */
   @state()
   private savedScrobbles = 0;
-  showVersion: boolean;
+  showVersion = true;
 
-  static get styles() {
-    return [buttons, forms, boxedList, dialog, settings];
-  }
+  static styles = [buttons, forms, boxedList, dialog, settings];
   private readonly settingsService = new ServiceConsumer(this, settingsContext);
   private readonly session = new ServiceConsumer(
     this,
@@ -132,14 +129,6 @@ export class PreferencesDialog extends LitElement {
   );
   constructor() {
     super();
-    this.settings = { ...DEFAULT_SETTINGS };
-    this.stats = {};
-    this.mdb = null;
-    this.lastFMUsername = '';
-    this.listenBrainz = null;
-    this.mp3stream = '';
-    this.isReloading = false;
-    this.showVersion = true;
     this._init();
     void this._loadAccounts();
   }
@@ -251,7 +240,7 @@ export class PreferencesDialog extends LitElement {
     this.session.value?.changed('listenbrainz');
   }
   private _clearImageCache() {
-    clear(createStore('album-art-db', 'album-art-store'));
+    void clear(artStore);
   }
   private _setNumber(prop: 'playlistSize' | 'recentlyListenedLimit', e: Event) {
     const input = e.target as HTMLInputElement;
@@ -647,11 +636,7 @@ export class PreferencesDialog extends LitElement {
     if (isPageId(page)) this.page = page;
     void this._loadAccounts();
     this.open = true;
-    await this.updateComplete;
-    if (!this.dialog?.open) this.dialog?.showModal();
-  }
-  close() {
-    this.dialog?.close();
+    await this.showModal();
   }
   private _onClose = () => {
     this.open = false;
@@ -686,25 +671,14 @@ export class PreferencesDialog extends LitElement {
   render() {
     const current = PAGES.find(({ id }) => id === this.page) ?? PAGES[0];
     return html`<dialog
+      id=${DIALOG_ID}
       aria-labelledby="preferences-title"
       closedby="any"
       @close=${this._onClose}
     >
-      <header class="dialog-header">
-        <span class="start"></span>
-        <h2 class="dialog-title" id="preferences-title">Preferences</h2>
-        <span class="end">
-          <button
-            type="button"
-            class="header-button close-button"
-            aria-label="Close"
-            title="Close"
-            @click=${this.close}
-          >
-            ${timesIcon}
-          </button>
-        </span>
-      </header>
+      ${dialogHeader(
+        html`<h2 class="dialog-title" id="preferences-title">Preferences</h2>`,
+      )}
       <div
         class="switcher"
         role="tablist"

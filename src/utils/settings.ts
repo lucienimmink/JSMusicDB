@@ -54,7 +54,20 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   playlistSize: 100,
 };
 
-const getStoredSettings = () => get<Partial<Settings>>(SETTINGS);
+/**
+ * The stored settings, read from IndexedDB once and then kept: every change
+ * goes through setSetting, which writes it to both.
+ */
+let stored: Promise<Partial<Settings>> | undefined;
+const getStoredSettings = () =>
+  (stored ??= get<Partial<Settings>>(SETTINGS).then(
+    settings => settings ?? {},
+    error => {
+      // try the database again next time
+      stored = undefined;
+      throw error;
+    },
+  ));
 
 export const getSettings = async (): Promise<Settings> => ({
   ...DEFAULT_SETTINGS,
@@ -64,7 +77,7 @@ export const setSetting = async <K extends SettingName>(
   prop: K,
   value: Settings[K],
 ) => {
-  const settings = (await getStoredSettings()) ?? {};
+  const settings = await getStoredSettings();
   settings[prop] = value;
   return set(SETTINGS, settings);
 };

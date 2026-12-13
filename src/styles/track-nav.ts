@@ -1,88 +1,192 @@
 import { css } from 'lit';
 
+/* A track row as an activatable AdwActionRow: the number as a prefix, the
+   title over a dimmed subtitle, the time and a menu button as suffixes, all
+   centred in the row's height. The playing row is tinted with the accent,
+   its title in bold. */
 export default css`
+  :host {
+    display: block;
+  }
   ::selection {
     background-color: var(--primary);
     color: var(--letter-color);
   }
   .track {
+    position: relative;
     display: flex;
-    width: 100%;
-    flex-direction: row;
+    align-items: center;
+    gap: 0.75rem;
     box-sizing: border-box;
-    padding: 0.5rem 1rem;
-    min-height: 60px;
-    border-inline: 1px solid transparent;
+    min-height: 3.5rem;
+    /* the menu button sits close to the end, as a row's suffix button */
+    padding-block: 0.375rem;
+    padding-inline: 0.875rem 0.375rem;
     border-bottom: 1px solid var(--border-colour);
-    /* phones: a little smaller and closer to the edge, so more of a long
-       title fits */
+    transition: var(--colour-transition);
+    /* phones: a little smaller, so more of a long title fits */
     @media (max-width: 575.98px) {
-      padding-inline: 0.75rem;
+      gap: 0.5rem;
+      padding-inline-start: 0.75rem;
       font-size: 0.9375rem;
     }
-    &:not(.album-track):hover {
-      background-color: var(--hover-bg);
+    /* in a listbox its option shows hover and press */
+    &:not(.in-listbox) {
+      &:hover {
+        background-color: var(--hover-bg);
+      }
+      &:has(.activate:active) {
+        background-color: var(--active-bg);
+      }
     }
     &.active {
       /* a list can drop the playing row's hairline */
       border-bottom-color: var(--track-active-border, var(--border-colour));
-      background-color: var(--primary-subtle) !important;
+      background-color: var(--primary-subtle);
       color: var(--primary);
-      font-weight: 700;
-      .num svg {
-        width: 15px;
+      &:not(.in-listbox):hover {
+        background-color: color-mix(
+          in srgb,
+          var(--primary-subtle),
+          currentColor 6%
+        );
       }
-      .info {
-        opacity: 1;
+      .title {
+        font-weight: 700;
       }
     }
-    &:hover .info {
+  }
+
+  /* the prefix: the track number (and disc), or the playing state */
+  .num {
+    flex: 0 0 auto;
+    display: flex;
+    justify-content: flex-end;
+    width: 1.75rem;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    opacity: var(--dim-opacity);
+    &.with-disc {
+      width: 3.5rem;
+    }
+    .active & {
       opacity: 1;
     }
   }
-  .num {
-    flex-grow: 0;
-    width: 35px;
-    min-width: 35px;
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-    &.with-disc {
-      width: 4rem;
-      min-width: 4rem;
-    }
-  }
-  .title {
-    flex-grow: 1;
+  .state {
+    display: inline-grid;
+    place-items: center;
     svg {
-      display: inline-block;
-      width: 10px;
+      width: 0.875rem;
+      height: 0.875rem;
+    }
+    .title & {
+      margin-inline-end: 0.375rem;
+      vertical-align: -0.0625rem;
     }
   }
-  .info {
-    flex-grow: 0;
-    width: 35px;
-    min-width: 35px;
-    text-align: end;
-    opacity: 0;
-    transition: opacity 0.2s ease-in-out;
+
+  .text {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: grid;
+    gap: 0.125rem;
   }
-  .time {
-    flex-grow: 0;
-    text-align: end;
-    width: 45px;
-    min-width: 45px;
-    font-variant-numeric: tabular-nums;
-    font-family: inherit;
+  .title,
+  .subtitle {
+    overflow-wrap: anywhere;
   }
-  .if-active {
-    display: none;
+  .subtitle {
+    font-size: 0.875rem;
+    opacity: var(--dim-opacity);
   }
-  svg {
-    width: 15px;
-    display: block;
-    margin-top: 6px;
-  }
-  .active .if-active {
+  /* the title as the row's button: it stretches over the whole row, so a
+     click anywhere on it, Enter and Space play the track */
+  .activate {
     display: inline;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+    }
+    &:focus-visible {
+      outline: none;
+      &::after {
+        outline: 2px solid var(--focus-ring);
+        outline-offset: -2px;
+      }
+    }
+  }
+
+  /* a suffix: the duration over the time played or the file type */
+  .time {
+    flex: 0 0 auto;
+    display: grid;
+    justify-items: end;
+    gap: 0.125rem;
+    font-variant-numeric: tabular-nums;
+    opacity: var(--dim-opacity);
+    .active & {
+      opacity: 1;
+    }
+  }
+  .time-below {
+    font-size: 0.875rem;
+  }
+
+  /* view-more-symbolic at the end of the row, as in a song row of GNOME
+     Music: a flat, circular button opening the track's menu. It sits above
+     the row's stretched button. */
+  .menu-button {
+    position: relative;
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    transition: var(--colour-transition);
+    &:hover {
+      background-color: color-mix(in srgb, currentColor 10%, transparent);
+    }
+    &:active,
+    &:has(+ :popover-open) {
+      background-color: color-mix(in srgb, currentColor 20%, transparent);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+    svg {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+  /* the menu is in the row, but not of it: plain text, not the playing
+     row's colour and weight */
+  [popover] {
+    font-weight: 400;
+    text-align: start;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 `;

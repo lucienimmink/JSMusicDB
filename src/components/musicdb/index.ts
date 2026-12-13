@@ -82,19 +82,28 @@ export interface MusicDB extends Omit<musicdbcore, CoreLookups> {
   getNextAlbum(album: Album): Album;
   getNextArtist(artist: Artist): Artist;
   getNextLetter(letter: Letter): Letter;
-  searchArtist(query: string): Artist[];
-  searchAlbum(query: string): Album[];
-  searchTrack(query: string): Track[];
+  searchArtist(query: string): Promise<Artist[]>;
+  searchAlbum(query: string): Promise<Album[]>;
+  searchTrack(query: string): Promise<Track[]>;
 }
 
 type SourceCollection = SourceJson[] | { tree: SourceTree };
+
+/**
+ * The collection can be many megabytes: the timeout covers reading it too,
+ * so it is far longer than the default for small API calls.
+ */
+const COLLECTION_TIMEOUT = 60_000;
+const COLLECTION = (server: string) => `${server}/data/node-music.json`;
 
 const mdb = new musicdbcore() as unknown as MusicDB;
 
 const fetchCollection = async (server: string) => {
   let data: SourceCollection | null;
   try {
-    const response = await fetchWithTimeout(`${server}/data/node-music.json`);
+    const response = await fetchWithTimeout(COLLECTION(server), {
+      timeout: COLLECTION_TIMEOUT,
+    });
     data = await response.json();
   } catch {
     throw new Error('music data file not found');
@@ -104,16 +113,15 @@ const fetchCollection = async (server: string) => {
   void setLastParsed(new Date());
 };
 
-let resolveMusicDB: (db: MusicDB) => void;
-let rejectMusicDB: (error: unknown) => void;
 /**
  * The collection, once loaded. Without a server it waits for the first
  * sign-in to call loadCollection(), instead of failing.
  */
-const musicdb = new Promise<MusicDB>((resolve, reject) => {
-  resolveMusicDB = resolve;
-  rejectMusicDB = reject;
-});
+const {
+  promise: musicdb,
+  resolve: resolveMusicDB,
+  reject: rejectMusicDB,
+} = Promise.withResolvers<MusicDB>();
 
 void getServer().then(async server => {
   if (!server) return;
@@ -136,14 +144,18 @@ export const loadCollection = async () => {
 export const refresh = async () => {
   const server = await getServer();
   if (server) {
-    await fetchWithTimeout(`${server}/data/node-music.json`);
+    await fetchWithTimeout(COLLECTION(server), {
+      timeout: COLLECTION_TIMEOUT,
+    });
   }
 };
 
 export const updateAndRefresh = async () => {
   const server = await getServer();
   if (server) {
-    await fetchWithTimeout(`${server}/data/node-music.json`)
+    await fetchWithTimeout(COLLECTION(server), {
+      timeout: COLLECTION_TIMEOUT,
+    })
       .then((response: Response) => response.json())
       .then((data: SourceCollection | null) => {
         if (data) {

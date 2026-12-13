@@ -10,9 +10,7 @@ import { loadingIndicator } from '../../styles/loading-indicator';
 export class Loading extends LitElement {
   @property()
   label = 'Loading';
-  static get styles() {
-    return [loadingIndicator];
-  }
+  static styles = [loadingIndicator];
   render() {
     return html`
       <svg

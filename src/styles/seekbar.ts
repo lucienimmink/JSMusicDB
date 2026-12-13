@@ -34,6 +34,36 @@ export default css`
       transition: opacity 0.15s ease-out;
     }
   }
+  /* The input takes the pointer and the keyboard; the bars below show the
+     progress. It covers the bar and the room around it, as ::before does. */
+  .progress input[type='range'] {
+    position: absolute;
+    inset: -6px 0 -4px;
+    z-index: 1;
+    width: 100%;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    appearance: none;
+    background: none;
+    opacity: 0;
+    cursor: pointer;
+    /* no thumb: a click anywhere maps to that point of the track */
+    &::-webkit-slider-thumb {
+      appearance: none;
+      width: 0;
+      height: 0;
+    }
+    &::-moz-range-thumb {
+      width: 0;
+      height: 0;
+      border: 0;
+    }
+  }
+  .progress:has(> input:focus-visible) {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
   .track {
     position: absolute;
     inset-inline: 0;

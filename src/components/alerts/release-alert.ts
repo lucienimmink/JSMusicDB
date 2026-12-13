@@ -19,9 +19,7 @@ export default class ReleaseAlert extends LitElement {
     args: () => [this.artist],
     onError: error => console.error('Unable to load the release feed:', error),
   });
-  static get styles() {
-    return [alert];
-  }
+  static styles = [alert];
   protected readonly settingsService = new ServiceConsumer(
     this,
     settingsContext,
