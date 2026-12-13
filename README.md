@@ -39,7 +39,6 @@ The [`docs`](docs/) folder has the rest of the documentation:
 | [Style guide](docs/STYLEGUIDE.md)           | How the app looks, moves and reads, and how to build screens that fit. |
 | [Application events](docs/EVENTS.md)        | The shared services, their commands and notifications.                 |
 | [node-mp3stream server events](docs/SSE.md) | The live events node-mp3stream sends, such as scan progress.           |
-| [Layout plan](docs/LAYOUT-PLAN.md)          | How the 4.5 layout was designed: view switcher, search and dialogs.    |
 | [Plugins plan](docs/PLUGINS-PLAN.md)        | A proposal for plugins uploaded to node-mp3stream.                     |
 | [Code of conduct](docs/CODE_OF_CONDUCT.md)  | How we treat each other in this project.                               |
 
