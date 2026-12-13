@@ -30,6 +30,7 @@ import {
 } from '../../utils/listbox';
 import { pinAccentArt } from '../../utils/colour';
 import { playAlbum, sortAlbumTracks } from '../../utils/player';
+import { followScroll } from '../../utils/follow-scroll';
 import {
   DEFAULT_SETTINGS,
   getSettingByName,
@@ -142,7 +143,13 @@ export class BrowseView extends LitElement {
   /** Whether to follow the playing track: select and show it. */
   private followTrack: boolean = DEFAULT_SETTINGS.followTrack;
   /** The playing track to show once its album is selected and rendered. */
-  private pendingTrack?: { id: string; artist: string; album: string };
+  private pendingTrack?: {
+    id: string;
+    artist: string;
+    album: string;
+    /** a change of track animates; opening the page does not */
+    smooth: boolean;
+  };
   private followedId: string | undefined;
 
   static get styles() {
@@ -328,21 +335,26 @@ export class BrowseView extends LitElement {
 
   private async _trackChanged({ track }: PlayerTrackUpdate) {
     if (!this.followTrack || !track?.id || track.id === this.followedId) return;
-    await this._follow(track);
+    await this._follow(track, this.followedId !== undefined);
   }
 
   /**
    * Selects the playing track's album, and once it shows, scrolls each
    * column so the artist, the album and the track are all in view.
    */
-  private async _follow(track: Track | undefined) {
+  private async _follow(track: Track | undefined, smooth = false) {
     if (!track?.id) return;
     this.followedId = track.id;
     // the player's track is a copy: the library's knows its album artist
     const album = (await musicdb).tracks[track.id]?.album ?? track.album;
     const artist = album?.artist?.escapedName;
     if (!album || !artist) return;
-    this.pendingTrack = { id: track.id, artist, album: album.escapedName };
+    this.pendingTrack = {
+      id: track.id,
+      artist,
+      album: album.escapedName,
+      smooth,
+    };
     if (artist === this.artist && album.escapedName === this.album) {
       this.requestUpdate();
     } else {
@@ -365,13 +377,14 @@ export class BrowseView extends LitElement {
       item => !isDisc(item) && item.id === pending.id,
     );
     // in the middle, so what comes next shows below it
+    const behavior = pending.smooth ? followScroll(this) : 'auto';
     if (this.active.artists >= 0) {
-      this._reveal('artists', this.active.artists, 'center');
+      this._reveal('artists', this.active.artists, 'center', behavior);
     }
     if (this.active.albums >= 0) {
-      this._reveal('albums', this.active.albums, 'center');
+      this._reveal('albums', this.active.albums, 'center', behavior);
     }
-    if (track >= 0) this._reveal('tracks', track, 'center');
+    if (track >= 0) this._reveal('tracks', track, 'center', behavior);
   }
 
   private async _playTrack(track: Track) {
@@ -504,14 +517,15 @@ export class BrowseView extends LitElement {
     column: Column,
     index: number,
     block: ScrollLogicalPosition = 'nearest',
+    behavior: ScrollBehavior = 'auto',
   ) {
     if (column === 'artists') {
-      this.artistList?.element(index)?.scrollIntoView({ block });
+      this.artistList?.element(index)?.scrollIntoView({ block, behavior });
       return;
     }
     this.renderRoot
       .querySelector(`#${column}-${index}`)
-      ?.scrollIntoView({ block });
+      ?.scrollIntoView({ block, behavior });
   }
 
   // The divider --------------------------------------------------------------

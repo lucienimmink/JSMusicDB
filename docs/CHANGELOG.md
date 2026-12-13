@@ -74,8 +74,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Album art and artist photos now come from your own server first, when it
   has them, and only then from the online sources.
 
+- With "Follow the playing track" on, the column browser and its playlist
+  now glide to the next or previous track instead of jumping to it (unless
+  your system asks for less motion).
+
+### Removed
+
+- Paste playlist, on the Playlists page. It is set to come back later as a
+  plugin.
+
 ### Fixed
 
+- The playlist below the column browser could stay empty, or show the
+  playlist from before, when several changes arrived at once, for example
+  while a new playlist started.
 - After reopening the app, the player shows the track it resumes right
   away, instead of staying empty until you click somewhere.
 
