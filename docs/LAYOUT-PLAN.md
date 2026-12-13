@@ -1,7 +1,7 @@
 # Layout Plan: View Switcher, Search Bar and Preferences Dialog
 
-**Status:** steps 1 to 3 are done, on the `feature/new-layout` branch, to
-ship as 4.5.0. They are under Unreleased in the [changelog](CHANGELOG.md). Some parts ended up
+**Status:** steps 1 to 3 are done, on the `feature/new-layout` branch, and
+ship as 4.5.0; see the [changelog](CHANGELOG.md). Some parts ended up
 different from the first plan; this document describes what was built, and
 says where it changed. What is left before the layout ships is under
 [Before going live](#before-going-live).
