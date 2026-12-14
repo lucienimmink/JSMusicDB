@@ -1,5 +1,6 @@
 import { css, html, LitElement, nothing } from 'lit';
 import { customElement, query, state } from 'lit/decorators.js';
+import { styleMap } from 'lit/directives/style-map.js';
 import {
   NodeMp3StreamApiError,
   pluginProblems,
@@ -47,9 +48,11 @@ const failure = (error: unknown, fallback: string) => {
 };
 
 /**
- * Preferences › Plugins: the plugins of the server, with their status and
- * settings. Anyone can turn a plugin off on their own device; accounts that
- * may manage plugins can also install, turn on for everyone and remove.
+ * Preferences › Plugins: an overview of the server's plugins with their
+ * status, and a page per plugin with its switches and settings, from which
+ * a plugin's own settings pages open. Anyone can turn a plugin off on their
+ * own device; accounts that may manage plugins can also install, turn on for
+ * everyone and remove.
  */
 @customElement('plugins-preferences')
 export class PluginsPreferences extends LitElement {
@@ -58,9 +61,14 @@ export class PluginsPreferences extends LitElement {
   private problems: string[] = [];
   @state()
   private installing = false;
-  /** A plugin's page in Preferences, when one is open. */
+  /** The plugin whose page is open, when one is. */
+  @state()
+  private detail: string | undefined;
+  /** A plugin's own settings page, opened from its page. */
   @state()
   private openPage: { plugin: string; page: string } | undefined;
+  /** What gets focus once the page has changed, so the keyboard stays put. */
+  private focusNext: string | undefined;
   @state()
   private pageError = '';
   @query('.plugin-settings-page')
@@ -126,6 +134,21 @@ export class PluginsPreferences extends LitElement {
           height: 16px;
           opacity: var(--dim-opacity);
         }
+      }
+      /* a plugin's icon in the overview, in the text colour */
+      .plugin-icon,
+      .plugin-row > svg:first-child {
+        flex: none;
+        width: 24px;
+        height: 24px;
+        opacity: 1;
+      }
+      .plugin-icon {
+        background: currentColor;
+        mask: var(--plugin-icon) center / contain no-repeat;
+      }
+      .status-failed {
+        color: var(--error-color);
       }
       .page-header {
         display: flex;
@@ -312,112 +335,220 @@ export class PluginsPreferences extends LitElement {
     }`;
   }
 
-  private _renderPlugin(plugins: PluginService, entry: PluginEntry) {
+  /** A plugin's row in the overview, which opens its page. */
+  private _renderRow(entry: PluginEntry) {
+    const { manifest } = entry.plugin;
+    const icon = manifest.icon;
+    return html`<button
+      type="button"
+      class="row plugin-row"
+      data-plugin=${manifest.id}
+      @click=${() => this._openDetail(manifest.id)}
+    >
+      ${
+        icon
+          ? html`<span
+              class="plugin-icon"
+              aria-hidden="true"
+              style=${styleMap({
+                '--plugin-icon': `url("${new URL(icon, entry.base).href.replaceAll('"', '%22')}")`,
+              })}
+            ></span>`
+          : pluginIcon
+      }
+      ${this._rowText(
+        manifest.name,
+        html`<span class=${entry.status === 'failed' ? 'status-failed' : ''}
+          >${
+            entry.status === 'incompatible'
+              ? `Needs JSMusicDB ${manifest.jsmusicdb}`
+              : STATUS[entry.status]
+          }${entry.dev ? ' (from a dev server)' : ''}</span
+        >`,
+      )}
+      <span class="row-suffix">${chevronRightIcon}</span>
+    </button>`;
+  }
+
+  private _renderOverview(list: PluginEntry[]) {
+    return html`<section
+      class="preferences-group"
+      aria-labelledby="plugins-installed-title"
+    >
+      <header class="group-header">
+        <h3 class="group-title" id="plugins-installed-title">Installed</h3>
+      </header>
+      <div class="boxed-list">${list.map(entry => this._renderRow(entry))}</div>
+    </section>`;
+  }
+
+  /** A plugin's page: what it is, where it is on, its settings. */
+  private _renderDetail(plugins: PluginService, entry: PluginEntry) {
     const { manifest, enabled } = entry.plugin;
     const { id } = manifest;
     const manage = plugins.canManage && !entry.dev;
     const about = [`Version ${manifest.version}`, manifest.author]
       .filter(Boolean)
       .join(' · ');
-    const settingsRows = manifest.contributes?.settings ?? [];
-    return html`<section
-      class="preferences-group"
-      aria-labelledby="plugin-${id}-title"
-    >
-      <header class="group-header">
-        <h3 class="group-title" id="plugin-${id}-title">${manifest.name}</h3>
-        <p class="group-description">${manifest.description}</p>
-      </header>
-      <div class="boxed-list">
-        <div class="row">
-          ${this._rowText(
-            about,
-            manifest.homepage?.startsWith('https://')
-              ? html`<a href=${manifest.homepage} target="_blank" rel="noopener"
-                  >${new URL(manifest.homepage).host}</a
-                >`
-              : undefined,
-          )}
-        </div>
-        <div class="row">
-          ${this._rowText('Status', this._status(entry))}
+    const settingsRows = (manifest.contributes?.settings ?? []).filter(
+      setting => !plugins.settingHidden(id, setting.key),
+    );
+    const pages = plugins.settingsPages(id);
+    return html`${this._pageHeader('Back to Plugins', manifest.name, () =>
+        this._closeDetail(),
+      )}
+      <section class="preferences-group" aria-label="About ${manifest.name}">
+        ${
+          manifest.description
+            ? html`<header class="group-header">
+                <p class="group-description">${manifest.description}</p>
+              </header>`
+            : nothing
+        }
+        <div class="boxed-list">
+          <div class="row">
+            ${this._rowText(
+              about,
+              manifest.homepage?.startsWith('https://')
+                ? html`<a
+                    href=${manifest.homepage}
+                    target="_blank"
+                    rel="noopener"
+                    >${new URL(manifest.homepage).host}</a
+                  >`
+                : undefined,
+            )}
+          </div>
+          <div class="row">
+            ${this._rowText('Status', this._status(entry))}
+            ${
+              entry.status === 'failed'
+                ? html`<span class="row-suffix"
+                    ><button
+                      class="btn btn-secondary"
+                      @click=${() => plugins.retry(id)}
+                    >
+                      Try again
+                    </button></span
+                  >`
+                : nothing
+            }
+          </div>
           ${
-            entry.status === 'failed'
-              ? html`<span class="row-suffix"
-                  ><button
-                    class="btn btn-secondary"
-                    @click=${() => plugins.retry(id)}
-                  >
-                    Try again
-                  </button></span
-                >`
+            manifest.permissions?.length
+              ? html`<div class="row">
+                  ${this._rowText('Asks for', manifest.permissions.join(', '))}
+                </div>`
               : nothing
           }
         </div>
-        ${
-          manage
-            ? html`<label class="row">
-                ${this._rowText(
-                  'On for everyone',
-                  'Everyone who signs in to this server can use it',
-                )}
-                <input
-                  type="checkbox"
-                  role="switch"
-                  .checked=${enabled}
-                  @change=${(event: Event) => this._setEnabled(entry, event)}
-                />
-              </label>`
-            : nothing
-        }
-        <label class="row">
-          ${this._rowText('On this device', 'Use this plugin here')}
-          <input
-            type="checkbox"
-            role="switch"
-            .checked=${plugins.onThisDevice(id)}
-            ?disabled=${!enabled}
-            @change=${(event: Event) => this._setOnThisDevice(entry, event)}
-          />
-        </label>
-        ${
-          manifest.permissions?.length
-            ? html`<div class="row">
-                ${this._rowText('Asks for', manifest.permissions.join(', '))}
-              </div>`
-            : nothing
-        }
-        ${settingsRows
-          .filter(setting => !plugins.settingHidden(id, setting.key))
-          .map(setting => this._renderSetting(plugins, id, setting))}
-        ${plugins.settingsPages(id).map(
-          page =>
-            html`<button
-              type="button"
-              class="row"
-              @click=${() => this._openPage(id, page.id)}
+      </section>
+      <section class="preferences-group" aria-labelledby="plugin-use-title">
+        <header class="group-header">
+          <h3 class="group-title" id="plugin-use-title">Turned on</h3>
+        </header>
+        <div class="boxed-list">
+          ${
+            manage
+              ? html`<label class="row">
+                  ${this._rowText(
+                    'For everyone',
+                    'Everyone who signs in to this server can use it',
+                  )}
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    .checked=${enabled}
+                    @change=${(event: Event) => this._setEnabled(entry, event)}
+                  />
+                </label>`
+              : nothing
+          }
+          <label class="row">
+            ${this._rowText('On this device', 'Use this plugin here')}
+            <input
+              type="checkbox"
+              role="switch"
+              .checked=${plugins.onThisDevice(id)}
+              ?disabled=${!enabled}
+              @change=${(event: Event) => this._setOnThisDevice(entry, event)}
+            />
+          </label>
+        </div>
+      </section>
+      ${
+        settingsRows.length || pages.length
+          ? html`<section
+              class="preferences-group"
+              aria-labelledby="plugin-settings-title"
             >
-              ${this._rowText(page.title, page.subtitle)}
-              <span class="row-suffix">${chevronRightIcon}</span>
-            </button>`,
-        )}
-        ${
-          manage
-            ? html`<div class="row">
-                ${this._rowText('Remove', 'Remove it from the server, for everyone')}
-                <span class="row-suffix"
-                  ><button
-                    class="btn btn-destructive"
-                    @click=${() => this._remove(entry)}
+              <header class="group-header">
+                <h3 class="group-title" id="plugin-settings-title">Settings</h3>
+              </header>
+              <div class="boxed-list">
+                ${settingsRows.map(setting =>
+                  this._renderSetting(plugins, id, setting),
+                )}
+                ${pages.map(
+                  page =>
+                    html`<button
+                      type="button"
+                      class="row"
+                      data-page=${page.id}
+                      @click=${() => this._openPage(id, page.id)}
+                    >
+                      ${this._rowText(page.title, page.subtitle)}
+                      <span class="row-suffix">${chevronRightIcon}</span>
+                    </button>`,
+                )}
+              </div>
+            </section>`
+          : nothing
+      }
+      ${
+        manage
+          ? html`<section class="preferences-group" aria-label="Remove">
+              <div class="boxed-list">
+                <div class="row">
+                  ${this._rowText(
+                    'Remove',
+                    'Remove it from the server, for everyone',
+                  )}
+                  <span class="row-suffix"
+                    ><button
+                      class="btn btn-destructive"
+                      @click=${() => this._remove(entry)}
+                    >
+                      Remove
+                    </button></span
                   >
-                    Remove
-                  </button></span
-                >
-              </div>`
-            : nothing
-        }
-      </div>
-    </section>`;
+                </div>
+              </div>
+            </section>`
+          : nothing
+      }`;
+  }
+
+  /** A sub-page's header: a back button and its title. */
+  private _pageHeader(
+    back: string,
+    title: string,
+    close: () => void,
+    subtitle?: string,
+  ) {
+    return html`<header class="page-header">
+      <button
+        type="button"
+        class="btn btn-transparent back"
+        aria-label=${back}
+        title=${back}
+        @click=${close}
+      >
+        ${chevronLeftIcon}
+      </button>
+      <h3>${title}</h3>
+      ${subtitle ? html`<span class="row-subtitle">${subtitle}</span>` : nothing}
+    </header>`;
   }
 
   /* A file picker that looks like a button: the label is the button. */
@@ -480,13 +611,32 @@ export class PluginsPreferences extends LitElement {
       ${canManage ? this._renderProblems() : nothing}`;
   }
 
+  private _openDetail(plugin: string) {
+    this.detail = plugin;
+    this.focusNext = '.back';
+  }
+
+  private _closeDetail() {
+    const plugin = this.detail;
+    this.detail = undefined;
+    this.focusNext = `[data-plugin="${CSS.escape(plugin ?? '')}"]`;
+  }
+
   private _openPage(plugin: string, page: string) {
     this.pageError = '';
     this.openPage = { plugin, page };
+    this.focusNext = '.back';
   }
 
   private _closePage() {
+    const page = this.openPage?.page;
     this.openPage = undefined;
+    this.focusNext = `[data-page="${CSS.escape(page ?? '')}"]`;
+  }
+
+  /** The plugin whose page is open, while the server still has it. */
+  private _detailEntry(plugins: PluginService) {
+    return this.detail === undefined ? undefined : plugins.entry(this.detail);
   }
 
   /** The open page of a plugin, while the plugin still offers it. */
@@ -500,14 +650,21 @@ export class PluginsPreferences extends LitElement {
   }
 
   protected willUpdate() {
-    // a page whose plugin stopped closes
+    // a page whose plugin stopped closes; a removed plugin's page too
     const plugins = this.plugins.value;
     if (this.openPage && plugins && !this._currentPage(plugins)) {
       this.openPage = undefined;
     }
+    if (this.detail !== undefined && plugins && !this._detailEntry(plugins)) {
+      this.detail = undefined;
+    }
   }
 
   protected async updated() {
+    if (this.focusNext) {
+      this.renderRoot.querySelector<HTMLElement>(this.focusNext)?.focus();
+      this.focusNext = undefined;
+    }
     const plugins = this.plugins.value;
     const outlet = this.pageOutlet;
     const current = plugins && this._currentPage(plugins);
@@ -529,19 +686,12 @@ export class PluginsPreferences extends LitElement {
     page: NonNullable<ReturnType<PluginsPreferences['_currentPage']>>,
   ) {
     const name = plugins.entry(page.plugin)?.plugin.manifest.name ?? '';
-    return html`<header class="page-header">
-        <button
-          type="button"
-          class="btn btn-transparent"
-          aria-label="Back to Plugins"
-          title="Back to Plugins"
-          @click=${this._closePage}
-        >
-          ${chevronLeftIcon}
-        </button>
-        <h3>${page.title}</h3>
-        <span class="row-subtitle">${name}</span>
-      </header>
+    return html`${this._pageHeader(
+        `Back to ${name}`,
+        page.title,
+        () => this._closePage(),
+        name,
+      )}
       ${
         this.pageError
           ? html`<p class="error-text">${this.pageError}</p>`
@@ -555,6 +705,8 @@ export class PluginsPreferences extends LitElement {
     if (!plugins) return nothing;
     const page = this._currentPage(plugins);
     if (page) return this._renderPage(plugins, page);
+    const detail = this._detailEntry(plugins);
+    if (detail) return this._renderDetail(plugins, detail);
     const list = plugins.list();
     return html`
       <section class="preferences-group">
@@ -584,7 +736,7 @@ export class PluginsPreferences extends LitElement {
             ? this._renderEmpty(plugins.canManage)
             : nothing
       }
-      ${list.map(entry => this._renderPlugin(plugins, entry))}
+      ${list.length ? this._renderOverview(list) : nothing}
     `;
   }
 }

@@ -249,12 +249,13 @@ Start with the first two, and add more when a real plugin needs one.
 
 A new page in Preferences, next to Accounts:
 
-- Lists the server's plugins: name, version, author, description and status
-  (enabled, disabled, failed to load, needs a newer JSMusicDB).
-- Shows the permissions a plugin declares, and its error when it failed.
-- Turns a plugin on or off for this device, on top of the server-wide switch.
-- For the server's owner: upload a zip, update, enable for everyone or remove.
-- Shows each plugin's settings rows below its entry.
+- An overview lists the server's plugins, one row each: icon, name and
+  status (running, turned off, failed to load, needs another JSMusicDB). For
+  the server's owner it also has the upload, to install or update.
+- A row opens the plugin's own page, with a back button: version, author,
+  description, the permissions it declares and its error when it failed; its
+  switches, for this device on top of the server-wide one; its settings rows
+  and settings pages; and, for the server's owner, remove.
 
 ### Offline and updates
 

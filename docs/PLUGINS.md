@@ -328,9 +328,9 @@ switch for an account that is not linked; it keeps its value.
 ### Settings pages: `host.settingsPages`
 
 For settings that do not fit the declared rows, such as a list to manage.
-Each page is a row under the plugin in Preferences › Plugins, with its
-title and a subtitle of the plugin's choosing, and opens there in place,
-with a back button.
+Each page is a row in the plugin's Settings, on its page in Preferences ›
+Plugins, with its title and a subtitle of the plugin's choosing, and opens
+there in place, with a back button to the plugin's page.
 
 ```json
 "contributes": {
