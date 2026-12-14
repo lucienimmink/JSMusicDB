@@ -52,6 +52,30 @@ import './browse-playlist';
 import type { BrowsePlaylist, PlayingAlbumEvent } from './browse-playlist';
 import type { AlbumArt } from '../album-art/album-art';
 import type { Album, Track } from '../musicdb';
+import { toPluginAlbum, toPluginArtist } from '../../plugins/convert';
+import type { PluginAlbum, PluginArtist } from '../../plugins/api.js';
+import '../plugins/plugin-page-actions';
+
+/**
+ * What plugins' buttons get, made once per artist or album: a new copy
+ * would have the buttons ask the plugins again at every render.
+ */
+const artistSubjects = new WeakMap<BrowseArtist, PluginArtist | undefined>();
+const albumSubjects = new WeakMap<Album, PluginAlbum>();
+const artistSubject = (artist: BrowseArtist | undefined) => {
+  if (!artist) return undefined;
+  if (!artistSubjects.has(artist)) {
+    const found = artist.albums.find(album => album.artist)?.artist;
+    artistSubjects.set(artist, found ? toPluginArtist(found) : undefined);
+  }
+  return artistSubjects.get(artist);
+};
+const albumSubject = (album: Album | undefined) => {
+  if (!album) return undefined;
+  let subject = albumSubjects.get(album);
+  if (!subject) albumSubjects.set(album, (subject = toPluginAlbum(album)));
+  return subject;
+};
 
 type Column = 'artists' | 'albums' | 'tracks';
 const COLUMNS: Column[] = ['artists', 'albums', 'tracks'];
@@ -894,7 +918,13 @@ export class BrowseView extends LitElement {
       aria-labelledby="albums-title"
     >
       <div class="column-header frosted-glass">
-        <h2 id="albums-title">${artist?.name ?? 'Albums'}</h2>
+        <div class="title">
+          <h2 id="albums-title">${artist?.name ?? 'Albums'}</h2>
+          <plugin-page-actions
+            point="artistActions"
+            .subject=${artistSubject(artist)}
+          ></plugin-page-actions>
+        </div>
         ${this._renderFilter('albums', 'Filter albums', !artist)}
       </div>
       ${
@@ -1033,15 +1063,21 @@ export class BrowseView extends LitElement {
       aria-labelledby="tracks-title"
     >
       <div class="column-header frosted-glass ${album ? 'with-album' : ''}">
-        <h2 id="tracks-title">
-          ${
-            album
-              ? html`<app-link href=${album.url()} title="Open the album page"
-                  >${album.name}</app-link
-                >`
-              : 'Tracks'
-          }
-        </h2>
+        <div class="title">
+          <h2 id="tracks-title">
+            ${
+              album
+                ? html`<app-link href=${album.url()} title="Open the album page"
+                    >${album.name}</app-link
+                  >`
+                : 'Tracks'
+            }
+          </h2>
+          <plugin-page-actions
+            point="albumActions"
+            .subject=${albumSubject(album)}
+          ></plugin-page-actions>
+        </div>
         ${album ? this._renderAlbumMeta(album) : nothing}
       </div>
       ${

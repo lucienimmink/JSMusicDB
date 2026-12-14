@@ -74,6 +74,8 @@ to scan as they are now.
   from a new `artistActions` extension point.
 - **Album page:** an info button with the album's other buttons, next to
   _Play_, from the `albumActions` extension point in the plan.
+- **Browse:** the same buttons, next to the artist's name above the
+  albums and next to the album's name above the tracks.
 - The button has the title _Biography_ on the artist page and _About this
   album_ on the album page, as its tooltip and accessible name.
 - It is only there when there is something to show. The lookup starts when

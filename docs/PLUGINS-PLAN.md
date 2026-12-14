@@ -225,8 +225,8 @@ manifest's `contributes`:
 
 - `homePanels`: a panel on the home page, below _Recently listened_.
 - `nowPlayingActions`: a button on the now-playing screen.
-- `albumActions`: an action on the album page.
-- `artistActions`: an action on the artist page.
+- `albumActions`: an action on the album page and in Browse's tracks header.
+- `artistActions`: an action on the artist page and in Browse's albums header.
 - `trackActions`: an action in the track info dialog.
 - `settingsPages`: a page in Preferences, for plugins whose settings do not fit
   the declarative rows.

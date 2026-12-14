@@ -223,7 +223,9 @@ drawn in the text colour like the app's own icons: use a single-colour SVG.
 ### Artist and album page buttons: `host.artistActions`, `host.albumActions`
 
 Since API 4.7. A round button on the artist page, under its title, or on
-the album page, next to _Queue album_:
+the album page, next to _Queue album_. In Browse, the same buttons sit next
+to the artist's name above the albums and next to the album's name above
+the tracks:
 
 ```json
 "contributes": {
@@ -246,12 +248,12 @@ host.albumActions.define('about', { run(album) {} });
 host.artistActions.setHidden('bio', true); // on every artist page
 ```
 
-- `run` gets the page's artist (`{ name, albums, mbid?, path }`) or album
+- `run` gets the shown artist (`{ name, albums, mbid?, path }`) or album
   (`{ name, artist, year?, tracks, mbid?, path }`). An album's `artist` is
   its album artist; its `mbid` is the MusicBrainz **release** id from the
   tags, when there is one.
-- `available` is optional. The app asks it each time the page shows
-  another artist or album, and only shows the button once it answers
+- `available` is optional. The app asks it each time a page or Browse
+  shows another artist or album, and only shows the button once it answers
   `true`; the button then fades in. `signal` aborts when the page moves
   on, so a slow answer never shows a button for the wrong artist.
 - The icon is drawn in the text colour, as for Now playing buttons.

@@ -117,6 +117,23 @@ export default css`
       color: inherit;
     }
   }
+  /* The title with plugins' buttons beside it, for the artist or album:
+     the title gives way to them when the column is narrow */
+  .column-header .title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    max-width: 100%;
+    min-width: 0;
+    plugin-page-actions {
+      display: flex;
+      flex: none;
+      gap: 0.5rem;
+      &:not([has-actions]) {
+        display: none;
+      }
+    }
+  }
   .filter {
     position: relative;
     inline-size: 100%;
@@ -304,7 +321,7 @@ export default css`
     grid-template-columns: auto minmax(0, 1fr);
     column-gap: 0.75rem;
     padding-inline-start: 0.625rem;
-    h2,
+    .title,
     .facts {
       justify-self: start;
     }
