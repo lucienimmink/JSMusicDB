@@ -186,8 +186,12 @@ host.pages.define('/', { element: 'starter-page' });
 
 - The page with `path` `/` is at `/plugins/{id}`; `/stats` is at
   `/plugins/{id}/stats`.
-- It is in the main menu under _Plugins_, with its `title`, and opens as a
-  pushed page with a back button. The header bar shows its title.
+- Once a running plugin has a page, the view switcher in the header (and the
+  bottom bar on phones) gets a _Plugins_ view, at `/plugins`. It lists every
+  plugin page by its `title`, with the plugin's name and icon. A page opens
+  as a pushed page on that view, with a back button to `/plugins`; the
+  header bar shows its title. Preferences › Plugins, where plugins are set
+  up, stays as it is.
 - `load: () => import('./page.js')` loads the element's module only when the
   page is first opened.
 - A custom element cannot be defined twice. After an update the app still has

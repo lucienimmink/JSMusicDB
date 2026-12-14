@@ -4,7 +4,8 @@
  * belongs to one view; an artist, an album, a letter, search results and
  * Now playing are pushed onto the view they were opened from.
  */
-export type ViewId = 'home' | 'browse' | 'artists' | 'albums' | 'playlists';
+export type ViewId =
+  'home' | 'browse' | 'artists' | 'albums' | 'playlists' | 'plugins';
 
 export interface View {
   id: ViewId;
@@ -21,7 +22,14 @@ export const VIEWS: readonly View[] = [
   { id: 'artists', title: 'Artists', href: '/artists' },
   { id: 'albums', title: 'Albums', href: '/albums' },
   { id: 'playlists', title: 'Playlists', href: '/playlists/current' },
+  // only while an enabled plugin has a page (the view switcher's `plugins`)
+  { id: 'plugins', title: 'Plugins', href: '/plugins' },
 ];
+
+/** The Plugins view, which lists the pages plugins add. */
+export const PLUGINS_VIEW = '/plugins';
+/** A plugin's page, pushed onto the Plugins view. */
+export const isPluginPage = (route = '') => route.startsWith('/plugins/');
 
 /** The column browser's routes: /browse, /browse/:artist and so on. */
 export const isBrowse = (route = '') =>
@@ -44,6 +52,7 @@ const TOP_LEVEL: [RegExp, ViewId][] = [
   [/^\/browse(\/|$)/, 'browse'],
   [/^\/albums(\/by-year)?\/?$/, 'albums'],
   [/^\/playlists(\/|$)/, 'playlists'],
+  [/^\/plugins\/?$/, 'plugins'],
 ];
 
 /** The view of a top-level page, or null for a pushed page. */
@@ -62,6 +71,8 @@ export function topLevelView(route: string): ViewId | null {
 export function viewFor(route: string, from?: ViewId): ViewId {
   const own = topLevelView(route);
   if (own) return own;
+  // a plugin's page always belongs to the Plugins view
+  if (isPluginPage(route)) return 'plugins';
   if (from) return from;
   return route.startsWith('/letter/') ? 'artists' : 'home';
 }
@@ -71,6 +82,7 @@ export function parentOf(route: string): string {
   const album = /^(\/letter\/[^/]+\/artist\/[^/]+)\/album\//.exec(route);
   if (album) return album[1];
   if (route.startsWith('/letter/')) return '/artists';
+  if (isPluginPage(route)) return PLUGINS_VIEW;
   return '/';
 }
 

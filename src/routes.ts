@@ -260,6 +260,21 @@ export default (controller: LitMusicdb) =>
       },
     },
     {
+      // the Plugins view: the pages plugins add
+      name: 'plugins',
+      path: '/plugins',
+      render: () =>
+        renderCallback(
+          html`<plugins-view></plugins-view>`,
+          '/plugins',
+          controller,
+        ),
+      enter: async () => {
+        await import('./components/plugins/plugins-view');
+        return true;
+      },
+    },
+    {
       name: 'plugin',
       pattern: new URLPattern({ pathname: PLUGIN }),
       render: () =>

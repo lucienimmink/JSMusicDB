@@ -44,6 +44,7 @@ const PAGE_TITLES: [RegExp, string][] = [
   [/^\/playlists/, 'Playlists'],
   [/^\/playing/, 'Now playing'],
   [/^\/history/, 'Listening history'],
+  [/^\/plugins\/?$/, 'Plugins'],
 ];
 
 @customElement('main-header')
@@ -63,6 +64,9 @@ export class Header extends LitElement {
   /** Browse with columns is on: the switcher shows Browse. */
   @property({ type: Boolean })
   columns = false;
+  /** An enabled plugin has a page: the switcher shows Plugins. */
+  @property({ type: Boolean, attribute: 'plugin-pages' })
+  pluginPages = false;
 
   private readonly details = new Task(this, {
     task: async ([artist, album]) => {
@@ -363,6 +367,7 @@ export class Header extends LitElement {
           view=${this.view}
           .top=${top}
           ?columns=${this.columns}
+          ?plugins=${this.pluginPages}
           .routes=${this.viewRoutes}
         ></view-switcher>
         <h1 class="window-title">${this._renderTitle()}</h1>

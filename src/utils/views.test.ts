@@ -51,6 +51,16 @@ describe('views', () => {
     expect(parentOf('/playing')).toBe('/');
   });
 
+  it('puts plugin pages in the Plugins view', () => {
+    expect(topLevelView('/plugins')).toBe('plugins');
+    expect(topLevelView('/plugins/lyrics')).toBeNull();
+    // pushed onto Plugins, wherever they were opened from
+    expect(viewFor('/plugins/lyrics', 'albums')).toBe('plugins');
+    expect(viewFor('/plugins/lyrics/big')).toBe('plugins');
+    expect(parentOf('/plugins/lyrics')).toBe('/plugins');
+    expect(parentOf('/plugins/lyrics/big')).toBe('/plugins');
+  });
+
   it('finds an artist or album in the column browser', () => {
     expect(browsePathFor('/letter/C/artist/CURE')).toBe('/browse/CURE');
     expect(browsePathFor('/letter/C/artist/CURE/album/DISINTEGRATION')).toBe(
