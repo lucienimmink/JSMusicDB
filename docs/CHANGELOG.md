@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.7.0] - 2026-12-14
+
+Plugin support: a node-mp3stream server can now extend JSMusicDB for
+everyone who signs in to it.
+
+### Added
+
+- Plugins: a node-mp3stream server can offer plugins to everyone who signs
+  in to it. Plugins add pages (in the main menu under _Plugins_), panels on
+  the home page and buttons on Now playing, or listen to what plays without
+  showing anything. They load after the app is ready, follow installs and
+  updates on the server without a reload, keep working offline, and a
+  plugin that fails never takes the app down with it. Needs a node-mp3stream
+  with plugin support (API spec 6.1).
+- Preferences › Plugins: each plugin with its status, what it asks for, its
+  settings and a switch to turn it off on this device. Accounts that may
+  manage plugins also install a plugin zip, turn plugins on for everyone
+  and remove them. A new plugin starts turned off.
+- For plugin authors: [docs/PLUGINS.md](PLUGINS.md), two examples in
+  `examples/plugins/`, `pnpm plugin:zip` and, on the dev server,
+  `loadPlugin(url)` to try a plugin without uploading it.
+
+### Changed
+
+- The app and the site ask the Dark Reader browser extension to leave them
+  alone: they have a dark style of their own.
+
 ## [4.6.0] - 2026-12-13
 
 ### Added
@@ -1083,7 +1110,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v4.6.0...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v4.7.0...HEAD
+[4.7.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.6.0...v4.7.0
 [4.6.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.5.1...v4.6.0
 [4.5.1]: https://github.com/lucienimmink/JSMusicDB/compare/v4.5.0...v4.5.1
 [4.5.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.4.2...v4.5.0
