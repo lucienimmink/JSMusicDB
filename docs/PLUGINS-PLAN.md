@@ -116,43 +116,20 @@ export function deactivate() {}
 
 ## node-mp3stream: storing and serving plugins
 
-New endpoints, added to the [OpenAPI spec](../api-spec/openapi.yaml) first so
-the typed client in JSMusicDB is generated from them:
+The server stores, checks and serves plugins; it never runs them. Both the
+API spec and node-mp3stream change before any plugin can be shared, each in
+its own document:
 
-| Endpoint                             | What it does                                                         |
-| ------------------------------------ | -------------------------------------------------------------------- |
-| `GET /api/plugins`                   | Lists installed plugins: their manifest, enabled state and file base |
-| `POST /api/plugins`                  | Uploads a zip (multipart), validates it and installs it              |
-| `PUT /api/plugins/{id}/enabled`      | Enables or disables a plugin for everyone on the server              |
-| `DELETE /api/plugins/{id}`           | Removes a plugin                                                     |
-| `GET /plugins/{id}/{version}/{path}` | Serves a plugin's files                                              |
+- [PLUGINS-API-SPEC.md](PLUGINS-API-SPEC.md): the endpoints, the manifest
+  schema, the `plugins.changed` event and the security notes, released as
+  spec 6.1.0.
+- [PLUGINS-SERVER.md](PLUGINS-SERVER.md): who may manage plugins, the
+  command line, storage, checking a zip, serving the files, and the tests.
 
-Validation when a zip is uploaded:
-
-- `plugin.json` is present and matches the manifest schema; `entry`, `icon`
-  and every page icon exist in the zip.
-- Paths stay inside the plugin's folder (no `..`, no absolute paths, no
-  symlinks), so a zip cannot write anywhere else.
-- Limits on the zip size, the unpacked size and the number of files.
-- Only expected file types: `.js`, `.css`, `.json`, `.svg`, `.png`, `.webp`,
-  `.woff2`, `.txt` and `.md`.
-- Uploading a new version of an installed plugin replaces it; the old
-  version's files are removed once no client can still be loading them.
-
-Serving the files:
-
-- Correct `Content-Type` headers, so browsers accept `.js` files as modules.
-- CORS headers for the origins JSMusicDB runs on, because the app at
-  `www.jsmusicdb.com` loads modules from the user's own server.
-- `Cache-Control: public, max-age=31536000, immutable`, because the version is
-  part of the URL.
-- A `plugins-changed` server-sent event when a plugin is installed, updated,
-  enabled, disabled or removed, so open apps can follow without a reload.
-
-**Who may upload?** node-mp3stream has a single kind of account today. Plugin
-management should be limited to the server's owner, either through a new admin
-role or only from the machine the server runs on. See
-[Open questions](#open-questions).
+In short: `GET /api/plugins` lists them, `POST /api/plugins` installs a zip,
+`PUT /api/plugins/{id}/enabled` and `DELETE /api/plugins/{id}` manage them,
+and `GET /plugins/{id}/{version}/{file}` serves the files without a token.
+Only accounts that may manage plugins can change them.
 
 ## Loading plugin code without a token in the URL
 
@@ -196,7 +173,7 @@ the other services:
 - `activate` runs with a time limit and inside `try`/`catch`. A plugin that
   fails is marked as failed for this session and shown with its error in
   Preferences › Plugins. The rest of the app carries on.
-- On `plugins-changed`, it reads the list again and applies the difference.
+- On `plugins.changed`, it reads the list again and applies the difference.
 
 ### The host API
 
@@ -247,6 +224,7 @@ manifest's `contributes`:
 - `homePanels`: a panel on the home page, below _Recently listened_.
 - `nowPlayingActions`: a button on the now-playing screen.
 - `albumActions`: an action on the album page.
+- `artistActions`: an action on the artist page.
 - `trackActions`: an action in the track info dialog.
 - `settingsPages`: a page in Preferences, for plugins whose settings do not fit
   the declarative rows.
@@ -281,7 +259,7 @@ A new page in Preferences, next to Accounts:
 - A Workbox runtime cache for `/plugins/…`, `CacheFirst` because the URLs are
   versioned, so plugins work offline like the rest of the app.
 - The cached list of plugins is used when the server cannot be reached.
-- Updating a plugin goes through `plugins-changed`. The app deactivates the old
+- Updating a plugin goes through `plugins.changed`. The app deactivates the old
   version and activates the new one. Like app updates, this can wait until no
   music is playing if a plugin asks for it.
 
@@ -362,6 +340,9 @@ Build these alongside the host. Each one tests a different part:
   4.5.1, and needs a way to hold back the app's own scrobble and to send
   signed scrobbles without seeing the secret. See
   [plugins/manual-scrobbling.md](plugins/manual-scrobbling.md).
+- **Biography:** an artist action and an album action that open a host
+  dialog; reads the library's MusicBrainz ids and shares the app's Last.fm
+  and MusicBrainz calls. See [plugins/biography.md](plugins/biography.md).
 
 Features waiting to become plugins are described in [`plugins/`](plugins/).
 
@@ -376,9 +357,10 @@ and on the [trust model](#trust-and-security).
 
 ### 1. Packaging and the server
 
-Write the manifest schema. Add the plugin endpoints and the `plugins-changed`
-event to the OpenAPI spec, build them in node-mp3stream, and regenerate the
-client in JSMusicDB.
+Change the API spec as in [PLUGINS-API-SPEC.md](PLUGINS-API-SPEC.md), build
+it in node-mp3stream as in [PLUGINS-SERVER.md](PLUGINS-SERVER.md), and
+regenerate the client in JSMusicDB. This comes first: shared plugins need a
+server to come from.
 
 ### 2. Host with lifecycle hooks
 
@@ -423,9 +405,11 @@ they need.
 
 ## Open questions
 
-- Who may manage plugins on node-mp3stream: a new admin role, the first
-  account, or only the command line on the server itself?
-- Are plugin files public (recommended), or behind capability URLs?
+- Who may manage plugins on node-mp3stream? Proposed in
+  [PLUGINS-SERVER.md](PLUGINS-SERVER.md#who-may-manage-plugins): a per-account
+  right, set from the command line, plus the command line itself.
+- Are plugin files public, or behind capability URLs? The spec proposal
+  makes them public.
 - Is the trust model "trusted plugins first, sandbox later" acceptable for
   servers shared by several people?
 - Should a person be able to install a plugin just for themselves, kept in the
