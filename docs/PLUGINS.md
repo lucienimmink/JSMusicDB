@@ -322,6 +322,53 @@ await host.settings.set('greeting', 'Hi');
 host.settings.on('change', ({ key, value }) => …);
 ```
 
+`host.settings.setHidden(key, true)` hides a setting's row, such as a
+switch for an account that is not linked; it keeps its value.
+
+### Settings pages: `host.settingsPages`
+
+For settings that do not fit the declared rows, such as a list to manage.
+Each page is a row under the plugin in Preferences › Plugins, with its
+title and a subtitle of the plugin's choosing, and opens there in place,
+with a back button.
+
+```json
+"contributes": {
+  "settingsPages": [{ "id": "saved", "title": "Saved scrobbles" }]
+}
+```
+
+```js
+host.settingsPages.define('saved', {
+  element: 'my-plugin-saved', // starts with the plugin's id
+  load: () => import('./saved.js'), // optional, on first open
+});
+host.settingsPages.setSubtitle('saved', '12 waiting');
+```
+
+### Scrobbling: `host.accounts`, `host.scrobbling`
+
+- `host.accounts.lastfm`, `host.accounts.listenbrainz`: whether those
+  accounts are linked. Never their keys. Up to date before `account-change`
+  reaches the plugin.
+- `host.scrobbling.holdBack({ services, hold })` keeps the app's scrobbles
+  back from Last.fm, ListenBrainz or both, until the plugin stops. As the
+  app scrobbles, it calls `services(scrobble)`, which must answer at once
+  with the services to hold back; it sends the rest, and calls
+  `hold(scrobble, services)`. When `hold` throws, the app sends the
+  scrobble after all. A scrobble is `{ track, scrobbledAt }`, in seconds.
+  One plugin at a time.
+- `host.lastfm.scrobble([{ artist, track, album?, timestamp, duration? }])`
+  signs and sends up to 50 scrobbles and resolves with
+  `{ accepted, ignored }`. Last.fm ignores scrobbles over 14 days old.
+- `host.listenbrainz.submit([{ artist, track, album?, listenedAt,
+durationMs? }])` sends up to 1000 listens as an `import`.
+- `host.lastfm.takeLegacyScrobbles()`: the scrobbles JSMusicDB kept until
+  4.5.1, handed over once.
+
+The [manual scrobbling](plugins/manual-scrobbling.md) plugin uses all of
+these.
+
 ### Storage: `host.storage`
 
 A key-value store in IndexedDB, of the plugin's own, on this device:

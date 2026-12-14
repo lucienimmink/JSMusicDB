@@ -1,5 +1,5 @@
 import { css, html, LitElement, nothing } from 'lit';
-import { customElement, state } from 'lit/decorators.js';
+import { customElement, query, state } from 'lit/decorators.js';
 import {
   NodeMp3StreamApiError,
   pluginProblems,
@@ -17,6 +17,8 @@ import buttons from '../../styles/buttons';
 import forms from '../../styles/forms';
 import settings from '../../styles/settings';
 import statusPage from '../../styles/status-page';
+import { chevronLeftIcon } from '../icons/chevron-left';
+import { chevronRightIcon } from '../icons/chevron-right';
 import { pluginIcon } from '../icons/plugin';
 import { ToastEvent } from '../toast/toast-event';
 import type { SettingValue } from '../../plugins/api.js';
@@ -56,6 +58,13 @@ export class PluginsPreferences extends LitElement {
   private problems: string[] = [];
   @state()
   private installing = false;
+  /** A plugin's page in Preferences, when one is open. */
+  @state()
+  private openPage: { plugin: string; page: string } | undefined;
+  @state()
+  private pageError = '';
+  @query('.plugin-settings-page')
+  private pageOutlet?: HTMLElement;
 
   static styles = [
     buttons,
@@ -95,6 +104,42 @@ export class PluginsPreferences extends LitElement {
       }
       .error-text {
         color: var(--error-color);
+      }
+      /* a row that opens a plugin's page: AdwActionRow, activatable */
+      button.row {
+        width: 100%;
+        border: 0;
+        border-radius: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        text-align: start;
+        cursor: pointer;
+        &:hover {
+          background-color: var(--hover-bg);
+        }
+        &:active {
+          background-color: var(--active-bg);
+        }
+        svg {
+          width: 16px;
+          height: 16px;
+          opacity: var(--dim-opacity);
+        }
+      }
+      .page-header {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 1rem;
+        h3 {
+          margin: 0;
+          font-size: 1.125rem;
+        }
+        svg {
+          width: 16px;
+          height: 16px;
+        }
       }
     `,
   ];
@@ -342,7 +387,20 @@ export class PluginsPreferences extends LitElement {
               </div>`
             : nothing
         }
-        ${settingsRows.map(setting => this._renderSetting(plugins, id, setting))}
+        ${settingsRows
+          .filter(setting => !plugins.settingHidden(id, setting.key))
+          .map(setting => this._renderSetting(plugins, id, setting))}
+        ${plugins.settingsPages(id).map(
+          page =>
+            html`<button
+              type="button"
+              class="row"
+              @click=${() => this._openPage(id, page.id)}
+            >
+              ${this._rowText(page.title, page.subtitle)}
+              <span class="row-suffix">${chevronRightIcon}</span>
+            </button>`,
+        )}
         ${
           manage
             ? html`<div class="row">
@@ -422,9 +480,81 @@ export class PluginsPreferences extends LitElement {
       ${canManage ? this._renderProblems() : nothing}`;
   }
 
+  private _openPage(plugin: string, page: string) {
+    this.pageError = '';
+    this.openPage = { plugin, page };
+  }
+
+  private _closePage() {
+    this.openPage = undefined;
+  }
+
+  /** The open page of a plugin, while the plugin still offers it. */
+  private _currentPage(plugins: PluginService) {
+    const open = this.openPage;
+    if (!open) return undefined;
+    const page = plugins
+      .settingsPages(open.plugin)
+      .find(({ id }) => id === open.page);
+    return page && { ...page, plugin: open.plugin };
+  }
+
+  protected willUpdate() {
+    // a page whose plugin stopped closes
+    const plugins = this.plugins.value;
+    if (this.openPage && plugins && !this._currentPage(plugins)) {
+      this.openPage = undefined;
+    }
+  }
+
+  protected async updated() {
+    const plugins = this.plugins.value;
+    const outlet = this.pageOutlet;
+    const current = plugins && this._currentPage(plugins);
+    if (!outlet || !current) return;
+    const { element, load } = current.page;
+    if (outlet.firstElementChild?.localName === element) return;
+    try {
+      await load?.();
+      if (this.pageOutlet !== outlet) return;
+      outlet.replaceChildren(document.createElement(element));
+    } catch (error) {
+      console.error(`${current.title} failed to load:`, error);
+      this.pageError = `${current.title} could not be shown.`;
+    }
+  }
+
+  private _renderPage(
+    plugins: PluginService,
+    page: NonNullable<ReturnType<PluginsPreferences['_currentPage']>>,
+  ) {
+    const name = plugins.entry(page.plugin)?.plugin.manifest.name ?? '';
+    return html`<header class="page-header">
+        <button
+          type="button"
+          class="btn btn-transparent"
+          aria-label="Back to Plugins"
+          title="Back to Plugins"
+          @click=${this._closePage}
+        >
+          ${chevronLeftIcon}
+        </button>
+        <h3>${page.title}</h3>
+        <span class="row-subtitle">${name}</span>
+      </header>
+      ${
+        this.pageError
+          ? html`<p class="error-text">${this.pageError}</p>`
+          : nothing
+      }
+      <div class="plugin-settings-page"></div>`;
+  }
+
   render() {
     const plugins = this.plugins.value;
     if (!plugins) return nothing;
+    const page = this._currentPage(plugins);
+    if (page) return this._renderPage(plugins, page);
     const list = plugins.list();
     return html`
       <section class="preferences-group">

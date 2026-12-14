@@ -80,7 +80,7 @@ function createTrackMetadata(
 
 async function submit(
   token: string,
-  listenType: 'playing_now' | 'single',
+  listenType: 'playing_now' | 'single' | 'import',
   payload: ListenBrainzPayloadItem[],
 ): Promise<void> {
   const response = await fetch(LISTENBRAINZ_API_URL, {
@@ -135,6 +135,32 @@ export async function scrobbleListenBrainzTrack(
       track_metadata: createTrackMetadata(track),
     },
   ]);
+}
+
+/** The most listens ListenBrainz takes in one call. */
+export const MAX_LISTENS_PER_CALL = 1000;
+
+/**
+ * Sends listens that were held back, as an `import`: the kind ListenBrainz
+ * asks for listens sent later. Up to 1000 at a time.
+ */
+export async function importListenBrainzListens(
+  token: string,
+  listens: { track: ListenBrainzTrack; listenedAt: number }[],
+): Promise<void> {
+  if (!token) throw new Error('No ListenBrainz account linked');
+  if (!listens.length) return;
+  if (listens.length > MAX_LISTENS_PER_CALL) {
+    throw new Error(`At most ${MAX_LISTENS_PER_CALL} listens at a time`);
+  }
+  await submit(
+    token,
+    'import',
+    listens.map(({ track, listenedAt }) => ({
+      listened_at: Math.floor(listenedAt),
+      track_metadata: createTrackMetadata(track),
+    })),
+  );
 }
 
 async function lookupTrackMbid(

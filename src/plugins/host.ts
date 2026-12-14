@@ -27,7 +27,18 @@ import container from '../styles/container';
 import forms from '../styles/forms';
 import headers from '../styles/headers';
 import smallMuted from '../styles/small-muted';
+import { linkedAccounts } from '../utils/accounts';
+import {
+  MAX_SCROBBLES_PER_CALL,
+  scrobbleBatch,
+  takeLegacyScrobbles,
+} from '../utils/lastfm';
+import {
+  importListenBrainzListens,
+  MAX_LISTENS_PER_CALL,
+} from '../utils/listenbrainz';
 import { musicbrainzGet } from '../utils/musicbrainz';
+import { getSettingByName } from '../utils/settings';
 import {
   getCurrentPlaylist,
   setCurrentPlaylist,
@@ -122,9 +133,15 @@ export async function createHost(
   service
     .events(id, signal)
     ?.addEventListener('ready', () => emit(lifecycle, 'ready', {}), options);
+  // which accounts are linked, kept so plugins can read it at once
+  let accounts = await linkedAccounts();
   sessionService.on(
     'account-change',
-    ({ account }) => emit(lifecycle, 'account-change', { account }),
+    async ({ account }) => {
+      accounts = await linkedAccounts();
+      if (signal.aborted) return;
+      emit(lifecycle, 'account-change', { account });
+    },
     options,
   );
   document.addEventListener(
@@ -245,7 +262,8 @@ export async function createHost(
 
   // what a plugin adds, only as listed in its manifest
   const declared = (
-    point: 'homePanels' | 'nowPlayingActions' | PageActionPoint,
+    point:
+      'homePanels' | 'nowPlayingActions' | 'settingsPages' | PageActionPoint,
     item: string,
   ) => {
     if (!contributes[point]?.some(contribution => contribution.id === item)) {
@@ -494,6 +512,84 @@ export async function createHost(
         // the answer is shared with the app: hand out a copy
         return structuredClone(answer);
       },
+      scrobble(scrobbles) {
+        if (!Array.isArray(scrobbles)) {
+          return Promise.reject(new Error('scrobble() takes a list'));
+        }
+        if (scrobbles.length > MAX_SCROBBLES_PER_CALL) {
+          return Promise.reject(
+            new Error(`At most ${MAX_SCROBBLES_PER_CALL} scrobbles at a time`),
+          );
+        }
+        return scrobbleBatch(
+          scrobbles.map(scrobble => ({
+            artist: String(scrobble.artist),
+            track: String(scrobble.track),
+            timestamp: Number(scrobble.timestamp),
+            ...(scrobble.album ? { album: String(scrobble.album) } : {}),
+            ...(Number.isFinite(scrobble.duration)
+              ? { duration: Number(scrobble.duration) }
+              : {}),
+          })),
+        );
+      },
+      takeLegacyScrobbles: () => takeLegacyScrobbles(),
+    },
+    listenbrainz: {
+      async submit(listens) {
+        if (!Array.isArray(listens)) throw new Error('submit() takes a list');
+        if (listens.length > MAX_LISTENS_PER_CALL) {
+          throw new Error(`At most ${MAX_LISTENS_PER_CALL} listens at a time`);
+        }
+        const token = await getSettingByName('listenbrainzToken');
+        if (!token) throw new Error('No ListenBrainz account linked');
+        await importListenBrainzListens(
+          String(token),
+          listens.map(listen => ({
+            track: {
+              artist: String(listen.artist),
+              title: String(listen.track),
+              ...(listen.album ? { album: String(listen.album) } : {}),
+              ...(Number.isFinite(listen.durationMs)
+                ? { durationMs: Number(listen.durationMs) }
+                : {}),
+            },
+            listenedAt: Number(listen.listenedAt),
+          })),
+        );
+      },
+    },
+    accounts: {
+      get lastfm() {
+        return accounts.lastfm;
+      },
+      get listenbrainz() {
+        return accounts.listenbrainz;
+      },
+    },
+    scrobbling: {
+      holdBack(holder) {
+        if (
+          typeof holder?.services !== 'function' ||
+          typeof holder?.hold !== 'function'
+        ) {
+          throw new Error('holdBack() takes { services(), hold() }');
+        }
+        service.holdScrobbles(id, signal, holder);
+      },
+    },
+    settingsPages: {
+      define(page, value) {
+        declared('settingsPages', page);
+        if (!value?.element?.startsWith(`${id}-`)) {
+          throw new Error(`A page element's name starts with "${id}-"`);
+        }
+        register(registry => registry.settingsPages.set(page, value));
+      },
+      setSubtitle(page, subtitle) {
+        declared('settingsPages', page);
+        register(registry => registry.subtitles.set(page, String(subtitle)));
+      },
     },
     musicbrainz: {
       get: (path, params = {}) => {
@@ -522,6 +618,18 @@ export async function createHost(
         await service.setSetting(id, key, value);
       },
       on: onTarget(() => settingsTarget, signal),
+      setHidden(key, hidden) {
+        if (!contributes.settings?.some(setting => setting.key === key)) {
+          throw new Error(
+            `${key} is not in contributes.settings of plugin.json`,
+          );
+        }
+        register(registry =>
+          hidden
+            ? registry.hidden.add(`settings:${key}`)
+            : registry.hidden.delete(`settings:${key}`),
+        );
+      },
     },
     storage: {
       get: key => get(prefix + key, storage()),

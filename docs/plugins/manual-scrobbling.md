@@ -1,7 +1,9 @@
 # Manual scrobbling
 
-**Status:** removed from the app after 4.5.1, waiting to come back as a
-plugin.
+**Status:** built as a plugin, in the
+[jsmusicdb-plugins](https://github.com/lucienimmink/jsmusicdb-plugins)
+repository, on the plugin host of 4.7, which added what it needs (see the
+end of this page). Removed from the app itself after 4.5.1.
 
 This page describes what the built-in feature did, so it can be rebuilt as a
 plugin once the [plugin host](../PLUGINS-PLAN.md) exists. The plugin does
@@ -127,23 +129,21 @@ instead of a _Send_ button.
 
    ```json
    {
-     "id": "1765620000-on-the-backs-of-angels",
+     "id": "1765620000-on-the-backs-of-angels-x7k2",
      "artist": "Dream Theater",
      "album": "A Dramatic Turn of Events",
      "track": "On the Backs of Angels",
      "duration": 523,
-     "mbid": "release-mbid-when-known",
      "scrobbledAt": 1765620000,
-     "startedAt": 1765619740,
      "pending": ["lastfm", "listenbrainz"]
    }
    ```
 
    - `artist` is the track artist, as both services expect.
    - `scrobbledAt` is when the track counted as played, in seconds since the
-     epoch: the `timestamp` Last.fm gets, as the app sends it today.
-   - `startedAt` is when the track started: the `listened_at` ListenBrainz
-     gets, as the app sends it today.
+     epoch. Both services get it, as the app sends them today: as
+     `timestamp` to Last.fm and as `listened_at` to ListenBrainz.
+   - `duration` is in seconds.
    - `pending` lists the services the entry still has to go to. Sending to
      one service removes it from the list; an entry with an empty list is
      gone.
@@ -169,37 +169,33 @@ instead of a _Send_ button.
    service's list or the whole list, with a confirmation for clearing.
 6. **Import the old list** from the `scrobble-cache` key the first time it
    runs, when that key exists, then remove the key. Those entries only ever
-   had Last.fm in mind: they get `pending: ["lastfm"]`, and as they have no
-   start time, `startedAt` is left out.
+   had Last.fm in mind: they get `pending: ["lastfm"]`.
 
 ## What the host API needs
 
-The [plugin plan](../PLUGINS-PLAN.md) does not cover this plugin yet:
+All added to the plugin host of 4.7. Where the first version of this page
+listed options, these were chosen:
 
-- **Holding back a scrobble, per service.** The plan says plugins add to the
-  app and do not change it. But this plugin has to stop the app's own
-  scrobble to Last.fm, to ListenBrainz, or to both. Options: a `scrobble`
-  event that can be cancelled per service (`event.preventDefault('lastfm')`),
-  or a "scrobble handler" contribution that the app hands each scrobble to,
-  with the services to hold back, instead of sending it there.
-- **Knowing which accounts are linked**: `host.accounts` with `lastfm` and
-  `listenbrainz` as booleans, next to the `account-change` event the host
-  already has. Never the session key or the token.
-- **Hiding a settings row**, such as `host.settings.setHidden(key, hidden)`,
-  so the switch of an unlinked service does not show. Until then, both rows
-  show, and the plugin ignores the switch of a service that is not linked.
-- **Sending to Last.fm.** Scrobbles are signed with the app's API secret and
-  the user's session key. Neither should reach a plugin. The host needs a
-  command such as `host.lastfm.scrobble(entries)` that signs and sends a
-  batch of up to 50, behind a `lastfm:scrobble` permission.
-- **Sending to ListenBrainz.** Listens are sent with the user's token, which
-  should not reach a plugin either. The host needs
-  `host.listenbrainz.submit(listens)` that sends a batch of up to 1000 as
-  `import`, adds the token and the app's `submission_client`, and lives
-  behind a `listenbrainz:submit` permission.
-- **The `settingsPages` extension point**, for the list of saved entries.
-  The plan lists it but does not build it first.
-- **Reading an old IndexedDB key**, for the import. Plugin storage is
-  namespaced, so the host either migrates `scrobble-cache` into the plugin's
-  storage when the plugin is installed, or the plugin reads it once by its
-  own means.
+- **Holding back a scrobble, per service:** a scrobble holder,
+  `host.scrobbling.holdBack({ services, hold })`, rather than a cancellable
+  event. As the app scrobbles, it asks `services(scrobble)` which of the
+  linked services to hold back, sends the rest, and hands the scrobble to
+  `hold(scrobble, services)`. When `hold` fails, the app sends it after
+  all, so no play is lost. One plugin at a time may hold scrobbles back. It
+  stays a message, so it keeps working once plugins run in a sandbox.
+- **Knowing which accounts are linked:** `host.accounts.lastfm` and
+  `host.accounts.listenbrainz`, never the session key or the token. They
+  are up to date before `account-change` reaches the plugin.
+- **Hiding a settings row:** `host.settings.setHidden(key, hidden)`.
+- **Sending to Last.fm:** `host.lastfm.scrobble(scrobbles)` signs and sends
+  up to 50 with the app's secret and the user's session key. The
+  `lastfm:scrobble` permission says so.
+- **Sending to ListenBrainz:** `host.listenbrainz.submit(listens)` sends up
+  to 1000 as `import`, with the user's token and the app as
+  `submission_client`. The `listenbrainz:submit` permission says so.
+- **The `settingsPages` extension point:** `host.settingsPages.define(id,
+page)` and `setSubtitle(id, text)`. Preferences › Plugins shows a row per
+  page, with its subtitle, that opens the page in place, with a back button.
+- **The old list:** `host.lastfm.takeLegacyScrobbles()` hands the
+  `scrobble-cache` list over once and removes it, rather than giving
+  plugins the app's own IndexedDB.
