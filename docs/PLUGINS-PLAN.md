@@ -204,8 +204,9 @@ mutating what it received.
 ### Pages
 
 - Plugin routes live under `/plugins/{id}/…`, so they never clash with the
-  app's own routes. The router's `routes` list is a public array, so routes
-  can be added and removed while the app runs.
+  app's own routes. One route, `/plugins/:plugin/*`, shows every plugin
+  page: the plugin's manifest says which paths it has, so nothing is added
+  to the router while the app runs.
 - A page is a custom element named `{id}-…`, defined by the plugin. The app
   renders it inside the usual outlet, with view transitions and the shared
   header.
@@ -293,8 +294,8 @@ and keep the API message-friendly from day one.
 Also:
 
 - Keep secrets out of the host API. Plugins never get tokens or session keys,
-  even in option 1. Give them a `host.fetch` for node-mp3stream that adds the
-  token itself, for when a plugin needs the server.
+  even in option 1. Give them a `host.server.fetch` for node-mp3stream that
+  adds the token itself, for when a plugin needs the server.
 - Content Security Policy: the app sets only `upgrade-insecure-requests` today.
   Plugins come from whatever server the user signs in to, so a strict
   `script-src` cannot list them in advance. Look at setting `script-src` at
@@ -348,7 +349,16 @@ Features waiting to become plugins are described in [`plugins/`](plugins/).
 
 ## Phases
 
+Status, 14 December 2026: phases 2 to 5 are built in JSMusicDB, against
+spec 6.1.0. node-mp3stream does not have the endpoints yet, so plugins can
+only be tried with `loadPlugin()` on the dev server until it does. How to
+write a plugin is in [PLUGINS.md](PLUGINS.md).
+
 ### 0. Spike
+
+**Done.** Plugin files are public and versioned, and plugins are trusted
+first, sandboxed later. Importing a plugin from another origin was tried in
+Chromium with `loadPlugin()`.
 
 Prove the risky parts in a throwaway branch: import a module from another
 origin with CORS, add a route while the app runs, cache it in the service
@@ -362,25 +372,42 @@ it in node-mp3stream as in [PLUGINS-SERVER.md](PLUGINS-SERVER.md), and
 regenerate the client in JSMusicDB. This comes first: shared plugins need a
 server to come from.
 
+**Spec done** (6.1.0) and the client regenerated. **node-mp3stream to do.**
+
 ### 2. Host with lifecycle hooks
 
 Add `PluginService`, the host API for lifecycle, playback, library, settings,
 storage and notifications, and Preferences › Plugins with enable, disable and
 errors. Ship the webhook scrobbler as the first example.
 
+**Done**: `src/services/plugin-service.ts`, `src/plugins/host.ts` and
+Preferences › Plugins. The webhook scrobbler is in `examples/plugins/`.
+
 ### 3. Pages
 
 Plugin routes, the _Plugins_ section in the main menu, shared styles and
 `host.lit`. Ship the lyrics plugin.
+
+**Done**, without the lyrics plugin: it needs `nowPlayingOverlays` and a
+finer playback position (see [plugins/lyrics.md](plugins/lyrics.md)). The
+_starter_ example has a page instead.
 
 ### 4. Extension points
 
 Home panels and now-playing actions first. Ship listening stats and the sleep
 timer.
 
+**Done** for home panels and Now playing actions, shown by the _starter_
+example. Listening history is built into the app since 4.6, so it is no
+longer a plugin to ship; the sleep timer is not built.
+
 ### 5. Developer kit
 
 The types package, the template, `loadPlugin()` and `PLUGINS.md`.
+
+**Done**: `loadPlugin()`, [PLUGINS.md](PLUGINS.md), the examples and
+`pnpm plugin:zip`. **To do**: the types package, generated from
+`src/plugins/api.ts`, and a template repository.
 
 ### 6. Isolation
 

@@ -51,6 +51,7 @@ import {
   libraryContext,
   navigationContext,
   playerContext,
+  pluginContext,
   sessionContext,
   settingsContext,
   updateContext,
@@ -63,6 +64,7 @@ import {
   navigationService,
 } from './services/navigation-service';
 import { PlayerService, playerService } from './services/player-service';
+import { PluginService, pluginService } from './services/plugin-service';
 import {
   type Account,
   SessionService,
@@ -135,6 +137,8 @@ export class LitMusicdb extends LitElement {
   session: SessionService = sessionService;
   @provide({ context: updateContext })
   updates: UpdateService = updateService;
+  @provide({ context: pluginContext })
+  plugins: PluginService = pluginService;
 
   @state()
   showPlayer = false;
@@ -211,6 +215,11 @@ export class LitMusicdb extends LitElement {
       this.addEventListener(CLOSE_LOGIN_PREVIEW, this._closeLoginPreview, {
         signal: this.listeners?.signal,
       });
+      // loadPlugin('http://localhost:5174/') loads a plugin from its own
+      // dev server, without uploading it
+      Object.assign(window, {
+        loadPlugin: (url: string) => this.plugins.loadDev(url),
+      });
     }
     this._init();
   }
@@ -220,6 +229,7 @@ export class LitMusicdb extends LitElement {
     this.listeners = undefined;
     this.stopLoginPreview?.();
     this.stopLoginPreview = undefined;
+    if (import.meta.env.DEV) Reflect.deleteProperty(window, 'loadPlugin');
   }
   private _closeLoginPreview = () => {
     this.loginPreview = null;
@@ -400,6 +410,8 @@ export class LitMusicdb extends LitElement {
     launchQueue();
     this._changeUrl(window.location.pathname);
     this.loading = false;
+    // plugins load once the app is usable, never before it
+    if (this.hasToken) void this.plugins.refresh();
     void preloadWhenIdle([
       ...this.appRouter.routes.map(
         ({ enter }) =>
@@ -564,6 +576,8 @@ export class LitMusicdb extends LitElement {
       case 'mp3stream':
         await this._initToken();
         if (this.hasToken) await this._loadCollection();
+        // another server, or none: its own plugins
+        void this.plugins.refresh();
         break;
       case 'lastfm':
         await this._initLastFM();

@@ -10,9 +10,11 @@ import dialog from '../../styles/dialog';
 import settings from '../../styles/settings';
 import {
   libraryContext,
+  pluginContext,
   sessionContext,
   settingsContext,
 } from '../../services/contexts';
+import './plugins-preferences';
 import { ServiceConsumer } from '../../services/service-consumer';
 import { getLastFMUserName, removeLastFMLink } from '../../utils/lastfm';
 import { getListenBrainzUserName } from '../../utils/listenbrainz';
@@ -41,6 +43,7 @@ import { albumsIcon } from '../icons/albums';
 import { appearanceIcon } from '../icons/appearance';
 import { peopleIcon } from '../icons/people';
 import { playIcon } from '../icons/play';
+import { pluginIcon } from '../icons/plugin';
 import { AppDialog, DIALOG_ID, dialogHeader } from '../dialog/app-dialog';
 import '../alerts/update-alert';
 import musicdb, { type MusicDB, updateAndRefresh } from '../musicdb';
@@ -64,6 +67,8 @@ const PAGES = [
   { id: 'playback', title: 'Playback', icon: playIcon },
   { id: 'appearance', title: 'Appearance', icon: appearanceIcon },
   { id: 'library', title: 'Library', icon: albumsIcon },
+  // only when the server has plugin support (see pages)
+  { id: 'plugins', title: 'Plugins', icon: pluginIcon },
 ] as const;
 type Page = (typeof PAGES)[number];
 type PageId = Page['id'];
@@ -104,6 +109,20 @@ export class PreferencesDialog extends AppDialog {
 
   static styles = [buttons, forms, boxedList, dialog, settings];
   private readonly settingsService = new ServiceConsumer(this, settingsContext);
+  /** The Plugins page shows once the server says it has plugin support. */
+  private readonly plugins = new ServiceConsumer(
+    this,
+    pluginContext,
+    (plugins, signal) => {
+      plugins.on('change', () => this.requestUpdate(), { signal });
+    },
+  );
+  /** The pages to show, in order. */
+  private get pages(): readonly Page[] {
+    const plugins = this.plugins.value;
+    const hasPlugins = !!plugins?.supported || !!plugins?.list().length;
+    return PAGES.filter(page => page.id !== 'plugins' || hasPlugins);
+  }
   private readonly session = new ServiceConsumer(
     this,
     sessionContext,
@@ -677,12 +696,17 @@ export class PreferencesDialog extends AppDialog {
       case 'library':
         return html`${this._renderLibrary()} ${this._renderStatistics()}
         ${this._renderUpcomingReleases()}`;
+      case 'plugins':
+        return html`<plugins-preferences></plugins-preferences>`;
     }
   }
   /** Opens the dialog, at the given page if there is one. */
   async show(page?: string) {
     if (isPageId(page)) this.page = page;
     void this._loadAccounts();
+    // the Plugins page shows once the server says it has plugin support
+    const plugins = this.plugins.value;
+    if (plugins?.supported === undefined) void plugins?.refresh();
     this.open = true;
     await this.showModal();
   }
@@ -696,28 +720,30 @@ export class PreferencesDialog extends AppDialog {
   }
   /* A tab list: the arrow keys, Home and End move to a page and show it. */
   private _onTabKeydown = (e: KeyboardEvent) => {
-    const index = PAGES.findIndex(({ id }) => id === this.page);
+    const pages = this.pages;
+    const index = pages.findIndex(({ id }) => id === this.page);
     const forward = this.matches(':dir(rtl)') ? 'ArrowLeft' : 'ArrowRight';
     const back = forward === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
     const next = {
-      [forward]: (index + 1) % PAGES.length,
-      [back]: (index - 1 + PAGES.length) % PAGES.length,
+      [forward]: (index + 1) % pages.length,
+      [back]: (index - 1 + pages.length) % pages.length,
       Home: 0,
-      End: PAGES.length - 1,
+      End: pages.length - 1,
     }[e.key];
     if (next === undefined) return;
     e.preventDefault();
-    this._select(PAGES[next].id);
+    this._select(pages[next].id);
     void this.updateComplete.then(() =>
       this.shadowRoot
-        ?.querySelector<HTMLElement>(`#tab-${PAGES[next].id}`)
+        ?.querySelector<HTMLElement>(`#tab-${pages[next].id}`)
         ?.focus(),
     );
   };
   /* The view switcher sits in the header bar on wide screens and in a bar
      at the bottom on phones, as AdwViewSwitcherBar does (settings styles). */
   render() {
-    const current = PAGES.find(({ id }) => id === this.page) ?? PAGES[0];
+    const pages = this.pages;
+    const current = pages.find(({ id }) => id === this.page) ?? pages[0];
     return html`<dialog
       id=${DIALOG_ID}
       aria-labelledby="preferences-title"
@@ -733,7 +759,7 @@ export class PreferencesDialog extends AppDialog {
         aria-label="Preferences pages"
         @keydown=${this._onTabKeydown}
       >
-        ${PAGES.map(({ id, title, icon }) => {
+        ${pages.map(({ id, title, icon }) => {
           const selected = id === current.id;
           return html`<button
             type="button"

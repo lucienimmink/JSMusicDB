@@ -58,8 +58,10 @@ All under the `Plugins` tag.
 
 ### `GET /api/plugins` · `listPlugins`
 
-Bearer token. Lists every installed plugin, enabled or not, so Preferences can
-show the disabled ones to the people who manage them.
+Bearer token. Plugin managers get every installed plugin, enabled or not, so
+Preferences can show them the disabled ones. Other accounts get only the
+enabled plugins, so the list does not tell them which other plugins a server
+has (since 6.1.1).
 
 ```json
 {

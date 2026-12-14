@@ -52,7 +52,8 @@ server's owner should install them.
   right away then works at once, without waiting for tokens to expire, and
   the JWT stays as it is.
 - A `requirePluginManager` middleware after `bearerAuth` answers `403` with
-  `PluginForbidden`. `GET /api/plugins` uses the same lookup for `canManage`.
+  `PluginForbidden`. `GET /api/plugins` uses the same lookup for `canManage`,
+  and leaves disabled plugins out of the list for everyone else.
 
 ## Command line
 

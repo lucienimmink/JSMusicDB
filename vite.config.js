@@ -263,6 +263,24 @@ export default defineConfig(({ mode }) => {
           navigateFallbackDenylist: [/.*stream.*$/i, /.*localhost:.*$/i],
           runtimeCaching: [
             {
+              // plugin files on node-mp3stream: the version is in the URL,
+              // so a file never changes (not the app's own /plugins pages)
+              urlPattern: ({ url, request }) =>
+                request.mode !== 'navigate' &&
+                /^\/plugins\/[a-z0-9-]+\/[^/]+\/./.test(url.pathname),
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'plugins',
+                expiration: {
+                  maxEntries: 500,
+                  maxAgeSeconds: 60 * 60 * 24 * 30,
+                },
+                cacheableResponse: {
+                  statuses: [200],
+                },
+              },
+            },
+            {
               urlPattern: /.*\/node-music\.json$/,
               handler: 'StaleWhileRevalidate',
               options: {

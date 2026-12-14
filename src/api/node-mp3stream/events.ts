@@ -48,6 +48,37 @@ const isLibraryScanEventData = (
     value.status === 'scanning' ||
     value.status === 'error');
 
+export type PluginsChangedEventData =
+  components['schemas']['PluginsChangedEventData'];
+
+const PLUGIN_CHANGES = ['installed', 'updated', 'enabled', 'disabled'];
+
+/** The data of a `plugins.changed` event; undefined for any other event. */
+export const parsePluginsChangedEvent = (
+  event: MessageEvent,
+): PluginsChangedEventData | undefined => {
+  if (event.type !== 'plugins.changed') return undefined;
+
+  const envelope: unknown = JSON.parse(event.data);
+  const data = isRecord(envelope) ? envelope.data : undefined;
+  if (
+    !isRecord(envelope) ||
+    typeof envelope.eventId !== 'string' ||
+    typeof envelope.timestamp !== 'string' ||
+    !isRecord(data) ||
+    typeof data.id !== 'string' ||
+    !(
+      data.change === 'removed' ||
+      (PLUGIN_CHANGES.includes(data.change as string) &&
+        typeof data.version === 'string')
+    )
+  ) {
+    throw new Error('Malformed plugins changed event');
+  }
+
+  return data as PluginsChangedEventData;
+};
+
 export class NodeMp3StreamEventSource {
   onmessage: ((event: MessageEvent) => void) | null = null;
   onopen: ((event: Event) => void) | null = null;

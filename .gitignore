@@ -22,6 +22,7 @@
 /dist/
 /out-tsc/
 dist.zip
+/dist-plugins/
 
 ## workbox-dev
 /dev-dist/

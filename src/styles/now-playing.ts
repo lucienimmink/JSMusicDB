@@ -303,6 +303,20 @@ export default css`
       }
     }
   }
+  /* plugins' buttons sit among the page's own (plugin-actions) */
+  plugin-actions {
+    display: contents;
+  }
+  .plugin-icon {
+    display: inline-block;
+    width: 24px;
+    aspect-ratio: 1;
+    background: currentColor;
+    mask: var(--plugin-icon) center / contain no-repeat;
+  }
+  .controls-meta .plugin-icon {
+    width: 16px;
+  }
   .controls-meta {
     justify-content: flex-end;
     position: absolute;
@@ -395,7 +409,8 @@ export default css`
       gap: 0.5rem;
       .btn {
         width: 44px;
-        svg {
+        svg,
+        .plugin-icon {
           width: 20px;
         }
       }

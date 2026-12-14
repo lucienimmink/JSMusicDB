@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   extractSseFrames,
   parseLibraryScanProgressEvent,
+  parsePluginsChangedEvent,
   parseSseFrame,
 } from './events';
 
@@ -66,5 +67,44 @@ describe('SSE parsing', () => {
     expect(() => parseLibraryScanProgressEvent(event)).toThrow(
       'Malformed library scan progress event',
     );
+  });
+});
+
+describe('plugins.changed', () => {
+  const event = (data: unknown) =>
+    new MessageEvent('plugins.changed', {
+      data: JSON.stringify({
+        eventId: '8476',
+        timestamp: '2026-12-14T10:12:00.000Z',
+        data,
+      }),
+    });
+
+  it('parses an installed or removed plugin', () => {
+    expect(
+      parsePluginsChangedEvent(
+        event({ change: 'installed', id: 'lyrics', version: '1.0.0' }),
+      ),
+    ).toEqual({ change: 'installed', id: 'lyrics', version: '1.0.0' });
+    expect(
+      parsePluginsChangedEvent(event({ change: 'removed', id: 'lyrics' })),
+    ).toEqual({ change: 'removed', id: 'lyrics' });
+  });
+
+  it('ignores other events', () => {
+    expect(
+      parsePluginsChangedEvent(
+        new MessageEvent('library.scan-progress', { data: '{}' }),
+      ),
+    ).toBeUndefined();
+  });
+
+  it('rejects malformed plugin events', () => {
+    expect(() =>
+      parsePluginsChangedEvent(event({ change: 'enabled', id: 'lyrics' })),
+    ).toThrow('Malformed plugins changed event');
+    expect(() =>
+      parsePluginsChangedEvent(event({ change: 'exploded', id: 'lyrics' })),
+    ).toThrow('Malformed plugins changed event');
   });
 });

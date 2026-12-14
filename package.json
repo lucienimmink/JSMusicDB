@@ -86,6 +86,7 @@
     "lint:eslint": "eslint .",
     "lint:package": "node scripts/check-package-sorted.mjs",
     "lint:prettier": "prettier \"**/*.js\" \"**/*.ts\" --check",
+    "plugin:zip": "node scripts/zip-plugin.mjs",
     "postversion": "git push --follow-tags",
     "preview": "vite preview .",
     "screenshots": "node scripts/screenshots.mjs",

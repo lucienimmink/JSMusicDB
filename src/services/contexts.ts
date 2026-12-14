@@ -2,6 +2,7 @@ import { createContext } from '@lit/context';
 import type { LibraryService } from './library-service';
 import type { NavigationService } from './navigation-service';
 import type { PlayerService } from './player-service';
+import type { PluginService } from './plugin-service';
 import type { SessionService } from './session-service';
 import type { SettingsService } from './settings-service';
 import type { UpdateService } from './update-service';
@@ -23,4 +24,7 @@ export const sessionContext = createContext<SessionService>(
 );
 export const updateContext = createContext<UpdateService>(
   Symbol('update-service'),
+);
+export const pluginContext = createContext<PluginService>(
+  Symbol('plugin-service'),
 );

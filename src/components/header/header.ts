@@ -6,6 +6,7 @@ import responsive from '../../styles/responsive';
 import {
   libraryContext,
   navigationContext,
+  pluginContext,
   sessionContext,
 } from '../../services/contexts';
 import type { NowPlayingTitle } from '../../services/navigation-service';
@@ -23,6 +24,7 @@ import musicdb from '../musicdb';
 import {
   NodeMp3StreamEventSource,
   parseLibraryScanProgressEvent,
+  parsePluginsChangedEvent,
 } from '../../api/node-mp3stream/events';
 import './../app-link/app-link';
 import type { Album, Artist } from '../musicdb';
@@ -110,6 +112,14 @@ export class Header extends LitElement {
     },
   );
   private readonly library = new ServiceConsumer(this, libraryContext);
+  /** A plugin page's title comes from its manifest, which may come later. */
+  private readonly plugins = new ServiceConsumer(
+    this,
+    pluginContext,
+    (plugins, signal) => {
+      plugins.on('change', () => this.requestUpdate(), { signal });
+    },
+  );
   protected readonly session = new ServiceConsumer(
     this,
     sessionContext,
@@ -214,12 +224,18 @@ export class Header extends LitElement {
         if (scanEvent) {
           this._updateProgress(scanEvent.progress, scanEvent.status);
         }
+        // the event names the plugin; the list says what changed
+        if (parsePluginsChangedEvent(event)) void this.plugins.value?.refresh();
       } catch (error) {
-        console.error('Unable to parse scan progress event:', error);
+        console.error(`Unable to parse ${event.type} event:`, error);
       }
     };
+    let opened = false;
     stream.onopen = () => {
       this.library.value?.setSseConnected(true);
+      // events are not replayed: what changed while it was away
+      if (opened) void this.plugins.value?.refresh();
+      opened = true;
     };
     stream.onerror = () => {
       this.library.value?.setSseConnected(false);
@@ -276,7 +292,7 @@ export class Header extends LitElement {
     for (const [pattern, title] of PAGE_TITLES) {
       if (pattern.test(route)) return title;
     }
-    return 'JSMusicDB';
+    return this.plugins.value?.pageTitle(route) ?? 'JSMusicDB';
   }
   /* While the server scans the collection: a progress ring that opens the
      details, as GNOME Files shows a running operation. */

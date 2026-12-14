@@ -1,6 +1,11 @@
 import { html, nothing } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
-import { navigationContext, updateContext } from '../../services/contexts';
+import {
+  navigationContext,
+  pluginContext,
+  updateContext,
+} from '../../services/contexts';
+import { pluginRoute } from '../../services/plugin-service';
 import type { DialogName } from '../../services/navigation-service';
 import { ServiceConsumer } from '../../services/service-consumer';
 import mainMenu from '../../styles/main-menu';
@@ -22,8 +27,8 @@ const MAC = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform ?? '');
  * The primary menu of the GNOME HIG: open-menu-symbolic at the end of a
  * header bar, with the app-wide items. It is not for moving between views;
  * the view switcher does that. Its sections: "Restart
- * to update" while an update waits, the preferences pages, then Keyboard
- * Shortcuts and About.
+ * to update" while an update waits, the preferences pages, the pages of
+ * plugins, then Keyboard Shortcuts and About.
  */
 @customElement('main-menu')
 export class MainMenu extends PopoverMenu {
@@ -31,6 +36,13 @@ export class MainMenu extends PopoverMenu {
   private updateAvailable = false;
 
   private readonly navigation = new ServiceConsumer(this, navigationContext);
+  private readonly plugins = new ServiceConsumer(
+    this,
+    pluginContext,
+    (plugins, signal) => {
+      plugins.on('change', () => this.requestUpdate(), { signal });
+    },
+  );
   protected readonly updates = new ServiceConsumer(
     this,
     updateContext,
@@ -56,6 +68,21 @@ export class MainMenu extends PopoverMenu {
     this.navigation.value?.openDialog(dialog, page);
   }
 
+  /** Whether the server has plugins is asked again, until it is known, so
+   *  Plugins shows even when the app could not ask at startup. */
+  private _onMenuToggle = (e: ToggleEvent) => {
+    this._onToggle(e);
+    const plugins = this.plugins.value;
+    if (e.newState === 'open' && plugins?.supported === undefined) {
+      void plugins?.refresh();
+    }
+  };
+
+  private _go(path: string) {
+    this._close();
+    this.navigation.value?.navigate(path);
+  }
+
   private _restart() {
     this._close();
     this.updates.value?.applyUpdate();
@@ -77,6 +104,23 @@ export class MainMenu extends PopoverMenu {
       ${accel ? html`<span class="accel" aria-hidden="true">${accel}</span>` : nothing}
       ${badge ? html`<i class="update-badge" aria-hidden="true"></i>` : nothing}
     </button>`;
+  }
+
+  /* The pages of running plugins, by their title in the manifest. */
+  private _renderPluginPages() {
+    const pages = this.plugins.value?.pages() ?? [];
+    if (!pages.length) return nothing;
+    return html`<div role="separator"></div>
+      <div role="group" aria-labelledby="plugins-label">
+        <div class="section-label" id="plugins-label" aria-hidden="true">
+          Plugins
+        </div>
+        ${pages.map(({ entry, item }) =>
+          this._item(item.title, () =>
+            this._go(pluginRoute(entry.plugin.manifest.id, item.path)),
+          ),
+        )}
+      </div>`;
   }
 
   render() {
@@ -103,7 +147,7 @@ export class MainMenu extends PopoverMenu {
         role="menu"
         tabindex="-1"
         aria-label="Main menu"
-        @toggle=${this._onToggle}
+        @toggle=${this._onMenuToggle}
         @keydown=${this._onKeydown}
       >
         ${
@@ -124,7 +168,15 @@ export class MainMenu extends PopoverMenu {
           ${PREFERENCES.map(({ page, label }) =>
             this._item(label, () => this._open('preferences', page)),
           )}
+          ${
+            this.plugins.value?.supported
+              ? this._item('Plugins', () =>
+                  this._open('preferences', 'plugins'),
+                )
+              : nothing
+          }
         </div>
+        ${this._renderPluginPages()}
         <div role="separator"></div>
         ${this._item(
           'Keyboard Shortcuts',
