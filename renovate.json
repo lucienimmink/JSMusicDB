@@ -1,9 +1,26 @@
 {
-  "extends": ["config:recommended"],
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    "customManagers:dockerfileVersions",
+    ":dependencyDashboard",
+    ":semanticCommitsDisabled"
+  ],
   "rangeStrategy": "bump",
+  "lockFileMaintenance": {
+    "enabled": true,
+    "automerge": true
+  },
+  "internalChecksFilter": "strict",
   "packageRules": [
     {
-      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
+      "description": "pnpm refuses versions younger than 1 day (minimumReleaseAge): wait as long before proposing them",
+      "matchDatasources": ["npm"],
+      "minimumReleaseAge": "1 day"
+    },
+    {
+      "description": "Merge patch and minor updates automatically, only once every CI check passes",
+      "matchUpdateTypes": ["minor", "patch", "digest"],
       "automerge": true
     }
   ]
