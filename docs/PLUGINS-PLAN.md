@@ -86,8 +86,9 @@ lyrics-1.2.0.zip
 - `id` is unique on the server, lowercase letters, digits and dashes. It also
   prefixes the plugin's routes, custom element names and storage, so plugins
   cannot clash with each other or with the app.
-- `jsmusicdb` is the range of plugin API versions it works with. The app skips
-  a plugin whose range it does not satisfy and explains why in Preferences.
+- `jsmusicdb` is the range of plugin API versions it works with. The plugin
+  API's version is always the app's own version. The app skips a plugin
+  whose range it does not satisfy and explains why in Preferences.
 - `contributes` lists what the plugin adds, so the app can show the menu
   entries, actions and settings before the plugin's code has loaded, and only
   load the code when it is needed.
@@ -400,6 +401,11 @@ timer.
 **Done** for home panels and Now playing actions, shown by the _starter_
 example. Listening history is built into the app since 4.6, so it is no
 longer a plugin to ship; the sleep timer is not built.
+
+Plugin API 4.8 adds artist and album page actions, `host.dialog`,
+`host.lastfm`, `host.musicbrainz`, `host.language` and `host.sanitize`, for
+the [biography](plugins/biography.md) plugin in the jsmusicdb-plugins
+repository.
 
 ### 5. Developer kit
 

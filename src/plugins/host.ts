@@ -4,21 +4,21 @@ import {
   getServer,
   refreshAccessToken,
 } from '../api/node-mp3stream/index.js';
-import musicdb, {
-  type Album,
-  type Artist,
-  type MusicDB,
-  type Track,
-} from '../components/musicdb';
+import musicdb, { type MusicDB, type Track } from '../components/musicdb';
+import {
+  hasLastfmKey,
+  lastfmRead,
+} from '../components/album-art/provider/metainfo';
+import '../components/plugins/plugin-dialog';
 import { ToastEvent } from '../components/toast/toast-event';
 import { libraryService } from '../services/library-service';
-import {
-  artistPath,
-  navigationService,
-  trackAlbumPath,
-} from '../services/navigation-service';
+import { navigationService } from '../services/navigation-service';
 import { playerService } from '../services/player-service';
-import type { PluginEntry, PluginService } from '../services/plugin-service';
+import type {
+  PageActionPoint,
+  PluginEntry,
+  PluginService,
+} from '../services/plugin-service';
 import { sessionService } from '../services/session-service';
 import { settingsService } from '../services/settings-service';
 import boxedList from '../styles/boxed-list';
@@ -27,6 +27,7 @@ import container from '../styles/container';
 import forms from '../styles/forms';
 import headers from '../styles/headers';
 import smallMuted from '../styles/small-muted';
+import { musicbrainzGet } from '../utils/musicbrainz';
 import {
   getCurrentPlaylist,
   setCurrentPlaylist,
@@ -39,55 +40,22 @@ import type {
   PlayerEvents,
   PluginAlbum,
   PluginArtist,
+  PluginDialog,
   PluginHost,
-  PluginTrack,
+  PluginPageActions,
   SettingValue,
 } from './api.js';
 import { PLUGIN_API_VERSION } from './api.js';
 import * as lit from './lit-exports.js';
+import { toPluginAlbum, toPluginArtist, toPluginTrack } from './convert.js';
+import { sanitize } from './sanitize.js';
 
 const storage = () => createStore('jsmusicdb-plugin-storage', 'storage');
 const PROGRESS_INTERVAL = 1000;
 
 // --- plain copies of the library's objects ---------------------------------
 
-const year = (album: Album | undefined) => {
-  const value = Number(album?.year);
-  return Number.isFinite(value) && value > 0 ? value : undefined;
-};
-
-export const toPluginTrack = (track: Track): PluginTrack => ({
-  id: track.id,
-  title: track.title,
-  artist: track.trackArtist || track.artist?.name || '',
-  albumArtist:
-    track.album?.artist?.albumArtist || track.album?.artist?.name || '',
-  album: track.album?.name ?? '',
-  year: year(track.album),
-  number: track.number,
-  disc: track.disc,
-  duration: track.duration / 1000,
-  type: track.type,
-  file: track.source?.url ?? '',
-  mbid: track.album?.mbid || undefined,
-  path: trackAlbumPath(track),
-});
-
-export const toPluginArtist = (artist: Artist): PluginArtist => ({
-  name: artist.albumArtist || artist.name,
-  albums: artist.albums?.length ?? 0,
-  mbid: artist.mbid || undefined,
-  path: artistPath(artist),
-});
-
-export const toPluginAlbum = (album: Album): PluginAlbum => ({
-  name: album.name,
-  artist: album.artist?.albumArtist || album.artist?.name || '',
-  year: year(album),
-  tracks: album.tracks?.length ?? 0,
-  mbid: album.mbid || undefined,
-  path: `${artistPath(album.artist ?? {})}/album/${album.escapedName}`,
-});
+export { toPluginAlbum, toPluginArtist, toPluginTrack } from './convert.js';
 
 // --- helpers -----------------------------------------------------------------
 
@@ -114,6 +82,15 @@ const resolvedTheme = (): 'light' | 'dark' => {
   if (theme === 'light' || theme === 'dark') return theme;
   return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 };
+
+/** Last.fm methods that only read, such as artist.getInfo. */
+const LASTFM_READ = /^[a-z]+\.(get[a-z]*|search)$/i;
+/** Parameters the host sets itself, never the plugin. */
+const LASTFM_OWN = new Set(['api_key', 'sk', 'api_sig', 'format', 'method']);
+
+/** The app's language, as a primary language subtag such as `en`. */
+const appLanguage = () =>
+  (document.documentElement.lang || 'en').split('-')[0].toLowerCase();
 
 const findTrack = (mdb: MusicDB, id: string) => {
   try {
@@ -268,7 +245,7 @@ export async function createHost(
 
   // what a plugin adds, only as listed in its manifest
   const declared = (
-    point: 'homePanels' | 'nowPlayingActions',
+    point: 'homePanels' | 'nowPlayingActions' | PageActionPoint,
     item: string,
   ) => {
     if (!contributes[point]?.some(contribution => contribution.id === item)) {
@@ -301,6 +278,25 @@ export async function createHost(
   const settingsTarget = settingsEvents();
 
   const prefix = `${id}\u0000`;
+
+  const pageActions = <T>(point: PageActionPoint): PluginPageActions<T> => ({
+    define(action, value) {
+      declared(point, action);
+      register(registry =>
+        (registry[point] as Map<string, unknown>).set(action, value),
+      );
+    },
+    setHidden(action, hidden) {
+      declared(point, action);
+      const key = `${point}:${action}`;
+      register(registry =>
+        hidden ? registry.hidden.add(key) : registry.hidden.delete(key),
+      );
+    },
+  });
+
+  // one dialog at a time
+  let openDialog: PluginDialog | undefined;
 
   const host: PluginHost = {
     apiVersion: PLUGIN_API_VERSION,
@@ -433,6 +429,86 @@ export async function createHost(
         );
       },
     },
+    artistActions: pageActions<PluginArtist>('artistActions'),
+    albumActions: pageActions<PluginAlbum>('albumActions'),
+    dialog: {
+      open({ title, render, styles = [], lang }) {
+        openDialog?.close();
+        const controller = new AbortController();
+        const element = document.createElement('plugin-dialog');
+        element.heading = String(title);
+        element.contentLang = lang;
+        const close = () => {
+          if (controller.signal.aborted) return;
+          controller.abort();
+          element.close();
+          element.remove();
+          if (openDialog === handle) openDialog = undefined;
+        };
+        const handle: PluginDialog = { close, signal: controller.signal };
+        openDialog = handle;
+        if (signal.aborted) {
+          close();
+          return handle;
+        }
+        const own = { signal: controller.signal };
+        element.addEventListener('close', close, own);
+        signal.addEventListener('abort', close, own);
+        globalThis.navigation?.addEventListener('navigatesuccess', close, own);
+        document.body.append(element);
+        void (async () => {
+          await element.show();
+          if (controller.signal.aborted) return;
+          element.adoptStyles(styles);
+          try {
+            await render(element.content, controller.signal);
+          } catch (error) {
+            if (controller.signal.aborted) return;
+            console.error(`${manifest.name}: the dialog failed`, error);
+            element.content.textContent = 'This could not be shown.';
+          }
+        })();
+        return handle;
+      },
+    },
+    lastfm: {
+      get available() {
+        return hasLastfmKey();
+      },
+      async get(method, params = {}) {
+        if (!hasLastfmKey()) throw new Error('This app has no Last.fm key');
+        if (!LASTFM_READ.test(method)) {
+          throw new Error(`lastfm.get() only reads; ${method} does not`);
+        }
+        const own = Object.fromEntries(
+          Object.entries(params)
+            .filter(([key]) => !LASTFM_OWN.has(key))
+            .map(([key, value]) => [key, String(value)]),
+        );
+        const answer = await lastfmRead(method, own);
+        if (answer.error) {
+          throw new Error(
+            `Last.fm ${method} failed: ${String(answer.message ?? answer.error)}`,
+          );
+        }
+        // the answer is shared with the app: hand out a copy
+        return structuredClone(answer);
+      },
+    },
+    musicbrainz: {
+      get: (path, params = {}) => {
+        const own = Object.fromEntries(
+          Object.entries(params)
+            .filter(([key]) => key !== 'fmt')
+            .map(([key, value]) => [key, String(value)]),
+        );
+        return musicbrainzGet(path, own);
+      },
+    },
+    get language() {
+      return appLanguage();
+    },
+    sanitize,
     settings: {
       get: <T extends SettingValue>(key: string) =>
         service.setting(id, key) as T | undefined,

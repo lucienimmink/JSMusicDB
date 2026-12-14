@@ -6,8 +6,9 @@
  * Trust and security).
  *
  * Renaming or removing anything here is a breaking change for plugins: it
- * needs a new major PLUGIN_API_VERSION. Adding is a minor change.
+ * needs a new major version of JSMusicDB. Adding is a minor change.
  */
+import { version } from '../../package.json';
 import type {
   PluginManifest,
   PluginSetting,
@@ -16,10 +17,12 @@ import type {
 export type { PluginManifest, PluginSetting };
 
 /**
- * The version of this API. A plugin's `jsmusicdb` range is checked against
- * it; a plugin whose range does not include it is not loaded.
+ * The version of this API: always the app's own version, so a release that
+ * changes the API is the release plugins name. A plugin's `jsmusicdb` range
+ * is checked against it; a plugin whose range does not include it is not
+ * loaded.
  */
-export const PLUGIN_API_VERSION = '4.7.0';
+export const PLUGIN_API_VERSION: string = version;
 
 export interface PluginTrack {
   id: string;
@@ -161,6 +164,48 @@ export interface PluginAction {
   run(track: PluginTrack | undefined): void | Promise<void>;
 }
 
+/**
+ * A button on the artist page (`artistActions`, with a PluginArtist) or the
+ * album page (`albumActions`, with a PluginAlbum).
+ */
+export interface PluginPageAction<T> {
+  /**
+   * Whether to show the button for this artist or album; true when left
+   * out. Called each time the page shows another one, and the button only
+   * shows once it answers true. `signal` aborts when the page moves on, so
+   * a slow answer for the last artist never shows a button for the next.
+   */
+  available?(subject: T, signal: AbortSignal): boolean | Promise<boolean>;
+  /** Called with the page's artist or album when the button is chosen. */
+  run(subject: T): void | Promise<void>;
+}
+
+export interface PluginPageActions<T> {
+  define(id: string, action: PluginPageAction<T>): void;
+  /** Hides or shows the button on every page, such as from a setting. */
+  setHidden(id: string, hidden: boolean): void;
+}
+
+export interface PluginDialogOptions {
+  /** The title in the dialog's header bar. */
+  title: string;
+  /**
+   * Renders the content into `container`, which is in the dialog's shadow
+   * root. `signal` aborts when the dialog closes.
+   */
+  render(container: HTMLElement, signal: AbortSignal): void | Promise<void>;
+  /** Stylesheets for the content, next to `host.styles`. */
+  styles?: CSSStyleSheet[];
+  /** The language of the content, such as `en`, for screen readers. */
+  lang?: string;
+}
+
+export interface PluginDialog {
+  close(): void;
+  /** Aborts when the dialog closes, however it closes. */
+  readonly signal: AbortSignal;
+}
+
 export type SettingValue = boolean | number | string;
 
 export interface PluginSettings {
@@ -212,6 +257,46 @@ export interface PluginHost {
     /** Hides or shows the button, such as when there is nothing to show. */
     setHidden(id: string, hidden: boolean): void;
   };
+  /** Buttons on the artist page. Only ids in the manifest. */
+  artistActions: PluginPageActions<PluginArtist>;
+  /** Buttons on the album page. Only ids in the manifest. */
+  albumActions: PluginPageActions<PluginAlbum>;
+  /**
+   * The app's own dialog, with a header bar and a close button. It closes
+   * on Escape, a click outside, going to another page, and when the plugin
+   * stops. One at a time: opening another closes the first.
+   */
+  dialog: { open(options: PluginDialogOptions): PluginDialog };
+  /**
+   * Last.fm reads with the app's API key, which plugins never see.
+   * `available` is false in a build without a key; `get` then throws.
+   * Only methods that read (`*.get…` and `*.search`).
+   */
+  lastfm: {
+    readonly available: boolean;
+    get(
+      method: string,
+      params?: Record<string, string>,
+    ): Promise<Record<string, unknown>>;
+  };
+  /**
+   * MusicBrainz reads, such as `get('/artist/{mbid}', { inc: 'url-rels' })`,
+   * through the app's queue: at most one call a second, for the app and
+   * every plugin together, retried when MusicBrainz is busy.
+   */
+  musicbrainz: {
+    get(
+      path: string,
+      params?: Record<string, string>,
+    ): Promise<Record<string, unknown>>;
+  };
+  /** The app's language, such as `en`. */
+  readonly language: string;
+  /**
+   * Keeps the paragraphs, line breaks, lists, emphasis and http(s) links of
+   * outside HTML, and drops everything else. Links open in a new tab.
+   */
+  sanitize(html: string): string;
   /** The values of the settings in the manifest. */
   settings: PluginSettings;
   /** A key-value store of the plugin's own. */

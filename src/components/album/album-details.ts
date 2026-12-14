@@ -15,6 +15,9 @@ import './album-art-overlay';
 import type { AlbumArtOverlay } from './album-art-overlay';
 import type { AlbumArt } from '../album-art/album-art';
 import { hqIcon } from '../icons/hq';
+import { toPluginAlbum } from '../../plugins/convert';
+import type { PluginAlbum } from '../../plugins/api.js';
+import '../plugins/plugin-page-actions';
 import musicdb from '../musicdb';
 import '../track/track';
 import { styleMap } from 'lit/directives/style-map.js';
@@ -53,6 +56,18 @@ export class AlbumDetails extends LitElement {
   private heroArt: string | null = null;
 
   static readonly SCROLLOFFSET = 160;
+
+  /** The album as plugins' buttons get it, made once per album. */
+  private subjectOf?: unknown;
+  private subject?: PluginAlbum;
+  private get pluginSubject() {
+    const album = this.details.value;
+    if (album !== this.subjectOf) {
+      this.subjectOf = album;
+      this.subject = album ? toPluginAlbum(album) : undefined;
+    }
+    return this.subject;
+  }
 
   protected readonly settingsService = new ServiceConsumer(
     this,
@@ -125,6 +140,10 @@ export class AlbumDetails extends LitElement {
       <button class="btn btn-secondary" @click=${this._queueAlbum}>
         Queue <span>album</span>
       </button>
+      <plugin-page-actions
+        point="albumActions"
+        .subject=${this.pluginSubject}
+      ></plugin-page-actions>
     </h4>`;
   }
   private _renderDetails() {

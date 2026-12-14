@@ -1,50 +1,55 @@
-import { fetchWithTimeout, sleep } from '../../../utils/fetch';
+import { fetchWithTimeout } from '../../../utils/fetch';
+import { MUSICBRAINZ, musicbrainzFetch } from '../../../utils/musicbrainz';
 const LASTFMAPIKEY = import.meta.env.VITE_LASTFM_APIKEY;
 
-const MUSICBRAINZ_MAX_ATTEMPTS = 3;
-const MUSICBRAINZ_RETRY_DELAY = 1000;
-const MUSICBRAINZ_MAX_RETRY_DELAY = 30000;
+/** Last.fm answers kept for a while, so the art and plugins share them. */
+const LASTFM_CACHE_SIZE = 100;
+const lastfmAnswers = new Map<string, Promise<Record<string, unknown>>>();
 
-const retryDelay = (response: Response, retryNumber: number) => {
-  const retryAfter = response.headers.get('Retry-After');
-  if (retryAfter) {
-    const seconds = Number(retryAfter);
-    if (Number.isFinite(seconds) && seconds >= 0) {
-      return Math.min(seconds * 1000, MUSICBRAINZ_MAX_RETRY_DELAY);
-    }
+/** Whether this build has a Last.fm API key. */
+export const hasLastfmKey = () => !!LASTFMAPIKEY;
 
-    const retryAt = Date.parse(retryAfter);
-    if (!Number.isNaN(retryAt)) {
-      return Math.min(
-        Math.max(0, retryAt - Date.now()),
-        MUSICBRAINZ_MAX_RETRY_DELAY,
-      );
-    }
+/**
+ * Reads a Last.fm method, such as `artist.getinfo`, with the app's API key.
+ * The same question asked again gets the same answer, so the album art and
+ * the plugins ask Last.fm once. An answer with an error is not kept.
+ */
+export const lastfmRead = (
+  method: string,
+  params: Record<string, string> = {},
+): Promise<Record<string, unknown>> => {
+  if (!LASTFMAPIKEY) {
+    return Promise.reject(
+      new Error('no last.fm api key provided, cannot use provider'),
+    );
   }
+  const question = new URLSearchParams({
+    ...params,
+    method: method.toLowerCase(),
+  });
+  question.sort();
+  const key = question.toString();
+  const known = lastfmAnswers.get(key);
+  if (known) return known;
 
-  return Math.min(
-    MUSICBRAINZ_RETRY_DELAY * 2 ** (retryNumber - 1),
-    MUSICBRAINZ_MAX_RETRY_DELAY,
-  );
-};
-
-const fetchMusicBrainzArtist = async (url: string) => {
-  for (let attempt = 1; attempt <= MUSICBRAINZ_MAX_ATTEMPTS; attempt++) {
-    const response = await fetchWithTimeout(url, { timeout: 10000 });
-    if (response.status !== 503) return response;
-    if (attempt === MUSICBRAINZ_MAX_ATTEMPTS) {
-      throw new Error(
-        `MusicBrainz artist request failed with status 503 after ${attempt} attempts`,
-      );
-    }
-
-    const delay = retryDelay(response, attempt);
-    if (delay > 0) {
-      await sleep(delay);
-    }
+  const searchParams = new URLSearchParams(question);
+  searchParams.set('api_key', LASTFMAPIKEY);
+  searchParams.set('format', 'json');
+  const answer = (async () => {
+    const response = await fetchWithTimeout(
+      `https://ws.audioscrobbler.com/2.0/?${searchParams}`,
+      { timeout: 10000 },
+    );
+    const json = (await response.json()) as Record<string, unknown>;
+    if (!response.ok || json.error) lastfmAnswers.delete(key);
+    return json;
+  })();
+  answer.catch(() => lastfmAnswers.delete(key));
+  lastfmAnswers.set(key, answer);
+  if (lastfmAnswers.size > LASTFM_CACHE_SIZE) {
+    lastfmAnswers.delete(lastfmAnswers.keys().next().value!);
   }
-
-  throw new Error('MusicBrainz artist request exhausted its retry attempts');
+  return answer;
 };
 
 const getMetaInfo = async ({
@@ -53,34 +58,19 @@ const getMetaInfo = async ({
 }: {
   artist: string;
   album: string;
-}) => {
-  if (!LASTFMAPIKEY)
-    throw Error('no last.fm api key provided, cannot use provider');
-  const searchParams = new URLSearchParams();
-  searchParams.set('api_key', LASTFMAPIKEY);
-  searchParams.set('artist', artist);
-  searchParams.set('format', 'json');
-  searchParams.set('autoCorrect', 'true');
+}): Promise<any> => {
   if (album) {
-    searchParams.set('method', 'album.getinfo');
-    searchParams.set('album', album);
-  } else {
-    searchParams.set('method', 'artist.getinfo');
+    return lastfmRead('album.getinfo', { artist, album, autocorrect: '1' });
   }
-  const response = await fetchWithTimeout(
-    `https://ws.audioscrobbler.com/2.0/?${searchParams}`,
-    { timeout: 10000 },
-  );
-  const json = await response.json();
-  return json;
+  return lastfmRead('artist.getinfo', { artist, autocorrect: '1' });
 };
 
 const getMBID = async (artist: string) => {
   const searchParams = new URLSearchParams();
   searchParams.set('fmt', 'json');
   searchParams.set('query', artist);
-  const response = await fetchMusicBrainzArtist(
-    `https://musicbrainz.org/ws/2/artist/?${searchParams}`,
+  const response = await musicbrainzFetch(
+    `${MUSICBRAINZ}/artist/?${searchParams}`,
   );
   const { artists } = await response.json();
   return artists[0].id;
