@@ -5,6 +5,11 @@ import { normalizeApiError, NodeMp3StreamNetworkError } from './errors';
 export type RsaPublicKey = components['schemas']['RsaPublicKey'];
 export type CreateMediaRequest = components['schemas']['CreateMediaRequest'];
 export type CreateMediaResponse = components['schemas']['CreateMediaResponse'];
+export type PluginManifest = components['schemas']['PluginManifest'];
+export type PluginContributions = components['schemas']['PluginContributions'];
+export type PluginSetting = components['schemas']['PluginSetting'];
+export type ServerPlugin = components['schemas']['Plugin'];
+export type PluginList = components['schemas']['PluginList'];
 
 const clientFor = (server: string) =>
   createNodeMp3StreamClient({ baseUrl: server });
@@ -116,6 +121,84 @@ export const createMediaResource = async (
     throw new Error('node-mp3stream returned a JWT in the media URL');
   }
   return data;
+};
+
+/**
+ * Every plugin installed on the server, and whether this account may manage
+ * them. Null when the server has no plugin support (an answer of 404).
+ */
+export const listPlugins = async (
+  server: string,
+): Promise<PluginList | null> => {
+  const { data, error, response } = await clientFor(server).GET('/api/plugins');
+  if (response.status === 404) return null;
+  if (!response.ok)
+    throw await normalizeApiError(response, 'Unable to list plugins', error);
+  if (!data)
+    throw await normalizeApiError(response, 'Malformed plugin list response');
+  return data;
+};
+
+/** The problems the server found in a rejected plugin zip. */
+export const pluginProblems = (error: unknown): string[] => {
+  const details = (error as { details?: unknown })?.details as
+    { error?: { details?: { problems?: unknown } } } | undefined;
+  const problems = details?.error?.details?.problems;
+  return Array.isArray(problems)
+    ? problems.filter(
+        (problem): problem is string => typeof problem === 'string',
+      )
+    : [];
+};
+
+/** Installs a plugin zip, or updates the plugin with its id. */
+export const installPlugin = async (
+  server: string,
+  zip: Blob,
+): Promise<ServerPlugin> => {
+  const form = new FormData();
+  form.append('file', zip);
+  const { data, error, response } = await clientFor(server).POST(
+    '/api/plugins',
+    // a FormData body is sent as it is, with its own Content-Type
+    { body: form as never },
+  );
+  if (!response.ok)
+    throw await normalizeApiError(response, 'Unable to install plugin', error);
+  if (!data)
+    throw await normalizeApiError(response, 'Malformed plugin response');
+  return data;
+};
+
+/** Turns a plugin on or off for everyone on the server. */
+export const setPluginEnabled = async (
+  server: string,
+  pluginId: string,
+  enabled: boolean,
+): Promise<ServerPlugin> => {
+  const { data, error, response } = await clientFor(server).PUT(
+    '/api/plugins/{pluginId}/enabled',
+    { params: { path: { pluginId } }, body: { enabled } },
+  );
+  if (!response.ok)
+    throw await normalizeApiError(
+      response,
+      `Unable to ${enabled ? 'enable' : 'disable'} plugin`,
+      error,
+    );
+  if (!data)
+    throw await normalizeApiError(response, 'Malformed plugin response');
+  return data;
+};
+
+/** Removes a plugin and its files from the server. */
+export const removePlugin = async (server: string, pluginId: string) => {
+  const { error, response } = await clientFor(server).DELETE(
+    '/api/plugins/{pluginId}',
+    { params: { path: { pluginId } }, parseAs: 'text' },
+  );
+  if (!response.ok)
+    throw await normalizeApiError(response, 'Unable to remove plugin', error);
 };
 
 export {

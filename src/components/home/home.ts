@@ -26,6 +26,7 @@ import { hqIcon } from '../icons/hq';
 import musicdb from '../musicdb';
 
 import '../album/album-in-grid';
+import '../plugins/plugin-home-panels';
 import '../album-art/album-art';
 import { RecentlyPlayedController } from './recently-played-controller';
 import { LOCALE, getRelativeTime } from '../../utils/date';
@@ -338,7 +339,8 @@ export class HomeNav extends LitElement {
   }
 
   render() {
-    // live listening first, then this week's summary of it
+    // live listening first, then this week's summary of it, then what
+    // plugins add
     return html`
       ${this._renderRecentTracks()}
       ${
@@ -348,6 +350,7 @@ export class HomeNav extends LitElement {
             </div>`
           : nothing
       }
+      <plugin-home-panels></plugin-home-panels>
       ${this._renderRecentlyAdded()} ${this._renderNewReleases()}
     `;
   }

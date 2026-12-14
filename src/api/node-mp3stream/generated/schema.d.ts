@@ -262,7 +262,9 @@ export interface paths {
          *     - `playback.ended`
          *     - `playback.error`
          *
-         *     Playback events use a common envelope containing:
+         *     - `plugins.changed`
+         *
+         *     Events use a common envelope containing:
          *
          *     - eventId
          *     - timestamp
@@ -275,6 +277,11 @@ export interface paths {
          *
          *     After reconnect, the client should retrieve the latest renderer
          *     list and active renderer state through the REST API where needed.
+         *     It should also read `GET /api/plugins` again.
+         *
+         *     `plugins.changed` carries no manifest (see
+         *     `PluginsChangedEventData`). Clients read `GET /api/plugins` again,
+         *     which also answers whether they may see disabled plugins.
          */
         get: operations["subscribeToEvents"];
         put?: never;
@@ -547,6 +554,144 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/plugins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List installed plugins
+         * @description Lists the installed plugins. Accounts that may manage plugins
+         *     (`canManage` is `true`) get every installed plugin, enabled or not,
+         *     so they can see the disabled ones. Other accounts get only the
+         *     enabled plugins, so the list does not tell them which other plugins
+         *     a server has.
+         *
+         *     `canManage` says whether this account may change plugins, so the
+         *     client knows whether to show the upload and enable controls.
+         *
+         *     `baseUrl` is relative to the server. JSMusicDB imports a plugin's
+         *     entry from:
+         *
+         *         new URL(manifest.entry, serverUrl + baseUrl)
+         *
+         *     A server without plugin support answers `404`; clients treat that
+         *     as "no plugins".
+         */
+        get: operations["listPlugins"];
+        put?: never;
+        /**
+         * Install or update a plugin
+         * @description Plugin managers only.
+         *
+         *     Installs a new plugin, or replaces an installed plugin with the same
+         *     `id` and a different version.
+         *
+         *     A new plugin starts **disabled**, so nobody runs code the manager
+         *     has not looked at. An update keeps the enabled state.
+         *
+         *     When the zip or its manifest is rejected, the `400` answer lists
+         *     every problem found in `error.details.problems`, so the manager can
+         *     fix them all at once.
+         */
+        post: operations["installPlugin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plugins/{pluginId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a plugin
+         * @description Plugin managers only. Removes the plugin and its files.
+         */
+        delete: operations["removePlugin"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plugins/{pluginId}/enabled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Enable or disable a plugin
+         * @description Plugin managers only. Turns a plugin on or off for everyone on the
+         *     server.
+         *
+         *     A device can still turn an enabled plugin off for itself; that
+         *     never reaches the server.
+         */
+        put: operations["setPluginEnabled"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/plugins/{pluginId}/{version}/{file}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a file of an enabled plugin
+         * @description Serves one file of an installed, enabled plugin.
+         *
+         *     No authentication is required: plugin files are code and assets,
+         *     never personal data, and browsers load them with `import()`, which
+         *     cannot send an `Authorization` header.
+         *
+         *     `{file}` may contain `/` and span several path segments (for
+         *     example `pages/lyrics-page.js`); the server matches the rest of the
+         *     path. See the `PluginFile` parameter.
+         *
+         *     The `Content-Type` is taken from the file's extension:
+         *
+         *     | Extension | `Content-Type`              |
+         *     | --------- | --------------------------- |
+         *     | `.js`     | `text/javascript`           |
+         *     | `.css`    | `text/css`                  |
+         *     | `.json`   | `application/json`          |
+         *     | `.svg`    | `image/svg+xml`             |
+         *     | `.png`    | `image/png`                 |
+         *     | `.webp`   | `image/webp`                |
+         *     | `.woff2`  | `font/woff2`                |
+         *     | `.txt`    | `text/plain; charset=utf-8` |
+         *     | `.md`     | `text/markdown`             |
+         *
+         *     Because the URL contains the plugin's version, the file at a given
+         *     URL never changes and may be cached for good.
+         */
+        get: operations["getPluginFile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/version": {
         parameters: {
             query?: never;
@@ -789,6 +934,274 @@ export interface components {
             /** @enum {string} */
             status: "ready" | "scanning" | "error";
         };
+        /**
+         * @description A plugin's id: lowercase letters and digits, in groups joined by
+         *     single hyphens.
+         * @example lyrics
+         */
+        PluginIdentifier: string;
+        /**
+         * @description A semantic version without build metadata, such as `1.2.0` or
+         *     `2.0.0-beta.1`.
+         * @example 1.0.0
+         */
+        PluginSemanticVersion: string;
+        /**
+         * @description A relative path to an `.svg`, `.png` or `.webp` file in the plugin
+         *     zip.
+         * @example icon.svg
+         */
+        PluginIconPath: string;
+        PluginContributionTitle: string;
+        /**
+         * @description The contents of a plugin's `plugin.json`.
+         *
+         *     node-mp3stream validates uploads against this schema, JSMusicDB
+         *     takes its types from it, and the plugin template publishes it as a
+         *     JSON Schema for editors.
+         *
+         *     Unknown properties are rejected, so a typo in a manifest is caught
+         *     at upload.
+         * @example {
+         *       "id": "lyrics",
+         *       "name": "Lyrics",
+         *       "version": "1.0.0",
+         *       "description": "Shows synced lyrics for the playing track.",
+         *       "jsmusicdb": "^4.6",
+         *       "entry": "lyrics.js",
+         *       "author": "Jane Doe",
+         *       "homepage": "https://example.org/jsmusicdb-lyrics",
+         *       "icon": "icon.svg",
+         *       "permissions": [
+         *         "playback:read",
+         *         "network:host"
+         *       ],
+         *       "contributes": {
+         *         "pages": [
+         *           {
+         *             "path": "/lyrics",
+         *             "title": "Lyrics",
+         *             "icon": "icon.svg"
+         *           }
+         *         ],
+         *         "nowPlayingActions": [
+         *           {
+         *             "id": "show-lyrics",
+         *             "title": "Show lyrics"
+         *           }
+         *         ],
+         *         "settings": [
+         *           {
+         *             "type": "boolean",
+         *             "key": "showTranslation",
+         *             "title": "Show translation",
+         *             "default": false
+         *           },
+         *           {
+         *             "type": "number",
+         *             "key": "fontSize",
+         *             "title": "Font size",
+         *             "subtitle": "In pixels",
+         *             "min": 12,
+         *             "max": 48,
+         *             "step": 2,
+         *             "default": 18
+         *           },
+         *           {
+         *             "type": "choice",
+         *             "key": "source",
+         *             "title": "Lyrics source",
+         *             "options": [
+         *               "server",
+         *               "online"
+         *             ],
+         *             "default": "online"
+         *           },
+         *           {
+         *             "type": "text",
+         *             "key": "apiKey",
+         *             "title": "API key",
+         *             "maxLength": 128,
+         *             "default": ""
+         *           }
+         *         ]
+         *       }
+         *     }
+         */
+        PluginManifest: {
+            id: components["schemas"]["PluginIdentifier"];
+            /** @example Lyrics */
+            name: string;
+            version: components["schemas"]["PluginSemanticVersion"];
+            /** @example Shows synced lyrics for the playing track. */
+            description: string;
+            /**
+             * @description A semver range of the JSMusicDB plugin API that the plugin
+             *     works with.
+             * @example ^4.6
+             */
+            jsmusicdb: string;
+            /**
+             * @description A relative path to the `.js` file in the zip that JSMusicDB
+             *     imports.
+             * @example lyrics.js
+             */
+            entry: string;
+            /** @example Jane Doe */
+            author?: string;
+            /**
+             * Format: uri
+             * @description An `https` URL.
+             * @example https://example.org/jsmusicdb-lyrics
+             */
+            homepage?: string;
+            icon?: components["schemas"]["PluginIconPath"];
+            /**
+             * @description What the plugin needs, as `{area}:{scope}`.
+             * @example [
+             *       "playback:read",
+             *       "network:host"
+             *     ]
+             */
+            permissions?: string[];
+            contributes?: components["schemas"]["PluginContributions"];
+        };
+        PluginPageContribution: {
+            /** @example /lyrics */
+            path: string;
+            title: components["schemas"]["PluginContributionTitle"];
+            icon?: components["schemas"]["PluginIconPath"];
+        };
+        PluginItemContribution: {
+            id: components["schemas"]["PluginIdentifier"];
+            title: components["schemas"]["PluginContributionTitle"];
+            icon?: components["schemas"]["PluginIconPath"];
+        };
+        /**
+         * @description One array per extension point. Unknown extension points are
+         *     rejected; adding one is a minor change to this spec.
+         */
+        PluginContributions: {
+            pages?: components["schemas"]["PluginPageContribution"][];
+            homePanels?: components["schemas"]["PluginItemContribution"][];
+            nowPlayingActions?: components["schemas"]["PluginItemContribution"][];
+            nowPlayingOverlays?: components["schemas"]["PluginItemContribution"][];
+            artistActions?: components["schemas"]["PluginItemContribution"][];
+            albumActions?: components["schemas"]["PluginItemContribution"][];
+            trackActions?: components["schemas"]["PluginItemContribution"][];
+            settingsPages?: components["schemas"]["PluginItemContribution"][];
+            playlistSources?: components["schemas"]["PluginItemContribution"][];
+            settings?: components["schemas"]["PluginSetting"][];
+        };
+        /** @example showTranslation */
+        PluginSettingKey: string;
+        /** @description A setting the plugin offers, by `type`. */
+        PluginSetting: components["schemas"]["PluginBooleanSetting"] | components["schemas"]["PluginNumberSetting"] | components["schemas"]["PluginChoiceSetting"] | components["schemas"]["PluginTextSetting"];
+        PluginBooleanSetting: {
+            /**
+             * @description discriminator enum property added by openapi-typesafe
+             * @enum {string}
+             */
+            type: "boolean";
+            key: components["schemas"]["PluginSettingKey"];
+            title: components["schemas"]["PluginContributionTitle"];
+            subtitle?: string;
+            default: boolean;
+        };
+        PluginNumberSetting: {
+            /**
+             * @description discriminator enum property added by openapi-typesafe
+             * @enum {string}
+             */
+            type: "number";
+            key: components["schemas"]["PluginSettingKey"];
+            title: components["schemas"]["PluginContributionTitle"];
+            subtitle?: string;
+            min: number;
+            max: number;
+            step?: number;
+            /** @description Between `min` and `max`. */
+            default: number;
+        };
+        PluginChoiceSetting: {
+            /**
+             * @description discriminator enum property added by openapi-typesafe
+             * @enum {string}
+             */
+            type: "choice";
+            key: components["schemas"]["PluginSettingKey"];
+            title: components["schemas"]["PluginContributionTitle"];
+            subtitle?: string;
+            options: string[];
+            /** @description One of `options`. */
+            default: string;
+        };
+        PluginTextSetting: {
+            /**
+             * @description discriminator enum property added by openapi-typesafe
+             * @enum {string}
+             */
+            type: "text";
+            key: components["schemas"]["PluginSettingKey"];
+            title: components["schemas"]["PluginContributionTitle"];
+            subtitle?: string;
+            maxLength?: number;
+            default: string;
+        };
+        Plugin: {
+            manifest: components["schemas"]["PluginManifest"];
+            /** @description Whether the plugin is enabled for everyone on the server. */
+            enabled: boolean;
+            /**
+             * Format: date-time
+             * @example 2026-12-14T10:12:00.000Z
+             */
+            installedAt: string;
+            /**
+             * @description Where the plugin's files are served, relative to the server.
+             *     Ends in `/`. It contains the plugin's version and never a token.
+             * @example /plugins/lyrics/1.0.0/
+             */
+            baseUrl: string;
+        };
+        PluginList: {
+            /**
+             * @description Whether this account may install, enable, disable or remove
+             *     plugins.
+             */
+            canManage: boolean;
+            /**
+             * @description For accounts that may manage plugins, every installed plugin,
+             *     enabled or not. For other accounts, only the enabled plugins.
+             */
+            plugins: components["schemas"]["Plugin"][];
+        };
+        /**
+         * @description Data of the `plugins.changed` event. It carries no manifest:
+         *     clients read `GET /api/plugins` again. `version` is present for
+         *     every change except `removed`.
+         */
+        PluginsChangedEventData: {
+            /** @enum {string} */
+            change: "installed" | "updated" | "enabled" | "disabled";
+            id: components["schemas"]["PluginIdentifier"];
+            version: components["schemas"]["PluginSemanticVersion"];
+        } | {
+            /** @constant */
+            change: "removed";
+            id: components["schemas"]["PluginIdentifier"];
+        };
+        PluginInvalidErrorResponse: {
+            error: {
+                /** @constant */
+                code: "PLUGIN_INVALID";
+                message: string;
+                details: {
+                    /** @description Every problem found in the zip or its manifest. */
+                    problems: string[];
+                };
+            };
+        };
     };
     responses: {
         /** @description Invalid request parameters or payload. */
@@ -800,13 +1213,6 @@ export interface components {
         };
         /** @description Authentication is required or the supplied Bearer token is invalid. */
         Unauthorized: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content?: never;
-        };
-        /** @description Access to the requested resource is forbidden. */
-        Forbidden: {
             headers: {
                 [name: string]: unknown;
             };
@@ -1008,6 +1414,83 @@ export interface components {
                 "application/json": components["schemas"]["ErrorResponse"];
             };
         };
+        /**
+         * @description The plugin zip or its manifest was rejected. Every problem found is
+         *     listed in `error.details.problems`.
+         */
+        PluginInvalid: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "PLUGIN_INVALID",
+                 *         "message": "The plugin was not installed",
+                 *         "details": {
+                 *           "problems": [
+                 *             "plugin.json: id must match ^[a-z0-9]+(-[a-z0-9]+)*$",
+                 *             "lyrics.js: files of this type are not allowed"
+                 *           ]
+                 *         }
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["PluginInvalidErrorResponse"];
+            };
+        };
+        /** @description This account may not manage plugins. */
+        PluginForbidden: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "PLUGIN_FORBIDDEN",
+                 *         "message": "This account may not manage plugins."
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description No plugin with this id is installed. */
+        PluginNotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "PLUGIN_NOT_FOUND",
+                 *         "message": "Plugin was not found."
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description A plugin with this id and version is installed already. */
+        PluginConflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "PLUGIN_ALREADY_INSTALLED",
+                 *         "message": "Lyrics 1.0.0 is installed already."
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
         /** @description Internal API error. */
         ApiInternalError: {
             headers: {
@@ -1035,6 +1518,29 @@ export interface components {
          * @example dlna:uuid:abc123
          */
         TargetId: string;
+        /**
+         * @description The plugin's `id`, as in its manifest.
+         * @example lyrics
+         */
+        PluginId: components["schemas"]["PluginIdentifier"];
+        /**
+         * @description The plugin's version, as in its manifest: a semantic version
+         *     without build metadata.
+         * @example 1.0.0
+         */
+        PluginVersion: components["schemas"]["PluginSemanticVersion"];
+        /**
+         * @description A relative path to a file inside the plugin.
+         *
+         *     It may contain `/`, for plugins with folders
+         *     (`pages/lyrics-page.js`), and then spans several path segments.
+         *     OpenAPI cannot express a path parameter that spans segments, so the
+         *     server matches the rest of the path. Generated clients
+         *     percent-encode the `/`; JSMusicDB does not build these URLs through
+         *     a generated client, only through `import()`.
+         * @example pages/lyrics-page.js
+         */
+        PluginFile: string;
     };
     requestBodies: never;
     headers: never;
@@ -1712,6 +2218,265 @@ export interface operations {
             404: components["responses"]["PlaybackTargetNotFound"];
             500: components["responses"]["ApiInternalError"];
             504: components["responses"]["PlaybackTimeout"];
+        };
+    };
+    listPlugins: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Installed plugins. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "canManage": true,
+                     *       "plugins": [
+                     *         {
+                     *           "manifest": {
+                     *             "id": "lyrics",
+                     *             "name": "Lyrics",
+                     *             "version": "1.0.0",
+                     *             "description": "Shows synced lyrics for the playing track.",
+                     *             "jsmusicdb": "^4.6",
+                     *             "entry": "lyrics.js",
+                     *             "icon": "icon.svg",
+                     *             "permissions": [
+                     *               "playback:read",
+                     *               "network:host"
+                     *             ],
+                     *             "contributes": {
+                     *               "pages": [
+                     *                 {
+                     *                   "path": "/lyrics",
+                     *                   "title": "Lyrics",
+                     *                   "icon": "icon.svg"
+                     *                 }
+                     *               ],
+                     *               "nowPlayingActions": [
+                     *                 {
+                     *                   "id": "show-lyrics",
+                     *                   "title": "Show lyrics"
+                     *                 }
+                     *               ]
+                     *             }
+                     *           },
+                     *           "enabled": true,
+                     *           "installedAt": "2026-12-14T10:12:00.000Z",
+                     *           "baseUrl": "/plugins/lyrics/1.0.0/"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["PluginList"];
+                };
+            };
+            401: components["responses"]["ApiUnauthorized"];
+            500: components["responses"]["ApiInternalError"];
+        };
+    };
+    installPlugin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description The plugin zip, with `plugin.json` at its root.
+                     */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description An installed plugin was updated to a new version. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Plugin"];
+                };
+            };
+            /** @description A new plugin was installed. It is disabled. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "manifest": {
+                     *         "id": "lyrics",
+                     *         "name": "Lyrics",
+                     *         "version": "1.0.0",
+                     *         "description": "Shows synced lyrics for the playing track.",
+                     *         "jsmusicdb": "^4.6",
+                     *         "entry": "lyrics.js"
+                     *       },
+                     *       "enabled": false,
+                     *       "installedAt": "2026-12-14T10:12:00.000Z",
+                     *       "baseUrl": "/plugins/lyrics/1.0.0/"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Plugin"];
+                };
+            };
+            400: components["responses"]["PluginInvalid"];
+            401: components["responses"]["ApiUnauthorized"];
+            403: components["responses"]["PluginForbidden"];
+            409: components["responses"]["PluginConflict"];
+            413: components["responses"]["PayloadTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            500: components["responses"]["ApiInternalError"];
+        };
+    };
+    removePlugin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The plugin's `id`, as in its manifest.
+                 * @example lyrics
+                 */
+                pluginId: components["parameters"]["PluginId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Plugin removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["ApiUnauthorized"];
+            403: components["responses"]["PluginForbidden"];
+            404: components["responses"]["PluginNotFound"];
+            500: components["responses"]["ApiInternalError"];
+        };
+    };
+    setPluginEnabled: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The plugin's `id`, as in its manifest.
+                 * @example lyrics
+                 */
+                pluginId: components["parameters"]["PluginId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "enabled": true
+                 *     }
+                 */
+                "application/json": {
+                    enabled: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description The plugin, with its new enabled state. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Plugin"];
+                };
+            };
+            400: components["responses"]["ApiBadRequest"];
+            401: components["responses"]["ApiUnauthorized"];
+            403: components["responses"]["PluginForbidden"];
+            404: components["responses"]["PluginNotFound"];
+            500: components["responses"]["ApiInternalError"];
+        };
+    };
+    getPluginFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The plugin's `id`, as in its manifest.
+                 * @example lyrics
+                 */
+                pluginId: components["parameters"]["PluginId"];
+                /**
+                 * @description The plugin's version, as in its manifest: a semantic version
+                 *     without build metadata.
+                 * @example 1.0.0
+                 */
+                version: components["parameters"]["PluginVersion"];
+                /**
+                 * @description A relative path to a file inside the plugin.
+                 *
+                 *     It may contain `/`, for plugins with folders
+                 *     (`pages/lyrics-page.js`), and then spans several path segments.
+                 *     OpenAPI cannot express a path parameter that spans segments, so the
+                 *     server matches the rest of the path. Generated clients
+                 *     percent-encode the `/`; JSMusicDB does not build these URLs through
+                 *     a generated client, only through `import()`.
+                 * @example pages/lyrics-page.js
+                 */
+                file: components["parameters"]["PluginFile"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The plugin file. */
+            200: {
+                headers: {
+                    "X-Content-Type-Options"?: "nosniff";
+                    "Cache-Control"?: "public, max-age=31536000, immutable";
+                    "Access-Control-Allow-Origin"?: "*";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/javascript": string;
+                    "text/css": string;
+                    "application/json": unknown;
+                    "image/svg+xml": string;
+                    "image/png": string;
+                    "image/webp": string;
+                    "font/woff2": string;
+                    "text/plain": string;
+                    "text/markdown": string;
+                };
+            };
+            /**
+             * @description The file, plugin or version is not there, or the plugin is
+             *     disabled. The answer is the same in each case, so it does not
+             *     tell anyone which plugins a server has.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     getVersion: {

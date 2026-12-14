@@ -37,6 +37,8 @@ const renderCallback = (
 const BROWSE = '/browse{/:artist}?{/:album}?';
 // Listening history, with the period in the address: /history/month.
 const HISTORY = '/history{/:period}?';
+// A plugin's pages: /plugins/lyrics, /plugins/lyrics/settings and so on.
+const PLUGIN = '/plugins/:plugin{/*}?';
 
 export default (controller: LitMusicdb) =>
   new Routes(controller, [
@@ -254,6 +256,20 @@ export default (controller: LitMusicdb) =>
         ),
       enter: async () => {
         await import('./components/history/history');
+        return true;
+      },
+    },
+    {
+      name: 'plugin',
+      pattern: new URLPattern({ pathname: PLUGIN }),
+      render: () =>
+        renderCallback(
+          html`<plugin-page .route=${controller.outletRoute}></plugin-page>`,
+          PLUGIN,
+          controller,
+        ),
+      enter: async () => {
+        await import('./components/plugins/plugin-page');
         return true;
       },
     },

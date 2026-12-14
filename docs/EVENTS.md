@@ -28,6 +28,7 @@ lives now.
 | `NavigationService` | Routing, search and dialog requests, scroll lock, page title      |
 | `LibraryService`    | Collection refreshes, library scan progress, SSE connection state |
 | `SessionService`    | Account changes: sign-in, skip, unlink and sign-out               |
+| `PluginService`     | The server's plugins, their state and what running plugins add    |
 
 The `<lit-player>` element owns the `<audio>` element. It attaches itself to
 `PlayerService` as the `PlayerController` while it is connected, so commands

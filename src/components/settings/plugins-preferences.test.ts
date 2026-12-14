@@ -1,0 +1,97 @@
+// @vitest-environment happy-dom
+import { ContextProvider } from '@lit/context';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { PluginList } from '../../api/node-mp3stream/index.js';
+
+vi.mock('idb-keyval', () => ({
+  createStore: () => ({}),
+  get: async () => undefined,
+  set: async () => {},
+}));
+
+const { pluginContext } = await import('../../services/contexts');
+const { PluginService } = await import('../../services/plugin-service');
+await import('./plugins-preferences');
+
+class TestRoot extends HTMLElement {}
+customElements.define('plugins-preferences-test-root', TestRoot);
+
+const zip = () =>
+  new File(['PK'], 'starter-1.0.0.zip', { type: 'application/zip' });
+
+/** The page over a server whose list is `list`. */
+const render = async (list: PluginList | null) => {
+  const install = vi.fn(async () => ({
+    manifest: {
+      id: 'starter',
+      name: 'Starter',
+      version: '1.0.0',
+      description: 'An example',
+      jsmusicdb: '^4.7',
+      entry: 'index.js',
+    },
+    enabled: false,
+    installedAt: '2026-12-14T10:00:00.000Z',
+    baseUrl: '/plugins/starter/1.0.0/',
+  }));
+  const service = new PluginService({
+    api: {
+      server: async () => 'https://music.example',
+      list: async () => list,
+      install,
+      setEnabled: vi.fn(),
+      remove: vi.fn(),
+    },
+    whenIdle: () => {},
+  });
+  const root = new TestRoot();
+  new ContextProvider(root, { context: pluginContext, initialValue: service });
+  document.body.append(root);
+  const page = document.createElement('plugins-preferences');
+  root.append(page);
+  await service.refresh();
+  await (page as unknown as { updateComplete: Promise<void> }).updateComplete;
+  return { page, install };
+};
+
+afterEach(() => document.body.replaceChildren());
+
+describe('Preferences › Plugins', () => {
+  it('lets a plugin manager install the first plugin', async () => {
+    const { page, install } = await render({ canManage: true, plugins: [] });
+    const root = page.shadowRoot!;
+
+    expect(root.querySelector('.status-title')?.textContent).toBe(
+      'No plugins yet',
+    );
+    const input = root.querySelector<HTMLInputElement>(
+      '.status-page input[type=file]',
+    )!;
+    expect(input.closest('label')?.textContent).toContain('Install a plugin');
+
+    const file = zip();
+    Object.defineProperty(input, 'files', { value: [file] });
+    input.dispatchEvent(new Event('change'));
+    await vi.waitFor(() =>
+      expect(install).toHaveBeenCalledWith('https://music.example', file),
+    );
+  });
+
+  it('tells other accounts to ask the server owner', async () => {
+    const { page } = await render({ canManage: false, plugins: [] });
+    const root = page.shadowRoot!;
+
+    expect(root.querySelector('.status-title')?.textContent).toBe(
+      'No plugins yet',
+    );
+    expect(root.querySelector('input[type=file]')).toBeNull();
+  });
+
+  it('says when the server has no plugin support', async () => {
+    const { page } = await render(null);
+    const root = page.shadowRoot!;
+
+    expect(root.textContent).toContain('does not support plugins');
+    expect(root.querySelector('input[type=file]')).toBeNull();
+  });
+});

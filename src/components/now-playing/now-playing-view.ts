@@ -17,6 +17,7 @@ import { randomIcon } from '../icons/random';
 import { renderSeekBar } from '../player/seek-bar';
 import { renderTrackInList } from '../track/track-in-list-view';
 import './../track/track.js';
+import '../plugins/plugin-actions';
 import type { Track } from '../musicdb';
 import type { Playlist } from '../../utils/player';
 import { swipe, type SwipeRecognizer } from '../../utils/swipe';
@@ -241,6 +242,7 @@ const renderMetaControls = (player: PlayingViewModel) => html`
     >
       ${randomIcon}
     </button>
+    <plugin-actions></plugin-actions>
   </div>
 `;
 
