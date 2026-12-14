@@ -222,7 +222,7 @@ drawn in the text colour like the app's own icons: use a single-colour SVG.
 
 ### Artist and album page buttons: `host.artistActions`, `host.albumActions`
 
-Since API 4.8. A round button on the artist page, under its title, or on
+Since API 4.7. A round button on the artist page, under its title, or on
 the album page, next to _Queue album_:
 
 ```json
@@ -258,7 +258,7 @@ host.artistActions.setHidden('bio', true); // on every artist page
 
 ### Dialogs: `host.dialog`
 
-Since API 4.8. The app's own dialog, so it looks and closes like
+Since API 4.7. The app's own dialog, so it looks and closes like
 Preferences: a header bar with the title and a close button, Escape or a
 click outside to close, and the whole screen on a phone.
 
@@ -282,7 +282,7 @@ stops, and opening a second one closes the first.
 
 ### Outside sources: `host.lastfm`, `host.musicbrainz`
 
-Since API 4.8.
+Since API 4.7.
 
 ```js
 if (host.lastfm.available) {
@@ -329,10 +329,10 @@ can store.
 ### Everything else
 
 - `host.notify(message)`: a short message at the bottom of the window.
-- `host.language`: the app's language, such as `en`. Since API 4.8.
+- `host.language`: the app's language, such as `en`. Since API 4.7.
 - `host.sanitize(html)`: outside HTML cut down to paragraphs, line breaks,
   lists, emphasis and http(s) links, which open in a new tab. Everything
-  else goes; the text stays. Since API 4.8.
+  else goes; the text stays. Since API 4.7.
 - `host.navigation.navigate(path)`, `host.navigation.route`.
 - `host.server.fetch(path, init)`: a request to the signed-in node-mp3stream
   server, such as `/proxy?remote=…`. The host adds the sign-in; plugins never
