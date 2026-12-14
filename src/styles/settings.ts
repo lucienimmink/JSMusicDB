@@ -10,8 +10,10 @@ export default css`
     display: contents;
     color: var(--text-color);
   }
+  /* wide enough for every page's tab in the header bar, between its
+     buttons; the page itself stays a readable column */
   dialog {
-    --dialog-width: 40rem;
+    --dialog-width: 48rem;
     --dialog-height: 46rem;
   }
   .switcher {
