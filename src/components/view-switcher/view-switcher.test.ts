@@ -30,6 +30,19 @@ describe('<view-switcher>', () => {
     ]);
   });
 
+  it('shows Plugins only while a plugin has a page', async () => {
+    const { switcher } = await mount();
+    switcher.plugins = true;
+    await switcher.updateComplete;
+    const plugins = tabs(switcher).at(-1)!;
+    expect(plugins.textContent?.trim()).toBe('Plugins');
+    expect(plugins.getAttribute('href')).toBe('/plugins');
+
+    switcher.plugins = false;
+    await switcher.updateComplete;
+    expect(tabs(switcher)).toHaveLength(5);
+  });
+
   it('marks the current view as the page, or as its section on a pushed page', async () => {
     const { switcher } = await mount();
     switcher.view = 'albums';

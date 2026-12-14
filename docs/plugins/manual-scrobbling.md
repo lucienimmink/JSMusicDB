@@ -95,7 +95,7 @@ both.
         "default": false
       }
     ],
-    "settingsPages": [{ "id": "saved", "title": "Saved scrobbles" }]
+    "pages": [{ "path": "/saved", "title": "Saved scrobbles" }]
   }
 }
 ```
@@ -110,12 +110,12 @@ Accounts:
 
 - **Both linked:** both switches show. Either, both or neither can be on.
 - **One linked:** only that service's switch shows.
-- **Neither linked:** no switches; the plugin's row says to link an account
-  first, and nothing is held back.
+- **Neither linked:** no switches; its page says to link an account first,
+  and nothing is held back.
 
 When an account is linked or unlinked (`account-change`), the plugin shows or
-hides its switch. Unlinking a service with saved entries keeps them: the
-settings page lists them with "Link Last.fm to send these" (or ListenBrainz)
+hides its switch. Unlinking a service with saved entries keeps them: its
+page lists them with "Link Last.fm to send these" (or ListenBrainz)
 instead of a _Send_ button.
 
 ### What it should do
@@ -150,10 +150,11 @@ instead of a _Send_ button.
 
    Entries live in plugin storage, newest first.
 
-3. **Show the saved entries** on its settings page: a boxed list, newest
-   first, with the track, artist, time and a tag per service still pending
-   (_Last.fm_, _ListenBrainz_). Its row in Preferences › Plugins gives the
-   count per service: "12 for Last.fm, 3 for ListenBrainz".
+3. **Show the saved entries** on its own page, _Saved scrobbles_, at
+   `/plugins/manual-scrobbling/saved` in the app's _Plugins_ view: a boxed
+   list, newest first, with the track, artist, time and a tag per service
+   still pending (_Last.fm_, _ListenBrainz_), and the count per service on
+   its _Send_ buttons. The switches stay in Preferences › Plugins.
 4. **Send them**, per service, with a _Send to Last.fm_ and a _Send to
    ListenBrainz_ button, and _Send all_ when both have entries:
    - **Last.fm:** batches of at most 50, the most `track.scrobble` takes in
@@ -193,9 +194,11 @@ listed options, these were chosen:
 - **Sending to ListenBrainz:** `host.listenbrainz.submit(listens)` sends up
   to 1000 as `import`, with the user's token and the app as
   `submission_client`. The `listenbrainz:submit` permission says so.
-- **The `settingsPages` extension point:** `host.settingsPages.define(id,
-page)` and `setSubtitle(id, text)`. Preferences › Plugins shows a row per
-  page, with its subtitle, that opens the page in place, with a back button.
+- **A page of its own:** `host.pages.define('/saved', page)`. Once a
+  running plugin has a page, the header's view switcher shows a _Plugins_
+  view that lists it. (The first version used the `settingsPages` extension
+  point, a page inside Preferences › Plugins; that point stays for settings
+  that need more than a row.)
 - **The old list:** `host.lastfm.takeLegacyScrobbles()` hands the
   `scrobble-cache` list over once and removes it, rather than giving
   plugins the app's own IndexedDB.

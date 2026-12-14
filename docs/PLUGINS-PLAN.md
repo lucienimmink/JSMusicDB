@@ -6,7 +6,7 @@ Let people extend JSMusicDB without forking it. A plugin is a zip file that the
 owner of a node-mp3stream server uploads to that server. Every JSMusicDB that
 signs in to the server then loads it. A plugin can:
 
-- add pages, with their own route and an entry in the main menu,
+- add pages, with their own route, listed in a _Plugins_ view,
 - hook into lifecycle events, such as the app starting, an account changing, a
   track starting or the library being rescanned,
 - add small pieces of UI to the places the app offers for it, such as a panel
@@ -211,10 +211,11 @@ mutating what it received.
 - A page is a custom element named `{id}-…`, defined by the plugin. The app
   renders it inside the usual outlet, with view transitions and the shared
   header.
-- Pages appear in the main menu, in a _Plugins_ section below Preferences,
-  with the title and icon from the manifest. They open as pushed pages, with
-  a back button. The view switcher keeps to the app's own views: it only has
-  room for three to five.
+- Pages are listed in a _Plugins_ view at `/plugins`, with the title and
+  icon from the manifest. The view switcher in the header shows it only
+  while a running plugin has a page, so it has room: the app's own views
+  plus this one. Pages open as pushed pages on that view, with a back button
+  to the list. The main menu keeps only Preferences › Plugins.
 - When a page's code fails to load, the outlet shows a short error with a link
   to Preferences › Plugins, instead of an empty page.
 
@@ -387,7 +388,7 @@ Preferences › Plugins. The webhook scrobbler is in `examples/plugins/`.
 
 ### 3. Pages
 
-Plugin routes, the _Plugins_ section in the main menu, shared styles and
+Plugin routes, the _Plugins_ view in the header, shared styles and
 `host.lit`. Ship the lyrics plugin.
 
 **Done**, without the lyrics plugin: it needs `nowPlayingOverlays` and a

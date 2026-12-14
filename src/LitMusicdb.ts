@@ -154,6 +154,9 @@ export class LitMusicdb extends LitElement {
   /** The last page of each view, to go back to from its tab. */
   @state()
   private viewRoutes: Partial<Record<ViewId, string>> = {};
+  /** An enabled plugin has a page: the Plugins view shows. */
+  @state()
+  private pluginPages = false;
   @state()
   loading = true;
   @state()
@@ -243,6 +246,10 @@ export class LitMusicdb extends LitElement {
       signal,
     });
     window.addEventListener('keydown', this._handleKeydown, { signal });
+    const syncPluginPages = () =>
+      (this.pluginPages = this.plugins.pages().length > 0);
+    syncPluginPages();
+    this.plugins.on('change', syncPluginPages, { signal });
     this.addEventListener(OpenTrackInfoEvent.eventName, this._openTrackInfo, {
       signal,
     });
@@ -624,6 +631,7 @@ export class LitMusicdb extends LitElement {
                   exportparts="player-art"
                   view=${this.view}
                   ?columns=${this.browseColumns}
+                  ?plugin-pages=${this.pluginPages}
                   .viewRoutes=${this.viewRoutes}
                 ></main-header>
                 <search-bar route="${this.route}"></search-bar>
@@ -649,6 +657,7 @@ export class LitMusicdb extends LitElement {
                   bar
                   view=${this.view}
                   .top=${top}
+                  ?plugins=${this.pluginPages}
                   .routes=${this.viewRoutes}
                 ></view-switcher>
               `
