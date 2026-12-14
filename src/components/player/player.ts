@@ -11,8 +11,11 @@ import motion from '../../styles/motion';
 import {
   navigationContext,
   playerContext,
+  pluginContext,
   settingsContext,
 } from '../../services/contexts';
+import { toPluginTrack } from '../../plugins/convert';
+import type { ScrobbleService } from '../../plugins/api.js';
 import { ServiceConsumer } from '../../services/service-consumer';
 import type { SettingChange } from '../../services/settings-service';
 import type { SlideDirection } from '../../utils/animations';
@@ -21,6 +24,7 @@ import {
   announceNowPlaying,
   getLastFMUserName,
   getTrackInfo,
+  isLastFmLinked,
   scrobbleTrack,
   toggleLoved,
 } from '../../utils/lastfm';
@@ -136,6 +140,7 @@ export class Album extends LitElement {
     },
   );
   private readonly navigation = new ServiceConsumer(this, navigationContext);
+  private readonly plugins = new ServiceConsumer(this, pluginContext);
   protected readonly settingsService = new ServiceConsumer(
     this,
     settingsContext,
@@ -429,10 +434,25 @@ export class Album extends LitElement {
     if (!track) return;
     if (track.duration <= MIN_SCROBBLE_DURATION) return;
     if (track.position > FOURMINUTES || track.position > track.duration / 2) {
-      scrobbleTrack(track);
-      if (this.listenbrainzToken) {
+      this.hasScrobbled = true;
+      void this._sendScrobble(track, this.listenbrainzToken, this.isLoved);
+    }
+  }
+  /**
+   * Sends a play to Last.fm and ListenBrainz, except to the services a plugin
+   * holds it back from (manual scrobbling). When the plugin cannot keep it,
+   * it is sent after all, so a play is never lost.
+   */
+  private async _sendScrobble(
+    track: Track,
+    listenbrainzToken: string,
+    loved: boolean,
+  ) {
+    const send = (services: ScrobbleService[]) => {
+      if (services.includes('lastfm')) scrobbleTrack(track);
+      if (services.includes('listenbrainz') && listenbrainzToken) {
         scrobbleListenBrainzTrack(
-          this.listenbrainzToken,
+          listenbrainzToken,
           {
             artist: track.trackArtist,
             title: track.title,
@@ -442,9 +462,31 @@ export class Album extends LitElement {
           Math.floor(Date.now()),
         );
       }
-      this.hasScrobbled = true;
-      this.playback.value?.publishScrobble(track, this.isLoved);
+    };
+    const plugins = this.plugins.value;
+    let held: ScrobbleService[] = [];
+    const scrobble = {
+      track: toPluginTrack(track),
+      scrobbledAt: Math.floor(Date.now() / 1000),
+    };
+    if (plugins) {
+      const linked: ScrobbleService[] = [];
+      if (await isLastFmLinked()) linked.push('lastfm');
+      if (listenbrainzToken) linked.push('listenbrainz');
+      held = plugins.heldServices(scrobble, linked);
     }
+    send(
+      (['lastfm', 'listenbrainz'] as ScrobbleService[]).filter(
+        service => !held.includes(service),
+      ),
+    );
+    if (held.length) {
+      plugins!.hold(scrobble, held).catch(error => {
+        console.error('A held-back scrobble was not kept; sending it:', error);
+        send(held);
+      });
+    }
+    this.playback.value?.publishScrobble(track, loved);
   }
   /**
    * Tells the system what plays, art or not. The art is the image the

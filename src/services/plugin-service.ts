@@ -20,6 +20,10 @@ import type {
   PluginModule,
   PluginPage,
   PluginPageAction,
+  PluginScrobble,
+  PluginSettingsPage,
+  ScrobbleHolder,
+  ScrobbleService,
   SettingValue,
 } from '../plugins/api.js';
 import { PLUGIN_API_VERSION } from '../plugins/api.js';
@@ -63,9 +67,13 @@ interface Registry {
   actions: Map<string, PluginAction>;
   artistActions: Map<string, PluginPageAction<PluginArtist>>;
   albumActions: Map<string, PluginPageAction<PluginAlbum>>;
+  settingsPages: Map<string, PluginSettingsPage>;
+  /** The text under a settings page's row. */
+  subtitles: Map<string, string>;
   /**
    * Hidden contributions: an id for home panels and Now playing actions,
-   * `{point}:{id}` for the actions on the artist and album pages.
+   * `{point}:{id}` for the actions on the artist and album pages, and
+   * `settings:{key}` for settings rows.
    */
   hidden: Set<string>;
 }
@@ -376,6 +384,8 @@ export class PluginService extends TypedEventTarget<PluginServiceEvents> {
         actions: new Map(),
         artistActions: new Map(),
         albumActions: new Map(),
+        settingsPages: new Map(),
+        subtitles: new Map(),
         hidden: new Set(),
       },
       events: new EventTarget(),
@@ -567,6 +577,88 @@ export class PluginService extends TypedEventTarget<PluginServiceEvents> {
           action: value as Registry[P] extends Map<string, infer A> ? A : never,
         },
       }));
+  }
+
+  /** Whether a running plugin hid one of its settings rows. */
+  settingHidden(id: string, key: string) {
+    return !!this.running.get(id)?.registry.hidden.has(`settings:${key}`);
+  }
+
+  /** A running plugin's pages in Preferences, as its manifest lists them. */
+  settingsPages(id: string): {
+    id: string;
+    title: string;
+    subtitle?: string;
+    page: PluginSettingsPage;
+  }[] {
+    const entry = this.entries.get(id);
+    const registry = this.running.get(id)?.registry;
+    if (!entry || entry.status !== 'active' || !registry) return [];
+    return (entry.plugin.manifest.contributes?.settingsPages ?? []).flatMap(
+      ({ id: page, title }) => {
+        const defined = registry.settingsPages.get(page);
+        return defined
+          ? [
+              {
+                id: page,
+                title,
+                subtitle: registry.subtitles.get(page),
+                page: defined,
+              },
+            ]
+          : [];
+      },
+    );
+  }
+
+  // --- held-back scrobbles ---------------------------------------------------
+
+  private holder:
+    { id: string; signal: AbortSignal; holder: ScrobbleHolder } | undefined;
+
+  /** Called by the host: a plugin holds scrobbles back until it stops. */
+  holdScrobbles(id: string, signal: AbortSignal, holder: ScrobbleHolder) {
+    const current = this.holder;
+    if (current && !current.signal.aborted && current.id !== id) {
+      const name = this.entries.get(current.id)?.plugin.manifest.name;
+      throw new Error(`${name ?? current.id} holds scrobbles back already`);
+    }
+    this.holder = { id, signal, holder };
+  }
+
+  private activeHolder() {
+    const current = this.holder;
+    if (!current || current.signal.aborted) return undefined;
+    return current.holder;
+  }
+
+  /**
+   * The services, of those given, that a plugin holds this scrobble back
+   * from. The player asks as it scrobbles; a plugin that throws holds
+   * nothing back.
+   */
+  heldServices(
+    scrobble: PluginScrobble,
+    linked: ScrobbleService[],
+  ): ScrobbleService[] {
+    const holder = this.activeHolder();
+    if (!holder || !linked.length) return [];
+    try {
+      const asked = holder.services(structuredClone(scrobble));
+      return Array.isArray(asked)
+        ? linked.filter(service => asked.includes(service))
+        : [];
+    } catch (error) {
+      console.error('Holding back a scrobble failed:', error);
+      return [];
+    }
+  }
+
+  /** Hands a held-back scrobble to the plugin; rejects when it cannot. */
+  async hold(scrobble: PluginScrobble, services: ScrobbleService[]) {
+    const holder = this.activeHolder();
+    if (!holder) throw new Error('No plugin holds scrobbles back');
+    await holder.hold(structuredClone(scrobble), [...services]);
   }
 
   private registryOf(entry: PluginEntry) {

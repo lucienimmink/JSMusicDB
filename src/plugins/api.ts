@@ -213,6 +213,73 @@ export interface PluginSettings {
   all(): Record<string, SettingValue>;
   set(key: string, value: SettingValue): Promise<void>;
   on: On<{ change: { key: string; value: SettingValue } }>;
+  /**
+   * Hides or shows a setting's row in Preferences, such as a switch for an
+   * account that is not linked. A hidden setting keeps its value.
+   */
+  setHidden(key: string, hidden: boolean): void;
+}
+
+/** The services the app scrobbles to. */
+export type ScrobbleService = 'lastfm' | 'listenbrainz';
+
+/** A play that counted, at the moment the app scrobbles it. */
+export interface PluginScrobble {
+  track: PluginTrack;
+  /** When it counted, in seconds since the epoch: what both services get. */
+  scrobbledAt: number;
+}
+
+/**
+ * Holds scrobbles back from the app (host.scrobbling.holdBack). Only one
+ * plugin at a time may hold scrobbles back.
+ */
+export interface ScrobbleHolder {
+  /**
+   * Which of the linked services to hold this scrobble back from. Called
+   * as the app scrobbles, so it must answer at once; an empty list lets
+   * the app send it as usual.
+   */
+  services(scrobble: PluginScrobble): ScrobbleService[];
+  /**
+   * Keeps the scrobble, for the services held back. When it throws or
+   * rejects, the app sends the scrobble to them after all, so a play is
+   * never lost.
+   */
+  hold(
+    scrobble: PluginScrobble,
+    services: ScrobbleService[],
+  ): void | Promise<void>;
+}
+
+/** A scrobble for host.lastfm.scrobble(). */
+export interface LastfmScrobble {
+  artist: string;
+  track: string;
+  album?: string;
+  /** In seconds since the epoch. Last.fm ignores those over 14 days old. */
+  timestamp: number;
+  /** In seconds. */
+  duration?: number;
+}
+
+/** A listen for host.listenbrainz.submit(). */
+export interface ListenBrainzListen {
+  artist: string;
+  track: string;
+  album?: string;
+  /** In seconds since the epoch. */
+  listenedAt: number;
+  /** In milliseconds. */
+  durationMs?: number;
+}
+
+/** A plugin's page in Preferences › Plugins (`settingsPages`). */
+export interface PluginSettingsPage {
+  /** The custom element of the page. Its name starts with `{id}-`. */
+  element: string;
+  /** Loads the module that defines the element, the first time it is shown. */
+  load?: () => Promise<unknown>;
 }
 
 export interface PluginStorage {
@@ -278,6 +345,45 @@ export interface PluginHost {
       method: string,
       params?: Record<string, string>,
     ): Promise<Record<string, unknown>>;
+    /**
+     * Signs and sends up to 50 scrobbles to the linked Last.fm account, with
+     * the app's secret and the user's session key, which plugins never see.
+     * Resolves with how many Last.fm accepted and ignored; rejects when the
+     * call fails or no account is linked.
+     */
+    scrobble(
+      scrobbles: LastfmScrobble[],
+    ): Promise<{ accepted: number; ignored: number }>;
+    /**
+     * The scrobbles the app saved under `scrobble-cache` until 4.5.1, newest
+     * first, which are then removed. Empty when there are none.
+     */
+    takeLegacyScrobbles(): Promise<LastfmScrobble[]>;
+  };
+  /** ListenBrainz, with the user's token, which plugins never see. */
+  listenbrainz: {
+    /**
+     * Sends up to 1000 listens as an `import`, the kind for listens sent
+     * later. Rejects when the call fails or no account is linked.
+     */
+    submit(listens: ListenBrainzListen[]): Promise<void>;
+  };
+  /** Which scrobbling accounts are linked, never their keys. */
+  accounts: { readonly lastfm: boolean; readonly listenbrainz: boolean };
+  /** The app's own scrobbles. */
+  scrobbling: {
+    /**
+     * Hands the app's scrobbles to `holder` before they are sent, so it can
+     * keep them back from Last.fm, ListenBrainz or both. Until the plugin
+     * stops. Throws when another plugin holds scrobbles back already.
+     */
+    holdBack(holder: ScrobbleHolder): void;
+  };
+  /** The plugin's pages in Preferences › Plugins. Only ids in the manifest. */
+  settingsPages: {
+    define(id: string, page: PluginSettingsPage): void;
+    /** The text under the page's row, such as a count. */
+    setSubtitle(id: string, subtitle: string): void;
   };
   /**
    * MusicBrainz reads, such as `get('/artist/{mbid}', { inc: 'url-rels' })`,
