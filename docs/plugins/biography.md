@@ -2,7 +2,7 @@
 
 **Status:** built as a plugin, in the
 [jsmusicdb-plugins](https://github.com/lucienimmink/jsmusicdb-plugins)
-repository, on plugin API 4.8, which added what it needs (see the end of
+repository, on plugin API 4.7, which added what it needs (see the end of
 this page).
 
 Adds a button to the artist page and the album page that opens a biography
@@ -204,7 +204,7 @@ text, and there is no button for what was never fetched.
 
 ## What the host API needs
 
-All added in plugin API 4.8.0.
+All added in plugin API 4.7.0.
 
 - **An `artistActions` extension point**, next to `albumActions` from the
   plan. Each action gets the page's subject as a plain object: the artist's
