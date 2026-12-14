@@ -1,12 +1,14 @@
 import { Task } from '@lit/task';
-import { LitElement, html } from 'lit';
+import { LitElement, css, html } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import musicdb from '../../components/musicdb';
 import grid from '../../styles/grid';
 import pageTitle from '../../styles/page-title';
 import { libraryContext } from '../../services/contexts';
 import { ServiceConsumer } from '../../services/service-consumer';
+import { toPluginArtist } from '../../plugins/convert';
 import '../album/album-in-grid';
+import '../plugins/plugin-page-actions';
 import type { Album } from '../musicdb';
 
 @customElement('albums-in-artist')
@@ -19,13 +21,31 @@ export class Artist extends LitElement {
       return {
         name: found ? found.albumArtist || found.name : '',
         albums: found?.sortAndReturnAlbumsBy('year', 'asc') ?? [],
+        // what plugins' buttons get, made once per artist
+        subject: found ? toPluginArtist(found) : undefined,
       };
     },
     args: () => [this.artist],
   });
   @state()
   active = false;
-  static styles = [grid, pageTitle];
+  static styles = [
+    grid,
+    pageTitle,
+    css`
+      /* plugins' buttons, on a line of their own under the title: on
+         phones the header bar has the title, and the page leaves it out */
+      .page-actions {
+        display: flex;
+        flex: 0 0 100%;
+        justify-content: center;
+        gap: 0.5rem;
+        &:not(:has(plugin-page-actions[has-actions])) {
+          display: none;
+        }
+      }
+    `,
+  ];
   protected readonly library = new ServiceConsumer(
     this,
     libraryContext,
@@ -40,18 +60,24 @@ export class Artist extends LitElement {
   }
 
   render() {
-    const { name = '', albums = [] } = this.albums.value ?? {};
+    const { name = '', albums = [], subject } = this.albums.value ?? {};
     return html`${
-      name
-        ? html`<h2 class="page-title">
-            ${name}
-            <span class="page-subtitle"
-              >${albums.length}
-              ${albums.length === 1 ? 'album' : 'albums'}</span
-            >
-          </h2>`
-        : ''
-    }
-    ${albums.map((album: Album) => this._renderAlbum(album))}`;
+        name
+          ? html`<h2 class="page-title">
+              ${name}
+              <span class="page-subtitle"
+                >${albums.length}
+                ${albums.length === 1 ? 'album' : 'albums'}</span
+              >
+            </h2>`
+          : ''
+      }
+      <div class="page-actions">
+        <plugin-page-actions
+          point="artistActions"
+          .subject=${subject}
+        ></plugin-page-actions>
+      </div>
+      ${albums.map((album: Album) => this._renderAlbum(album))}`;
   }
 }

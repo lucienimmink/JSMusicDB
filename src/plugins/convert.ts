@@ -1,0 +1,45 @@
+/**
+ * Plain copies of the library's objects, as plugins get them. Kept apart
+ * from the host, so pages can make them without loading the host.
+ */
+import type { Album, Artist, Track } from '../components/musicdb';
+import { artistPath, trackAlbumPath } from '../services/navigation-service';
+import type { PluginAlbum, PluginArtist, PluginTrack } from './api.js';
+
+const year = (album: Album | undefined) => {
+  const value = Number(album?.year);
+  return Number.isFinite(value) && value > 0 ? value : undefined;
+};
+
+export const toPluginTrack = (track: Track): PluginTrack => ({
+  id: track.id,
+  title: track.title,
+  artist: track.trackArtist || track.artist?.name || '',
+  albumArtist:
+    track.album?.artist?.albumArtist || track.album?.artist?.name || '',
+  album: track.album?.name ?? '',
+  year: year(track.album),
+  number: track.number,
+  disc: track.disc,
+  duration: track.duration / 1000,
+  type: track.type,
+  file: track.source?.url ?? '',
+  mbid: track.album?.mbid || undefined,
+  path: trackAlbumPath(track),
+});
+
+export const toPluginArtist = (artist: Artist): PluginArtist => ({
+  name: artist.albumArtist || artist.name,
+  albums: artist.albums?.length ?? 0,
+  mbid: artist.mbid || undefined,
+  path: artistPath(artist),
+});
+
+export const toPluginAlbum = (album: Album): PluginAlbum => ({
+  name: album.name,
+  artist: album.artist?.albumArtist || album.artist?.name || '',
+  year: year(album),
+  tracks: album.tracks?.length ?? 0,
+  mbid: album.mbid || undefined,
+  path: `${artistPath(album.artist ?? {})}/album/${album.escapedName}`,
+});

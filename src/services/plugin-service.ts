@@ -14,9 +14,12 @@ import type {
 import type {
   PanelRenderer,
   PluginAction,
+  PluginAlbum,
+  PluginArtist,
   PluginHost,
   PluginModule,
   PluginPage,
+  PluginPageAction,
   SettingValue,
 } from '../plugins/api.js';
 import { PLUGIN_API_VERSION } from '../plugins/api.js';
@@ -58,8 +61,17 @@ interface Registry {
   pages: Map<string, PluginPage>;
   panels: Map<string, PanelRenderer>;
   actions: Map<string, PluginAction>;
+  artistActions: Map<string, PluginPageAction<PluginArtist>>;
+  albumActions: Map<string, PluginPageAction<PluginAlbum>>;
+  /**
+   * Hidden contributions: an id for home panels and Now playing actions,
+   * `{point}:{id}` for the actions on the artist and album pages.
+   */
   hidden: Set<string>;
 }
+
+/** The extension points on the artist and album pages. */
+export type PageActionPoint = 'artistActions' | 'albumActions';
 
 interface Running {
   controller: AbortController;
@@ -362,6 +374,8 @@ export class PluginService extends TypedEventTarget<PluginServiceEvents> {
         pages: new Map(),
         panels: new Map(),
         actions: new Map(),
+        artistActions: new Map(),
+        albumActions: new Map(),
         hidden: new Set(),
       },
       events: new EventTarget(),
@@ -532,12 +546,35 @@ export class PluginService extends TypedEventTarget<PluginServiceEvents> {
       }));
   }
 
+  /** The buttons of running plugins on the artist or album page. */
+  pageActions<P extends PageActionPoint>(
+    point: P,
+  ): Contribution<{
+    id: string;
+    title: string;
+    icon?: string;
+    action: Registry[P] extends Map<string, infer A> ? A : never;
+  }>[] {
+    return this.items(point, (registry, id) => registry[point].get(id))
+      .filter(
+        ({ entry, item }) =>
+          !this.registryOf(entry)?.hidden.has(`${point}:${item.id}`),
+      )
+      .map(({ entry, item, value }) => ({
+        entry,
+        item: {
+          ...item,
+          action: value as Registry[P] extends Map<string, infer A> ? A : never,
+        },
+      }));
+  }
+
   private registryOf(entry: PluginEntry) {
     return this.running.get(entry.plugin.manifest.id)?.registry;
   }
 
   private items<T>(
-    point: 'homePanels' | 'nowPlayingActions',
+    point: 'homePanels' | 'nowPlayingActions' | PageActionPoint,
     lookup: (registry: Registry, id: string) => T | undefined,
   ) {
     return this.list()

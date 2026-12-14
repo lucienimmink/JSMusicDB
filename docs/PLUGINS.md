@@ -68,9 +68,11 @@ starter/
 - `id`: lowercase letters, digits and dashes. It prefixes the plugin's
   routes (`/plugins/{id}/…`), its custom element names and its storage.
 - `version`: a semantic version. Upload a new version to update a plugin.
-- `jsmusicdb`: the versions of the plugin API the plugin works with, such as
-  `^4.7`. The app skips a plugin whose range does not include its
-  `PLUGIN_API_VERSION` (`4.7.0` now) and says so in Preferences.
+- `jsmusicdb`: the versions of JSMusicDB the plugin works with, such as
+  `^4.7`. The plugin API's version is always the app's own version (`4.7.0`
+  now), so name the release that added what the plugin uses. The app skips a
+  plugin whose range does not include its version and says so in
+  Preferences.
 - `entry`: the module the app imports.
 - `permissions`: what the plugin uses, shown in Preferences. They are **not
   enforced** yet; see [Trust](#trust).
@@ -218,6 +220,92 @@ host.nowPlayingActions.setHidden('remember', true); // and false
 The button sits next to love and shuffle, with the `icon` from the manifest,
 drawn in the text colour like the app's own icons: use a single-colour SVG.
 
+### Artist and album page buttons: `host.artistActions`, `host.albumActions`
+
+Since API 4.8. A round button on the artist page, under its title, or on
+the album page, next to _Queue album_:
+
+```json
+"contributes": {
+  "artistActions": [{ "id": "bio", "title": "Biography", "icon": "info.svg" }],
+  "albumActions": [{ "id": "about", "title": "About this album" }]
+}
+```
+
+```js
+host.artistActions.define('bio', {
+  async available(artist, signal) {
+    // only show the button when there is something to show
+    return Boolean(await findBiography(artist, signal));
+  },
+  run(artist) {
+    // open a dialog, for instance
+  },
+});
+host.albumActions.define('about', { run(album) {} });
+host.artistActions.setHidden('bio', true); // on every artist page
+```
+
+- `run` gets the page's artist (`{ name, albums, mbid?, path }`) or album
+  (`{ name, artist, year?, tracks, mbid?, path }`). An album's `artist` is
+  its album artist; its `mbid` is the MusicBrainz **release** id from the
+  tags, when there is one.
+- `available` is optional. The app asks it each time the page shows
+  another artist or album, and only shows the button once it answers
+  `true`; the button then fades in. `signal` aborts when the page moves
+  on, so a slow answer never shows a button for the wrong artist.
+- The icon is drawn in the text colour, as for Now playing buttons.
+
+### Dialogs: `host.dialog`
+
+Since API 4.8. The app's own dialog, so it looks and closes like
+Preferences: a header bar with the title and a close button, Escape or a
+click outside to close, and the whole screen on a phone.
+
+```js
+const dialog = host.dialog.open({
+  title: 'Radiohead',
+  lang: 'en', // the content's language, for screen readers
+  styles: [sheet], // CSSStyleSheets of your own, besides the app's
+  render(container, signal) {
+    host.lit.render(host.lit.html`<p>…</p>`, container);
+  },
+});
+dialog.close();
+dialog.signal; // aborts when it closes, however it closes
+```
+
+`container` is in the dialog's shadow root, which has `host.styles`
+`buttons`, `boxedList` and `smallMuted`. Text in it is kept to a readable
+width. The dialog closes when the app goes to another page or the plugin
+stops, and opening a second one closes the first.
+
+### Outside sources: `host.lastfm`, `host.musicbrainz`
+
+Since API 4.8.
+
+```js
+if (host.lastfm.available) {
+  const { artist } = await host.lastfm.get('artist.getInfo', {
+    artist: 'Radiohead',
+    autocorrect: '1',
+  });
+}
+const artist = await host.musicbrainz.get(`/artist/${mbid}`, {
+  inc: 'url-rels',
+});
+```
+
+- `host.lastfm.get(method, params)` reads Last.fm with the app's API key,
+  which the plugin never sees. Only methods that read (`….get…` and
+  `….search`). `available` is false in a build without a key; `get` then
+  throws, as it does when Last.fm answers an error. The app and plugins
+  share answers: asking for what the album art already asked costs no
+  call.
+- `host.musicbrainz.get(path, params)` reads `https://musicbrainz.org/ws/2`
+  as JSON. The app and every plugin share one queue, at most one call a
+  second as MusicBrainz asks, retried when it is busy. Expect to wait.
+
 ### Settings: `host.settings`
 
 Declare settings in the manifest; Preferences › Plugins shows them, so a
@@ -241,12 +329,16 @@ can store.
 ### Everything else
 
 - `host.notify(message)`: a short message at the bottom of the window.
+- `host.language`: the app's language, such as `en`. Since API 4.8.
+- `host.sanitize(html)`: outside HTML cut down to paragraphs, line breaks,
+  lists, emphasis and http(s) links, which open in a new tab. Everything
+  else goes; the text stays. Since API 4.8.
 - `host.navigation.navigate(path)`, `host.navigation.route`.
 - `host.server.fetch(path, init)`: a request to the signed-in node-mp3stream
   server, such as `/proxy?remote=…`. The host adds the sign-in; plugins never
   see a token.
 - `host.assetUrl('icon.svg')`: the URL of a file in the plugin.
-- `host.plugin`: a copy of the manifest. `host.apiVersion`: the API version.
+- `host.plugin`: a copy of the manifest. `host.apiVersion`: the API version, which is the app's version.
 
 ## Styling
 
