@@ -224,6 +224,30 @@ describe('<browse-view>', () => {
     );
   });
 
+  it("has plugins' artist and album buttons beside the names, for the same subject across renders", async () => {
+    const view = await mount('ABBA', 'ARRIVAL');
+    const actions = () =>
+      Object.fromEntries(
+        [
+          ...view.shadowRoot!.querySelectorAll<any>(
+            '.column-header .title plugin-page-actions',
+          ),
+        ].map(element => [element.point, element.subject]),
+      );
+    const { artistActions, albumActions } = actions();
+    expect(artistActions).toMatchObject({ name: 'ABBA' });
+    expect(albumActions).toMatchObject({
+      name: 'Arrival',
+      artist: 'ABBA',
+      year: 1976,
+      tracks: 2,
+    });
+    view.requestUpdate();
+    await view.updateComplete;
+    expect(actions().artistActions).toBe(artistActions);
+    expect(actions().albumActions).toBe(albumActions);
+  });
+
   it('opens the album art overlay from the tracks header, with the keyboard too', async () => {
     const view = await mount('ABBA', 'ARRIVAL');
     const root = view.shadowRoot!;
