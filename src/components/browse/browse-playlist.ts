@@ -1,7 +1,5 @@
-import '@lit-labs/virtualizer';
-import type { LitVirtualizer } from '@lit-labs/virtualizer';
 import { LitElement, css, html, nothing } from 'lit';
-import { customElement, query, state } from 'lit/decorators.js';
+import { customElement, state } from 'lit/decorators.js';
 import smallMuted from '../../styles/small-muted';
 import trackList from '../../styles/track-list';
 import { formatDuration } from '../../utils/time';
@@ -65,8 +63,6 @@ export class BrowsePlaylist extends LitElement {
   /** Whether ReplayGain is on, to show the album gain. */
   @state()
   private replayGain = false;
-  @query('lit-virtualizer')
-  private list?: LitVirtualizer;
   private shown = '';
   private currentId: string | undefined;
   /** Counts refreshes: only the latest one is shown. */
@@ -142,11 +138,6 @@ export class BrowsePlaylist extends LitElement {
         &:has(~ album-art-overlay[open]) {
           view-transition-name: none !important;
         }
-      }
-      /* rows are positioned absolutely: give them the full width */
-      lit-virtualizer > * {
-        box-sizing: border-box;
-        inline-size: 100%;
       }
       .disc {
         display: grid;
@@ -257,10 +248,8 @@ export class BrowsePlaylist extends LitElement {
     const index = this.playlist?.tracks.findIndex(({ id }) => id === track.id);
     if (index === undefined || index < 0) return;
     await this.updateComplete;
-    // album playlists are not virtualized: their rows are all there
-    const row = this.list
-      ? this.list.element(index)
-      : this.renderRoot.querySelectorAll('track-in-list')[index];
+    // a playlist holds a few hundred tracks at most: its rows are all there
+    const row = this.renderRoot.querySelectorAll('track-in-list')[index];
     // in the middle, so the tracks coming up show below it
     row?.scrollIntoView({
       block: 'center',
@@ -387,11 +376,9 @@ export class BrowsePlaylist extends LitElement {
     return html`<div class="page">
       ${this._renderHeader(playlist)}
       <div class="track-list">
-        <lit-virtualizer
-          .items=${playlist.tracks}
-          .renderItem=${(track: Track) =>
-            renderTrackInList(track, playlist.type, t => void this._play(t))}
-        ></lit-virtualizer>
+        ${playlist.tracks.map(track =>
+          renderTrackInList(track, playlist.type, t => void this._play(t)),
+        )}
       </div>
     </div>`;
   }
