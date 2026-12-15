@@ -13,6 +13,8 @@ import { PopoverMenu } from '../main-menu/popover-menu';
 import { ToastEvent } from '../toast/toast-event';
 import { OpenTrackInfoEvent } from './track-info-event';
 import type { Track } from '../musicdb';
+import { hasCollectionAlbum, isLocalTrack } from '../musicdb/local';
+import '../drop/dropped-label';
 import { formatClock } from '../../utils/time';
 import { hasMoreDiscs } from './disc-view';
 
@@ -121,8 +123,18 @@ export class TrackInList extends PopoverMenu {
         ? undefined
         : `Played ${this.playcount} ${this.playcount === 1 ? 'time' : 'times'}`,
     ].filter(Boolean);
-    return parts.length
-      ? html`<span class="subtitle">${parts.join(' • ')}</span>`
+    const dropped = isLocalTrack(this.track);
+    return parts.length || dropped
+      ? html`<span class="subtitle"
+          >${parts.join(' • ')}${
+            dropped
+              ? html` <dropped-label
+                  .track=${this.track}
+                  ?in-listbox=${this.inListbox}
+                ></dropped-label>`
+              : nothing
+          }</span
+        >`
       : nothing;
   }
   private _showInfo() {
@@ -183,7 +195,8 @@ export class TrackInList extends PopoverMenu {
    */
   private _renderMenu() {
     const track = this.track;
-    const artist = track?.album?.artist;
+    // a dropped track that is not in the collection has no pages to go to
+    const artist = hasCollectionAlbum(track) ? track?.album?.artist : undefined;
     const item = (label: string, action: () => void) =>
       html`<button role="menuitem" tabindex="-1" @click=${action}>
         ${label}

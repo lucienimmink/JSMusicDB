@@ -2,7 +2,7 @@ import { css, html, LitElement, nothing } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { timesIcon } from '../icons/times';
 import '../loading-indicator/loading-indicator';
-import { ToastEvent } from './toast-event';
+import { ToastEvent, type ToastAction } from './toast-event';
 
 /** How long a toast stays, as an AdwToast's default timeout. */
 export const TOAST_TIMEOUT = 5000;
@@ -17,7 +17,8 @@ export const TOAST_TIMEOUT = 5000;
 @customElement('app-toast')
 export class AppToast extends LitElement {
   @state()
-  private toast: { title: string; busy: boolean } | undefined;
+  private toast:
+    { title: string; busy: boolean; actions: ToastAction[] } | undefined;
   private shown = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private listeners: AbortController | undefined;
@@ -63,6 +64,29 @@ export class AppToast extends LitElement {
     loading-indicator {
       flex: 0 0 auto;
       width: 1.125rem;
+    }
+    /* a flat button on the toast, as AdwToast's button */
+    .action {
+      flex: 0 0 auto;
+      min-height: 2rem;
+      padding: 0 0.75rem;
+      border: 0;
+      border-radius: 9999px;
+      background: rgb(255 255 255 / 10%);
+      color: inherit;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      &:hover {
+        background: rgb(255 255 255 / 15%);
+      }
+      &:active {
+        background: rgb(255 255 255 / 25%);
+      }
+      &:focus-visible {
+        outline: 2px solid var(--focus-ring);
+        outline-offset: 2px;
+      }
     }
     .title {
       overflow-wrap: anywhere;
@@ -112,8 +136,10 @@ export class AppToast extends LitElement {
   private _show = (event: ToastEvent) => {
     const shown = ++this.shown;
     clearTimeout(this.timer);
-    const { title, pending, failure } = event;
-    this.toast = { title, busy: !!pending };
+    const { title, pending, failure, actions } = event;
+    this.toast = { title, busy: !!pending, actions };
+    // a toast with a button waits for the user
+    if (actions.length) return;
     if (!pending) {
       this._dismissLater(shown);
       return;
@@ -125,7 +151,7 @@ export class AppToast extends LitElement {
       })
       .then(result => {
         if (shown !== this.shown) return;
-        this.toast = { title: result, busy: false };
+        this.toast = { title: result, busy: false, actions: [] };
         this._dismissLater(shown);
       });
   };
@@ -133,6 +159,10 @@ export class AppToast extends LitElement {
     this.timer = setTimeout(() => {
       if (shown === this.shown) this.toast = undefined;
     }, TOAST_TIMEOUT);
+  }
+  private _run(action: ToastAction) {
+    this._dismiss();
+    void action.run();
   }
   /** Closed, it stays closed: what it waited for does not bring it back. */
   private _dismiss() {
@@ -155,6 +185,16 @@ export class AppToast extends LitElement {
                   : nothing
               }
               <span class="title">${toast.title}</span>
+              ${toast.actions.map(
+                action =>
+                  html`<button
+                    type="button"
+                    class="action"
+                    @click=${() => this._run(action)}
+                  >
+                    ${action.label}
+                  </button>`,
+              )}
               <button
                 type="button"
                 class="close"

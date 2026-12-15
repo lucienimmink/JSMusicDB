@@ -89,4 +89,17 @@ describe('album-art caching', () => {
     expect(element.art).not.toContain('res.cloudinary.com');
     expect(store.has('Nobody')).toBe(false);
   });
+
+  it('shows the art it is given, a dropped image, without looking any up', async () => {
+    const element = document.createElement('album-art') as any;
+    element.noLazy = true;
+    element.artist = 'Opeth';
+    element.album = 'Damnation';
+    element.src = 'blob:dropped-cover';
+    document.body.append(element);
+    await element.updateComplete;
+    expect(element.art).toBe('blob:dropped-cover');
+    expect(fetchArt.fetchArtForAlbum).not.toHaveBeenCalled();
+    expect(fetchArt.fetchArtForArtist).not.toHaveBeenCalled();
+  });
 });

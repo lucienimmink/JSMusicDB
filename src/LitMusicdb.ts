@@ -20,6 +20,8 @@ import litMusicdb from './styles/lit-musicdb';
 import { getSK } from './utils/lastfm-session';
 import { isListenBrainzSetUp } from './utils/listenbrainz-session';
 import { launchQueue } from './utils/launch-queue';
+import { carriesFiles, takeDrop } from './utils/drop/files';
+import { cdIcon } from './components/icons/cd';
 import { getJwt } from './utils/node-mp3stream';
 import {
   CLOSE_LOGIN_PREVIEW,
@@ -82,6 +84,15 @@ import type { NowPlaying } from './components/now-playing/now-playing';
 const systemDarkMode = window.matchMedia('(prefers-color-scheme: dark)');
 
 const isSearch = (route = '') => route.startsWith('/search/');
+
+/** Whether a modal dialog is open, in the page or any shadow root in it. */
+const modalOpen = (root: Document | ShadowRoot): boolean => {
+  if (root.querySelector('dialog:modal')) return true;
+  for (const element of root.querySelectorAll('*')) {
+    if (element.shadowRoot && modalOpen(element.shadowRoot)) return true;
+  }
+  return false;
+};
 
 /** The sign-in steps, in the order the set-up shows them. */
 const SETUP_STEPS = {
@@ -195,6 +206,10 @@ export class LitMusicdb extends LitElement {
   /** The dialogs loaded so far; each stays in the page once loaded. */
   @state()
   private dialogs: DialogName[] = [];
+  /** Files are dragged over the window: the drop overlay shows. */
+  @state()
+  private dragging = false;
+  private dragEnd: ReturnType<typeof setTimeout> | undefined;
 
   private listeners: AbortController | undefined;
 
@@ -246,6 +261,8 @@ export class LitMusicdb extends LitElement {
       signal,
     });
     window.addEventListener('keydown', this._handleKeydown, { signal });
+    window.addEventListener('dragover', this._dragOver, { signal });
+    window.addEventListener('drop', this._drop, { signal });
     const syncPluginPages = () =>
       (this.pluginPages = this.plugins.pages().length > 0);
     syncPluginPages();
@@ -307,6 +324,43 @@ export class LitMusicdb extends LitElement {
     if (!dialog) return;
     e.preventDefault();
     void this._openDialog(dialog);
+  };
+  /**
+   * Files dragged over the window, to drop and play. Only a drag with files
+   * counts, so dragging text or links works as before, and not while a
+   * modal dialog is open, or before the app is ready. The overlay goes once
+   * the drag stops coming by: dragleave fires for every child it leaves.
+   */
+  private _acceptsDrop(event: DragEvent) {
+    return (
+      carriesFiles(event.dataTransfer) &&
+      this.hasToken &&
+      this.hasData &&
+      !this.setupStep &&
+      !modalOpen(document)
+    );
+  }
+  private _dragOver = (event: DragEvent) => {
+    // asked once a drag, not at every dragover
+    if (!carriesFiles(event.dataTransfer)) return;
+    if (!this.dragging && !this._acceptsDrop(event)) return;
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+    this.dragging = true;
+    clearTimeout(this.dragEnd);
+    this.dragEnd = setTimeout(() => (this.dragging = false), 150);
+  };
+  private _drop = (event: DragEvent) => {
+    clearTimeout(this.dragEnd);
+    const accepted = this.dragging || this._acceptsDrop(event);
+    this.dragging = false;
+    if (!event.dataTransfer || !accepted) return;
+    event.preventDefault();
+    // the items are only there during this handler
+    const pending = takeDrop(event.dataTransfer);
+    void Promise.all([pending, import('./utils/drop/drop')]).then(
+      ([source, drop]) => drop.playDrop(source),
+    );
   };
   private albumArt: string | null = null;
   private _setAlbumArt = (event: AlbumArtEvent) => {
@@ -669,6 +723,16 @@ export class LitMusicdb extends LitElement {
           <p class="loading-title">Loading your music</p>
         </div>
         <app-toast></app-toast>
+        ${
+          this.dragging
+            ? html`<div class="drop-overlay" aria-hidden="true">
+                <div class="drop-target">
+                  ${cdIcon}
+                  <p>Drop to play</p>
+                </div>
+              </div>`
+            : nothing
+        }
       </main>
     `;
   }

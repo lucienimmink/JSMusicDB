@@ -135,6 +135,51 @@ export default css`
     z-index: 2;
     view-transition-name: player;
   }
+  /* Files dragged over the window: a card that says what dropping does,
+     over the dimmed app */
+  .drop-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    padding: 1.5rem;
+    background: color-mix(in srgb, var(--background) 70%, transparent);
+    pointer-events: none;
+    animation: drop-fade-in 0.15s ease-out;
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+  .drop-target {
+    display: grid;
+    justify-items: center;
+    gap: 0.75rem;
+    box-sizing: border-box;
+    width: min(100%, 28rem);
+    padding: 3rem 1.5rem;
+    border: 2px dashed var(--primary);
+    border-radius: var(--radius-large);
+    background: var(--background3);
+    color: var(--text-color);
+    box-shadow: var(--dialog-shadow);
+    transition: var(--colour-transition);
+    svg {
+      width: 64px;
+      height: 64px;
+      opacity: var(--dim-opacity);
+    }
+    p {
+      margin: 0;
+      font-size: 1.5rem;
+      font-weight: 800;
+    }
+  }
+  @keyframes drop-fade-in {
+    from {
+      opacity: 0;
+    }
+  }
   .loading-wrapper {
     background: var(--background);
     color: var(--text-color);

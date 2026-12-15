@@ -39,6 +39,10 @@ export interface PlayerController {
   next(): void;
   setPosition(seconds: number): void;
   toggleShuffle(): void;
+  /** The current track's details changed: show them, and its art. */
+  refreshTrack?(): void;
+  /** Plays `replacement` in place of `track`, from the same position. */
+  replaceTrack?(track: Track, replacement: Track): void;
 }
 
 export class PlayerService extends TypedEventTarget<PlayerEvents> {
@@ -98,6 +102,20 @@ export class PlayerService extends TypedEventTarget<PlayerEvents> {
   }
   toggleShuffle() {
     this.controller?.toggleShuffle();
+  }
+  /**
+   * The details of tracks in the current playlist changed, as a dropped
+   * playlist's do once they are matched or looked up: the player and the
+   * lists show them again.
+   */
+  trackDetailsChanged() {
+    this.controller?.refreshTrack?.();
+    if (this._currentTrack) {
+      this.emit('track-update', { track: this._currentTrack });
+    }
+  }
+  replaceTrack(track: Track, replacement: Track) {
+    this.controller?.replaceTrack?.(track, replacement);
   }
 
   publishTrackUpdate(update: PlayerTrackUpdate) {

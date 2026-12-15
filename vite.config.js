@@ -63,6 +63,22 @@ export default defineConfig(({ mode }) => {
           launch_handler: {
             client_mode: 'focus-existing',
           },
+          // opening audio and playlist files from the operating system plays
+          // them, as dropping them does (src/utils/launch-queue.ts)
+          file_handlers: [
+            {
+              action: '/',
+              accept: {
+                'audio/mpeg': ['.mp3'],
+                'audio/flac': ['.flac'],
+                'audio/mp4': ['.m4a', '.mp4'],
+                'audio/aac': ['.aac'],
+                'audio/ogg': ['.ogg', '.oga', '.opus'],
+                'audio/x-mpegurl': ['.m3u', '.m3u8'],
+                'application/x-cue': ['.cue'],
+              },
+            },
+          ],
           shortcuts: [
             {
               name: 'Previous track',

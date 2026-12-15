@@ -37,9 +37,11 @@ describe('<main-menu>', () => {
   const labels = (menu: MainMenu) =>
     items(menu).map(item => item.querySelector('span')?.textContent?.trim());
 
-  it('lists the preferences pages, the shortcuts and About', async () => {
+  it('lists opening files, the preferences pages, the shortcuts and About', async () => {
     const { menu } = await mount();
     expect(labels(menu)).toEqual([
+      'Open Files…',
+      'Open Folder…',
       'Accounts',
       'Playback',
       'Appearance',
@@ -68,6 +70,24 @@ describe('<main-menu>', () => {
       { dialog: 'shortcuts', page: undefined },
       { dialog: 'about', page: undefined },
     ]);
+  });
+
+  it('opens the file pickers, for files and for a folder', async () => {
+    const { menu } = await mount();
+    const files =
+      menu.shadowRoot!.querySelector<HTMLInputElement>('#open-files')!;
+    const folder =
+      menu.shadowRoot!.querySelector<HTMLInputElement>('#open-folder')!;
+    const picked = {
+      files: vi.spyOn(files, 'click'),
+      folder: vi.spyOn(folder, 'click'),
+    };
+    items(menu)[0].click();
+    items(menu)[1].click();
+    expect(picked.files).toHaveBeenCalledOnce();
+    expect(picked.folder).toHaveBeenCalledOnce();
+    expect(files.multiple).toBe(true);
+    expect(folder.hasAttribute('webkitdirectory')).toBe(true);
   });
 
   it('marks the button and offers a restart while an update waits', async () => {

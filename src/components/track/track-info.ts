@@ -1,3 +1,5 @@
+import { isLocalTrack } from '../musicdb/local';
+import { localArtUrl } from '../../utils/drop/art';
 import { css, html, nothing } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import boxedList from '../../styles/boxed-list';
@@ -147,6 +149,7 @@ export class TrackInfoModal extends AppDialog {
         artist=${artist.albumArtist || artist.name}
         album=${album.name}
         mbid=${album.mbid}
+        .src=${localArtUrl(track)}
         dimension="200"
         static
         visible="true"
@@ -185,8 +188,12 @@ export class TrackInfoModal extends AppDialog {
         'File',
         html`<div class="row location">
           <div class="row-text">
-            <dt class="row-title">Location</dt>
-            <dd class="row-subtitle">${track.source?.url}</dd>
+            <dt class="row-title">
+              ${isLocalTrack(track) ? 'Dropped file' : 'Location'}
+            </dt>
+            <dd class="row-subtitle">
+              ${isLocalTrack(track) ? track.local.path : track.source?.url}
+            </dd>
           </div>
         </div>`,
       )}

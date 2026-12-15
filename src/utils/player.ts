@@ -13,6 +13,9 @@ import {
   getTopArtists,
   getTopTracks,
 } from './lastfm';
+import { revokeLocalArt } from './drop/art';
+import { currentDroppedPlaylist, setDroppedPlaylist } from './drop/current';
+import { holdsDroppedFiles, savedPlaylist } from './drop/persist';
 import { getWeeklyJams } from './listenbrainz';
 import { getSettingByName } from './settings';
 
@@ -34,7 +37,16 @@ export type PlaylistType =
   | 'loved'
   | 'top'
   | 'weekly-jams'
-  | 'playlist';
+  | 'playlist'
+  | 'dropped';
+
+/** What a dropped playlist remembers besides its tracks. */
+export interface DroppedPlaylist {
+  /** Keep playing the dropped files: the question is not asked again. */
+  keep?: boolean;
+  /** Dropped tracks left out when it was saved: there were no handles. */
+  unresumable?: number;
+}
 
 export interface Playlist {
   name: string;
@@ -47,16 +59,24 @@ export interface Playlist {
   artist?: string;
   playcounts?: Record<string, number>;
   album?: Album;
+  dropped?: DroppedPlaylist;
 }
 
 export type PlaylistRequest = Partial<
   Pick<Playlist, 'max' | 'username' | 'artist' | 'album'>
 >;
 
-export const getCurrentPlaylist = () =>
-  get<Playlist | undefined>(CURRENT_PLAYLIST);
-export const setCurrentPlaylist = (playlist: Playlist) =>
-  set(CURRENT_PLAYLIST, playlist);
+export { currentDroppedPlaylist };
+
+export const getCurrentPlaylist = async () =>
+  currentDroppedPlaylist() ?? get<Playlist | undefined>(CURRENT_PLAYLIST);
+export const setCurrentPlaylist = (playlist: Playlist) => {
+  const before = currentDroppedPlaylist();
+  if (before && before !== playlist) revokeLocalArt();
+  const dropped = holdsDroppedFiles(playlist) ? playlist : undefined;
+  setDroppedPlaylist(dropped);
+  return set(CURRENT_PLAYLIST, dropped ? savedPlaylist(playlist) : playlist);
+};
 
 export const getNextPlaylist = (playlist: Playlist): Promise<Playlist> => {
   const type =
@@ -76,6 +96,8 @@ export const getNextPlaylist = (playlist: Playlist): Promise<Playlist> => {
       return getTopTracksForUser(playlist);
     case 'weekly-jams':
       return getNewPlaylistForWeeklyJams();
+    case 'dropped':
+      throw new Error('A dropped playlist has nothing to follow it');
     default:
       throw new Error(
         `No implementation to generate a new playlist for type ${type}`,

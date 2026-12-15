@@ -8,6 +8,8 @@ import { previousIcon } from '../icons/previous';
 import { randomIcon } from '../icons/random';
 import { timesIcon } from '../icons/times';
 import type { Track } from '../musicdb';
+import { hasCollectionAlbum, isLocalTrack } from '../musicdb/local';
+import { localArtUrl } from '../../utils/drop/art';
 import { renderDisc } from '../track/disc-view';
 import { renderSeekBar } from './seek-bar';
 import { slideInClass, type SlideDirection } from '../../utils/animations';
@@ -30,6 +32,8 @@ interface PlayerViewModel {
   onError: () => void;
   onCanPlay: () => void;
   onPlaying: () => void;
+  /** The audio seeked or changed its rate: a segment's end moves. */
+  onClockChange: () => void;
   onLoadStart: () => void;
   onSeek: (seconds: number) => void;
   onPrevious: () => void;
@@ -100,6 +104,38 @@ const renderClose = (player: PlayerViewModel) => html`
   </div>
 `;
 
+/**
+ * The audio comes from a dropped file: always said, so the user knows
+ * where it comes from, also when the track is in the collection.
+ */
+export const renderDroppedChip = (track: Track) =>
+  isLocalTrack(track)
+    ? html`<span class="dropped-chip" title="Plays the file you dropped"
+        >Dropped file</span
+      >`
+    : nothing;
+
+/** A link to the artist and the album, when the track has album pages. */
+export const renderTrackLinks = (track: Track, disc: unknown = nothing) => {
+  if (!hasCollectionAlbum(track)) {
+    return html`<span>${track.trackArtist}</span>
+      <span class="album-details">
+        <span class="muted">&bull;</span>
+        <span>${track.album?.name}</span>
+        ${disc}
+      </span>`;
+  }
+  const artist = `/letter/${track.album.artist.letter.escapedLetter}/artist/${track.album.artist.escapedName}`;
+  return html`<app-link inline href=${artist}> ${track.trackArtist} </app-link>
+    <span class="album-details">
+      <span class="muted">&bull;</span>
+      <app-link inline href="${artist}/album/${track.album.escapedName}">
+        ${track.album.name}
+      </app-link>
+      ${disc}
+    </span>`;
+};
+
 const renderDetails = (
   { titleKey, titleDirection }: PlayerViewModel,
   track: Track,
@@ -109,24 +145,10 @@ const renderDetails = (
       titleKey,
       html`<h4 class=${slideInClass(titleKey, titleDirection)}>
           <span>${track.title}</span>
+          ${renderDroppedChip(track)}
         </h4>
         <h5 class=${slideInClass(titleKey, titleDirection)}>
-          <app-link
-            inline
-            href="/letter/${track.album.artist.letter.escapedLetter}/artist/${track.album.artist.escapedName}"
-          >
-            ${track.trackArtist}
-          </app-link>
-          <span class="album-details">
-            <span class="muted">&bull;</span>
-            <app-link
-              inline
-              href="/letter/${track.album.artist.letter.escapedLetter}/artist/${track.album.artist.escapedName}/album/${track.album.escapedName}"
-            >
-              ${track.album.name}
-            </app-link>
-            ${renderDisc(track)}
-          </span>
+          ${renderTrackLinks(track, renderDisc(track))}
         </h5>`,
     )}
   </div>
@@ -139,6 +161,7 @@ const renderArt = (player: PlayerViewModel, track: Track) => html`
       artist=${track.album.artist.albumArtist || track.album.artist.name}
       album=${track.album.name}
       mbid="${track.album.mbid}"
+      .src=${localArtUrl(track)}
       dimension="96"
       static
       part="player-art"
@@ -163,6 +186,8 @@ const renderAudioTag = (player: PlayerViewModel) =>
       @error=${player.onError}
       @canplay=${player.onCanPlay}
       @playing=${player.onPlaying}
+      @seeked=${player.onClockChange}
+      @ratechange=${player.onClockChange}
       @loadstart=${player.onLoadStart}
     ></audio>`,
   );
