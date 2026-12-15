@@ -347,7 +347,27 @@ while, pass its promise too: the toast shows a spinner until it settles,
 then the message the promise gives, or the failure message. It goes after
 5 seconds or with its close button; a newer toast replaces it. Use it for
 the outcome of an action the page does not already show, never for errors
-that need a decision (use a dialog).
+that need a decision (use a dialog). A toast may offer a follow-up, such as
+_Details_, as `actions`: each is a flat button, using one closes the toast,
+and a toast with actions stays until it is closed.
+
+### Drop overlay
+
+While files are dragged over the window, the page dims behind a dashed
+box in the accent colour with "Drop to play"
+([`lit-musicdb.ts`](../src/styles/lit-musicdb.ts)). It has the dialog
+shadow, fades in over 0.15 s (not with reduced motion) and never takes
+pointer events. It shows only when a drop can play: signed in, the
+collection loaded, and no dialog open.
+
+### Dropped labels
+
+[`dropped.ts`](../src/styles/dropped.ts): a small neutral pill on
+`--button-bg` says where audio comes from: _Dropped file_ next to the
+playing track, _Not in collection_ or _Dropped file · in collection_ in
+track rows. Never use the accent for it; the accent marks what plays. When
+the label offers a choice it is a button, and opens a popover that
+compares the two copies.
 
 ### Frosted glass
 

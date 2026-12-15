@@ -96,6 +96,9 @@ These were open questions in an earlier draft of this plan.
 
 ## Phase 1: Drop to play
 
+**Status:** built (steps 1–7). Not yet built: _Replace in collection_,
+which comes with Phase 2.
+
 Client only.
 
 ### 1. Dropping, and the other ways in

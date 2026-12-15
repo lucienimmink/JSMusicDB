@@ -1,5 +1,5 @@
 import { html, nothing } from 'lit';
-import { customElement, state } from 'lit/decorators.js';
+import { customElement, query, state } from 'lit/decorators.js';
 import {
   navigationContext,
   pluginContext,
@@ -10,7 +10,28 @@ import { ServiceConsumer } from '../../services/service-consumer';
 import mainMenu from '../../styles/main-menu';
 import updateBadge from '../../styles/update-badge';
 import { barsIcon } from '../icons/bars';
+import { readFileList } from '../../utils/drop/files';
 import { PopoverMenu } from './popover-menu';
+
+/** What Open files… offers: audio, playlist files, and covers to go with them. */
+const OPEN_ACCEPT = [
+  'audio/*',
+  '.mp3',
+  '.flac',
+  '.m4a',
+  '.mp4',
+  '.aac',
+  '.ogg',
+  '.oga',
+  '.opus',
+  '.m3u',
+  '.m3u8',
+  '.cue',
+  '.jpg',
+  '.jpeg',
+  '.png',
+  '.webp',
+].join(',');
 
 /** Each opens the preferences dialog at its page. */
 const PREFERENCES = [
@@ -26,8 +47,9 @@ const MAC = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform ?? '');
  * The primary menu of the GNOME HIG: open-menu-symbolic at the end of a
  * header bar, with the app-wide items. It is not for moving between views;
  * the view switcher does that. Its sections: "Restart
- * to update" while an update waits, the preferences pages, then
- * Keyboard Shortcuts and About. Plugin pages have their own view.
+ * to update" while an update waits, opening files and folders to play,
+ * the preferences pages, then Keyboard Shortcuts and About. Plugin pages
+ * have their own view.
  */
 @customElement('main-menu')
 export class MainMenu extends PopoverMenu {
@@ -55,7 +77,27 @@ export class MainMenu extends PopoverMenu {
     },
   );
 
+  @query('#open-files')
+  private openFiles?: HTMLInputElement;
+  @query('#open-folder')
+  private openFolder?: HTMLInputElement;
+
   static styles = [mainMenu, updateBadge];
+
+  /** Files or a folder to play, as a drop: for phones and the keyboard. */
+  private _pick(input: HTMLInputElement | undefined) {
+    this.menu?.hidePopover?.();
+    input?.click();
+  }
+  private _opened(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const files = [...(input.files ?? [])];
+    input.value = '';
+    if (!files.length) return;
+    const source = readFileList(files);
+    void import('../../utils/drop/drop').then(drop => drop.playDrop(source));
+    this.button?.focus();
+  }
 
   private get _label() {
     return this.updateAvailable ? 'Main menu (update available)' : 'Main menu';
@@ -138,6 +180,9 @@ export class MainMenu extends PopoverMenu {
                 <div role="separator"></div>`
             : nothing
         }
+        ${this._item('Open Files…', () => this._pick(this.openFiles))}
+        ${this._item('Open Folder…', () => this._pick(this.openFolder))}
+        <div role="separator"></div>
         <div role="group" aria-labelledby="preferences-label">
           <div class="section-label" id="preferences-label" aria-hidden="true">
             Preferences
@@ -161,6 +206,21 @@ export class MainMenu extends PopoverMenu {
         )}
         ${this._item('About JSMusicDB', () => this._open('about'))}
       </div>
+      <input
+        id="open-files"
+        type="file"
+        multiple
+        accept=${OPEN_ACCEPT}
+        hidden
+        @change=${this._opened}
+      />
+      <input
+        id="open-folder"
+        type="file"
+        webkitdirectory
+        hidden
+        @change=${this._opened}
+      />
     `;
   }
 }

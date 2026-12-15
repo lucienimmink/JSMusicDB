@@ -172,7 +172,7 @@ art, year, tracks, length, type and album gain. The code is in
 | **Follow the playing track**    | When the track changes to another album, showing that album. On the browse page this selects it and scrolls the artist, album and track to the middle of their columns; elsewhere it opens the album page. Called `followTrack`.           |
 | **Visualiser**                  | The moving graphic on the now playing page: a **spectrum analyzer**, or **classic** LEDs (`classicVis`).                                                                                                                                   |
 | **Media Session**               | The browser feature that puts the playing track on the lock screen and makes media keys work.                                                                                                                                              |
-| **Launch queue**                | Files or shortcuts the operating system opens with the installed app, handled in [`src/utils/launch-queue.ts`](../src/utils/launch-queue.ts).                                                                                              |
+| **Launch queue**                | Audio and playlist files, or shortcuts, the operating system opens with the installed app, handled in [`src/utils/launch-queue.ts`](../src/utils/launch-queue.ts). Files become a **drop**.                                                |
 
 ## Playlists
 
@@ -189,9 +189,30 @@ playback** plays next.
 | `top`         | Most played tracks by _user_ | The user's most played tracks on Last.fm.                                                      | The most played tracks again.                       |
 | `weekly-jams` | Weekly jams on ListenBrainz  | The ListenBrainz playlist made for the user each week.                                         | This week's Weekly Jams.                            |
 | `pasted`      | the name given               | A list of tracks pasted as JSON on the Playlists page.                                         | None: there is nothing to continue with.            |
+| `dropped`     | the album, folder or title   | Audio files dropped on the window, opened from the menu, or opened with the installed app.     | None: there is nothing to continue with.            |
 
 **Playlist size** (`playlistSize`) is how many tracks generated playlists
 get, between 10 and 250.
+
+## Dropped files
+
+Playing audio files from the user's own computer, without uploading them.
+The code is in [`src/utils/drop/`](../src/utils/drop/); the plan is
+[DROP-PLAN.md](DROP-PLAN.md).
+
+| Term                  | Meaning                                                                                                                                                                                                                                           |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Drop**              | Files or folders dragged onto the window, or chosen with _Open Files…_ or _Open Folder…_ in the main menu, or opened with the installed app. A drop replaces the current playlist, unless nothing in it plays.                                    |
+| **Dropped playlist**  | The current playlist a drop makes: type `dropped`. It stays in memory with its files; what is saved holds only file handles (Chromium), so tracks without one cannot be resumed after a restart.                                                  |
+| **Dropped file**      | An audio file of a drop. It plays from the user's computer, even when the collection has the same track.                                                                                                                                          |
+| **Local track**       | A dropped file as a track (`LocalTrack`): it has the shape of a collection track, plus `local` with the file, where each detail came from (tag, cue sheet, path, collection or lookup) and the collection track it matches, if any.               |
+| **Stand-in album**    | The album and artist of a local track that is not in the collection. It has no letter, so it has no page, and nothing links to it.                                                                                                                |
+| **In the collection** | A dropped file that matches a collection track: same artist, album and place on it, or same artist and title, within two seconds of its length. It shows the collection's details; its label offers _Use collection file_ or _Keep dropped file_. |
+| **In-folder art**     | An image in the folder of a dropped file: _cover_, _folder_, _front_, _album_ or _albumart\*_, else the largest. It comes before the picture in the tags.                                                                                         |
+| **Playlist file**     | A dropped `.m3u`, `.m3u8` or `.cue`. Its entries are found in the drop first, then in the collection.                                                                                                                                             |
+| **Cue sheet**         | A `.cue` file, or one embedded in a FLAC: it splits one audio file into tracks.                                                                                                                                                                   |
+| **Segment**           | The part of a file a cue sheet track plays, from its `INDEX 01` to the next track's. Its position, length and scrobble are the track's own; the next track of the same file plays on without a gap.                                               |
+| **Hidden track**      | Audio before track 1 of a cue sheet that is longer than two seconds: track 0.                                                                                                                                                                     |
 
 ## Listening history
 

@@ -15,6 +15,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Drop to play: drop audio files or folders on the window, or choose
+  _Open Files…_ or _Open Folder…_ in the main menu, to play them right away
+  without uploading them. The installed app also opens audio files. Tags
+  are read in the background, folders play in track order with their cover
+  art, and files that are in your collection show its details, with the
+  choice to play the collection's copy instead. What the tags miss is looked
+  up on MusicBrainz. M3U and M3U8 playlists and cue sheets play too, cue
+  sheets without gaps between tracks. In Chromium, a dropped playlist can
+  be resumed after a restart once you allow access to the files again.
+- Toasts can have buttons, and then stay until one is used.
 - Plugins: `host.styles.layout`, with `.section` to inset a page's content
   like the app's cards.
 - Plugins: `<album-art>` is part of the plugin API, to show album art the

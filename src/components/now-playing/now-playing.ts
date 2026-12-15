@@ -1,3 +1,4 @@
+import dropped from '../../styles/dropped';
 import { LitElement } from 'lit';
 import {
   customElement,
@@ -130,6 +131,7 @@ export class NowPlaying extends LitElement {
     nowPlaying,
     smallMuted,
     motion,
+    dropped,
   ];
   constructor() {
     super();

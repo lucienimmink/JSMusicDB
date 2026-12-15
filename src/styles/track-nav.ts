@@ -100,6 +100,11 @@ export default css`
     font-size: 0.875rem;
     opacity: var(--dim-opacity);
   }
+  /* a dropped track's label: above the row's button, so it opens itself */
+  dropped-label {
+    position: relative;
+    z-index: 1;
+  }
   /* the title as the row's button: it stretches over the whole row, so a
      click anywhere on it, Enter and Space play the track */
   .activate {

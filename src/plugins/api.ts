@@ -43,7 +43,8 @@ export interface PluginTrack {
   file: string;
   /** The album's MusicBrainz id, when the library has one. */
   mbid?: string;
-  /** The track's page in the app. */
+  /** The track's page in the app; empty for a dropped file that is not in
+   *  the collection, which has none. */
   path: string;
 }
 

@@ -33,7 +33,7 @@ interface PlaylistsViewModel {
 
 const getPlaylistOptions = (view: PlaylistsViewModel): PlaylistOption[] => {
   const options: PlaylistOption[] = [];
-  if (view.current?.tracks?.length) {
+  if (view.current?.tracks?.length || view.current?.dropped?.unresumable) {
     options.push({ id: 'current', label: 'Current playlist' });
   }
 
@@ -168,6 +168,14 @@ const renderArtistSelector = (view: PlaylistsViewModel) =>
     </div>`,
   );
 
+/** Dropped files that were not saved, as a browser without handles does. */
+const renderUnresumable = (playlist: Playlist) =>
+  playlist.dropped?.unresumable
+    ? html`<p class="dropped-note">
+        Dropped files can't be resumed. Drop them again to play.
+      </p>`
+    : nothing;
+
 const renderPlaylist = (
   view: PlaylistsViewModel,
   playlist: Playlist,
@@ -193,6 +201,7 @@ const renderPlaylist = (
         : nothing
     }
   </header>
+  ${renderUnresumable(playlist)}
   <div class="track-list">
     <lit-virtualizer
       .scrollTarget=${window}

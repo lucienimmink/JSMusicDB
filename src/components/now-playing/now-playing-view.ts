@@ -19,7 +19,9 @@ import { renderTrackInList } from '../track/track-in-list-view';
 import './../track/track.js';
 import '../plugins/plugin-actions';
 import type { Track } from '../musicdb';
+import { localArtUrl } from '../../utils/drop/art';
 import type { Playlist } from '../../utils/player';
+import { renderDroppedChip, renderTrackLinks } from '../player/player-view';
 import { swipe, type SwipeRecognizer } from '../../utils/swipe';
 import { formatClock } from '../../utils/time';
 import {
@@ -69,6 +71,7 @@ const renderBackdrop = (track: Track) =>
       no-lazy
       .album=${track.album.name}
       .artist=${track.album.artist.albumArtist || track.album.artist.name}
+      .src=${localArtUrl(track)}
     ></album-art>
   </div>`;
 
@@ -110,6 +113,7 @@ const renderArt = (
       .album=${track.album.name}
       .artist=${track.album.artist.albumArtist || track.album.artist.name}
       .mbid=${track.album.mbid}
+      .src=${localArtUrl(track)}
       part=${position === 'current' ? 'np-art' : nothing}
       @click=${player.onOpenModal}
     ></album-art>
@@ -124,6 +128,7 @@ const renderArt = (
                 player.track.album.artist.name
               }
               .mbid=${player.track.album.mbid}
+              .src=${localArtUrl(player.track)}
               dimension="${player.modalDimension}"
               visible="true"
               @click=${player.onCloseModal}
@@ -141,22 +146,10 @@ const renderFloatingText = (
     ${keyed(
       titleKey,
       html`<h4 class=${slideInClass(titleKey, titleDirection)}>
-          ${track.title}
+          ${track.title} ${renderDroppedChip(track)}
         </h4>
         <h5 class=${slideInClass(titleKey, titleDirection)}>
-          <app-link
-            inline
-            href="/letter/${track.album.artist.letter.escapedLetter}/artist/${track.album.artist.escapedName}"
-          >
-            ${track.trackArtist}
-          </app-link>
-          <span class="muted">&bull;</span>
-          <app-link
-            inline
-            href="/letter/${track.album.artist.letter.escapedLetter}/artist/${track.album.artist.escapedName}/album/${track.album.escapedName}"
-          >
-            ${track.album.name}
-          </app-link>
+          ${renderTrackLinks(track)}
         </h5>`,
     )}
   </div>
@@ -180,22 +173,10 @@ const renderTextDetails = (
     ${keyed(
       titleKey,
       html`<h4 class=${slideInClass(titleKey, titleDirection)}>
-          ${track.title}
+          ${track.title} ${renderDroppedChip(track)}
         </h4>
         <h5 class=${slideInClass(titleKey, titleDirection)}>
-          <app-link
-            inline
-            href="/letter/${track.album.artist.letter.escapedLetter}/artist/${track.album.artist.escapedName}"
-          >
-            ${track.trackArtist}
-          </app-link>
-          &bull;
-          <app-link
-            inline
-            href="/letter/${track.album.artist.letter.escapedLetter}/artist/${track.album.artist.escapedName}/album/${track.album.escapedName}"
-          >
-            ${track.album.name}
-          </app-link>
+          ${renderTrackLinks(track)}
         </h5>`,
     )}
   </div>

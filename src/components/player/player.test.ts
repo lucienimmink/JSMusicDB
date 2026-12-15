@@ -65,4 +65,19 @@ describe('lit-player position updates', () => {
     at(3);
     expect(updates).toHaveBeenCalledOnce();
   });
+
+  it('counts the position from the start of a cue sheet track, in its file', () => {
+    const { player, positions, at } = playing();
+    player.track = {
+      id: 'local:a.flac#2',
+      duration: 300_000,
+      position: 0,
+      buffered: {},
+      local: { path: 'a.flac' },
+      segment: { start: 300, end: 600 },
+    };
+    at(300);
+    at(330);
+    expect(positions).toEqual([0, 30_000]);
+  });
 });

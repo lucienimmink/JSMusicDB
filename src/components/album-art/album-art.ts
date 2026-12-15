@@ -76,6 +76,12 @@ export class AlbumArt extends LitElement {
   visible = 'false';
   @property()
   mbid = '';
+  /**
+   * Art to show as it is, such as the cover that came with dropped files:
+   * no provider is asked while it is set.
+   */
+  @property({ attribute: false })
+  src?: string;
   @state()
   loading = false;
   @state()
@@ -94,10 +100,21 @@ export class AlbumArt extends LitElement {
       this.dimension;
   }
   async willUpdate(changedProperties: PropertyValues) {
+    if (this.src) {
+      if (this.art !== this.src) {
+        this.artRequestGeneration++;
+        this.isDefault = false;
+        this.loading = false;
+        this.art = this.src;
+        this.dispatch();
+      }
+      return;
+    }
     if (!this.artist || this.artist === 'undefined') return;
 
     const artPropertiesChanged =
       !this.hasUpdated ||
+      (changedProperties.has('src') && !!changedProperties.get('src')) ||
       changedProperties.has('artist') ||
       changedProperties.has('album') ||
       changedProperties.has('mbid') ||

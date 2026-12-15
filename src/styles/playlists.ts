@@ -75,6 +75,11 @@ export default css`
     gap: 0.125rem;
     min-width: 0;
   }
+  /* dropped files a restart could not keep: said in place of them */
+  .dropped-note {
+    margin: 0 0 1rem;
+    opacity: var(--dim-opacity);
+  }
   .page-subtitle {
     margin: 0;
     font-size: 0.875rem;
