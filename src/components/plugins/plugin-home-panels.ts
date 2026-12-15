@@ -6,6 +6,7 @@ import buttons from '../../styles/buttons';
 import container from '../../styles/container';
 import headers from '../../styles/headers';
 import smallMuted from '../../styles/small-muted';
+import pluginLayout from '../../styles/plugin-layout';
 import { pluginContext } from '../../services/contexts';
 import type { PluginService } from '../../services/plugin-service';
 import { ServiceConsumer } from '../../services/service-consumer';
@@ -23,7 +24,7 @@ interface Panel {
  * container once; its signal aborts when the panel goes, and a panel that
  * throws is left empty rather than breaking the home page. Panels render
  * into this shadow root, so it carries the shared styles plugins may use
- * there, as the plugin dialog does.
+ * there, as the plugin dialog does, and each panel is a `.section`.
  */
 @customElement('plugin-home-panels')
 export class PluginHomePanels extends LitElement {
@@ -36,6 +37,7 @@ export class PluginHomePanels extends LitElement {
     buttons,
     boxedList,
     smallMuted,
+    pluginLayout,
     css`
       :host {
         display: block;
@@ -86,7 +88,8 @@ export class PluginHomePanels extends LitElement {
         container: document.createElement('div'),
         controller: new AbortController(),
       };
-      panel.container.className = 'plugin-panel';
+      // inset like the home page's own cards, so a panel only draws
+      panel.container.className = 'plugin-panel section';
       next.push(panel);
       void (async () => {
         try {
@@ -106,7 +109,10 @@ export class PluginHomePanels extends LitElement {
       this.panels,
       panel => panel.key,
       panel =>
-        html`<section class="container" aria-label=${panel.title}>
+        html`<section
+          class="container container-block"
+          aria-label=${panel.title}
+        >
           <h2 class="header">${panel.title}</h2>
           ${panel.container}
         </section>`,

@@ -27,6 +27,9 @@ import container from '../styles/container';
 import forms from '../styles/forms';
 import headers from '../styles/headers';
 import smallMuted from '../styles/small-muted';
+import pluginLayout from '../styles/plugin-layout';
+// <album-art> is part of the plugin API: plugins render it as it is
+import '../components/album-art/album-art';
 import { linkedAccounts } from '../utils/accounts';
 import {
   MAX_SCROBBLES_PER_CALL,
@@ -655,6 +658,7 @@ export async function createHost(
       container: container.styleSheet!,
       headers: headers.styleSheet!,
       smallMuted: smallMuted.styleSheet!,
+      layout: pluginLayout.styleSheet!,
     },
     lit,
     server: {

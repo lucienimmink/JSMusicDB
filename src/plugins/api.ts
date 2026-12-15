@@ -297,6 +297,8 @@ export interface PluginStyles {
   container: CSSStyleSheet;
   headers: CSSStyleSheet;
   smallMuted: CSSStyleSheet;
+  /** `.section`: content under a heading, inset like the app's cards. */
+  layout: CSSStyleSheet;
 }
 
 export interface PluginHost {

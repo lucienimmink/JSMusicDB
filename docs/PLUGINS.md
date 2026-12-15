@@ -212,7 +212,8 @@ goes. A panel that leaves its container empty takes no room.
 
 `container` is in the home page's shadow root, which has `host.styles`
 `buttons`, `boxedList` and `smallMuted`: use their classes, as in a dialog,
-without adopting anything.
+without adopting anything. It already lines up with the heading and the
+home page's own cards, so draw a `boxed-list` straight into it.
 
 ### Now playing buttons: `host.nowPlayingActions`
 
@@ -289,6 +290,31 @@ dialog.signal; // aborts when it closes, however it closes
 `buttons`, `boxedList` and `smallMuted`. Text in it is kept to a readable
 width. The dialog closes when the app goes to another page or the plugin
 stops, and opening a second one closes the first.
+
+### Album art: `<album-art>`
+
+Since API 4.7. The app's own element, which plugins use as it is: it finds
+the art the way the app does, shares what the app already found, loads it
+when it scrolls into view and shows a placeholder when there is none. Its
+name and these attributes are part of the plugin API.
+
+```js
+html`<album-art
+  artist=${track.albumArtist || track.artist}
+  album=${track.album}
+  mbid=${track.mbid ?? ''}
+  dimension="70"
+  static
+></album-art>`;
+```
+
+- `artist` and `album`: the album's artist and name. Leave `album` out for
+  an artist's picture.
+- `mbid`: the album's MusicBrainz id, when known; it finds the art sooner.
+- `dimension`: the size, in pixels, to ask for. `static` keeps it at that
+  size; without it, the element follows its width on the page.
+- Give it a size with CSS. At the start of a `.row`, `host.styles.layout`
+  makes it 48 pixels and rounded, as in the home page's _Recently played_.
 
 ### Outside sources: `host.lastfm`, `host.musicbrainz`
 
@@ -404,8 +430,31 @@ Plugins follow the app's look with CSS, never with script:
 - **Shared stylesheets**, as `CSSStyleSheet`s to adopt in a shadow root:
   `host.styles.buttons` (`.btn`, `.btn-primary`, `.btn-secondary`,
   `.btn-destructive`), `forms`, `boxedList` (`.boxed-list`, `.row`),
-  `container`, `headers` (`h2.header`) and `smallMuted`. With
-  `host.lit.LitElement`, list them in `static styles`.
+  `container`, `headers` (`h2.header`), `smallMuted` and `layout`
+  (`.section`). With `host.lit.LitElement`, list them in `static styles`.
+- **A page** is laid out as the app's own pages are: a heading, then a
+  section under it. `.container` alone lays its children out in a row, so
+  add `container-block`:
+
+  ```js
+  html`<div class="container container-block">
+    <h2 class="header">Remembered</h2>
+    <div class="section">
+      <ul class="boxed-list">
+        <li class="row">
+          <span class="row-text">
+            <span class="row-title">Airbag</span>
+            <span class="row-subtitle">Radiohead · OK Computer</span>
+          </span>
+        </li>
+      </ul>
+    </div>
+  </div>`;
+  ```
+
+  `.section` insets its content like the app's cards and spaces its
+  children. A home panel is a `.section` already.
+
 - **Lit**: `host.lit` has `html`, `svg`, `css`, `render`, `nothing`,
   `noChange`, `unsafeCSS`, `LitElement`, and the `classMap`, `styleMap`,
   `ifDefined` and `repeat` directives. Use it instead of bundling Lit.
