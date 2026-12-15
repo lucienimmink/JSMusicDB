@@ -1,0 +1,5 @@
+- When I drop a folder with some music files and a .cue it should pick up the .cue
+- the drop target flickers and the drop interacts with the underlaying page, this should not happen
+- Add new sreenshots for drop to play
+- Site: Update the New in banner to show 4.8
+- Site: Add a section about uploading on the
