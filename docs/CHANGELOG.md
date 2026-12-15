@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Plugins: home panels can use the shared button, boxed list and muted
+  text classes, as plugin dialogs already could.
+
 ## [4.7.0] - 2026-12-14
 
 Plugin support: a node-mp3stream server can now extend JSMusicDB for

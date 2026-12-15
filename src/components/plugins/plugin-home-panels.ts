@@ -1,8 +1,11 @@
 import { css, html, LitElement } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
+import boxedList from '../../styles/boxed-list';
+import buttons from '../../styles/buttons';
 import container from '../../styles/container';
 import headers from '../../styles/headers';
+import smallMuted from '../../styles/small-muted';
 import { pluginContext } from '../../services/contexts';
 import type { PluginService } from '../../services/plugin-service';
 import { ServiceConsumer } from '../../services/service-consumer';
@@ -18,7 +21,9 @@ interface Panel {
  * The `homePanels` extension point: each running plugin's panel under a
  * heading, as the home page's own sections are. A panel renders into its
  * container once; its signal aborts when the panel goes, and a panel that
- * throws is left empty rather than breaking the home page.
+ * throws is left empty rather than breaking the home page. Panels render
+ * into this shadow root, so it carries the shared styles plugins may use
+ * there, as the plugin dialog does.
  */
 @customElement('plugin-home-panels')
 export class PluginHomePanels extends LitElement {
@@ -28,6 +33,9 @@ export class PluginHomePanels extends LitElement {
   static styles = [
     container,
     headers,
+    buttons,
+    boxedList,
+    smallMuted,
     css`
       :host {
         display: block;
