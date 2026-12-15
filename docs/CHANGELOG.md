@@ -5,7 +5,7 @@ All notable changes to JSMusicDB are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [4.8.0] - 2026-12-15
 
 ### Changed
 
@@ -1154,7 +1154,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v4.7.0...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v4.8.0...HEAD
+[4.8.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.7.0...v4.8.0
 [4.7.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.6.0...v4.7.0
 [4.6.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.5.1...v4.6.0
 [4.5.1]: https://github.com/lucienimmink/JSMusicDB/compare/v4.5.0...v4.5.1
