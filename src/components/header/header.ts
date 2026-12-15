@@ -11,6 +11,10 @@ import {
 } from '../../services/contexts';
 import type { NowPlayingTitle } from '../../services/navigation-service';
 import { ServiceConsumer } from '../../services/service-consumer';
+import {
+  uploadService,
+  type UploadProgress,
+} from '../../services/upload-service';
 import { getJwt, getServer, setupStream } from '../../utils/node-mp3stream';
 import { topLevelView, type ViewId } from '../../utils/views';
 import { chevronLeftIcon } from '../icons/chevron-left';
@@ -100,6 +104,9 @@ export class Header extends LitElement {
   dynamicTitle = '';
   @state()
   private searchOpen = false;
+  @state()
+  private upload: UploadProgress | undefined = uploadService.progress;
+  private stopUploadWatch?: () => void;
   private progressStream: NodeMp3StreamEventSource | undefined;
   private progressGeneration = 0;
   private readonly navigation = new ServiceConsumer(
@@ -156,12 +163,17 @@ export class Header extends LitElement {
       );
     }
     void this._startProgressUpdates();
+    this.stopUploadWatch = uploadService.on('change', ({ progress }) => {
+      this.upload = progress;
+    });
   }
   disconnectedCallback() {
     super.disconnectedCallback();
     this.stopScanPreview?.();
     this.stopScanPreview = undefined;
     this._stopProgressUpdates();
+    this.stopUploadWatch?.();
+    this.stopUploadWatch = undefined;
     if (navigator.windowControlsOverlay) {
       navigator.windowControlsOverlay.removeEventListener(
         'geometrychange',
@@ -307,6 +319,22 @@ export class Header extends LitElement {
       .progress=${known ? this.progressInt : undefined}
     ></scan-progress>`;
   }
+  /* An upload that runs, also once its dialog closed. */
+  private _renderUploading() {
+    const upload = this.upload;
+    // once saved, the scan's own ring takes over
+    if (!upload || this.isReloading) return nothing;
+    const percent = upload.total
+      ? Math.min(100, Math.round((upload.done / upload.total) * 100))
+      : undefined;
+    return html`<scan-progress
+      heading="Uploading to your collection"
+      .detail=${
+        percent === undefined ? upload.label : `${upload.label}, ${percent}%`
+      }
+      .progress=${percent}
+    ></scan-progress>`;
+  }
   /** An AdwWindowTitle: the page's title, and a subtitle below it. */
   private _renderTitle() {
     const alb = this.alb;
@@ -360,7 +388,7 @@ export class Header extends LitElement {
                 ${chevronLeftIcon}
               </button>`
         }
-        ${this._renderReloading()}
+        ${this._renderUploading()} ${this._renderReloading()}
       </div>
       <div class="centre">
         <view-switcher

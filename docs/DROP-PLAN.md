@@ -96,8 +96,7 @@ These were open questions in an earlier draft of this plan.
 
 ## Phase 1: Drop to play
 
-**Status:** built (steps 1–7). Not yet built: _Replace in collection_,
-which comes with Phase 2.
+**Status:** built (steps 1–7). _Replace in collection_ came with Phase 2.
 
 Client only.
 
@@ -569,6 +568,18 @@ A drop can hold playlist files and audio files together.
 
 ## Phase 2: Upload to the collection
 
+**Status:** built (steps 8–10 and 12), in node-mp3stream 6.2 with spec
+6.2.0. Where it differs from below:
+
+- The progress event is `uploads.progress`, sent only to the account that
+  uploads. The client shows its own progress, and does not need it.
+- The upload right is a new account setting, `pnpm users uploads <name> on`,
+  off for everyone at first: node-mp3stream has no admins.
+- Tags are written with mutagen, which the scanner reads with, and read
+  back to check them. Opus is not accepted: the scanner does not read it.
+- The scanner (scanner.py) now splits FLACs with a cue sheet into tracks
+  with `start` and `end`, and reads both album artist spellings.
+
 This needs node-mp3stream and the OpenAPI spec in [`api-spec/`](../api-spec/),
 which is a submodule.
 
@@ -782,6 +793,10 @@ server has to learn cue sheets first.
 lossy file would be re-encoded.
 
 ## Phase 3: Naming scheme
+
+**Status:** built (step 11). The formatter is its own package,
+`@addasoft/titleformat`, used by node-mp3stream and by the preview in
+Preferences › Library.
 
 ### The scheme
 

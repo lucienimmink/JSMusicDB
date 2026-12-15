@@ -24,6 +24,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   up on MusicBrainz. M3U and M3U8 playlists and cue sheets play too, cue
   sheets without gaps between tracks. In Chromium, a dropped playlist can
   be resumed after a restart once you allow access to the files again.
+- Upload to collection: an account that may upload can save the dropped
+  files the collection doesn't have on the server, from the dropped
+  playlist or Now playing. The dialog shows where each file goes and which
+  tags are added, and files the server has already are not sent again.
+  Uploads resume after a dropped connection, and show in the header while
+  they run.
+- Replace in collection: a dropped file that is in your collection can
+  take the place of the collection's copy, from its label, for one track or
+  the whole album. The old file is kept on the server for 30 days.
+- Preferences › Library › Naming scheme, for accounts that may upload:
+  where uploaded files are saved, as foobar2000 title formatting, with a
+  preview of the path.
+- Cue sheets in the collection: a FLAC with a cue sheet shows as its
+  tracks, and plays without gaps between them.
 - Toasts can have buttons, and then stay until one is used.
 - Plugins: `host.styles.layout`, with `.section` to inset a page's content
   like the app's cards.

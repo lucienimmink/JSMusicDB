@@ -1,0 +1,267 @@
+import {
+  cancelUpload,
+  commitUpload,
+  createUpload,
+  getUploadOffset,
+  uploadFileBytes,
+  type Upload,
+  type UploadCommit,
+} from '../../api/node-mp3stream';
+import { isLocalTrack, type LocalTrack } from '../../components/musicdb/local';
+import { libraryService } from '../../services/library-service';
+import { playerService } from '../../services/player-service';
+import { uploadService } from '../../services/upload-service';
+import { getServer } from '../node-mp3stream';
+import { getCurrentPlaylist, setCurrentPlaylist } from '../player';
+import { currentDroppedPlaylist } from './current';
+import { matchTracks } from './match';
+import { hashFile } from './tags';
+import type { UploadItem } from './upload';
+
+/** The size of one request: large enough to be quick, small to resume. */
+export const PART_SIZE = 8 * 1024 * 1024;
+const RETRIES = 3;
+
+export type UploadPhase =
+  | 'reading'
+  | 'ready'
+  | 'sending'
+  | 'saving'
+  | 'scanning'
+  | 'done'
+  | 'failed'
+  | 'cancelled';
+
+export interface FileProgress {
+  item: UploadItem;
+  fileId?: string;
+  /** The server has it already: it is not sent. */
+  exists: boolean;
+  sent: number;
+}
+
+/** Every step can be swapped in tests. */
+export interface UploadDeps {
+  server: () => Promise<string | undefined>;
+  hash: typeof hashFile;
+  create: typeof createUpload;
+  send: typeof uploadFileBytes;
+  offset: typeof getUploadOffset;
+  commit: typeof commitUpload;
+  cancel: typeof cancelUpload;
+}
+
+const defaults: UploadDeps = {
+  server: getServer,
+  hash: hashFile,
+  create: createUpload,
+  send: uploadFileBytes,
+  offset: getUploadOffset,
+  commit: commitUpload,
+  cancel: cancelUpload,
+};
+
+/**
+ * One upload, from reading the files to the rescan: it reads and hashes
+ * them, shows where they will go, sends them, and saves them in the
+ * collection. Each step tells `change` listeners.
+ */
+export class UploadJob extends EventTarget {
+  phase: UploadPhase = 'reading';
+  error?: Error;
+  files: FileProgress[];
+  upload?: Upload;
+  preview?: UploadCommit;
+  result?: UploadCommit;
+  /** Bytes read while hashing, or sent. */
+  done = 0;
+  total = 0;
+  private readonly deps: UploadDeps;
+  private server = '';
+
+  constructor(items: UploadItem[], deps: Partial<UploadDeps> = {}) {
+    super();
+    this.deps = { ...defaults, ...deps };
+    this.files = items.map(item => ({ item, exists: false, sent: 0 }));
+  }
+
+  private changed() {
+    const label =
+      this.phase === 'reading'
+        ? 'Reading files'
+        : this.phase === 'sending'
+          ? 'Uploading'
+          : this.phase === 'saving' || this.phase === 'scanning'
+            ? 'Saving in your collection'
+            : '';
+    if (['reading', 'sending', 'saving', 'scanning'].includes(this.phase)) {
+      uploadService.show({ label, done: this.done, total: this.total });
+    } else {
+      uploadService.hide();
+    }
+    this.dispatchEvent(new Event('change'));
+  }
+
+  private fail(error: unknown) {
+    this.phase = 'failed';
+    this.error = error instanceof Error ? error : new Error(String(error));
+    this.changed();
+  }
+
+  /** Reads and hashes the files, starts the upload, and asks where they go. */
+  async prepare() {
+    try {
+      this.server = (await this.deps.server()) ?? '';
+      if (!this.server) throw new Error('No server to upload to');
+      const blobs = await Promise.all(this.files.map(file => file.item.file()));
+      this.total = blobs.reduce((sum, blob) => sum + blob.size, 0);
+      this.done = 0;
+      this.changed();
+      const hashes: string[] = [];
+      for (const [index, blob] of blobs.entries()) {
+        const before = this.done;
+        hashes.push(
+          await this.deps.hash(blob, read => {
+            this.done = before + read;
+            this.changed();
+          }),
+        );
+        this.done = before + blob.size;
+        if (this.phase === 'cancelled') return;
+        // the size is the file's own, read now
+        this.files[index].item.request.size = blob.size;
+      }
+      this.upload = await this.deps.create(
+        this.server,
+        this.files.map((file, index) => ({
+          ...file.item.request,
+          sha256: hashes[index],
+        })),
+      );
+      this.upload.files.forEach((status, index) => {
+        this.files[index].fileId = status.fileId;
+        this.files[index].exists = status.exists;
+        this.files[index].sent = status.received;
+      });
+      this.preview = await this.deps.commit(
+        this.server,
+        this.upload.uploadId,
+        true,
+      );
+      this.phase = 'ready';
+      this.changed();
+    } catch (error) {
+      this.fail(error);
+    }
+  }
+
+  /** Sends what the server does not have, then saves it in the collection. */
+  async save() {
+    const upload = this.upload;
+    if (!upload || this.phase !== 'ready') return;
+    try {
+      this.phase = 'sending';
+      const sending = this.files.filter(file => !file.exists);
+      this.total = sending.reduce(
+        (sum, file) => sum + file.item.request.size,
+        0,
+      );
+      this.done = sending.reduce((sum, file) => sum + file.sent, 0);
+      this.changed();
+      for (const file of sending) {
+        await this.sendFile(upload.uploadId, file);
+        if (this.phase !== 'sending') return;
+      }
+      this.phase = 'saving';
+      this.changed();
+      this.result = await this.deps.commit(this.server, upload.uploadId, false);
+      for (const file of this.files) {
+        for (const track of file.item.tracks) track.local.uploaded = true;
+      }
+      this.phase = 'scanning';
+      this.changed();
+      // the server rescans; once the collection is loaded again, match
+      libraryService.on(
+        'refresh',
+        () => {
+          void rematchDropped().finally(() => {
+            this.phase = 'done';
+            this.changed();
+          });
+        },
+        { once: true },
+      );
+    } catch (error) {
+      this.fail(error);
+    }
+  }
+
+  private async sendFile(uploadId: string, file: FileProgress) {
+    const blob = await file.item.file();
+    const fileId = file.fileId!;
+    const size = blob.size;
+    let failures = 0;
+    while (file.sent < size || size === 0) {
+      if (this.phase !== 'sending') return;
+      const part = blob.slice(file.sent, file.sent + PART_SIZE);
+      try {
+        const status = await this.deps.send(
+          this.server,
+          uploadId,
+          fileId,
+          part,
+          file.sent,
+          size,
+        );
+        this.done += status.received - file.sent;
+        file.sent = status.received;
+        failures = 0;
+        this.changed();
+        if (size === 0) return;
+      } catch (error) {
+        if (++failures > RETRIES) throw error;
+        // what reached the server counts: go on from there
+        const offset = await this.deps
+          .offset(this.server, uploadId, fileId)
+          .catch(() => file.sent);
+        this.done += offset - file.sent;
+        file.sent = offset;
+      }
+    }
+  }
+
+  /** Stops, and the server forgets what it received. */
+  async cancel() {
+    const was = this.phase;
+    this.phase = 'cancelled';
+    this.changed();
+    if (this.upload && was !== 'done' && was !== 'scanning') {
+      await this.deps
+        .cancel(this.server, this.upload.uploadId)
+        .catch(() => undefined);
+    }
+  }
+}
+
+/**
+ * Matches the dropped playlist to the collection again, after uploads: the
+ * uploaded tracks become collection tracks and lose their label. What
+ * plays keeps playing its dropped file.
+ */
+export const rematchDropped = async () => {
+  const playlist = currentDroppedPlaylist() ?? (await getCurrentPlaylist());
+  if (!playlist || playlist.type !== 'dropped') return;
+  const { default: musicdb } = await import('../../components/musicdb');
+  const mdb = await musicdb.catch(() => undefined);
+  if (!mdb) return;
+  const local = playlist.tracks.filter(isLocalTrack);
+  // a replaced file is a new collection track: match it afresh
+  for (const track of local) {
+    if (track.local.uploaded) track.local.match = undefined;
+  }
+  const matched: LocalTrack[] = matchTracks(mdb, local);
+  if (!matched.length) return;
+  await setCurrentPlaylist(playlist);
+  playerService.playlistLoaded();
+  playerService.trackDetailsChanged();
+};

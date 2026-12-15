@@ -18,6 +18,7 @@ import { renderSeekBar } from '../player/seek-bar';
 import { renderTrackInList } from '../track/track-in-list-view';
 import './../track/track.js';
 import '../plugins/plugin-actions';
+import '../drop/upload-action';
 import type { Track } from '../musicdb';
 import { localArtUrl } from '../../utils/drop/art';
 import type { Playlist } from '../../utils/player';
@@ -223,6 +224,14 @@ const renderMetaControls = (player: PlayingViewModel) => html`
     >
       ${randomIcon}
     </button>
+    ${
+      player.playlist?.type === 'dropped'
+        ? html`<upload-action
+            compact
+            .playlist=${player.playlist}
+          ></upload-action>`
+        : nothing
+    }
     <plugin-actions></plugin-actions>
   </div>
 `;

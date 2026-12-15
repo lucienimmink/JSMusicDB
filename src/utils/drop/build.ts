@@ -1,5 +1,6 @@
 import type { Album, Artist, Track } from '../../components/musicdb';
 import {
+  type LocalCue,
   addToAlbum,
   isLocalTrack,
   standInAlbum,
@@ -106,6 +107,7 @@ export interface TrackInput {
   segment?: Segment;
   hidden?: boolean;
   art?: LocalArt;
+  cue?: LocalCue;
 }
 
 let unknownCount = 0;
@@ -176,6 +178,10 @@ export const createLocalTrack = (
       recordingMbid: tags.recordingMbid,
       artistMbid: tags.artistMbid,
       hidden: input.hidden,
+      cue: input.cue,
+      genre: tags.genre,
+      discTotal: tags.discTotal,
+      trackTotal: tags.trackTotal,
     },
   } as unknown as LocalTrack;
   addToAlbum(album, track);

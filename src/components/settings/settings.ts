@@ -15,6 +15,7 @@ import {
   settingsContext,
 } from '../../services/contexts';
 import './plugins-preferences';
+import './naming-scheme-preferences';
 import { ServiceConsumer } from '../../services/service-consumer';
 import { getLastFMUserName, removeLastFMLink } from '../../utils/lastfm';
 import { getListenBrainzUserName } from '../../utils/listenbrainz';
@@ -694,8 +695,9 @@ export class PreferencesDialog extends AppDialog {
       case 'appearance':
         return html`${this._renderAppearance()} ${this._renderNowPlaying()}`;
       case 'library':
-        return html`${this._renderLibrary()} ${this._renderStatistics()}
-        ${this._renderUpcomingReleases()}`;
+        return html`${this._renderLibrary()}
+          <naming-scheme-preferences></naming-scheme-preferences>
+          ${this._renderStatistics()} ${this._renderUpcomingReleases()}`;
       case 'plugins':
         return html`<plugins-preferences></plugins-preferences>`;
     }

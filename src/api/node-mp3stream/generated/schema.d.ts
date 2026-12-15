@@ -264,6 +264,8 @@ export interface paths {
          *
          *     - `plugins.changed`
          *
+         *     - `uploads.progress`, only to the account that started the upload
+         *
          *     Events use a common envelope containing:
          *
          *     - eventId
@@ -685,6 +687,171 @@ export interface paths {
          */
         get: operations["getPluginFile"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What this account may upload, and its open uploads
+         * @description Says whether this account may upload (`canUpload`), what the
+         *     server takes, and lists this account's uploads that are not
+         *     committed yet, so an interrupted upload can resume.
+         *
+         *     A server without upload support answers `404`; clients treat that
+         *     as `canUpload: false` and show no upload action.
+         */
+        get: operations["getUploads"];
+        put?: never;
+        /**
+         * Start an upload
+         * @description Accounts that may upload only.
+         *
+         *     Lists the files to upload, with the details the client resolved
+         *     for each and where each came from. The answer gives a `fileId`
+         *     for each file. Files the server already took in, found by the
+         *     SHA-256 of the original file, have `exists: true` and are not
+         *     sent.
+         *
+         *     With `replaces`, a file replaces a collection file: see
+         *     `UploadFileRequest`.
+         *
+         *     Uploads that are not committed are removed after 24 hours.
+         */
+        post: operations["createUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/uploads/{uploadId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Cancel an upload
+         * @description Removes the upload and every file staged for it. Only the account
+         *     that started an upload can cancel it.
+         */
+        delete: operations["cancelUpload"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/uploads/{uploadId}/files/{fileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Send a file's bytes
+         * @description The file's bytes as a raw body, not multipart, so a large file
+         *     streams straight to disk and an interrupted upload can resume.
+         *
+         *     Without `Content-Range` the body is the whole file. With
+         *     `Content-Range: bytes {start}-{end}/{size}`, `start` must be the
+         *     number of bytes received so far (see the `HEAD` request), and
+         *     `size` the size given when the upload was created.
+         *
+         *     The files are staged outside the music folder. Once every byte is
+         *     in, the server checks the SHA-256 and the file's magic bytes
+         *     against its extension.
+         */
+        put: operations["uploadFileBytes"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        /**
+         * How much of a file was received
+         * @description `Upload-Offset` says how many bytes of the file the server has, so
+         *     an interrupted upload resumes from there.
+         */
+        head: operations["getUploadFileOffset"];
+        patch?: never;
+        trace?: never;
+    };
+    "/api/uploads/{uploadId}/commit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save an upload in the collection
+         * @description Writes the tags into the staged copies, names them with the naming
+         *     scheme, moves them into the music folder and starts a rescan. The
+         *     user's own files are never changed: only the server's copies.
+         *
+         *     With `dryRun: true` it changes nothing, and answers with the final
+         *     paths and the tags that would be written. Clients show that before
+         *     the user commits.
+         *
+         *     Rules:
+         *
+         *     - Tags that already have a value keep it. Only empty fields are
+         *       filled from `metadata`.
+         *     - Every final path stays inside the music folder.
+         *     - The server never overwrites a file: a final path that exists is
+         *       a `409`. Two files of one upload with the same final path get
+         *       ` (2)`.
+         *     - A replacement goes next to the file it replaces, with that
+         *       file's name and its own extension. The old file moves out of the
+         *       music folder and is kept for 30 days.
+         *
+         *     Progress comes as `uploads.progress` events, then the usual
+         *     `library.scan-progress` events.
+         */
+        post: operations["commitUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/uploads/naming-scheme": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the naming scheme
+         * @description How uploaded files are named in the collection: foobar2000 title
+         *     formatting patterns, one for tracks and one for albums in a single
+         *     file with a cue sheet. The server stores them for the whole
+         *     library.
+         */
+        get: operations["getNamingScheme"];
+        /**
+         * Change the naming scheme
+         * @description Accounts that may upload only. A pattern that does not parse is a
+         *     `400` that lists every problem in `error.details.problems`.
+         */
+        put: operations["setNamingScheme"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1202,6 +1369,183 @@ export interface components {
                 };
             };
         };
+        /**
+         * @description An audio file's type, by its extension.
+         * @enum {string}
+         */
+        UploadFileType: "mp3" | "flac" | "m4a" | "ogg" | "opus";
+        UploadCapabilities: {
+            /** @description Whether this account may upload. */
+            canUpload: boolean;
+            /** @description The largest file the server takes, in bytes. */
+            maxFileSize: number;
+            acceptedTypes: components["schemas"]["UploadFileType"][];
+            /**
+             * @description The types the server writes tags into. Other accepted files
+             *     keep only the tags they have.
+             */
+            writableTagTypes: components["schemas"]["UploadFileType"][];
+            /**
+             * @description Whether the server scans cue sheets, so a cue sheet and its
+             *     audio file can be uploaded together.
+             */
+            cueSheets: boolean;
+            /** @description This account's uploads that are not committed yet. */
+            uploads: components["schemas"]["Upload"][];
+        };
+        /**
+         * @description Where the client found a detail.
+         * @enum {string}
+         */
+        UploadFieldSource: "tag" | "cue" | "path" | "collection" | "musicbrainz" | "lastfm";
+        /**
+         * @description The details the client resolved for a file. The server writes the
+         *     ones the file's tags do not have.
+         */
+        UploadMetadata: {
+            title?: string;
+            artist?: string;
+            albumArtist?: string;
+            album?: string;
+            year?: string;
+            genre?: string;
+            disc?: number;
+            totalDiscs?: number;
+            track?: number;
+            totalTracks?: number;
+            releaseMbid?: string;
+            artistMbid?: string;
+            recordingMbid?: string;
+            trackGain?: number;
+            albumGain?: number;
+        };
+        UploadFileRequest: {
+            /**
+             * @description The file's path in what was dropped, with `/`. A cue sheet's
+             *     `FILE` lines name audio files by this path, relative to the
+             *     cue sheet's folder.
+             */
+            relativePath: string;
+            /** @enum {string} */
+            kind: "audio" | "cue" | "art";
+            size: number;
+            /** @description The SHA-256 of the original file, in hex. */
+            sha256: string;
+            metadata?: components["schemas"]["UploadMetadata"];
+            /** @description Where each detail in `metadata` came from. */
+            sources?: {
+                [key: string]: components["schemas"]["UploadFieldSource"];
+            };
+            /**
+             * @description For a replacement: the collection file's path, relative to the
+             *     music folder, as the library lists it. The new file goes next
+             *     to it, with its name and the new file's extension, and the old
+             *     file moves out of the music folder. The naming scheme does not
+             *     apply.
+             */
+            replaces?: string;
+        };
+        CreateUploadRequest: {
+            files: components["schemas"]["UploadFileRequest"][];
+        };
+        UploadFileStatus: {
+            fileId: string;
+            relativePath: string;
+            /** @enum {string} */
+            kind: "audio" | "cue" | "art";
+            size: number;
+            /** @description Bytes received so far. */
+            received: number;
+            /**
+             * @description The server took in this file before. It is not sent, and is
+             *     left out of the commit.
+             */
+            exists: boolean;
+        };
+        Upload: {
+            uploadId: string;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description When the server removes the upload if it is not committed.
+             */
+            expiresAt: string;
+            files: components["schemas"]["UploadFileStatus"][];
+        };
+        CommitUploadRequest: {
+            /** @default false */
+            dryRun: boolean;
+        };
+        UploadTagChange: {
+            /** @description A field of `UploadMetadata`. */
+            field: string;
+            value: string;
+            source?: components["schemas"]["UploadFieldSource"];
+        };
+        UploadCommitFile: {
+            fileId: string;
+            relativePath: string;
+            /** @description The file's path in the collection, relative to the music folder. */
+            path: string;
+            /** @description The collection file it replaces. */
+            replaces?: string;
+            /** @description The tags the server writes, which the file did not have. */
+            tagsAdded: components["schemas"]["UploadTagChange"][];
+            /**
+             * @description Things the user should know, such as a missing field that left a
+             *     `_` in the path.
+             */
+            warnings: string[];
+        };
+        UploadCommit: {
+            dryRun: boolean;
+            files: components["schemas"]["UploadCommitFile"][];
+        };
+        NamingScheme: {
+            /**
+             * @description A foobar2000 title formatting pattern for a track, without the
+             *     extension.
+             */
+            tracks: string;
+            /**
+             * @description The pattern for an album in one file with a cue sheet. It has no
+             *     track fields.
+             */
+            singleFile: string;
+            /**
+             * @description Also save art found online as `cover.jpg`, when an album folder
+             *     has no art.
+             * @default false
+             */
+            saveOnlineArt: boolean;
+        };
+        NamingSchemeSettings: components["schemas"]["NamingScheme"] & {
+            defaults: components["schemas"]["NamingScheme"];
+        };
+        /**
+         * @description Data of the `uploads.progress` event, sent to the account that
+         *     started the upload.
+         */
+        UploadProgressEventData: {
+            uploadId: string;
+            /** @enum {string} */
+            phase: "writing-tags" | "moving" | "done" | "failed";
+            /** @description Files handled so far in this phase. */
+            done?: number;
+            total?: number;
+            message?: string;
+        };
+        UploadInvalidErrorResponse: {
+            error: {
+                /** @constant */
+                code: "UPLOAD_INVALID";
+                message: string;
+                details: {
+                    problems: string[];
+                };
+            };
+        };
     };
     responses: {
         /** @description Invalid request parameters or payload. */
@@ -1508,6 +1852,159 @@ export interface components {
                 "application/json": components["schemas"]["ErrorResponse"];
             };
         };
+        /**
+         * @description The upload or the naming scheme was rejected. Every problem found
+         *     is listed in `error.details.problems`.
+         */
+        UploadInvalid: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "UPLOAD_INVALID",
+                 *         "message": "The upload was not started",
+                 *         "details": {
+                 *           "problems": [
+                 *             "files[2].relativePath: must not contain .."
+                 *           ]
+                 *         }
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["UploadInvalidErrorResponse"];
+            };
+        };
+        /** @description This account may not upload, or the upload is another account's. */
+        UploadForbidden: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "UPLOAD_FORBIDDEN",
+                 *         "message": "This account may not upload."
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description No such upload or file. */
+        UploadNotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "UPLOAD_NOT_FOUND",
+                 *         "message": "Upload was not found."
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /**
+         * @description `UPLOAD_PATH_EXISTS`: a final path exists already, and the server
+         *     never overwrites. `UPLOAD_INCOMPLETE`: not every file was received.
+         *     `UPLOAD_OFFSET_MISMATCH`: a `Content-Range` that does not start
+         *     where the received bytes end. `error.details.path` or
+         *     `error.details.offset` says more.
+         */
+        UploadConflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "UPLOAD_PATH_EXISTS",
+                 *         "message": "A file exists at this path already.",
+                 *         "details": {
+                 *           "path": "Opeth/Opeth - Damnation/Opeth - Damnation - 01 - Windowpane.flac"
+                 *         }
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description The file is larger than the server takes. */
+        UploadTooLarge: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "UPLOAD_TOO_LARGE",
+                 *         "message": "The file is larger than 2 GB."
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description The server does not take this type, or the file's content is not of its type. */
+        UploadUnsupportedType: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "UPLOAD_UNSUPPORTED_TYPE",
+                 *         "message": "This is not a FLAC file."
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description The bytes received do not have the SHA-256 given. The file starts over. */
+        UploadHashMismatch: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "UPLOAD_HASH_MISMATCH",
+                 *         "message": "The file arrived damaged. Send it again."
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description The server does not have the disk space. */
+        UploadInsufficientStorage: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "UPLOAD_INSUFFICIENT_STORAGE",
+                 *         "message": "There is not enough disk space for this upload."
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
     };
     parameters: {
         /**
@@ -1541,6 +2038,16 @@ export interface components {
          * @example pages/lyrics-page.js
          */
         PluginFile: string;
+        /**
+         * @description The id `POST /api/uploads` gave.
+         * @example 3q2-7wEAAAAA_xYzAbCdEf
+         */
+        UploadId: string;
+        /**
+         * @description The id of a file of the upload.
+         * @example f1
+         */
+        UploadFileId: string;
     };
     requestBodies: never;
     headers: never;
@@ -2477,6 +2984,325 @@ export interface operations {
                 };
                 content?: never;
             };
+        };
+    };
+    getUploads: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Upload capabilities and open uploads. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "canUpload": true,
+                     *       "maxFileSize": 2147483648,
+                     *       "acceptedTypes": [
+                     *         "mp3",
+                     *         "flac",
+                     *         "m4a",
+                     *         "ogg"
+                     *       ],
+                     *       "writableTagTypes": [
+                     *         "mp3",
+                     *         "flac",
+                     *         "m4a",
+                     *         "ogg"
+                     *       ],
+                     *       "cueSheets": true,
+                     *       "uploads": []
+                     *     }
+                     */
+                    "application/json": components["schemas"]["UploadCapabilities"];
+                };
+            };
+            401: components["responses"]["ApiUnauthorized"];
+            500: components["responses"]["ApiInternalError"];
+        };
+    };
+    createUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "files": [
+                 *         {
+                 *           "relativePath": "Opeth - Damnation/01 - Windowpane.flac",
+                 *           "kind": "audio",
+                 *           "size": 48211235,
+                 *           "sha256": "9f2c4b0e6d3a8f17c5e2b9a04d6e1f3c7b8a9d0e2f4c6b8a0d1e3f5a7c9b2d4e",
+                 *           "metadata": {
+                 *             "title": "Windowpane",
+                 *             "artist": "Opeth",
+                 *             "albumArtist": "Opeth",
+                 *             "album": "Damnation",
+                 *             "year": "2003",
+                 *             "disc": 1,
+                 *             "totalDiscs": 1,
+                 *             "track": 1,
+                 *             "totalTracks": 8
+                 *           },
+                 *           "sources": {
+                 *             "title": "tag",
+                 *             "year": "musicbrainz"
+                 *           }
+                 *         }
+                 *       ]
+                 *     }
+                 */
+                "application/json": components["schemas"]["CreateUploadRequest"];
+            };
+        };
+        responses: {
+            /** @description The upload, with an id for each file. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Upload"];
+                };
+            };
+            400: components["responses"]["UploadInvalid"];
+            401: components["responses"]["ApiUnauthorized"];
+            403: components["responses"]["UploadForbidden"];
+            413: components["responses"]["UploadTooLarge"];
+            415: components["responses"]["UploadUnsupportedType"];
+            500: components["responses"]["ApiInternalError"];
+            507: components["responses"]["UploadInsufficientStorage"];
+        };
+    };
+    cancelUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The id `POST /api/uploads` gave.
+                 * @example 3q2-7wEAAAAA_xYzAbCdEf
+                 */
+                uploadId: components["parameters"]["UploadId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Upload cancelled. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["ApiUnauthorized"];
+            403: components["responses"]["UploadForbidden"];
+            404: components["responses"]["UploadNotFound"];
+            500: components["responses"]["ApiInternalError"];
+        };
+    };
+    uploadFileBytes: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description The part of the file this body holds.
+                 * @example bytes 0-1048575/48211235
+                 */
+                "Content-Range"?: string;
+            };
+            path: {
+                /**
+                 * @description The id `POST /api/uploads` gave.
+                 * @example 3q2-7wEAAAAA_xYzAbCdEf
+                 */
+                uploadId: components["parameters"]["UploadId"];
+                /**
+                 * @description The id of a file of the upload.
+                 * @example f1
+                 */
+                fileId: components["parameters"]["UploadFileId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description The bytes were stored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadFileStatus"];
+                };
+            };
+            400: components["responses"]["ApiBadRequest"];
+            401: components["responses"]["ApiUnauthorized"];
+            403: components["responses"]["UploadForbidden"];
+            404: components["responses"]["UploadNotFound"];
+            409: components["responses"]["UploadConflict"];
+            413: components["responses"]["UploadTooLarge"];
+            415: components["responses"]["UploadUnsupportedType"];
+            422: components["responses"]["UploadHashMismatch"];
+            500: components["responses"]["ApiInternalError"];
+            507: components["responses"]["UploadInsufficientStorage"];
+        };
+    };
+    getUploadFileOffset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The id `POST /api/uploads` gave.
+                 * @example 3q2-7wEAAAAA_xYzAbCdEf
+                 */
+                uploadId: components["parameters"]["UploadId"];
+                /**
+                 * @description The id of a file of the upload.
+                 * @example f1
+                 */
+                fileId: components["parameters"]["UploadFileId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The bytes received so far. */
+            200: {
+                headers: {
+                    /** @description Bytes of the file received so far. */
+                    "Upload-Offset"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or invalid Bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such upload or file. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    commitUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The id `POST /api/uploads` gave.
+                 * @example 3q2-7wEAAAAA_xYzAbCdEf
+                 */
+                uploadId: components["parameters"]["UploadId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                /**
+                 * @example {
+                 *       "dryRun": true
+                 *     }
+                 */
+                "application/json": components["schemas"]["CommitUploadRequest"];
+            };
+        };
+        responses: {
+            /**
+             * @description What was saved, or with `dryRun`, what would be. After a real
+             *     commit the upload is gone and a rescan has started.
+             */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadCommit"];
+                };
+            };
+            400: components["responses"]["ApiBadRequest"];
+            401: components["responses"]["ApiUnauthorized"];
+            403: components["responses"]["UploadForbidden"];
+            404: components["responses"]["UploadNotFound"];
+            409: components["responses"]["UploadConflict"];
+            500: components["responses"]["ApiInternalError"];
+            507: components["responses"]["UploadInsufficientStorage"];
+        };
+    };
+    getNamingScheme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The naming scheme, and the defaults. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NamingSchemeSettings"];
+                };
+            };
+            401: components["responses"]["ApiUnauthorized"];
+            500: components["responses"]["ApiInternalError"];
+        };
+    };
+    setNamingScheme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NamingScheme"];
+            };
+        };
+        responses: {
+            /** @description The naming scheme as saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NamingSchemeSettings"];
+                };
+            };
+            400: components["responses"]["UploadInvalid"];
+            401: components["responses"]["ApiUnauthorized"];
+            403: components["responses"]["UploadForbidden"];
+            500: components["responses"]["ApiInternalError"];
         };
     };
     getVersion: {

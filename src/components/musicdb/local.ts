@@ -44,6 +44,14 @@ export interface LocalArt {
   embedded?: boolean;
 }
 
+/** The cue sheet a track is part of: a dropped file, or in the audio file. */
+export interface LocalCue {
+  /** The `.cue` file's path within the drop; none for one in the audio file. */
+  path?: string;
+  file?: File;
+  handle?: FileSystemFileHandle;
+}
+
 export interface LocalSource {
   /** Stable and unique within the drop, also once the track matched. */
   key: string;
@@ -66,6 +74,14 @@ export interface LocalSource {
   artistMbid?: string;
   /** Audio before track 1 of a cue sheet: never matched or looked up. */
   hidden?: boolean;
+  /** The cue sheet that split the file into tracks. */
+  cue?: LocalCue;
+  /** Details of the tags that only an upload uses. */
+  genre?: string;
+  discTotal?: number;
+  trackTotal?: number;
+  /** Uploaded to the collection: the copies are the same now. */
+  uploaded?: boolean;
 }
 
 /**

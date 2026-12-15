@@ -103,6 +103,22 @@ export default css`
     overflow-y: auto;
     overscroll-behavior: contain;
   }
+  /* the dialog's buttons, below its content: they stay while it scrolls */
+  .dialog-footer {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    padding-block-end: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+    border-block-start: 1px solid var(--border-colour);
+  }
+  @media (min-width: 576px) {
+    .dialog-footer {
+      padding-inline: 1.5rem;
+    }
+  }
   /* the round, flat buttons of a dialog's header bar */
   .header-button {
     display: grid;

@@ -15,6 +15,12 @@ export class ScanProgress extends PopoverMenu {
   /** How far the scan is, 0 to 100; undefined while the server says nothing. */
   @property({ type: Number })
   progress: number | undefined;
+  /** What runs, for the popover's title and the button's label. */
+  @property()
+  heading = 'Updating your collection';
+  /** The popover's text below the title; by default the scan's. */
+  @property()
+  detail: string | undefined;
 
   static styles = [
     mainMenu,
@@ -97,9 +103,7 @@ export class ScanProgress extends PopoverMenu {
   }
 
   private get _label() {
-    return this.known
-      ? `Updating your collection, ${this.progress}%`
-      : 'Updating your collection';
+    return this.known ? `${this.heading}, ${this.progress}%` : this.heading;
   }
 
   private _ring() {
@@ -142,12 +146,13 @@ export class ScanProgress extends PopoverMenu {
         aria-labelledby="scan-title"
         @toggle=${this._onToggle}
       >
-        <p class="title" id="scan-title">Updating your collection</p>
+        <p class="title" id="scan-title">${this.heading}</p>
         <p class="subtitle">
           ${
-            this.known
+            this.detail ??
+            (this.known
               ? `${this.progress}% done. New music shows once it is finished.`
-              : 'Your server is looking for new music.'
+              : 'Your server is looking for new music.')
           }
         </p>
         <progress

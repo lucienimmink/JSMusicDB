@@ -4,6 +4,7 @@ import { nowPlayingIcon } from '../icons/now-playing';
 import { playlistsIcon } from '../icons/playlists';
 import { redoIcon } from '../icons/redo';
 import { renderTrackInList } from '../track/track-in-list-view';
+import '../drop/upload-action';
 import type { Artist, Track } from '../musicdb';
 import type { Playlist } from '../../utils/player';
 
@@ -198,6 +199,11 @@ const renderPlaylist = (
           >
             <span class="icon">${redoIcon}</span> Refresh
           </button>`
+        : nothing
+    }
+    ${
+      playlist.type === 'dropped'
+        ? html`<upload-action .playlist=${playlist}></upload-action>`
         : nothing
     }
   </header>
