@@ -323,6 +323,13 @@ export default defineConfig(({ mode }) => {
               handler: 'NetworkOnly',
             },
             {
+              // listening history: the URL is the same every day for a
+              // period, and the app keeps its own hourly cache in IndexedDB
+              urlPattern:
+                /https:\/\/ws\.audioscrobbler\.com\/2\.0\/.*method=user\.(gettopartists|gettopalbums|gettoptracks|getinfo)(&|$)/i,
+              handler: 'NetworkOnly',
+            },
+            {
               urlPattern: /.*\/version.*$|.*\/public-key.*$|.*\/proxy.*$/i,
               handler: 'StaleWhileRevalidate',
               options: {
