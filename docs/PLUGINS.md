@@ -210,6 +210,10 @@ The panel shows under its `title`, below _This week_. The app calls the
 function once per time the home page shows; `signal` aborts when the panel
 goes. A panel that leaves its container empty takes no room.
 
+`container` is in the home page's shadow root, which has `host.styles`
+`buttons`, `boxedList` and `smallMuted`: use their classes, as in a dialog,
+without adopting anything.
+
 ### Now playing buttons: `host.nowPlayingActions`
 
 ```js
