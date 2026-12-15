@@ -38,19 +38,25 @@ const fakeServer = (exists: string[] = []) => {
       progress?.(blob.size);
       return `hash-${blob.size}`;
     }),
-    create: vi.fn(async (_server: string, files: UploadFileRequest[]) => ({
-      uploadId: 'u1',
-      createdAt: '',
-      expiresAt: '',
-      files: files.map((file, index) => ({
-        fileId: `f${index + 1}`,
-        relativePath: file.relativePath,
-        kind: file.kind,
-        size: file.size,
-        received: 0,
-        exists: exists.includes(file.relativePath),
-      })),
-    })) as unknown as UploadDeps['create'],
+    create: vi.fn(
+      async (
+        _server: string,
+        files: UploadFileRequest[],
+        { sendAll = false } = {},
+      ) => ({
+        uploadId: 'u1',
+        createdAt: '',
+        expiresAt: '',
+        files: files.map((file, index) => ({
+          fileId: `f${index + 1}`,
+          relativePath: file.relativePath,
+          kind: file.kind,
+          size: file.size,
+          received: 0,
+          exists: !sendAll && exists.includes(file.relativePath),
+        })),
+      }),
+    ) as unknown as UploadDeps['create'],
     send: vi.fn(async (_server, _upload, fileId, part, start) => {
       const total = start + part.size;
       received.set(fileId, total);
@@ -61,6 +67,12 @@ const fakeServer = (exists: string[] = []) => {
     ),
     commit: vi.fn(async (_server, _upload, dryRun) => commit(dryRun)),
     cancel: vi.fn(async () => undefined),
+    replayGain: async () => false,
+    // a block at -20 LUFS
+    measure: vi.fn(async () => ({
+      blocks: Float64Array.of(10 ** ((-20 + 0.691) / 10)),
+      peak: 0.5,
+    })),
   };
   return { deps, received };
 };
@@ -71,19 +83,28 @@ describe('UploadJob', () => {
     const job = new UploadJob([item('a.flac', 3), item('b.flac', 4)], deps);
     await job.prepare();
     expect(job.phase).toBe('ready');
-    expect(deps.create).toHaveBeenCalledWith('https://music.test', [
-      expect.objectContaining({
-        relativePath: 'a.flac',
-        size: 3,
-        sha256: 'hash-3',
-      }),
-      expect.objectContaining({
-        relativePath: 'b.flac',
-        size: 4,
-        sha256: 'hash-4',
-      }),
-    ]);
-    expect(deps.commit).toHaveBeenCalledWith('https://music.test', 'u1', true);
+    expect(deps.create).toHaveBeenCalledWith(
+      'https://music.test',
+      [
+        expect.objectContaining({
+          relativePath: 'a.flac',
+          size: 3,
+          sha256: 'hash-3',
+        }),
+        expect.objectContaining({
+          relativePath: 'b.flac',
+          size: 4,
+          sha256: 'hash-4',
+        }),
+      ],
+      { sendAll: false },
+    );
+    expect(deps.commit).toHaveBeenCalledWith(
+      'https://music.test',
+      'u1',
+      true,
+      false,
+    );
     expect(uploadService.progress).toBeUndefined();
   });
 
@@ -99,6 +120,7 @@ describe('UploadJob', () => {
     expect(deps.commit).toHaveBeenLastCalledWith(
       'https://music.test',
       'u1',
+      false,
       false,
     );
     expect(job.phase).toBe('scanning');
@@ -145,6 +167,69 @@ describe('UploadJob', () => {
     expect(job.phase).toBe('failed');
     expect(job.error?.message).toBe('offline');
     expect(deps.commit).toHaveBeenCalledTimes(1);
+  });
+
+  it('measures ReplayGain before it asks where files go, when the setting is on', async () => {
+    const { deps } = fakeServer();
+    deps.replayGain = async () => true;
+    const job = new UploadJob([item('a.flac', 3)], deps);
+    const phases: string[] = [];
+    job.addEventListener('change', () => phases.push(job.phase));
+    await job.prepare();
+    expect(deps.measure).toHaveBeenCalledOnce();
+    expect(phases).toContain('measuring');
+    expect(deps.create).toHaveBeenCalledWith(
+      'https://music.test',
+      [
+        expect.objectContaining({
+          sources: expect.objectContaining({ trackPeak: 'calculated' }),
+        }),
+      ],
+      { sendAll: false },
+    );
+  });
+
+  it('asks again where files go with overwrite, and saves with it', async () => {
+    const { deps } = fakeServer();
+    const job = new UploadJob([item('a.flac', 3)], deps);
+    await job.prepare();
+    await job.setOverwrite(true);
+    expect(deps.commit).toHaveBeenLastCalledWith(
+      'https://music.test',
+      'u1',
+      true,
+      true,
+    );
+    await job.save();
+    expect(deps.commit).toHaveBeenLastCalledWith(
+      'https://music.test',
+      'u1',
+      false,
+      true,
+    );
+    await job.cancel();
+  });
+
+  it('sends the files the server has when overwriting, without reading them again', async () => {
+    const { deps } = fakeServer(['a.flac']);
+    const job = new UploadJob([item('a.flac', 3)], deps);
+    await job.prepare();
+    expect(job.files[0].exists).toBe(true);
+    await job.setOverwrite(true);
+    expect(deps.hash).toHaveBeenCalledOnce();
+    expect(deps.create).toHaveBeenLastCalledWith(
+      'https://music.test',
+      [expect.objectContaining({ sha256: 'hash-3' })],
+      { sendAll: true },
+    );
+    // the first upload is forgotten
+    expect(deps.cancel).toHaveBeenCalledWith('https://music.test', 'u1');
+    await job.setOverwrite(false);
+    expect(deps.create).toHaveBeenLastCalledWith(
+      'https://music.test',
+      expect.anything(),
+      { sendAll: false },
+    );
   });
 
   it('lets the server forget a cancelled upload', async () => {

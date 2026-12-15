@@ -16,8 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Drop to play: drop audio files or folders on the window, or choose
-  _Open Files…_ or _Open Folder…_ in the main menu, to play them right away
-  without uploading them. The installed app also opens audio files. Tags
+  _Open Files…_ or _Open Folder…_ in the main menu, to play them without
+  uploading them. A drop stops what plays and opens its playlist, ready to
+  play. The installed app also opens audio files. Tags
   are read in the background, folders play in track order with their cover
   art, and files that are in your collection show its details, with the
   choice to play the collection's copy instead. What the tags miss is looked
@@ -29,7 +30,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   playlist or Now playing. The dialog shows where each file goes and which
   tags are added, and files the server has already are not sent again.
   Uploads resume after a dropped connection, and show in the header while
-  they run.
+  they run. With ReplayGain on, albums without ReplayGain tags are measured
+  first (ReplayGain 2.0, EBU R128), and get track and album gains and
+  peaks. A file whose name is taken is saved next to the one there as (2).
+  _Upload and overwrite everything_ uploads what is there already too:
+  tracks in your collection and files the server has, each in the place of
+  the file with its name; the files it overwrites are kept on the server for
+  30 days.
 - Replace in collection: a dropped file that is in your collection can
   take the place of the collection's copy, from its label, for one track or
   the whole album. The old file is kept on the server for 30 days.

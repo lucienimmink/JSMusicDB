@@ -171,6 +171,7 @@ export class Album extends LitElement {
       playback.attachController(
         {
           startCurrentPlaylist: () => this._startCurrentPlaylist(),
+          loadCurrentPlaylist: () => this._loadCurrentPlaylist(),
           togglePlayPause: () => this._togglePlayPause(),
           toggleLoved: () => this._toggleLoved(),
           previous: () => void this._previous(),
@@ -183,8 +184,12 @@ export class Album extends LitElement {
         },
         signal,
       );
+      if (!this.restoring)
+        this.restoring = this._restore(playback.takePending());
     },
   );
+  /** Restoring the playlist, once, when the player starts. */
+  private restoring: Promise<void> | undefined;
   private readonly navigation = new ServiceConsumer(this, navigationContext);
   private readonly plugins = new ServiceConsumer(this, pluginContext);
   protected readonly settingsService = new ServiceConsumer(
@@ -210,14 +215,6 @@ export class Album extends LitElement {
   ];
   constructor() {
     super();
-    getCurrentPlaylist().then(async playlist => {
-      this.playlist = await this._restored(playlist);
-      if (!this.playlist?.tracks.length) return;
-      getCurrentTime().then(time => {
-        this._play(Number(time || 0));
-      });
-    });
-
     getSettingByName('dynamicTheme').then(dynamicTheme => {
       this.useDynamicAccentColor = !!dynamicTheme;
     });
@@ -302,13 +299,39 @@ export class Album extends LitElement {
     }
     return playlist;
   }
+  /**
+   * The player starts: it does what it was asked before it was there, or
+   * readies the playlist where it was, without playing. Opening JSMusicDB
+   * never starts music.
+   */
+  private async _restore(pending: 'start' | 'load' | undefined) {
+    if (pending === 'start') return this._startCurrentPlaylist();
+    if (pending === 'load') return this._loadCurrentPlaylist();
+    this.playlist = await this._restored(await getCurrentPlaylist());
+    if (!this.playlist?.tracks.length) return;
+    const time = await getCurrentTime();
+    await this._play(Number(time || 0), null, { paused: true });
+  }
   _startCurrentPlaylist() {
     getCurrentPlaylist().then(playlist => {
       this.playlist = playlist;
       this._play(0);
     });
   }
-  async _play(startPosition = 0, track: Track | null = null) {
+  /** Stops what plays, and readies the current playlist's track without playing it. */
+  _loadCurrentPlaylist() {
+    this._stop();
+    getCurrentPlaylist().then(playlist => {
+      this.playlist = playlist;
+      void this._play(0, null, { paused: true });
+    });
+  }
+  /** Plays a track; `paused` readies it, and Play starts it. */
+  async _play(
+    startPosition = 0,
+    track: Track | null = null,
+    { paused = false } = {},
+  ) {
     const generation = ++this.playbackGeneration;
     this.isClosed = false;
     this.isStopped = false;
@@ -316,7 +339,7 @@ export class Album extends LitElement {
     this.isRecoveringStream = false;
     this.track = this._selectTrack(track);
     if (!this.track) return;
-    this.shouldResumePlayback = true;
+    this.shouldResumePlayback = !paused;
     this.lastKnownPlaybackPosition = startPosition;
 
     this.waitingForAccess = undefined;
@@ -368,6 +391,12 @@ export class Album extends LitElement {
     const start = segmentStart(this.track) + startPosition;
     if (start && Math.abs(player.currentTime - start) > 0.25) {
       player.currentTime = start;
+    }
+    if (paused) {
+      // ready, as after a restart: Play starts it
+      this.isPlaying = false;
+      this._scheduleTrackUpdate();
+      return;
     }
     player
       .play()

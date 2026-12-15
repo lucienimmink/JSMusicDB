@@ -81,6 +81,19 @@ describe('planUpload', () => {
     expect(planUpload(tracks, caps).items).toEqual([]);
   });
 
+  it('uploads tracks the collection has too, when asked', () => {
+    const tracks = album();
+    tracks[0].local.match = tracks[1];
+    const plan = planUpload(tracks, caps);
+    expect(plan.items.map(item => item.request.relativePath)).toEqual([
+      'Blackwater Park/02.flac',
+    ]);
+    expect(plan.inCollection).toEqual([tracks[0]]);
+    const all = planUpload(tracks, caps, { includeCollection: true });
+    expect(all.items).toHaveLength(2);
+    expect(all.blocked).toEqual([]);
+  });
+
   it('says why a file cannot be uploaded', () => {
     const big = withFile(dropped('a.flac', { title: 'Big' }), 2000);
     const wav = withFile(dropped('b.wav', { title: 'Wave' }));
@@ -127,6 +140,11 @@ describe('planUpload', () => {
     expect(planUpload([first, second], caps).blocked[0].reason).toBe(
       'Part of this file is in your collection already.',
     );
+    // asked for, the whole file goes
+    const plan = planUpload([first, second], caps, {
+      includeCollection: true,
+    });
+    expect(plan.items[0].tracks).toEqual([first, second]);
   });
 
   it('adds the folder art once', () => {

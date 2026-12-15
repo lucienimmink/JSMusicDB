@@ -10,6 +10,7 @@ import {
   playerService,
   type PlayerService,
 } from '../../services/player-service';
+import { navigationService } from '../../services/navigation-service';
 import { getJwt } from '../node-mp3stream';
 import {
   getCurrentPlaylist,
@@ -65,6 +66,8 @@ export interface DropDeps {
   toast: (event: ToastEvent) => void;
   /** Whether to look up what the tags miss, online. */
   lookups: boolean;
+  /** Shows the dropped playlist. */
+  show: () => void;
   /** Asks for a folder, for playlist entries the drop does not have. */
   pickFolder?: (startIn?: FileSystemHandle) => Promise<DropSource | undefined>;
   /** Shows the entries of a playlist file that were not found. */
@@ -97,6 +100,7 @@ const defaults = (): DropDeps => ({
   player: playerService,
   toast: event => window.dispatchEvent(event),
   lookups: true,
+  show: () => navigationService.navigate('/playlists/current'),
   pickFolder,
   details: (heading, description, items) =>
     void import('../../components/drop/drop-details').then(module =>
@@ -235,7 +239,7 @@ const keyOf = (track: Track) =>
 
 /**
  * A drop, from the files to the playlist that plays them: it orders the
- * files, reads their tags, starts playing as soon as the first track is
+ * files, reads their tags, shows the playlist (ready, not playing) once the first track is
  * ready, and adds the rest as they are read. Then it matches the tracks to
  * the collection and looks up what is missing, and the playlist shows that
  * as it arrives.
@@ -609,7 +613,7 @@ class Drop {
     return playlistName(tracks, this.source.folders, this.name);
   }
 
-  /** Shows the tracks read so far; the first time, starts playing. */
+  /** Shows the tracks read so far; the first time, readies them on their playlist's page. */
   private async update() {
     if (this.stopped) return;
     const tracks = this.compose();
@@ -626,8 +630,10 @@ class Drop {
       };
       await setCurrentPlaylist(this.playlist);
       await setCurrentTime(0);
-      this.deps.player.startCurrentPlaylist();
+      // what played stops; the drop waits for Play, on its playlist's page
+      this.deps.player.loadCurrentPlaylist();
       this.deps.player.playlistLoaded();
+      this.deps.show();
       this.enrich(tracks);
       return;
     }

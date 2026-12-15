@@ -89,6 +89,27 @@ describe('PlayerService', () => {
     expect(player.active).toBe(false);
   });
 
+  it('keeps a start or load for the player that is not there yet', () => {
+    const player = new PlayerService();
+    player.loadCurrentPlaylist();
+    expect(player.active).toBe(true);
+    expect(player.takePending()).toBe('load');
+    // once only
+    expect(player.takePending()).toBeUndefined();
+    player.startCurrentPlaylist();
+    expect(player.takePending()).toBe('start');
+
+    // with a player, it goes to it, and nothing waits
+    const controller = {
+      ...createController(),
+      loadCurrentPlaylist: vi.fn(),
+    };
+    player.attachController(controller, new AbortController().signal);
+    player.loadCurrentPlaylist();
+    expect(controller.loadCurrentPlaylist).toHaveBeenCalledOnce();
+    expect(player.takePending()).toBeUndefined();
+  });
+
   it('publishes typed state notifications and keeps the latest state', () => {
     const player = new PlayerService();
     const updates: unknown[] = [];

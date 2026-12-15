@@ -39,6 +39,8 @@ export interface Blocked {
 export interface UploadPlan {
   items: UploadItem[];
   blocked: Blocked[];
+  /** Dropped tracks the collection has, left out unless asked for. */
+  inCollection?: LocalTrack[];
 }
 
 const SOURCE: Record<FieldSource, UploadFieldSource> = {
@@ -145,7 +147,8 @@ const size = (track: LocalTrack) => track.local.file?.size;
 
 /**
  * The files to upload of a dropped playlist: its tracks that are not in the
- * collection, with their cue sheets and art.
+ * collection, with their cue sheets and art. With `includeCollection`, the
+ * tracks the collection has go too, as copies next to the ones there.
  */
 export const planUpload = (
   tracks: Track[],
@@ -153,10 +156,14 @@ export const planUpload = (
     UploadCapabilities,
     'acceptedTypes' | 'cueSheets' | 'maxFileSize'
   >,
+  { includeCollection = false } = {},
 ): UploadPlan => {
   const local = tracks.filter(isLocalTrack);
+  const inCollection = local.filter(
+    track => track.local.match && !track.local.uploaded,
+  );
   const waiting = local.filter(
-    track => !track.local.match && !track.local.uploaded,
+    track => !track.local.uploaded && (includeCollection || !track.local.match),
   );
   const items: UploadItem[] = [];
   const blocked = new Map<string, LocalTrack[]>();
@@ -178,7 +185,12 @@ export const planUpload = (
     const type = extension(path);
     // a file of which a track is in the collection stays as it is
     const allTracks = local.filter(track => track.local.path === path);
-    if (allTracks.some(track => track.local.match || track.local.uploaded)) {
+    if (
+      allTracks.some(
+        track =>
+          track.local.uploaded || (!includeCollection && track.local.match),
+      )
+    ) {
       for (const track of onFile) {
         block('Part of this file is in your collection already.', track);
       }
@@ -251,6 +263,7 @@ export const planUpload = (
   return {
     items,
     blocked: [...blocked].map(([reason, tracks]) => ({ reason, tracks })),
+    inCollection,
   };
 };
 

@@ -33,6 +33,8 @@ export interface PlayerEvents {
 
 export interface PlayerController {
   startCurrentPlaylist(): void;
+  /** Stops what plays, and has the current playlist's first track ready, paused. */
+  loadCurrentPlaylist?(): void;
   togglePlayPause(): void;
   toggleLoved(): void;
   previous(): void;
@@ -47,6 +49,8 @@ export interface PlayerController {
 
 export class PlayerService extends TypedEventTarget<PlayerEvents> {
   private controller: PlayerController | undefined;
+  /** A start or load asked for before the player was there, for it to do then. */
+  private pending: 'start' | 'load' | undefined;
   private _active = false;
   private _isShuffled = false;
   private _hasError = false;
@@ -72,6 +76,7 @@ export class PlayerService extends TypedEventTarget<PlayerEvents> {
   attachController(controller: PlayerController, signal: AbortSignal) {
     if (signal.aborted) return;
     this.controller = controller;
+    this.pending = undefined;
     signal.addEventListener(
       'abort',
       () => {
@@ -81,9 +86,26 @@ export class PlayerService extends TypedEventTarget<PlayerEvents> {
     );
   }
 
+  /**
+   * Plays the current playlist. The player is only there once something
+   * plays: until it is, it waits as `pending`, which it takes when it starts.
+   */
   startCurrentPlaylist() {
+    if (this.controller) this.controller.startCurrentPlaylist();
+    else this.pending = 'start';
     this._setActive(true);
-    this.controller?.startCurrentPlaylist();
+  }
+  /** As startCurrentPlaylist, but it waits for Play. */
+  loadCurrentPlaylist() {
+    if (this.controller) this.controller.loadCurrentPlaylist?.();
+    else this.pending = 'load';
+    this._setActive(true);
+  }
+  /** What the player was asked to do before it was there; once. */
+  takePending() {
+    const pending = this.pending;
+    this.pending = undefined;
+    return pending;
   }
   togglePlayPause() {
     this.controller?.togglePlayPause();
