@@ -46,7 +46,7 @@ These were open questions in an earlier draft of this plan.
   - Tags are written with foobar2000's keys. See
     [Writing tags](#writing-tags).
   - The naming scheme is a foobar2000 title formatting pattern. The default is
-    `%album artist%/%album artist% - %album%/%album artist% - %album% - [%disc%.]$num(%tracknumber%,2) - %title%`.
+    `%album artist%/%album artist% - %album%/%album artist% - %album% - $ifgreater(%totaldiscs%,1,%discnumber%.,)$num(%tracknumber%,2) - %title%`.
     See [The scheme](#the-scheme).
 - **Tag reader:** `music-metadata`, which node-mp3stream also uses. Loading
   speed is not a concern, and there is no need to write our own parser.
@@ -790,11 +790,18 @@ have to learn a new syntax.
 **Default scheme:**
 
 ```text
-%album artist%/%album artist% - %album%/%album artist% - %album% - [%disc%.]$num(%tracknumber%,2) - %title%
+%album artist%/%album artist% - %album%/%album artist% - %album% - $ifgreater(%totaldiscs%,1,%discnumber%.,)$num(%tracknumber%,2) - %title%
 ```
 
-For example, `Opeth/Opeth - Blackwater Park/Opeth - Blackwater Park - 1.03 -
-Bleak.flac`.
+The disc number is only added when the album has more than one disc:
+
+- one disc: `Opeth/Opeth - Blackwater Park/Opeth - Blackwater Park - 03 - Bleak.flac`
+- two discs: `Opeth/Opeth - Deliverance/Opeth - Deliverance - 2.03 - Master's Apprentices.flac`
+
+A file without a disc count (`TOTALDISCS`, or `TPOS` without `/2`) counts as
+one disc, as in foobar2000, so it gets no disc number. Uploads always have a
+disc count, because the server writes `TOTALDISCS` (see
+[Writing tags](#writing-tags)).
 
 **The syntax that is supported:**
 
@@ -807,8 +814,9 @@ Bleak.flac`.
   - `%codec%`, `%bitrate%`, `%samplerate%`, and any other tag by its name,
     such as `%musicbrainz_albumid%`
 - **`[ … ]`:** the section is left out when a field inside it is missing.
-  This is foobar2000's rule. So `[%disc%.]` adds the disc number whenever the
-  file has a disc tag, also on a single-disc album.
+  This is foobar2000's rule. So `[%disc%.]` would add the disc number
+  whenever the file has a disc tag, also on a single-disc album. That is why
+  the default uses `$ifgreater` instead.
 - **`$function(…)`:** the functions that make sense in a path:
   - `$num`, `$pad`, `$pad_right`
   - `$if`, `$if2`, `$if3`, `$ifequal`, `$ifgreater`, `$greater`, `$and`,
