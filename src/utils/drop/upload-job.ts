@@ -15,7 +15,9 @@ import { getServer } from '../node-mp3stream';
 import { getCurrentPlaylist, setCurrentPlaylist } from '../player';
 import { currentDroppedPlaylist } from './current';
 import { matchTracks } from './match';
+import { addReplayGain, measureFile } from './replaygain';
 import { hashFile } from './tags';
+import { getSettingByName } from '../settings';
 import type { UploadItem } from './upload';
 
 /** The size of one request: large enough to be quick, small to resume. */
@@ -24,6 +26,7 @@ const RETRIES = 3;
 
 export type UploadPhase =
   | 'reading'
+  | 'measuring'
   | 'ready'
   | 'sending'
   | 'saving'
@@ -49,6 +52,9 @@ export interface UploadDeps {
   offset: typeof getUploadOffset;
   commit: typeof commitUpload;
   cancel: typeof cancelUpload;
+  /** Whether to measure ReplayGain: the user's ReplayGain setting. */
+  replayGain: () => Promise<boolean>;
+  measure: typeof measureFile;
 }
 
 const defaults: UploadDeps = {
@@ -59,6 +65,8 @@ const defaults: UploadDeps = {
   offset: getUploadOffset,
   commit: commitUpload,
   cancel: cancelUpload,
+  replayGain: async () => !!(await getSettingByName('replaygain')),
+  measure: measureFile,
 };
 
 /**
@@ -73,6 +81,12 @@ export class UploadJob extends EventTarget {
   upload?: Upload;
   preview?: UploadCommit;
   result?: UploadCommit;
+  /** Files whose name is taken in the collection take the place of those. */
+  overwrite = false;
+  /** Whether the server takes every file, also those it has. */
+  private sendAll = false;
+  /** The files' SHA-256, read once. */
+  private hashes: string[] = [];
   /** Bytes read while hashing, or sent. */
   done = 0;
   total = 0;
@@ -85,16 +99,27 @@ export class UploadJob extends EventTarget {
     this.files = items.map(item => ({ item, exists: false, sent: 0 }));
   }
 
+  /** Read anew each time: cancel() changes it while a step awaits. */
+  private get cancelled() {
+    return this.phase === 'cancelled';
+  }
+
   private changed() {
     const label =
       this.phase === 'reading'
         ? 'Reading files'
-        : this.phase === 'sending'
-          ? 'Uploading'
-          : this.phase === 'saving' || this.phase === 'scanning'
-            ? 'Saving in your collection'
-            : '';
-    if (['reading', 'sending', 'saving', 'scanning'].includes(this.phase)) {
+        : this.phase === 'measuring'
+          ? 'Measuring loudness'
+          : this.phase === 'sending'
+            ? 'Uploading'
+            : this.phase === 'saving' || this.phase === 'scanning'
+              ? 'Saving in your collection'
+              : '';
+    if (
+      ['reading', 'measuring', 'sending', 'saving', 'scanning'].includes(
+        this.phase,
+      )
+    ) {
       uploadService.show({ label, done: this.done, total: this.total });
     } else {
       uploadService.hide();
@@ -131,24 +156,88 @@ export class UploadJob extends EventTarget {
         // the size is the file's own, read now
         this.files[index].item.request.size = blob.size;
       }
-      this.upload = await this.deps.create(
-        this.server,
-        this.files.map((file, index) => ({
-          ...file.item.request,
-          sha256: hashes[index],
-        })),
-      );
-      this.upload.files.forEach((status, index) => {
-        this.files[index].fileId = status.fileId;
-        this.files[index].exists = status.exists;
-        this.files[index].sent = status.received;
-      });
-      this.preview = await this.deps.commit(
-        this.server,
-        this.upload.uploadId,
-        true,
-      );
+      if (await this.deps.replayGain().catch(() => false)) {
+        this.phase = 'measuring';
+        await addReplayGain(
+          this.files.map(file => file.item),
+          {
+            measure: this.deps.measure,
+            progress: (done, total) => {
+              this.done = done;
+              this.total = total;
+              this.changed();
+            },
+            cancelled: () => this.cancelled,
+          },
+        );
+        if (this.cancelled) return;
+      }
+      this.hashes = hashes;
+      // overwriting sends every file, also those the server has
+      await this.start(this.overwrite);
       this.phase = 'ready';
+      this.changed();
+    } catch (error) {
+      this.fail(error);
+    }
+  }
+
+  /** Starts the upload on the server, and asks where the files go. */
+  private async start(sendAll: boolean) {
+    const upload = await this.deps.create(
+      this.server,
+      this.files.map((file, index) => ({
+        ...file.item.request,
+        sha256: this.hashes[index],
+      })),
+      { sendAll },
+    );
+    this.sendAll = sendAll;
+    upload.files.forEach((status, index) => {
+      this.files[index].fileId = status.fileId;
+      this.files[index].exists = status.exists;
+      this.files[index].sent = status.received;
+    });
+    this.preview = await this.deps.commit(
+      this.server,
+      upload.uploadId,
+      true,
+      this.overwrite,
+    );
+    this.upload = upload;
+  }
+
+  /** Files whose name is taken: kept next to them, or in their place. */
+  get namesTaken() {
+    return (this.preview?.files ?? []).filter(file => file.nameTaken);
+  }
+
+  /**
+   * Whether files take the place of those with their names, and asks where
+   * they go again. Overwriting sends every file, also those the server has:
+   * the upload starts again on the server, without reading the files again.
+   */
+  async setOverwrite(overwrite: boolean) {
+    const upload = this.upload;
+    if (!upload || this.phase !== 'ready') return;
+    this.overwrite = overwrite;
+    try {
+      const sendAll =
+        overwrite && (this.sendAll || this.files.some(file => file.exists));
+      if (sendAll !== this.sendAll) {
+        await this.start(sendAll);
+        // the server forgets the one it replaces
+        await this.deps
+          .cancel(this.server, upload.uploadId)
+          .catch(() => undefined);
+      } else {
+        this.preview = await this.deps.commit(
+          this.server,
+          upload.uploadId,
+          true,
+          overwrite,
+        );
+      }
       this.changed();
     } catch (error) {
       this.fail(error);
@@ -174,7 +263,12 @@ export class UploadJob extends EventTarget {
       }
       this.phase = 'saving';
       this.changed();
-      this.result = await this.deps.commit(this.server, upload.uploadId, false);
+      this.result = await this.deps.commit(
+        this.server,
+        upload.uploadId,
+        false,
+        this.overwrite,
+      );
       for (const file of this.files) {
         for (const track of file.item.tracks) track.local.uploaded = true;
       }

@@ -12,11 +12,11 @@ importers:
   .:
     dependencies:
       '@addasoft/musicdbcore':
-        specifier: link:../MusicDBCore
-        version: link:../MusicDBCore
+        specifier: ^3.1.0
+        version: 3.1.0(fuse.js@7.5.0)
       '@addasoft/titleformat':
-        specifier: link:../titleformat
-        version: link:../titleformat
+        specifier: ^1.0.0
+        version: 1.0.0
       '@lit-labs/router':
         specifier: ^0.1.4
         version: 0.1.4
@@ -134,6 +134,14 @@ importers:
         version: 7.4.1
 
 packages:
+
+  '@addasoft/musicdbcore@3.1.0':
+    resolution: {integrity: sha512-N4jJJtLpdwJliG7ho3vVrmd8GhM9KODEVZb+EAIHFNpbqbhH7rtrydMOdczwd2eINk3QNLjTT5HuAehf3c6+iw==}
+    peerDependencies:
+      fuse.js: ^7.5.0
+
+  '@addasoft/titleformat@1.0.0':
+    resolution: {integrity: sha512-zkRstaQ2njAkv6G8PF8Eb08Wzw1t3MAV6P3y8NAKEWIKiftIeTxbjZRyypkmoLTPqdxmuexX5p1vZhee1aOW+g==}
 
   '@apideck/better-ajv-errors@0.3.7':
     resolution: {integrity: sha512-TajUJwGWbDwkCx/CZi7tRE8PVB7simCvKJfHUsSdvps+aTM/PDPP4gkLmKnc+x3CE//y9i/nj74GqdL/hwk7Iw==}
@@ -3464,6 +3472,12 @@ packages:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
 
 snapshots:
+
+  '@addasoft/musicdbcore@3.1.0(fuse.js@7.5.0)':
+    dependencies:
+      fuse.js: 7.5.0
+
+  '@addasoft/titleformat@1.0.0': {}
 
   '@apideck/better-ajv-errors@0.3.7(ajv@8.20.0)':
     dependencies:

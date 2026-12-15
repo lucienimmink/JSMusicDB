@@ -6,7 +6,8 @@ Let people drop audio files, folders and playlist files onto JSMusicDB and
 hear them right away, then keep what they like by adding it to their
 collection.
 
-1. **Drop to play.** A dropped file that can be played starts playing. A
+1. **Drop to play.** A drop stops what plays and opens its playlist,
+   ready to play (changed from starting to play right away). A
    dropped folder with playable files becomes a playlist, which becomes the
    current playlist. Tracks that are already in the collection use the
    collection's metadata; other tracks use their own tags, with missing details
@@ -579,6 +580,11 @@ A drop can hold playlist files and audio files together.
   back to check them. Opus is not accepted: the scanner does not read it.
 - The scanner (scanner.py) now splits FLACs with a cue sheet into tracks
   with `start` and `end`, and reads both album artist spellings.
+- After an upload the server scans only the folders it changed
+  (`scanner.py --only`), not the whole library.
+- With ReplayGain on, the client measures albums that miss ReplayGain
+  (BS.1770, against -18 LUFS) and sends the gains and peaks as `calculated`;
+  the server writes only what a file misses, and a gain with its peak.
 
 This needs node-mp3stream and the OpenAPI spec in [`api-spec/`](../api-spec/),
 which is a submodule.

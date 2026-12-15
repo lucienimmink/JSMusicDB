@@ -7,21 +7,21 @@ import type { Playlist } from '../../utils/player';
 import { cloudUploadIcon } from '../icons/cloudUpload';
 import { isLocalTrack } from '../musicdb/local';
 
-/** Dropped tracks the collection doesn't have, and that weren't uploaded. */
+/**
+ * Dropped tracks that weren't uploaded. Those the collection has count too:
+ * the dialog offers to upload them as well.
+ */
 export const uploadable = (playlist: Playlist | null | undefined) =>
   playlist?.type === 'dropped'
     ? playlist.tracks.filter(
         track =>
-          isLocalTrack(track) &&
-          !track.local.match &&
-          !track.local.uploaded &&
-          !track.local.hidden,
+          isLocalTrack(track) && !track.local.uploaded && !track.local.hidden,
       )
     : [];
 
 /**
  * _Upload to collection_ for a dropped playlist: shown only to an account
- * that may upload, while some of its tracks are not in the collection.
+ * that may upload, while some of its tracks were not uploaded.
  * `compact` shows a round icon button, for the player's controls.
  */
 @customElement('upload-action')

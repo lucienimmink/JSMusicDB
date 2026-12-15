@@ -31,12 +31,13 @@ const setup = () => {
   const toasts: ToastEvent[] = [];
   const player = {
     currentTrack: undefined as Track | undefined,
-    startCurrentPlaylist: vi.fn(),
+    loadCurrentPlaylist: vi.fn(),
     playlistLoaded: vi.fn(),
     trackDetailsChanged: vi.fn(),
     replaceTrack: vi.fn(),
   };
   const details = vi.fn();
+  const show = vi.fn();
   const play = (
     files: DroppedFile[],
     folders: string[] = [],
@@ -52,9 +53,10 @@ const setup = () => {
         toast: event => toasts.push(event),
         lookups: false,
         details,
+        show,
       },
     );
-  return { toasts, player, details, play };
+  return { toasts, player, details, show, play };
 };
 
 const playing = async () => (await getCurrentPlaylist())!;
@@ -71,13 +73,15 @@ beforeEach(async () => {
 });
 
 describe('dropping files', () => {
-  it('plays one file on its own, named by its title', async () => {
-    const { play, player, toasts } = setup();
+  it('readies one file on its own, named by its title, on its playlist page', async () => {
+    const { play, player, show, toasts } = setup();
     await play([file('song.mp3', { title: 'Song', artist: 'Me' })]);
     const playlist = await playing();
     expect(playlist).toMatchObject({ type: 'dropped', name: 'Song', index: 0 });
     expect(await titles()).toEqual(['Song']);
-    expect(player.startCurrentPlaylist).toHaveBeenCalledOnce();
+    // what played stops, and the drop waits for Play
+    expect(player.loadCurrentPlaylist).toHaveBeenCalledOnce();
+    expect(show).toHaveBeenCalledOnce();
     expect(toasts).toEqual([]);
   });
 
@@ -103,7 +107,7 @@ describe('dropping files', () => {
     const { play, player, toasts } = setup();
     await play([file('Scans/front.jpg'), file('Scans/notes.txt')], ['Scans']);
     expect((await playing()).name).toBe('Before');
-    expect(player.startCurrentPlaylist).not.toHaveBeenCalled();
+    expect(player.loadCurrentPlaylist).not.toHaveBeenCalled();
     expect(toasts.map(toast => toast.title)).toEqual([
       'Nothing to play in “Scans”',
     ]);

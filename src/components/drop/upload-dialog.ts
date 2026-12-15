@@ -22,6 +22,7 @@ import { uploadService } from '../../services/upload-service';
 import type { Track } from '../musicdb';
 import type { LocalTrack } from '../musicdb/local';
 import { AppDialog, DIALOG_ID, dialogHeader } from '../dialog/app-dialog';
+import { ToastEvent } from '../toast/toast-event';
 
 const FIELD_NAMES: Record<string, string> = {
   title: 'Title',
@@ -39,6 +40,8 @@ const FIELD_NAMES: Record<string, string> = {
   recordingMbid: 'MusicBrainz recording',
   trackGain: 'Track gain',
   albumGain: 'Album gain',
+  trackPeak: 'Track peak',
+  albumPeak: 'Album peak',
 };
 
 const SOURCE_NAMES: Record<UploadFieldSource, string> = {
@@ -48,6 +51,7 @@ const SOURCE_NAMES: Record<UploadFieldSource, string> = {
   collection: 'from your collection',
   musicbrainz: 'from MusicBrainz',
   lastfm: 'from Last.fm',
+  calculated: 'measured',
 };
 
 const size = (bytes: number) =>
@@ -56,6 +60,14 @@ const size = (bytes: number) =>
     : `${Math.max(0.1, bytes / 1024 ** 2).toFixed(1)} MB`;
 
 const nameOf = (path: string) => path.slice(path.lastIndexOf('/') + 1);
+
+/** Whether two uploads are of the same dropped files, as the same kind of upload. */
+const sameFiles = (a: UploadItem[], b: UploadItem[]) => {
+  const key = (item: UploadItem) =>
+    `${item.request.kind}:${item.request.replaces ?? ''}:${item.tracks.map(track => track.id).join(',')}:${item.request.relativePath}`;
+  const keys = new Set(a.map(key));
+  return a.length === b.length && b.every(item => keys.has(key(item)));
+};
 
 /** What went wrong, in words, for the codes the server gives. */
 const failure = (error: Error | undefined) => {
@@ -89,6 +101,17 @@ export class UploadDialog extends AppDialog {
   private plan: UploadPlan = { items: [], blocked: [] };
   @state()
   private replacing: LocalTrack[] = [];
+  /** The tracks of the last _Upload to collection_, to plan them again. */
+  private uploadTracks: Track[] = [];
+  /**
+   * Upload and overwrite everything: tracks the collection has go too, files
+   * the server has are sent again, and each takes the place of the file with
+   * its name. The user is in charge.
+   */
+  @state()
+  private everything = false;
+  /** The job the dialog closed for, once it was saved: once only. */
+  private closedFor: UploadJob | undefined;
   /** Bumped when the job changes, to draw again. */
   @state()
   private tick = 0;
@@ -183,9 +206,36 @@ export class UploadDialog extends AppDialog {
     `,
   ];
 
-  /** Opens it for the tracks of a dropped playlist that are not in the collection. */
+  /**
+   * Opens it for the tracks of a dropped playlist that are not in the
+   * collection; those it has can be added with a switch.
+   */
   async upload(tracks: Track[]) {
-    await this.open(capabilities => planUpload(tracks, capabilities), []);
+    if (tracks !== this.uploadTracks) this.everything = false;
+    this.uploadTracks = tracks;
+    await this.open(
+      capabilities =>
+        planUpload(tracks, capabilities, {
+          includeCollection: this.everything,
+        }),
+      [],
+    );
+  }
+
+  /** Uploads and overwrites everything, or only what is missing. */
+  private async setEverything(on: boolean) {
+    const job = this.job;
+    if (job && !['reading', 'measuring', 'ready'].includes(job.phase)) return;
+    this.everything = on;
+    // the same files: only the server's side changes, nothing is read again
+    if (job?.phase === 'ready' && !this.plan.inCollection?.length) {
+      await job.setOverwrite(on);
+      return;
+    }
+    // other files: the server forgets the upload that was not sent
+    if (job) void job.cancel();
+    this.job = undefined;
+    await this.upload(this.uploadTracks);
   }
 
   /** Opens it to replace collection files with these dropped files. */
@@ -202,21 +252,60 @@ export class UploadDialog extends AppDialog {
     ) => UploadPlan,
     replacing: LocalTrack[],
   ) {
-    if (this.job && !['done', 'failed', 'cancelled'].includes(this.job.phase)) {
-      // one upload at a time: show the one that runs
+    const job = this.job;
+    // one upload at a time: one that sends or saves is shown until it is done
+    if (job && ['sending', 'saving', 'scanning'].includes(job.phase)) {
       await this.showModal();
       return;
     }
     await refreshUploadCapabilities();
     const capabilities = uploadService.capabilities;
-    this.replacing = replacing;
-    this.plan = capabilities?.canUpload
+    const plan = capabilities?.canUpload
       ? planFor(capabilities)
       : { items: [], blocked: [] };
+    // the same files, still being read or waiting for Upload: keep it
+    if (
+      job &&
+      ['reading', 'measuring', 'ready'].includes(job.phase) &&
+      sameFiles(
+        job.files.map(file => file.item),
+        plan.items,
+      )
+    ) {
+      await this.showModal();
+      return;
+    }
+    // other files: the server forgets the upload that was not sent
+    if (job && ['reading', 'measuring', 'ready'].includes(job.phase)) {
+      void job.cancel();
+    }
+    this.replacing = replacing;
+    this.plan = plan;
     this.job = this.plan.items.length
       ? new UploadJob(this.plan.items)
       : undefined;
-    this.job?.addEventListener('change', () => this.tick++);
+    if (this.job && !this.replacing.length)
+      this.job.overwrite = this.everything;
+    const started = this.job;
+    started?.addEventListener('change', () => {
+      this.tick++;
+      // saved: the header shows the scan, and a toast says it is done
+      if (
+        started === this.job &&
+        started.phase === 'scanning' &&
+        this.closedFor !== started
+      ) {
+        this.closedFor = started;
+        this.close();
+        window.dispatchEvent(
+          new ToastEvent(
+            this.replacing.length
+              ? 'Replaced in your collection'
+              : 'Uploaded to your collection',
+          ),
+        );
+      }
+    });
     await this.showModal();
     void this.job?.prepare();
   }
@@ -335,6 +424,9 @@ export class UploadDialog extends AppDialog {
           ? html`<h3>Already on your server</h3>
               <p class="description">
                 Your server has these files already, so they are not sent.
+                ${this.replacing.length ? 'Replace' : 'Upload'} still adds them
+                to your collection if they're missing from it. To send them
+                again, turn on Upload and overwrite everything.
               </p>
               <ul class="boxed-list">
                 ${known.map(
@@ -347,6 +439,62 @@ export class UploadDialog extends AppDialog {
           : nothing
       }
     `;
+  }
+
+  /**
+   * One switch for everything that is there already: tracks the collection
+   * has, files the server has, names that are taken. On, all of it is
+   * uploaded and overwrites what is there.
+   */
+  private renderEverything() {
+    if (this.replacing.length) return nothing;
+    const job = this.job;
+    const inCollection = this.plan.inCollection?.length ?? 0;
+    const taken = job?.namesTaken.length ?? 0;
+    const known = job?.files.filter(file => file.exists).length ?? 0;
+    if (!inCollection && !taken && !known && !this.everything) return nothing;
+    const count = (number: number, one: string, more: string) =>
+      number === 1 ? `1 ${one}` : `${number} ${more}`;
+    const situation = [
+      inCollection
+        ? `${count(inCollection, 'track is', 'tracks are')} in your collection already.`
+        : '',
+      known
+        ? `${count(known, 'file is', 'files are')} on your server already.`
+        : '',
+      taken
+        ? `${count(taken, 'file has the name of a file', 'files have the names of files')} there; ${taken === 1 ? 'it is' : 'they are'} saved next to ${taken === 1 ? 'it' : 'them'}, as (2).`
+        : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+    const phase = job?.phase;
+    const fixed = !!phase && !['reading', 'measuring', 'ready'].includes(phase);
+    return html`<h3>What is there already</h3>
+      <div class="boxed-list">
+        <label class="row">
+          <span class="row-text">
+            <span class="row-title">Upload and overwrite everything</span>
+            <span class="row-subtitle">
+              ${
+                this.everything
+                  ? 'Every dropped file is sent and takes the place of the file with its name. The files there are kept on your server for 30 days.'
+                  : situation
+              }
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            role="switch"
+            .checked=${this.everything}
+            ?disabled=${fixed}
+            @change=${(event: Event) =>
+              void this.setEverything(
+                (event.target as HTMLInputElement).checked,
+              )}
+          />
+        </label>
+      </div>`;
   }
 
   private renderBlocked() {
@@ -380,7 +528,10 @@ export class UploadDialog extends AppDialog {
       return html`<p class="description">
         ${
           uploadService.canUpload
-            ? 'There is nothing to upload: every track is in your collection.'
+            ? 'There is nothing to upload: every track is in your collection.' +
+              (this.plan.inCollection?.length
+                ? ' To upload them anyway, turn on Upload and overwrite everything.'
+                : '')
             : 'This account may not upload to your server.'
         }
       </p>`;
@@ -394,6 +545,12 @@ export class UploadDialog extends AppDialog {
       case 'reading':
         return html`<p class="description">
             Reading ${size(job.done)} of ${size(job.total)}…
+          </p>
+          ${total}`;
+      case 'measuring':
+        return html`<p class="description">
+            Measuring loudness for ReplayGain: ${job.done} of ${job.total}
+            files…
           </p>
           ${total}`;
       case 'ready':
@@ -428,7 +585,8 @@ export class UploadDialog extends AppDialog {
   private renderActions() {
     const job = this.job;
     const phase = job?.phase;
-    const running = phase === 'reading' || phase === 'sending';
+    const running =
+      phase === 'reading' || phase === 'measuring' || phase === 'sending';
     return html`<footer class="dialog-footer">
       ${
         running || phase === 'ready'
@@ -475,7 +633,7 @@ export class UploadDialog extends AppDialog {
       )}
       <div class="dialog-content">
         ${this.renderStatus()} ${this.renderMixed()} ${this.renderGroups()}
-        ${this.renderBlocked()}
+        ${this.renderEverything()} ${this.renderBlocked()}
       </div>
       ${this.renderActions()}
     </dialog>`;

@@ -802,7 +802,8 @@ export interface paths {
         /**
          * Save an upload in the collection
          * @description Writes the tags into the staged copies, names them with the naming
-         *     scheme, moves them into the music folder and starts a rescan. The
+         *     scheme, moves them into the music folder and starts a scan of only
+         *     the folders it changed (see `library.scan-progress`). The
          *     user's own files are never changed: only the server's copies.
          *
          *     With `dryRun: true` it changes nothing, and answers with the final
@@ -814,9 +815,13 @@ export interface paths {
          *     - Tags that already have a value keep it. Only empty fields are
          *       filled from `metadata`.
          *     - Every final path stays inside the music folder.
-         *     - The server never overwrites a file: a final path that exists is
-         *       a `409`. Two files of one upload with the same final path get
-         *       ` (2)`.
+         *     - A final path that is taken by another file of the upload, or in
+         *       the collection, gets ` (2)` (and on), with a warning and
+         *       `nameTaken`. With `overwrite: true` a file takes the place of the
+         *       collection file with its name instead; that file is kept for 30
+         *       days, as a replaced file is, and nothing is ever deleted. A cue
+         *       sheet follows its audio file's name. A path taken between the
+         *       dry run and the commit is a `409`.
          *     - A replacement goes next to the file it replaces, with that
          *       file's name and its own extension. The old file moves out of the
          *       music folder and is kept for 30 days.
@@ -1394,10 +1399,11 @@ export interface components {
             uploads: components["schemas"]["Upload"][];
         };
         /**
-         * @description Where the client found a detail.
+         * @description Where the client found a detail. `calculated` is what the client
+         *     measured itself, as ReplayGain from the audio.
          * @enum {string}
          */
-        UploadFieldSource: "tag" | "cue" | "path" | "collection" | "musicbrainz" | "lastfm";
+        UploadFieldSource: "tag" | "cue" | "path" | "collection" | "musicbrainz" | "lastfm" | "calculated";
         /**
          * @description The details the client resolved for a file. The server writes the
          *     ones the file's tags do not have.
@@ -1416,8 +1422,14 @@ export interface components {
             releaseMbid?: string;
             artistMbid?: string;
             recordingMbid?: string;
+            /** @description ReplayGain 2.0 track gain in dB, against -18 LUFS. */
             trackGain?: number;
+            /** @description ReplayGain 2.0 album gain in dB, against -18 LUFS. */
             albumGain?: number;
+            /** @description The track's highest sample, 1 being full scale. */
+            trackPeak?: number;
+            /** @description The album's highest sample, 1 being full scale. */
+            albumPeak?: number;
         };
         UploadFileRequest: {
             /**
@@ -1447,6 +1459,13 @@ export interface components {
         };
         CreateUploadRequest: {
             files: components["schemas"]["UploadFileRequest"][];
+            /**
+             * @description Every file is sent, also one the server has taken in before
+             *     (`exists` is then always `false`): to save it again, with
+             *     `overwrite` in the place of the copy there.
+             * @default false
+             */
+            sendAll: boolean;
         };
         UploadFileStatus: {
             fileId: string;
@@ -1476,6 +1495,14 @@ export interface components {
         CommitUploadRequest: {
             /** @default false */
             dryRun: boolean;
+            /**
+             * @description A file whose name is taken in the collection takes the place of
+             *     the file there, which moves out of the music folder and is kept
+             *     for 30 days, as a replaced file is. Without it the file is saved
+             *     next to it, as ` (2)`.
+             * @default false
+             */
+            overwrite: boolean;
         };
         UploadTagChange: {
             /** @description A field of `UploadMetadata`. */
@@ -1488,8 +1515,16 @@ export interface components {
             relativePath: string;
             /** @description The file's path in the collection, relative to the music folder. */
             path: string;
-            /** @description The collection file it replaces. */
+            /**
+             * @description The collection file it replaces: the one asked for, or with
+             *     `overwrite`, the one whose name it takes.
+             */
             replaces?: string;
+            /**
+             * @description The collection file that has the name this file would get. It is
+             *     saved next to it as ` (2)`, or with `overwrite`, in its place.
+             */
+            nameTaken?: string;
             /** @description The tags the server writes, which the file did not have. */
             tagsAdded: components["schemas"]["UploadTagChange"][];
             /**
@@ -1912,8 +1947,8 @@ export interface components {
             };
         };
         /**
-         * @description `UPLOAD_PATH_EXISTS`: a final path exists already, and the server
-         *     never overwrites. `UPLOAD_INCOMPLETE`: not every file was received.
+         * @description `UPLOAD_PATH_EXISTS`: a final path was taken while the commit ran,
+         *     and the server never overwrites. `UPLOAD_INCOMPLETE`: not every file was received.
          *     `UPLOAD_OFFSET_MISMATCH`: a `Content-Range` that does not start
          *     where the received bytes end. `error.details.path` or
          *     `error.details.offset` says more.
@@ -3236,7 +3271,8 @@ export interface operations {
         responses: {
             /**
              * @description What was saved, or with `dryRun`, what would be. After a real
-             *     commit the upload is gone and a rescan has started.
+             *     commit the upload is gone and a scan of its folders has
+             *     started, after a scan that was running.
              */
             200: {
                 headers: {

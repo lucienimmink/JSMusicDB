@@ -249,10 +249,11 @@ export const getUploads = async (
 export const createUpload = async (
   server: string,
   files: UploadFileRequest[],
+  { sendAll = false } = {},
 ): Promise<Upload> => {
   const { data, error, response } = await clientFor(server).POST(
     '/api/uploads',
-    { body: { files } },
+    { body: { files, sendAll } },
   );
   if (!response.ok)
     throw await normalizeApiError(response, 'Unable to start upload', error);
@@ -309,10 +310,11 @@ export const commitUpload = async (
   server: string,
   uploadId: string,
   dryRun: boolean,
+  overwrite = false,
 ): Promise<UploadCommit> => {
   const { data, error, response } = await clientFor(server).POST(
     '/api/uploads/{uploadId}/commit',
-    { params: { path: { uploadId } }, body: { dryRun } },
+    { params: { path: { uploadId } }, body: { dryRun, overwrite } },
   );
   if (!response.ok)
     throw await normalizeApiError(response, 'Unable to save upload', error);
