@@ -301,8 +301,7 @@ export class Album extends LitElement {
   }
   /**
    * The player starts: it does what it was asked before it was there, or
-   * readies the playlist where it was, without playing. Opening JSMusicDB
-   * never starts music.
+   * resumes the playlist where it was. A drop asks it to load, and waits.
    */
   private async _restore(pending: 'start' | 'load' | undefined) {
     if (pending === 'start') return this._startCurrentPlaylist();
@@ -310,7 +309,7 @@ export class Album extends LitElement {
     this.playlist = await this._restored(await getCurrentPlaylist());
     if (!this.playlist?.tracks.length) return;
     const time = await getCurrentTime();
-    await this._play(Number(time || 0), null, { paused: true });
+    await this._play(Number(time || 0));
   }
   _startCurrentPlaylist() {
     getCurrentPlaylist().then(playlist => {
