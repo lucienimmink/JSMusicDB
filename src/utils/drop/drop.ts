@@ -2,6 +2,7 @@ import musicdb, { type MusicDB, type Track } from '../../components/musicdb';
 import {
   isLocalTrack,
   type LocalArt,
+  type LocalCue,
   type LocalTrack,
 } from '../../components/musicdb/local';
 import { ToastEvent } from '../../components/toast/toast-event';
@@ -341,7 +342,8 @@ class Drop {
     fileTags: (file: DroppedFile) => FileTags,
     folder: string,
     keyBase: string,
-    disc?: number,
+    disc: number | undefined,
+    cue: LocalCue,
   ) {
     const tracks: Track[] = [];
     for (const segment of cueSegments(sheet)) {
@@ -365,6 +367,7 @@ class Drop {
             segment: { start: segment.start, end },
             hidden: segment.hidden,
             art: this.artFor(folder, tags, `${keyBase}`),
+            cue,
           },
           this.albums,
         ),
@@ -510,6 +513,8 @@ class Drop {
           () => tags,
           folderOf(file.path),
           file.path,
+          undefined,
+          {},
         );
         built.set(file, tracks.length ? tracks : [this.plainTrack(file, tags)]);
       } else {
@@ -541,6 +546,7 @@ class Drop {
       unit.folder,
       unit.cue.path,
       unit.disc,
+      { path: unit.cue.path, file: unit.cue.file, handle: unit.cue.handle },
     );
     await this.update();
   }

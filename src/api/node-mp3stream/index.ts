@@ -10,6 +10,19 @@ export type PluginContributions = components['schemas']['PluginContributions'];
 export type PluginSetting = components['schemas']['PluginSetting'];
 export type ServerPlugin = components['schemas']['Plugin'];
 export type PluginList = components['schemas']['PluginList'];
+export type UploadCapabilities = components['schemas']['UploadCapabilities'];
+export type UploadFileRequest = components['schemas']['UploadFileRequest'];
+export type UploadMetadata = components['schemas']['UploadMetadata'];
+export type UploadFieldSource = components['schemas']['UploadFieldSource'];
+export type Upload = components['schemas']['Upload'];
+export type UploadFileStatus = components['schemas']['UploadFileStatus'];
+export type UploadCommit = components['schemas']['UploadCommit'];
+export type UploadCommitFile = components['schemas']['UploadCommitFile'];
+export type UploadProgressEvent =
+  components['schemas']['UploadProgressEventData'];
+export type NamingScheme = components['schemas']['NamingScheme'];
+export type NamingSchemeSettings =
+  components['schemas']['NamingSchemeSettings'];
 
 const clientFor = (server: string) =>
   createNodeMp3StreamClient({ baseUrl: server });
@@ -217,3 +230,140 @@ export {
   NodeMp3StreamNetworkError,
   normalizeApiError,
 } from './errors';
+
+/* ----- uploads ----- */
+
+/** What this account may upload; null when the server has no uploads. */
+export const getUploads = async (
+  server: string,
+): Promise<UploadCapabilities | null> => {
+  const { data, error, response } = await clientFor(server).GET('/api/uploads');
+  if (response.status === 404) return null;
+  if (!response.ok)
+    throw await normalizeApiError(response, 'Unable to read uploads', error);
+  if (!data) throw await normalizeApiError(response, 'Malformed uploads');
+  return data;
+};
+
+/** Starts an upload: the server says which files it has already. */
+export const createUpload = async (
+  server: string,
+  files: UploadFileRequest[],
+): Promise<Upload> => {
+  const { data, error, response } = await clientFor(server).POST(
+    '/api/uploads',
+    { body: { files } },
+  );
+  if (!response.ok)
+    throw await normalizeApiError(response, 'Unable to start upload', error);
+  if (!data) throw await normalizeApiError(response, 'Malformed upload');
+  return data;
+};
+
+/** Sends a part of a file, from `start`; `size` is the whole file's. */
+export const uploadFileBytes = async (
+  server: string,
+  uploadId: string,
+  fileId: string,
+  part: Blob,
+  start: number,
+  size: number,
+): Promise<UploadFileStatus> => {
+  const { data, error, response } = await clientFor(server).PUT(
+    '/api/uploads/{uploadId}/files/{fileId}',
+    {
+      params: {
+        path: { uploadId, fileId },
+        header: {
+          'Content-Range': `bytes ${start}-${start + part.size - 1}/${size}`,
+        },
+      },
+      headers: { 'Content-Type': 'application/octet-stream' },
+      // a Blob body is sent as it is
+      body: part as never,
+    },
+  );
+  if (!response.ok)
+    throw await normalizeApiError(response, 'Unable to send file', error);
+  if (!data) throw await normalizeApiError(response, 'Malformed file status');
+  return data;
+};
+
+/** How many bytes of a file the server has, to resume from there. */
+export const getUploadOffset = async (
+  server: string,
+  uploadId: string,
+  fileId: string,
+): Promise<number> => {
+  const { error, response } = await clientFor(server).HEAD(
+    '/api/uploads/{uploadId}/files/{fileId}',
+    { params: { path: { uploadId, fileId } }, parseAs: 'text' },
+  );
+  if (!response.ok)
+    throw await normalizeApiError(response, 'Unable to resume file', error);
+  return Number(response.headers.get('Upload-Offset')) || 0;
+};
+
+/** Saves an upload in the collection; with `dryRun`, shows what would happen. */
+export const commitUpload = async (
+  server: string,
+  uploadId: string,
+  dryRun: boolean,
+): Promise<UploadCommit> => {
+  const { data, error, response } = await clientFor(server).POST(
+    '/api/uploads/{uploadId}/commit',
+    { params: { path: { uploadId } }, body: { dryRun } },
+  );
+  if (!response.ok)
+    throw await normalizeApiError(response, 'Unable to save upload', error);
+  if (!data) throw await normalizeApiError(response, 'Malformed commit');
+  return data;
+};
+
+export const cancelUpload = async (server: string, uploadId: string) => {
+  const { error, response } = await clientFor(server).DELETE(
+    '/api/uploads/{uploadId}',
+    { params: { path: { uploadId } }, parseAs: 'text' },
+  );
+  if (!response.ok && response.status !== 404)
+    throw await normalizeApiError(response, 'Unable to cancel upload', error);
+};
+
+export const getNamingScheme = async (
+  server: string,
+): Promise<NamingSchemeSettings | null> => {
+  const { data, error, response } = await clientFor(server).GET(
+    '/api/uploads/naming-scheme',
+  );
+  if (response.status === 404) return null;
+  if (!response.ok)
+    throw await normalizeApiError(response, 'Unable to read naming', error);
+  if (!data) throw await normalizeApiError(response, 'Malformed naming');
+  return data;
+};
+
+export const setNamingScheme = async (
+  server: string,
+  scheme: NamingScheme,
+): Promise<NamingSchemeSettings> => {
+  const { data, error, response } = await clientFor(server).PUT(
+    '/api/uploads/naming-scheme',
+    { body: scheme },
+  );
+  if (!response.ok)
+    throw await normalizeApiError(response, 'Unable to save naming', error);
+  if (!data) throw await normalizeApiError(response, 'Malformed naming');
+  return data;
+};
+
+/** The error code the server gave, such as `UPLOAD_PATH_EXISTS`. */
+export const apiErrorCode = (error: unknown): string | undefined => {
+  const details = (error as { details?: unknown })?.details as
+    { error?: { code?: unknown } } | undefined;
+  return typeof details?.error?.code === 'string'
+    ? details.error.code
+    : undefined;
+};
+
+/** The problems the server listed with a rejected upload or naming scheme. */
+export const uploadProblems = pluginProblems;

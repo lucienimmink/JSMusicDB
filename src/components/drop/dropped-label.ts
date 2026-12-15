@@ -9,7 +9,8 @@ import {
 } from '../../utils/drop/compare';
 import { currentDroppedPlaylist } from '../../utils/drop/current';
 import type { Track } from '../musicdb';
-import { isLocalTrack } from '../musicdb/local';
+import { isLocalTrack, type LocalTrack } from '../musicdb/local';
+import { uploadService } from '../../services/upload-service';
 
 /**
  * The label of a dropped track in a list: _Not in collection_, or, for a
@@ -115,6 +116,29 @@ export class DroppedLabel extends LitElement {
     `,
   ];
 
+  private stopWatching?: () => void;
+
+  connectedCallback() {
+    super.connectedCallback();
+    // _Replace in collection_ shows once the server says this account may upload
+    this.stopWatching = uploadService.on('capabilities', () =>
+      this.requestUpdate(),
+    );
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.stopWatching?.();
+  }
+
+  private async _replace(mates: LocalTrack[]) {
+    const track = this.track;
+    if (!isLocalTrack(track)) return;
+    this.renderRoot.querySelector<HTMLElement>('[popover]')?.hidePopover();
+    const { showReplaceDialog } = await import('./upload-dialog');
+    await showReplaceDialog(this.wholeAlbum ? mates : [track]);
+  }
+
   /** The label's clicks and keys stay in it: they do not play the row. */
   private _contain(event: Event) {
     event.stopPropagation();
@@ -138,6 +162,8 @@ export class DroppedLabel extends LitElement {
     const track = this.track;
     if (!isLocalTrack(track)) return nothing;
     const match = track.local.match;
+    // uploaded: the two copies are the same now
+    if (match && track.local.uploaded) return nothing;
     if (!match) {
       return html`<span class="dropped-label">Not in collection</span>`;
     }
@@ -225,6 +251,17 @@ export class DroppedLabel extends LitElement {
             : nothing
         }
         <div class="actions">
+          ${
+            uploadService.canUpload && !track.segment && !match.segment
+              ? html`<button
+                  type="button"
+                  class="btn btn-secondary"
+                  @click=${() => this._replace(mates)}
+                >
+                  Replace in collection
+                </button>`
+              : nothing
+          }
           <button
             type="button"
             class="btn btn-secondary"

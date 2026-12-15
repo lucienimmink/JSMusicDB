@@ -2,18 +2,19 @@ import type { Track } from '../musicdb';
 import { isLocalTrack } from '../musicdb/local';
 
 /**
- * Tracks that play part of a file: the tracks of a cue sheet. Their
- * positions are relative to the segment everywhere the app shows or keeps
- * one; the audio element works in the file's own time.
+ * Tracks that play part of a file: the tracks of a cue sheet, dropped or
+ * in the collection. Their positions are relative to the segment everywhere
+ * the app shows or keeps one; the audio element works in the file's own
+ * time.
  */
 
 /** Where in its file a track starts, in seconds. */
 export const segmentStart = (track: Track | null | undefined) =>
-  isLocalTrack(track) ? (track.segment?.start ?? 0) : 0;
+  track?.segment?.start ?? 0;
 
 /** Where in its file a track ends, when it ends before the file does. */
 export const segmentEnd = (track: Track | null | undefined) =>
-  isLocalTrack(track) ? track.segment?.end : undefined;
+  track?.segment?.end;
 
 /** The position in the track, from the position in its file. */
 export const trackTime = (track: Track | null | undefined, fileTime: number) =>
@@ -38,7 +39,13 @@ export const pastEnd = (track: Track | null | undefined, fileTime: number) => {
 export const sameFile = (
   a: Track | null | undefined,
   b: Track | null | undefined,
-) => isLocalTrack(a) && isLocalTrack(b) && a.local.path === b.local.path;
+) => {
+  if (isLocalTrack(a) || isLocalTrack(b)) {
+    return isLocalTrack(a) && isLocalTrack(b) && a.local.path === b.local.path;
+  }
+  const file = a?.source?.url;
+  return !!file && file === b?.source?.url;
+};
 
 /**
  * Whether `next` goes on where `track` ends, in the same file: the player
