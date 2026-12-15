@@ -10,7 +10,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Plugins: home panels can use the shared button, boxed list and muted
-  text classes, as plugin dialogs already could.
+  text classes, as plugin dialogs already could, and line up with the
+  heading above them and the home page's own cards.
+
+### Added
+
+- Plugins: `host.styles.layout`, with `.section` to inset a page's content
+  like the app's cards.
+- Plugins: `<album-art>` is part of the plugin API, to show album art the
+  way the app does.
 
 ## [4.7.0] - 2026-12-14
 
