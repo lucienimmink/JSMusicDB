@@ -12,6 +12,8 @@ vi.mock('idb-keyval', () => ({
 const { pluginContext } = await import('../../services/contexts');
 const { PluginService } = await import('../../services/plugin-service');
 await import('./plugins-preferences');
+const { SubpageEvent } = await import('./subpage-event');
+type Subpage = import('./subpage-event').Subpage;
 
 class TestRoot extends HTMLElement {}
 customElements.define('plugins-preferences-test-root', TestRoot);
@@ -138,21 +140,29 @@ describe('Preferences › Plugins', () => {
     expect(root.querySelector('input[role=switch]')).toBeNull();
   });
 
-  it("opens a plugin's page with its switches and settings, and goes back", async () => {
+  it("opens a plugin's page as a sub-page, and goes back", async () => {
     const { page } = await render({ canManage: true, plugins: [starter()] });
     const root = page.shadowRoot!;
+    const subpages: (Subpage | null)[] = [];
+    page.addEventListener(SubpageEvent.eventName, event =>
+      subpages.push(event.subpage),
+    );
 
     root.querySelector<HTMLButtonElement>('[data-plugin="starter"]')!.click();
     await settled(page);
-    expect(root.querySelector('.page-header h3')?.textContent).toBe('Starter');
-    expect(root.activeElement).toBe(root.querySelector('.back'));
+    expect(subpages).toHaveLength(1);
+    expect(subpages[0]).toMatchObject({ title: 'Starter', depth: 1 });
+    expect(page.hasAttribute('subpage')).toBe(true);
     expect(root.querySelector('input[name="starter-greeting"]')).not.toBeNull();
     expect(root.querySelectorAll('input[role=switch]')).toHaveLength(2);
     expect(root.textContent).toContain('Remove');
     expect(root.querySelector('[data-plugin]')).toBeNull();
 
-    root.querySelector<HTMLButtonElement>('.back')!.click();
+    subpages[0]!.back();
     await settled(page);
+    expect(subpages).toHaveLength(2);
+    expect(subpages[1]).toBeNull();
+    expect(page.hasAttribute('subpage')).toBe(false);
     const row = root.querySelector('[data-plugin="starter"]');
     expect(row).not.toBeNull();
     expect(root.activeElement).toBe(row);
@@ -165,10 +175,12 @@ describe('Preferences › Plugins', () => {
     root.querySelector<HTMLButtonElement>('[data-plugin="starter"]')!.click();
     await settled(page);
 
+    expect(page.hasAttribute('subpage')).toBe(true);
+
     list.plugins = [];
     await service.remove('starter');
     await settled(page);
-    expect(root.querySelector('.page-header')).toBeNull();
+    expect(page.hasAttribute('subpage')).toBe(false);
     expect(root.querySelector('.status-title')?.textContent).toBe(
       'No plugins yet',
     );

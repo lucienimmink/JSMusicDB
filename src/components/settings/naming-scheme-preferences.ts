@@ -15,8 +15,12 @@ import { preview, SAMPLE } from '../../utils/drop/naming';
 import { metadataOf } from '../../utils/drop/upload';
 import { refreshUploadCapabilities } from '../../utils/drop/upload-capabilities';
 import { getServer } from '../../utils/node-mp3stream';
+import { checkIcon } from '../icons/check';
+import { chevronRightIcon } from '../icons/chevron-right';
+import { confirmAction } from '../dialog/alert-dialog';
 import { isLocalTrack, type LocalTrack } from '../musicdb/local';
 import { ToastEvent } from '../toast/toast-event';
+import { announceSubpage } from './subpage-event';
 
 type Pattern = 'tracks' | 'singleFile';
 
@@ -34,7 +38,8 @@ const example = () => {
 /**
  * Preferences › Library › Naming scheme: where the server saves uploaded
  * files, as foobar2000 title formatting patterns, with a live preview of
- * where a file would go. Only for accounts that may upload.
+ * where a file would go. Only for accounts that may upload. Library shows
+ * a row for it; the patterns are on a sub-page (SubpageEvent).
  */
 @customElement('naming-scheme-preferences')
 export class NamingSchemePreferences extends LitElement {
@@ -48,6 +53,13 @@ export class NamingSchemePreferences extends LitElement {
   private saving = false;
   @state()
   private serverProblems: string[] = [];
+  /** The sub-page with the patterns is open. */
+  @state()
+  private editing = false;
+  /** The sub-page last announced to the dialog. */
+  private announced: string | undefined;
+  /** Back from the sub-page: its row gets the focus again. */
+  private focusRow = false;
   private stopWatching?: () => void;
 
   static styles = [
@@ -73,11 +85,25 @@ export class NamingSchemePreferences extends LitElement {
         padding-inline-start: 1.25rem;
         color: var(--error-color);
       }
-      .actions {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: flex-end;
-        gap: 0.5rem;
+      /* AdwEntryRow's apply button: shows once the pattern changed */
+      .entry-row:has(.apply) input[type] {
+        padding-inline-end: 3.5rem;
+      }
+      .apply {
+        position: absolute;
+        inset-inline-end: 0.5rem;
+        top: 50%;
+        translate: 0 -50%;
+        width: 2.25rem;
+        height: 2.25rem;
+        padding: 0.5rem;
+        border-radius: 50%;
+        svg {
+          width: 100%;
+          height: 100%;
+        }
+      }
+      .use-defaults {
         margin-block-start: 0.75rem;
       }
     `,
@@ -94,6 +120,58 @@ export class NamingSchemePreferences extends LitElement {
     this.stopWatching?.();
     this.stopWatching = undefined;
     super.disconnectedCallback();
+  }
+
+  private open() {
+    this.editing = true;
+  }
+
+  private back() {
+    this.editing = false;
+    this.focusRow = true;
+  }
+
+  protected updated() {
+    const open = this.editing && uploadService.canUpload && !!this.draft;
+    this.announced = announceSubpage(
+      this,
+      open
+        ? {
+            title: 'Naming scheme',
+            depth: 1,
+            back: () => this.back(),
+            close: () => (this.editing = false),
+          }
+        : null,
+      this.announced,
+    );
+    if (this.focusRow) {
+      this.focusRow = false;
+      this.renderRoot.querySelector<HTMLElement>('.naming-row')?.focus();
+    }
+  }
+
+  /** In Library: a row that opens the sub-page. */
+  private renderRow() {
+    return html`<section
+      class="preferences-group"
+      aria-labelledby="uploads-title"
+    >
+      <header class="group-header">
+        <h3 class="group-title" id="uploads-title">Uploads</h3>
+      </header>
+      <div class="boxed-list">
+        <button type="button" class="row naming-row" @click=${this.open}>
+          <span class="row-text">
+            <span class="row-title">Naming scheme</span>
+            <span class="row-subtitle">
+              Where uploaded files are saved in your collection
+            </span>
+          </span>
+          <span class="row-suffix">${chevronRightIcon}</span>
+        </button>
+      </div>
+    </section>`;
   }
 
   private async load() {
@@ -114,25 +192,20 @@ export class NamingSchemePreferences extends LitElement {
     return 'problems' in result ? result.problems : [];
   }
 
-  private get changed() {
+  /** The pattern differs from the one the server has. */
+  private changed(pattern: Pattern) {
     const { draft, saved } = this;
-    return (
-      !!draft &&
-      !!saved &&
-      (draft.tracks !== saved.tracks ||
-        draft.singleFile !== saved.singleFile ||
-        draft.saveOnlineArt !== saved.saveOnlineArt)
-    );
+    return !!draft && !!saved && draft[pattern] !== saved[pattern];
   }
 
   private get isDefault() {
-    const { draft, defaults } = this;
+    const { saved, defaults } = this;
     return (
-      !!draft &&
+      !!saved &&
       !!defaults &&
-      draft.tracks === defaults.tracks &&
-      draft.singleFile === defaults.singleFile &&
-      draft.saveOnlineArt === defaults.saveOnlineArt
+      saved.tracks === defaults.tracks &&
+      saved.singleFile === defaults.singleFile &&
+      saved.saveOnlineArt === defaults.saveOnlineArt
     );
   }
 
@@ -142,20 +215,30 @@ export class NamingSchemePreferences extends LitElement {
     this.serverProblems = [];
   }
 
-  private async save() {
+  /**
+   * Saves a change right away, as preferences do; a pattern only once it is
+   * applied. Other patterns being edited keep their text.
+   */
+  private async save(change: Partial<NamingScheme>, toast: string) {
     const server = await getServer();
-    if (!server || !this.draft) return;
+    if (!server || !this.saved || this.saving) return;
     this.saving = true;
     try {
-      const { defaults, ...current } = await setNamingScheme(
-        server,
-        this.draft,
-      );
+      const { defaults, ...current } = await setNamingScheme(server, {
+        ...this.saved,
+        ...change,
+      });
+      const editing = this.editingOtherThan(change);
       this.saved = current;
       this.defaults = defaults;
-      this.draft = { ...current };
-      this.dispatchEvent(new ToastEvent('Naming scheme saved'));
+      this.draft = { ...current, ...editing };
+      this.serverProblems = [];
+      this.dispatchEvent(new ToastEvent(toast));
     } catch (error) {
+      // a switch that could not be saved goes back
+      if ('saveOnlineArt' in change && this.draft && this.saved) {
+        this.draft = { ...this.draft, saveOnlineArt: this.saved.saveOnlineArt };
+      }
       this.serverProblems = uploadProblems(error);
       if (!this.serverProblems.length) {
         this.dispatchEvent(new ToastEvent('Unable to save the naming scheme'));
@@ -163,6 +246,35 @@ export class NamingSchemePreferences extends LitElement {
     } finally {
       this.saving = false;
     }
+  }
+
+  /** The patterns changed but not applied, other than those in change. */
+  private editingOtherThan(change: Partial<NamingScheme>) {
+    const editing: Partial<NamingScheme> = {};
+    for (const pattern of ['tracks', 'singleFile'] as const) {
+      if (!(pattern in change) && this.changed(pattern)) {
+        editing[pattern] = this.draft?.[pattern];
+      }
+    }
+    return editing;
+  }
+
+  private apply(pattern: Pattern) {
+    if (!this.changed(pattern) || this.problems(pattern).length) return;
+    void this.save({ [pattern]: this.draft?.[pattern] }, 'Naming scheme saved');
+  }
+
+  private async useDefaults() {
+    const { defaults } = this;
+    if (!defaults) return;
+    const reset = await confirmAction({
+      heading: 'Use the default naming scheme?',
+      body: 'Both patterns and the album art setting go back to their defaults.',
+      action: 'Use defaults',
+    });
+    if (!reset) return;
+    this.draft = { ...defaults };
+    await this.save({ ...defaults }, 'Naming scheme reset to its defaults');
   }
 
   private renderPreview(pattern: Pattern) {
@@ -221,8 +333,25 @@ export class NamingSchemePreferences extends LitElement {
             this.edit({
               [pattern]: (event.target as HTMLInputElement).value,
             })}
+          @keydown=${(event: KeyboardEvent) => {
+            if (event.key === 'Enter') this.apply(pattern);
+          }}
         />
         <label for=${pattern}>${title}</label>
+        ${
+          this.changed(pattern)
+            ? html`<button
+                type="button"
+                class="btn btn-primary apply"
+                aria-label="Apply ${title}"
+                title="Apply"
+                ?disabled=${this.problems(pattern).length > 0 || this.saving}
+                @click=${() => this.apply(pattern)}
+              >
+                ${checkIcon}
+              </button>`
+            : nothing
+        }
       </div>
       ${this.renderPreview(pattern)}`;
   }
@@ -230,15 +359,9 @@ export class NamingSchemePreferences extends LitElement {
   render() {
     const { draft, defaults } = this;
     if (!uploadService.canUpload || !draft) return nothing;
-    const invalid =
-      this.problems('tracks').length > 0 ||
-      this.problems('singleFile').length > 0;
-    return html`<section
-      class="preferences-group"
-      aria-labelledby="naming-title"
-    >
+    if (!this.editing) return this.renderRow();
+    return html`<section class="preferences-group" aria-label="Naming scheme">
       <header class="group-header">
-        <h3 class="group-title" id="naming-title">Naming scheme</h3>
         <p class="group-description">
           Where uploaded files are saved in your collection, as foobar2000 title
           formatting. A <code>/</code> makes a folder.
@@ -258,10 +381,17 @@ export class NamingSchemePreferences extends LitElement {
             type="checkbox"
             role="switch"
             .checked=${draft.saveOnlineArt}
-            @change=${(event: Event) =>
-              this.edit({
-                saveOnlineArt: (event.target as HTMLInputElement).checked,
-              })}
+            ?disabled=${this.saving}
+            @change=${(event: Event) => {
+              const { checked } = event.target as HTMLInputElement;
+              this.edit({ saveOnlineArt: checked });
+              void this.save(
+                { saveOnlineArt: checked },
+                checked
+                  ? 'Album art found online is saved'
+                  : 'Album art found online is not saved',
+              );
+            }}
           />
         </label>
       </div>
@@ -272,22 +402,14 @@ export class NamingSchemePreferences extends LitElement {
             </ul>`
           : nothing
       }
-      <div class="actions">
-        <button
-          class="btn btn-secondary"
-          ?disabled=${!defaults || this.isDefault}
-          @click=${() => defaults && this.edit({ ...defaults })}
-        >
-          Use defaults
-        </button>
-        <button
-          class="btn btn-primary"
-          ?disabled=${!this.changed || invalid || this.saving}
-          @click=${this.save}
-        >
-          ${this.saving ? 'Saving…' : 'Save'}
-        </button>
-      </div>
+      <button
+        type="button"
+        class="btn btn-secondary use-defaults"
+        ?disabled=${!defaults || this.isDefault || this.saving}
+        @click=${this.useDefaults}
+      >
+        Use defaults
+      </button>
     </section>`;
   }
 }

@@ -9,13 +9,15 @@ import forms from '../../styles/forms';
 import dialog from '../../styles/dialog';
 import settings from '../../styles/settings';
 import {
-  libraryContext,
   pluginContext,
   sessionContext,
   settingsContext,
 } from '../../services/contexts';
+import './collection-preferences';
 import './plugins-preferences';
 import './naming-scheme-preferences';
+import { confirmAction } from '../dialog/alert-dialog';
+import { SubpageEvent, type Subpage } from './subpage-event';
 import { ServiceConsumer } from '../../services/service-consumer';
 import { getLastFMUserName, removeLastFMLink } from '../../utils/lastfm';
 import { getListenBrainzUserName } from '../../utils/listenbrainz';
@@ -25,31 +27,22 @@ import {
   resetListenBrainzSetUp,
   setLinkedListenBrainzUser,
 } from '../../utils/listenbrainz-session';
-import {
-  getJwt,
-  getRescan,
-  getServer,
-  resetServer,
-} from '../../utils/node-mp3stream';
+import { getServer, resetServer } from '../../utils/node-mp3stream';
 import {
   DEFAULT_SETTINGS,
-  getLastParsed,
   getSettings,
   PLAYLIST_SIZE,
   type SettingName,
   type Settings,
-  type Theme,
 } from '../../utils/settings';
 import { albumsIcon } from '../icons/albums';
+import { chevronLeftIcon } from '../icons/chevron-left';
 import { appearanceIcon } from '../icons/appearance';
 import { peopleIcon } from '../icons/people';
 import { playIcon } from '../icons/play';
 import { pluginIcon } from '../icons/plugin';
 import { AppDialog, DIALOG_ID, dialogHeader } from '../dialog/app-dialog';
 import '../alerts/update-alert';
-import musicdb, { type MusicDB, updateAndRefresh } from '../musicdb';
-import { LOCALE } from '../../utils/date';
-import { formatDuration } from '../../utils/time';
 import {
   isPeriod,
   isSourceKind,
@@ -76,14 +69,17 @@ type PageId = Page['id'];
 const isPageId = (id: unknown): id is PageId =>
   PAGES.some(page => page.id === id);
 
-const PARSED_DATE_FORMATTER = new Intl.DateTimeFormat(LOCALE, {
-  dateStyle: 'full',
-  timeStyle: 'medium',
-});
+/* Where the visualisation and the column browser show: below these,
+   their settings are greyed out, with a note. */
+const NOW_PLAYING_WIDE = '(min-width: 768px)';
+const BROWSE_WIDE = '(min-width: 1024px)';
+const NEEDS_WIDER = 'Needs a wider window';
 
 /**
  * AdwPreferencesDialog: the preferences as a dialog over the current view,
  * with a view switcher for its pages. show() opens it, at a page if given.
+ * A page can open sub-pages (SubpageEvent): the header then shows their
+ * title and a back button, in place of the tabs.
  */
 @customElement('preferences-dialog')
 export class PreferencesDialog extends AppDialog {
@@ -91,11 +87,18 @@ export class PreferencesDialog extends AppDialog {
   page: PageId = PAGES[0].id;
   @state()
   private open = false;
+  /** The sub-page that is open, from Plugins or Naming scheme. */
+  @state()
+  private subpage: Subpage | null = null;
   @query('.dialog-content')
   private content?: HTMLElement;
   @state()
   settings: Settings = { ...DEFAULT_SETTINGS };
-  stats: any = {};
+  /** Whether the window is wide enough for the visualisation, and for the
+   * column browser. */
+  @state()
+  private wide = { nowPlaying: true, browse: true };
+  private stopWatchingWidth?: () => void;
   @state()
   lastFMUsername: any = '';
   /** The linked user, 'skipped', or null while not set up. */
@@ -103,10 +106,6 @@ export class PreferencesDialog extends AppDialog {
   listenBrainz: string | null = null;
   @state()
   mp3stream: any = '';
-  mdb: MusicDB | null = null;
-  @state()
-  isReloading = false;
-  showVersion = true;
 
   static styles = [buttons, forms, boxedList, dialog, settings];
   private readonly settingsService = new ServiceConsumer(this, settingsContext);
@@ -133,59 +132,35 @@ export class PreferencesDialog extends AppDialog {
       });
     },
   );
-  protected readonly library = new ServiceConsumer(
-    this,
-    libraryContext,
-    (library, signal) => {
-      library.on('refresh', () => void this._init(), { signal });
-      library.on('scan-progress', () => this._setIsReloadingTrue(), {
-        signal,
-      });
-      library.on('scan-finished', () => void this._setIsReloadingFalse(), {
-        signal,
-      });
-      library.on('sse-change', ({ connected }) => this._updateSEE(connected), {
-        signal,
-      });
-    },
-  );
   constructor() {
     super();
-    this._init();
     void this._loadAccounts();
+  }
+  connectedCallback() {
+    super.connectedCallback();
+    const queries = [NOW_PLAYING_WIDE, BROWSE_WIDE].map(query =>
+      window.matchMedia(query),
+    );
+    const update = () =>
+      (this.wide = {
+        nowPlaying: queries[0].matches,
+        browse: queries[1].matches,
+      });
+    update();
+    for (const list of queries) list.addEventListener('change', update);
+    this.stopWatchingWidth = () => {
+      for (const list of queries) list.removeEventListener('change', update);
+    };
+  }
+  disconnectedCallback() {
+    this.stopWatchingWidth?.();
+    super.disconnectedCallback();
   }
   private async _loadAccounts() {
     this.settings = await getSettings();
     this.lastFMUsername = await getLastFMUserName();
     void this._loadListenBrainz(this.settings.listenbrainzToken);
     this.mp3stream = await getServer();
-  }
-  private async _init() {
-    const mdb = await musicdb;
-    this.mdb = mdb;
-    this._populateStats();
-  }
-  private _setIsReloadingTrue() {
-    this.isReloading = true;
-  }
-  private async _setIsReloadingFalse() {
-    this.isReloading = false;
-    await this._refreshCollection();
-  }
-  private _updateSEE(value: boolean) {
-    this.stats.isUsingSSE = value;
-  }
-  private async _populateStats() {
-    if (!this.mdb) return;
-    const { totals } = this.mdb;
-    this.stats.albums = totals.albums;
-    this.stats.artists = totals.artists;
-    this.stats.tracks = totals.tracks;
-    this.stats.time = formatDuration(totals.playingTime);
-    this.stats.parsingTime = totals.parsingTime;
-    const date = await getLastParsed();
-    this.stats.parsed = PARSED_DATE_FORMATTER.format(date);
-    this.requestUpdate();
   }
   private async _save<K extends SettingName>(prop: K, value: Settings[K]) {
     await this.settingsService.value?.set(prop, value, this);
@@ -197,9 +172,6 @@ export class PreferencesDialog extends AppDialog {
       await this.settingsService.value?.set('smallArt', false, this);
     }
     await this._save(prop, checked);
-  }
-  private _setTheme(e: Event) {
-    return this._save('theme', (e.target as HTMLSelectElement).value as Theme);
   }
   private _setHistorySource(e: Event) {
     const { value } = e.target as HTMLSelectElement;
@@ -214,30 +186,30 @@ export class PreferencesDialog extends AppDialog {
     if (!input.checkValidity()) return;
     return this._save(prop, input.value.trim());
   }
-  private async _reloadCollection() {
-    const jwt = await getJwt();
-    const server = await getServer();
-    if (jwt && server) {
-      try {
-        await getRescan(server, jwt);
-        this.isReloading = true;
-      } catch (error) {
-        console.error('Unable to reload collection:', error);
-      }
-    }
-  }
-  private async _refreshCollection() {
-    this.stats.parsingTime = 0;
-    this.requestUpdate();
-    await updateAndRefresh();
-    this._populateStats();
-  }
   private async _resetmp3Stream() {
+    const confirmed = await confirmAction({
+      heading: 'Log out?',
+      body: 'You need to sign in to your node-mp3stream server again to play your music.',
+      action: 'Log out',
+    });
+    if (!confirmed) return;
     await resetServer();
     this.mp3stream = null;
     this.session.value?.changed('mp3stream');
   }
   private async _resetLastfM() {
+    // not linked yet: the button links, nothing to ask
+    const linked = this.lastFMUsername && this.lastFMUsername !== 'mdb-skipped';
+    if (
+      linked &&
+      !(await confirmAction({
+        heading: 'Unlink Last.fm?',
+        body: 'Tracks are no longer scrobbled to Last.fm, and loved tracks and your Last.fm history no longer show.',
+        action: 'Unlink',
+      }))
+    ) {
+      return;
+    }
     await removeLastFMLink();
     this.lastFMUsername = null;
     this.session.value?.changed('lastfm');
@@ -262,13 +234,29 @@ export class PreferencesDialog extends AppDialog {
     }
   }
   private async _resetListenBrainz() {
+    const linked = this.listenBrainz && this.listenBrainz !== 'skipped';
+    if (
+      linked &&
+      !(await confirmAction({
+        heading: 'Unlink ListenBrainz?',
+        body: 'Tracks are no longer submitted to ListenBrainz, and your Weekly Jams and ListenBrainz history no longer show.',
+        action: 'Unlink',
+      }))
+    ) {
+      return;
+    }
     await this._save('listenbrainzToken', '');
     await resetListenBrainzSetUp();
     this.listenBrainz = null;
     this.session.value?.changed('listenbrainz');
   }
-  private _clearImageCache() {
-    void clear(artStore);
+  private async _clearImageCache() {
+    const confirmed = await confirmAction({
+      heading: 'Clear the album art cache?',
+      body: 'All album art stored on this device is removed, and downloaded again when it shows.',
+      action: 'Clear',
+    });
+    if (confirmed) await clear(artStore);
   }
   private _setNumber(prop: 'playlistSize' | 'recentlyListenedLimit', e: Event) {
     const input = e.target as HTMLInputElement;
@@ -350,12 +338,6 @@ export class PreferencesDialog extends AppDialog {
       <label for=${setting}>${title}</label>
     </div>`;
   }
-  private _propertyRow(title: string, value: unknown) {
-    return html`<div class="row property">
-      <dt class="row-title">${title}</dt>
-      <dd class="row-subtitle">${value ?? '…'}</dd>
-    </div>`;
-  }
   /* AdwPreferencesGroup. A group that only repeats its page's title has none. */
   private _group(
     id: string,
@@ -403,7 +385,7 @@ export class PreferencesDialog extends AppDialog {
                 class="btn btn-destructive"
                 @click=${this._resetmp3Stream}
               >
-                Logout
+                Log out
               </button>`
             : nothing,
         )}
@@ -436,13 +418,43 @@ export class PreferencesDialog extends AppDialog {
       </div>`,
     );
   }
+  /** Which scrobbling accounts are linked. */
+  private get _linked() {
+    return {
+      lastFM: !!this.lastFMUsername && this.lastFMUsername !== 'mdb-skipped',
+      listenBrainz: !!this.listenBrainz && this.listenBrainz !== 'skipped',
+    };
+  }
+  /* What the home page shows. This week needs a scrobbling account. */
+  private _renderHome() {
+    const { lastFM, listenBrainz } = this._linked;
+    return this._group(
+      'home',
+      'Home page',
+      html`<div class="boxed-list">
+        ${this._spinRow(
+          'recentlyListenedLimit',
+          'Recently listened',
+          'Number of tracks on the home page, from 1 to 10',
+          RECENTLY_LISTENED_LIMIT,
+        )}
+        ${
+          lastFM || listenBrainz
+            ? this._switchRow(
+                'historyHomePanel',
+                'This week',
+                "Show this week's top artist, top album and scrobbles on the home page",
+              )
+            : nothing
+        }
+      </div>`,
+    );
+  }
   /* Shown once Last.fm or ListenBrainz is linked; the source only when
      both are. */
   private _renderHistory() {
-    const lastFMLinked =
-      !!this.lastFMUsername && this.lastFMUsername !== 'mdb-skipped';
-    const listenBrainzLinked =
-      !!this.listenBrainz && this.listenBrainz !== 'skipped';
+    const { lastFM: lastFMLinked, listenBrainz: listenBrainzLinked } =
+      this._linked;
     if (!lastFMLinked && !listenBrainzLinked) return nothing;
     return this._group(
       'history',
@@ -487,11 +499,6 @@ export class PreferencesDialog extends AppDialog {
           </select>
         </label>
         ${this._switchRow(
-          'historyHomePanel',
-          'This week on the home page',
-          "Show this week's top artist, top album and scrobbles on the home page",
-        )}
-        ${this._switchRow(
           'historyOnlyOwned',
           'Only your collection',
           'Leave out music that is not in your collection',
@@ -534,88 +541,77 @@ export class PreferencesDialog extends AppDialog {
     );
   }
   private _renderAppearance() {
-    const styles: [Theme, string][] = [
-      ['system', 'Follow system'],
-      ['light', 'Light'],
-      ['dark', 'Dark'],
-    ];
     return this._group(
       'appearance',
       '',
       html`<div class="boxed-list">
-        <label class="row">
-          ${this._rowText('Style')}
-          <select name="theme" @change=${(e: Event) => this._setTheme(e)}>
-            ${styles.map(
-              ([value, label]) =>
-                html`<option
-                  value=${value}
-                  ?selected=${this.settings?.theme === value}
-                >
-                  ${label}
-                </option>`,
-            )}
-          </select>
-        </label>
         ${this._switchRow(
           'dynamicTheme',
           'Dynamic accent colour',
           'Take the accent colour from the album art',
         )}
+      </div>`,
+    );
+  }
+  /* How you move around. Both need a wide window: on a narrower one they
+     are greyed out, with a note, as libadwaita does with what does not
+     apply. */
+  private _renderLayout() {
+    const wide = this.wide.browse;
+    const note = (text: string) => (wide ? text : `${text}. ${NEEDS_WIDER}`);
+    return this._group(
+      'layout',
+      'Layout',
+      html`<div class="boxed-list">
         ${this._switchRow(
           'browseColumns',
           'Browse with columns',
-          'Replace Artists and Albums with columns of artists, albums and tracks',
-          false,
-          'wide-only',
+          note(
+            'Replace Artists and Albums with columns of artists, albums and tracks',
+          ),
+          !wide,
         )}
         ${this._switchRow(
           'letterBar',
           'Letter bar',
-          'Show a bar of letters under the header bar to jump to artists',
-          Boolean(this.settings?.browseColumns),
-          'wide-only',
-        )}
-        ${this._switchRow(
-          'showNowPlayingInAlbumOverlay',
-          'Now playing in album overlay',
-          'Show the playing track in the album modal overlay',
-        )}
-        ${this._spinRow(
-          'recentlyListenedLimit',
-          'Recently listened',
-          'Number of albums on the home page, from 1 to 10',
-          RECENTLY_LISTENED_LIMIT,
+          note('Show a bar of letters under the header bar to jump to artists'),
+          !wide || Boolean(this.settings?.browseColumns),
         )}
       </div>`,
     );
   }
   private _renderNowPlaying() {
     const visual = Boolean(this.settings?.visual);
+    const wide = this.wide.nowPlaying;
+    const note = (text: string) => (wide ? text : `${text}. ${NEEDS_WIDER}`);
     return this._group(
       'now-playing',
       'Now playing',
       html`<div class="boxed-list">
         ${this._switchRow(
+          'showNowPlayingInAlbumOverlay',
+          'In the album overlay',
+          'Show the playing track in the album modal overlay',
+        )}
+        ${this._switchRow(
           'visual',
           'Visualisation',
-          'Show a visualisation during playback',
+          note('Show a visualisation during playback'),
+          !wide,
         )}
         ${this._switchRow(
           'classicVis',
           'Classic LED style',
-          'Use the classic LED bars for the visualisation',
-          !visual,
+          note('Use the classic LED bars for the visualisation'),
+          !wide || !visual,
         )}
         ${this._switchRow(
           'smallArt',
           'Smaller album art',
-          'Show smaller album art next to the visualisation',
-          !visual,
+          note('Show smaller album art next to the visualisation'),
+          !wide || !visual,
         )}
       </div>`,
-      undefined,
-      'now-playing-group',
     );
   }
   private _renderUpcomingReleases() {
@@ -628,33 +624,11 @@ export class PreferencesDialog extends AppDialog {
       'Show upcoming releases from an RSS feed. Leave empty to turn this off.',
     );
   }
-  private _renderLibrary() {
+  private _renderDevice() {
     return this._group(
-      'library',
-      '',
+      'device',
+      'This device',
       html`<div class="boxed-list">
-        ${this._actionRow(
-          'Refresh',
-          'Load the latest collection from the server',
-          html`<button
-            class="btn btn-secondary"
-            ?disabled=${!this.stats?.parsingTime}
-            @click=${() => this._refreshCollection()}
-          >
-            Refresh
-          </button>`,
-        )}
-        ${this._actionRow(
-          'Rescan',
-          'Let the server scan all music files again',
-          html`<button
-            class="btn btn-secondary"
-            ?disabled=${this.isReloading}
-            @click=${() => this._reloadCollection()}
-          >
-            ${this.isReloading ? 'Rescanning…' : 'Rescan'}
-          </button>`,
-        )}
         ${this._actionRow(
           'Album art cache',
           'Remove all album art stored on this device',
@@ -668,42 +642,29 @@ export class PreferencesDialog extends AppDialog {
       </div>`,
     );
   }
-  private _renderStatistics() {
-    const { stats } = this;
-    return this._group(
-      'statistics',
-      'Statistics',
-      html`<dl class="boxed-list">
-        ${this._propertyRow('Artists', stats?.artists)}
-        ${this._propertyRow('Albums', stats?.albums)}
-        ${this._propertyRow('Tracks', stats?.tracks)}
-        ${this._propertyRow('Total playing time', stats?.time)}
-        ${this._propertyRow(
-          'Time needed to parse',
-          stats?.parsingTime ? `${stats.parsingTime} ms` : undefined,
-        )}
-        ${this._propertyRow('Last updated', stats?.parsed)}
-      </dl>`,
-    );
-  }
   private _renderPage(page: Page) {
     switch (page.id) {
       case 'accounts':
-        return html`${this._renderAccounts()} ${this._renderHistory()}`;
+        return html`${this._renderAccounts()} ${this._renderHistory()}
+        ${this._renderUpcomingReleases()}`;
       case 'playback':
         return this._renderPlayback();
       case 'appearance':
-        return html`${this._renderAppearance()} ${this._renderNowPlaying()}`;
+        return html`${this._renderAppearance()} ${this._renderLayout()}
+        ${this._renderNowPlaying()} ${this._renderHome()}`;
       case 'library':
-        return html`${this._renderLibrary()}
+        return html`<collection-preferences></collection-preferences>
           <naming-scheme-preferences></naming-scheme-preferences>
-          ${this._renderStatistics()} ${this._renderUpcomingReleases()}`;
+          ${this._renderDevice()}`;
       case 'plugins':
         return html`<plugins-preferences></plugins-preferences>`;
     }
   }
   /** Opens the dialog, at the given page if there is one. */
   async show(page?: string) {
+    // it opens at a tab, not at a sub-page left open last time
+    this.subpage?.close();
+    this.subpage = null;
     if (isPageId(page)) this.page = page;
     void this._loadAccounts();
     // the Plugins page shows once the server says it has plugin support
@@ -715,6 +676,48 @@ export class PreferencesDialog extends AppDialog {
   private _onClose = () => {
     this.open = false;
   };
+  /**
+   * A sub-page opened, changed or closed. Into a deeper one, the back button
+   * gets the focus; going back, the part that opened it gives the focus to
+   * the row that was used.
+   */
+  private _onSubpage = (event: SubpageEvent) => {
+    const deeper = (event.subpage?.depth ?? 0) > (this.subpage?.depth ?? 0);
+    this.subpage = event.subpage;
+    if (this.content) this.content.scrollTop = 0;
+    if (!deeper) return;
+    void this.updateComplete.then(() =>
+      this.shadowRoot?.querySelector<HTMLElement>('.back-button')?.focus(),
+    );
+  };
+  private _renderTitle() {
+    const { subpage } = this;
+    if (!subpage) {
+      return html`<h2 class="dialog-title" id="preferences-title">
+        Preferences
+      </h2>`;
+    }
+    return html`<h2 class="dialog-title subpage-title" id="preferences-title">
+      <span>${subpage.title}</span>
+      ${
+        subpage.subtitle
+          ? html`<span class="subtitle">${subpage.subtitle}</span>`
+          : nothing
+      }
+    </h2>`;
+  }
+  private _renderBack() {
+    if (!this.subpage) return nothing;
+    return html`<button
+      type="button"
+      class="header-button back-button"
+      aria-label="Back"
+      title="Back"
+      @click=${() => this.subpage?.back()}
+    >
+      <span class="flip">${chevronLeftIcon}</span>
+    </button>`;
+  }
   private _select(page: PageId) {
     if (page === this.page) return;
     this.page = page;
@@ -752,9 +755,7 @@ export class PreferencesDialog extends AppDialog {
       closedby="any"
       @close=${this._onClose}
     >
-      ${dialogHeader(
-        html`<h2 class="dialog-title" id="preferences-title">Preferences</h2>`,
-      )}
+      ${dialogHeader(this._renderTitle(), this._renderBack())}
       <div
         class="switcher"
         role="tablist"
@@ -784,6 +785,7 @@ export class PreferencesDialog extends AppDialog {
         id="page"
         role="tabpanel"
         aria-labelledby="tab-${current.id}"
+        @preferences-subpage=${this._onSubpage}
       >
         <div class="preferences-page">${this._renderPage(current)}</div>
       </div>

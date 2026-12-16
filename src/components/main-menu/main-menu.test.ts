@@ -1,10 +1,19 @@
 // @vitest-environment happy-dom
 import { ContextProvider } from '@lit/context';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { navigationContext, updateContext } from '../../services/contexts';
+import {
+  navigationContext,
+  settingsContext,
+  updateContext,
+} from '../../services/contexts';
 import { NavigationService } from '../../services/navigation-service';
+import { SettingsService } from '../../services/settings-service';
 import { UpdateService } from '../../services/update-service';
 import './main-menu';
+
+vi.mock('../../utils/settings', () => ({
+  getSettingByName: async () => 'system',
+}));
 import type { MainMenu } from './main-menu';
 
 class TestRoot extends HTMLElement {}
@@ -19,11 +28,16 @@ const mount = async () => {
   });
   const updates = new UpdateService();
   new ContextProvider(root, { context: updateContext, initialValue: updates });
+  const settings = new SettingsService();
+  new ContextProvider(root, {
+    context: settingsContext,
+    initialValue: settings,
+  });
   document.body.append(root);
   const menu = document.createElement('main-menu') as MainMenu;
   root.attachShadow({ mode: 'open' }).append(menu);
   await menu.updateComplete;
-  return { menu, navigation, updates };
+  return { menu, navigation, updates, settings };
 };
 
 describe('<main-menu>', () => {
@@ -42,6 +56,7 @@ describe('<main-menu>', () => {
     expect(labels(menu)).toEqual([
       'Open Files…',
       'Open Folder…',
+      'Refresh Collection',
       'Accounts',
       'Playback',
       'Appearance',
@@ -49,7 +64,9 @@ describe('<main-menu>', () => {
       'Keyboard Shortcuts',
       'About JSMusicDB',
     ]);
-    const group = menu.shadowRoot!.querySelector('[role=group]')!;
+    const group = menu.shadowRoot!.querySelector(
+      '[role=group][aria-labelledby]',
+    )!;
     expect(group.querySelectorAll('[role=menuitem]')).toHaveLength(4);
     expect(
       menu.shadowRoot!.getElementById(group.getAttribute('aria-labelledby')!)
@@ -61,7 +78,7 @@ describe('<main-menu>', () => {
     const { menu, navigation } = await mount();
     const requests: unknown[] = [];
     navigation.on('dialog-request', request => requests.push(request));
-    for (const item of items(menu)) item.click();
+    for (const item of items(menu).slice(3)) item.click();
     expect(requests).toEqual([
       { dialog: 'preferences', page: 'accounts' },
       { dialog: 'preferences', page: 'playback' },
@@ -70,6 +87,28 @@ describe('<main-menu>', () => {
       { dialog: 'shortcuts', page: undefined },
       { dialog: 'about', page: undefined },
     ]);
+  });
+
+  it('switches the style, and follows it when it changes elsewhere', async () => {
+    const { menu, settings } = await mount();
+    const styles = () => [
+      ...menu.shadowRoot!.querySelectorAll<HTMLElement>('[role=menuitemradio]'),
+    ];
+    expect(styles().map(style => style.getAttribute('aria-label'))).toEqual([
+      'Follow system style',
+      'Light style',
+      'Dark style',
+    ]);
+    const set = vi.spyOn(settings, 'set').mockResolvedValue();
+    styles()[2].click();
+    await menu.updateComplete;
+    expect(set).toHaveBeenCalledWith('theme', 'dark', menu);
+    expect(styles()[2].getAttribute('aria-checked')).toBe('true');
+
+    settings.notifyChange({ setting: 'theme', value: 'light' });
+    await menu.updateComplete;
+    expect(styles()[1].getAttribute('aria-checked')).toBe('true');
+    expect(styles()[2].getAttribute('aria-checked')).toBe('false');
   });
 
   it('opens the file pickers, for files and for a folder', async () => {
@@ -88,6 +127,34 @@ describe('<main-menu>', () => {
     expect(picked.folder).toHaveBeenCalledOnce();
     expect(files.multiple).toBe(true);
     expect(folder.hasAttribute('webkitdirectory')).toBe(true);
+  });
+
+  it('opens files with Ctrl+O and a folder with Shift+Ctrl+O', async () => {
+    const { menu } = await mount();
+    const root = menu.shadowRoot!;
+    const files = vi.spyOn(
+      root.querySelector<HTMLInputElement>('#open-files')!,
+      'click',
+    );
+    const folder = vi.spyOn(
+      root.querySelector<HTMLInputElement>('#open-folder')!,
+      'click',
+    );
+    const press = (init: KeyboardEventInit) => {
+      const event = new KeyboardEvent('keydown', {
+        cancelable: true,
+        ...init,
+      });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(press({ key: 'o', ctrlKey: true })).toBe(true);
+    expect(files).toHaveBeenCalledOnce();
+    expect(press({ key: 'O', ctrlKey: true, shiftKey: true })).toBe(true);
+    expect(folder).toHaveBeenCalledOnce();
+    expect(press({ key: 'o' })).toBe(false);
+    expect(press({ key: 'o', ctrlKey: true, altKey: true })).toBe(false);
+    expect(files).toHaveBeenCalledOnce();
   });
 
   it('marks the button and offers a restart while an update waits', async () => {
