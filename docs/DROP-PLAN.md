@@ -865,8 +865,15 @@ disc count, because the server writes `TOTALDISCS` (see
 second pattern. The default is
 `%album artist%/%album artist% - %album%/%album artist% - %album%`.
 
-- The `.cue` file gets the same name as the audio file.
-- Its `FILE` line is changed to the new name.
+- **Only the folder comes from this pattern.** The audio files keep their
+  own names, and so does the `.cue` file, which goes in the same folder. A
+  cue sheet can name several files (`… - SideA.flac`, `… - SideB.flac`), and
+  one name from the pattern would make them collide.
+- So the `FILE` lines stay as they are. They only change where they did not
+  name the file that is saved: a ` (2)` for a name that was taken, or another
+  extension (`.wav` in the sheet, `.flac` on disk).
+- A cue sheet in UTF-16, as EAC writes a "Unicode" one, is read like any
+  other.
 
 **One implementation, shared:** the formatter lives in a new package of its
 own (for example `@addasoft/titleformat`), which the client and node-mp3stream

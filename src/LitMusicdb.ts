@@ -261,8 +261,12 @@ export class LitMusicdb extends LitElement {
       signal,
     });
     window.addEventListener('keydown', this._handleKeydown, { signal });
-    window.addEventListener('dragover', this._dragOver, { signal });
-    window.addEventListener('drop', this._drop, { signal });
+    // capturing: a file drag is the app's before anything in the page sees it
+    const capture = { signal, capture: true };
+    window.addEventListener('dragenter', this._dragOver, capture);
+    window.addEventListener('dragover', this._dragOver, capture);
+    window.addEventListener('dragleave', this._dragLeave, capture);
+    window.addEventListener('drop', this._drop, capture);
     const syncPluginPages = () =>
       (this.pluginPages = this.plugins.pages().length > 0);
     syncPluginPages();
@@ -328,8 +332,11 @@ export class LitMusicdb extends LitElement {
   /**
    * Files dragged over the window, to drop and play. Only a drag with files
    * counts, so dragging text or links works as before, and not while a
-   * modal dialog is open, or before the app is ready. The overlay goes once
-   * the drag stops coming by: dragleave fires for every child it leaves.
+   * modal dialog is open, or before the app is ready. An accepted drag goes
+   * no further than the app, so the page under the overlay never reacts to
+   * it. The overlay goes when the drag leaves the window, is cancelled or is
+   * dropped: not by a timer on dragover, which comes as little as three
+   * times a second while the pointer is still.
    */
   private _acceptsDrop(event: DragEvent) {
     return (
@@ -345,10 +352,19 @@ export class LitMusicdb extends LitElement {
     if (!carriesFiles(event.dataTransfer)) return;
     if (!this.dragging && !this._acceptsDrop(event)) return;
     event.preventDefault();
+    event.stopPropagation();
     if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
     this.dragging = true;
     clearTimeout(this.dragEnd);
-    this.dragEnd = setTimeout(() => (this.dragging = false), 150);
+  };
+  private _dragLeave = (event: DragEvent) => {
+    if (!this.dragging) return;
+    event.stopPropagation();
+    // from one element to the next; only leaving the window has none to go to
+    if (event.relatedTarget) return;
+    // a browser that gives no relatedTarget at all enters again right after
+    clearTimeout(this.dragEnd);
+    this.dragEnd = setTimeout(() => (this.dragging = false), 100);
   };
   private _drop = (event: DragEvent) => {
     clearTimeout(this.dragEnd);
@@ -356,6 +372,7 @@ export class LitMusicdb extends LitElement {
     this.dragging = false;
     if (!event.dataTransfer || !accepted) return;
     event.preventDefault();
+    event.stopPropagation();
     // the items are only there during this handler
     const pending = takeDrop(event.dataTransfer);
     void Promise.all([pending, import('./utils/drop/drop')]).then(

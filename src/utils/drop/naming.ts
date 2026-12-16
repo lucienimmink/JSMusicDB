@@ -53,18 +53,30 @@ export interface NamingPreview {
   missing: string[];
 }
 
-/** What a pattern does to a file, or its problems when it cannot be used. */
+/**
+ * What a pattern does to a file, or its problems when it cannot be used.
+ * With `keepName`, as for the files of a cue sheet, which name them, the
+ * pattern only gives the folder: the file keeps its own name.
+ */
 export const preview = (
   pattern: string,
   file: { metadata: UploadMetadata; relativePath: string; codec?: string },
+  { keepName = false } = {},
 ): { problems: string[] } | NamingPreview => {
   const parsed = parse(pattern);
   if (!pattern.trim()) return { problems: ['The pattern is empty'] };
   if (parsed.problems.length) return { problems: parsed.problems };
   const extension = file.relativePath.split('.').pop() ?? '';
-  return formatPath(
+  const result = formatPath(
     parsed,
     schemeFields(file.metadata, file.relativePath, file.codec),
     extension,
   );
+  if (!keepName) return result;
+  const slash = result.path.lastIndexOf('/');
+  const name = file.relativePath.slice(file.relativePath.lastIndexOf('/') + 1);
+  return {
+    ...result,
+    path: slash === -1 ? name : `${result.path.slice(0, slash + 1)}${name}`,
+  };
 };

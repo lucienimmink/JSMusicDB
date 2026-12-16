@@ -10,6 +10,22 @@ describe('naming preview', () => {
     });
   });
 
+  it('keeps the name of a file of a cue sheet: the pattern gives its folder', () => {
+    const file = {
+      metadata: {
+        albumArtist: 'Ayreon',
+        album: 'The Theory Of Everything',
+      },
+      relativePath: 'Drop/Ayreon - The Theory Of Everything - SideA.flac',
+    };
+    expect(
+      preview(DEFAULT_SCHEME.singleFile, file, { keepName: true }),
+    ).toEqual({
+      path: 'Ayreon/Ayreon - The Theory Of Everything/Ayreon - The Theory Of Everything - SideA.flac',
+      missing: [],
+    });
+  });
+
   it('names the fields that are empty', () => {
     const result = preview('%genre%/%composer% - %title%', SAMPLE);
     expect(result).toMatchObject({ missing: ['composer'] });

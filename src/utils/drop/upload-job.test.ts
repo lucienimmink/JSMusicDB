@@ -132,6 +132,30 @@ describe('UploadJob', () => {
     await job.cancel();
   });
 
+  it('sends a cue sheet before it asks where files go, and not again', async () => {
+    const { deps, received } = fakeServer();
+    const cue = item('A/album.cue', 5);
+    cue.request.kind = 'cue';
+    const job = new UploadJob([item('A/album.flac', 8), cue], deps);
+    const sentBeforeDryRun = vi.fn();
+    vi.mocked(deps.commit).mockImplementation(async (_s, _u, dryRun) => {
+      if (dryRun) sentBeforeDryRun(new Map(received));
+      return commit(dryRun);
+    });
+    await job.prepare();
+    // the server has the sheet, which says where its audio goes
+    expect(sentBeforeDryRun).toHaveBeenCalledWith(new Map([['f2', 5]]));
+    await job.save();
+    expect(deps.send).toHaveBeenCalledTimes(2);
+    expect(received).toEqual(
+      new Map([
+        ['f2', 5],
+        ['f1', 8],
+      ]),
+    );
+    await job.cancel();
+  });
+
   it('goes on from what reached the server after a failed part', async () => {
     const { deps, received } = fakeServer();
     const send = deps.send;

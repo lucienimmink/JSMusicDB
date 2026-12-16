@@ -18,7 +18,7 @@ import '../album/album-art-overlay';
 import type { AlbumArtOverlay } from '../album/album-art-overlay';
 import '../app-link/app-link';
 import '../track/track';
-import { renderTrackInList } from '../track/track-in-list-view';
+import { numbersTracks, renderTrackInList } from '../track/track-in-list-view';
 import { followScroll } from '../../utils/follow-scroll';
 import type { Album, Track } from '../musicdb';
 
@@ -377,7 +377,14 @@ export class BrowsePlaylist extends LitElement {
       ${this._renderHeader(playlist)}
       <div class="track-list">
         ${playlist.tracks.map(track =>
-          renderTrackInList(track, playlist.type, t => void this._play(t)),
+          renderTrackInList(
+            track,
+            playlist.type,
+            t => void this._play(t),
+            undefined,
+            true,
+            numbersTracks(playlist),
+          ),
         )}
       </div>
     </div>`;

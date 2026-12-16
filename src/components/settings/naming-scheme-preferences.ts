@@ -167,11 +167,13 @@ export class NamingSchemePreferences extends LitElement {
 
   private renderPreview(pattern: Pattern) {
     const file = example();
+    const cue = pattern === 'singleFile';
     const result = preview(
       this.draft?.[pattern] ?? '',
-      pattern === 'singleFile'
+      cue
         ? { ...file, metadata: { ...file.metadata, title: undefined } }
         : file,
+      { keepName: cue },
     );
     if ('problems' in result) {
       return html`<div class="preview" id="${pattern}-preview">
@@ -185,6 +187,14 @@ export class NamingSchemePreferences extends LitElement {
         ${file === SAMPLE ? 'For example' : 'A dropped file'} is saved as
       </span>
       <code>${result.path}</code>
+      ${
+        cue
+          ? html`<span class="label">
+              Only the folder comes from the pattern: the files keep the names
+              their cue sheet gives them.
+            </span>`
+          : nothing
+      }
       ${
         result.missing.length
           ? html`<span class="label">

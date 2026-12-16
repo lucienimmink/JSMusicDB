@@ -33,6 +33,17 @@ const windows1252 = (text: string) =>
   Uint8Array.from(text, char => (char === 'é' ? 0xe9 : char.charCodeAt(0)))
     .buffer;
 
+/** As EAC writes a "Unicode" sheet: UTF-16, little-endian by default. */
+const utf16 = (text: string, { bom = true, bigEndian = false } = {}) => {
+  const bytes: number[] = bom ? (bigEndian ? [0xfe, 0xff] : [0xff, 0xfe]) : [];
+  for (const char of text) {
+    const code = char.charCodeAt(0);
+    const pair = [code & 0xff, code >> 8];
+    bytes.push(...(bigEndian ? pair.reverse() : pair));
+  }
+  return Uint8Array.from(bytes).buffer;
+};
+
 describe('cue times', () => {
   it('are minutes, seconds and frames of 1/75 s', () => {
     expect(cueTime('10:23:00')).toBe(623);
@@ -42,6 +53,21 @@ describe('cue times', () => {
 });
 
 describe('reading a cue sheet', () => {
+  it.each([
+    ['with a byte order mark', {}],
+    ['big-endian', { bigEndian: true }],
+    ['without a byte order mark', { bom: false }],
+  ])('reads a UTF-16 sheet %s', (_, options) => {
+    const sheet = parseCue(decodePlaylistText(utf16(EAC, options), 'a.cue'));
+    expect(sheet.title).toBe('Blackwater Park');
+    expect(sheet.files[0].name).toBe('Opeth - Blackwater Park.wav');
+    expect(sheet.files[0].tracks.map(t => t.title)).toEqual([
+      'The Leper Affinity',
+      'Bleak',
+      'Café',
+    ]);
+  });
+
   it('reads an Exact Audio Copy sheet in the Windows code page', () => {
     const sheet = parseCue(decodePlaylistText(windows1252(EAC), 'a.cue'));
     expect(sheet).toMatchObject({
