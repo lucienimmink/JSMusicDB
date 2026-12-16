@@ -1,3 +1,4 @@
+- check whole upload flow of .cue. Files present on server, json extended. UI gave a generic error and no new album added. Needs more investigation before we can release.
 - Add new sreenshots for drop to play
 - Site: Update the New in banner to show 4.8
 - Site: Add a section about uploading on the
