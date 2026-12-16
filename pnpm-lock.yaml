@@ -58,8 +58,8 @@ importers:
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.17.0(supports-color@11.0.0))
       '@redocly/cli':
-        specifier: ^2.92.0
-        version: 2.92.0
+        specifier: ^2.93.0
+        version: 2.93.0
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
@@ -1043,8 +1043,8 @@ packages:
   '@redocly/ajv@8.11.2':
     resolution: {integrity: sha512-io1JpnwtIcvojV7QKDUSIuMN/ikdOUd1ReEnUnMKGfDVridQZ31J0MmIuqwuRjWDZfmvr+Q0MqCcfHM2gTivOg==}
 
-  '@redocly/cli@2.92.0':
-    resolution: {integrity: sha512-WR/AF2meWzVFwnEovEH2u3ktQiI4a1Cv+TeRbE+fiW06AtuClmGSEYoymeo/XqROGQpqZWF5SDvtJeeOmo4xtQ==}
+  '@redocly/cli@2.93.0':
+    resolution: {integrity: sha512-OXPl355MtCutrZrRJbFlxCizg/mg0qJT2ZE35jbn2co/TDDE6VVQkhWl1zm6zkV0REn/U9aci8aYGrKMAafnVA==}
     engines: {node: '>=22.13.0', npm: '>=10'}
     hasBin: true
 
@@ -4483,7 +4483,7 @@ snapshots:
       require-from-string: 2.0.2
       uri-js-replace: 1.0.3
 
-  '@redocly/cli@2.92.0': {}
+  '@redocly/cli@2.93.0': {}
 
   '@redocly/config@0.22.0': {}
 
