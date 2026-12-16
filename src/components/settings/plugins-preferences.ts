@@ -18,10 +18,11 @@ import buttons from '../../styles/buttons';
 import forms from '../../styles/forms';
 import settings from '../../styles/settings';
 import statusPage from '../../styles/status-page';
-import { chevronLeftIcon } from '../icons/chevron-left';
 import { chevronRightIcon } from '../icons/chevron-right';
+import { announceSubpage, type Subpage } from './subpage-event';
 import { pluginIcon } from '../icons/plugin';
 import { ToastEvent } from '../toast/toast-event';
+import { confirmAction } from '../dialog/alert-dialog';
 import type { SettingValue } from '../../plugins/api.js';
 
 const STATUS: Record<PluginStatus, string> = {
@@ -49,8 +50,9 @@ const failure = (error: unknown, fallback: string) => {
 
 /**
  * Preferences › Plugins: an overview of the server's plugins with their
- * status, and a page per plugin with its switches and settings, from which
- * a plugin's own settings pages open. Anyone can turn a plugin off on their
+ * status, and a sub-page per plugin with its switches and settings, from
+ * which a plugin's own settings pages open as sub-pages too. The dialog's
+ * header shows their title and back button (SubpageEvent). Anyone can turn a plugin off on their
  * own device; accounts that may manage plugins can also install, turn on for
  * everyone and remove.
  */
@@ -73,6 +75,8 @@ export class PluginsPreferences extends LitElement {
   private pageError = '';
   @query('.plugin-settings-page')
   private pageOutlet?: HTMLElement;
+  /** The sub-page last announced to the dialog. */
+  private announced: string | undefined;
 
   static styles = [
     buttons,
@@ -113,28 +117,6 @@ export class PluginsPreferences extends LitElement {
       .error-text {
         color: var(--error-color);
       }
-      /* a row that opens a plugin's page: AdwActionRow, activatable */
-      button.row {
-        width: 100%;
-        border: 0;
-        border-radius: 0;
-        background: none;
-        color: inherit;
-        font: inherit;
-        text-align: start;
-        cursor: pointer;
-        &:hover {
-          background-color: var(--hover-bg);
-        }
-        &:active {
-          background-color: var(--active-bg);
-        }
-        svg {
-          width: 16px;
-          height: 16px;
-          opacity: var(--dim-opacity);
-        }
-      }
       /* a plugin's icon in the overview, in the text colour */
       .plugin-icon,
       .plugin-row > svg:first-child {
@@ -149,20 +131,6 @@ export class PluginsPreferences extends LitElement {
       }
       .status-failed {
         color: var(--error-color);
-      }
-      .page-header {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        margin-bottom: 1rem;
-        h3 {
-          margin: 0;
-          font-size: 1.125rem;
-        }
-        svg {
-          width: 16px;
-          height: 16px;
-        }
       }
     `,
   ];
@@ -218,7 +186,12 @@ export class PluginsPreferences extends LitElement {
 
   private async _remove(entry: PluginEntry) {
     const { id, name } = entry.plugin.manifest;
-    if (!confirm(`Remove ${name} from the server, for everyone?`)) return;
+    const remove = await confirmAction({
+      heading: `Remove ${name}?`,
+      body: 'It is removed from the server, for everyone who uses it.',
+      action: 'Remove',
+    });
+    if (!remove) return;
     try {
       await this.plugins.value?.remove(id);
       this.toast(`${name} was removed`);
@@ -394,10 +367,10 @@ export class PluginsPreferences extends LitElement {
       setting => !plugins.settingHidden(id, setting.key),
     );
     const pages = plugins.settingsPages(id);
-    return html`${this._pageHeader('Back to Plugins', manifest.name, () =>
-        this._closeDetail(),
-      )}
-      <section class="preferences-group" aria-label="About ${manifest.name}">
+    return html`<section
+        class="preferences-group"
+        aria-label="About ${manifest.name}"
+      >
         ${
           manifest.description
             ? html`<header class="group-header">
@@ -529,28 +502,6 @@ export class PluginsPreferences extends LitElement {
       }`;
   }
 
-  /** A sub-page's header: a back button and its title. */
-  private _pageHeader(
-    back: string,
-    title: string,
-    close: () => void,
-    subtitle?: string,
-  ) {
-    return html`<header class="page-header">
-      <button
-        type="button"
-        class="btn btn-transparent back"
-        aria-label=${back}
-        title=${back}
-        @click=${close}
-      >
-        ${chevronLeftIcon}
-      </button>
-      <h3>${title}</h3>
-      ${subtitle ? html`<span class="row-subtitle">${subtitle}</span>` : nothing}
-    </header>`;
-  }
-
   /* A file picker that looks like a button: the label is the button. */
   private _fileButton(label: string) {
     return html`<label class="btn btn-primary file-button">
@@ -613,7 +564,6 @@ export class PluginsPreferences extends LitElement {
 
   private _openDetail(plugin: string) {
     this.detail = plugin;
-    this.focusNext = '.back';
   }
 
   private _closeDetail() {
@@ -625,7 +575,6 @@ export class PluginsPreferences extends LitElement {
   private _openPage(plugin: string, page: string) {
     this.pageError = '';
     this.openPage = { plugin, page };
-    this.focusNext = '.back';
   }
 
   private _closePage() {
@@ -660,7 +609,37 @@ export class PluginsPreferences extends LitElement {
     }
   }
 
+  /** What the dialog's header shows: the open page, or the plugin's. */
+  private _subpage(): Subpage | null {
+    const plugins = this.plugins.value;
+    if (!plugins) return null;
+    const close = () => {
+      this.openPage = undefined;
+      this.detail = undefined;
+    };
+    const page = this._currentPage(plugins);
+    if (page) {
+      return {
+        title: page.title,
+        subtitle: plugins.entry(page.plugin)?.plugin.manifest.name,
+        depth: 2,
+        back: () => this._closePage(),
+        close,
+      };
+    }
+    const detail = this._detailEntry(plugins);
+    return detail
+      ? {
+          title: detail.plugin.manifest.name,
+          depth: 1,
+          back: () => this._closeDetail(),
+          close,
+        }
+      : null;
+  }
+
   protected async updated() {
+    this.announced = announceSubpage(this, this._subpage(), this.announced);
     if (this.focusNext) {
       this.renderRoot.querySelector<HTMLElement>(this.focusNext)?.focus();
       this.focusNext = undefined;
@@ -681,18 +660,9 @@ export class PluginsPreferences extends LitElement {
     }
   }
 
-  private _renderPage(
-    plugins: PluginService,
-    page: NonNullable<ReturnType<PluginsPreferences['_currentPage']>>,
-  ) {
-    const name = plugins.entry(page.plugin)?.plugin.manifest.name ?? '';
-    return html`${this._pageHeader(
-        `Back to ${name}`,
-        page.title,
-        () => this._closePage(),
-        name,
-      )}
-      ${
+  /** A plugin's own settings page: its element goes in, once loaded. */
+  private _renderPage() {
+    return html`${
         this.pageError
           ? html`<p class="error-text">${this.pageError}</p>`
           : nothing
@@ -703,8 +673,7 @@ export class PluginsPreferences extends LitElement {
   render() {
     const plugins = this.plugins.value;
     if (!plugins) return nothing;
-    const page = this._currentPage(plugins);
-    if (page) return this._renderPage(plugins, page);
+    if (this._currentPage(plugins)) return this._renderPage();
     const detail = this._detailEntry(plugins);
     if (detail) return this._renderDetail(plugins, detail);
     const list = plugins.list();

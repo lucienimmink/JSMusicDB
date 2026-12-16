@@ -1,8 +1,10 @@
 import { html, nothing } from 'lit';
 import { customElement, query, state } from 'lit/decorators.js';
 import {
+  libraryContext,
   navigationContext,
   pluginContext,
+  settingsContext,
   updateContext,
 } from '../../services/contexts';
 import type { DialogName } from '../../services/navigation-service';
@@ -11,6 +13,8 @@ import mainMenu from '../../styles/main-menu';
 import updateBadge from '../../styles/update-badge';
 import { barsIcon } from '../icons/bars';
 import { readFileList } from '../../utils/drop/files';
+import { getSettingByName, type Theme } from '../../utils/settings';
+import { ToastEvent } from '../toast/toast-event';
 import { PopoverMenu } from './popover-menu';
 
 /** What Open files… offers: audio, playlist files, and covers to go with them. */
@@ -43,20 +47,50 @@ const PREFERENCES = [
 
 const MAC = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform ?? '');
 
+/** The style switcher's choices, as in GNOME Text Editor's main menu. */
+/** Refresh is not a menu item people know, so it says what it does. */
+const REFRESH_HINT =
+  'Load the collection from the server again, to see music it found since ' +
+  'JSMusicDB opened. To have the ' +
+  'server look for new files, use Rescan in Preferences › Library.';
+
+const STYLES: { theme: Theme; label: string }[] = [
+  { theme: 'system', label: 'Follow system style' },
+  { theme: 'light', label: 'Light style' },
+  { theme: 'dark', label: 'Dark style' },
+];
+
 /**
  * The primary menu of the GNOME HIG: open-menu-symbolic at the end of a
  * header bar, with the app-wide items. It is not for moving between views;
- * the view switcher does that. Its sections: "Restart
- * to update" while an update waits, opening files and folders to play,
- * the preferences pages, then Keyboard Shortcuts and About. Plugin pages
- * have their own view.
+ * the view switcher does that. Its sections: the style switcher, "Restart
+ * to update" while an update waits, opening files and folders to play and
+ * refreshing the collection, the preferences pages, then Keyboard Shortcuts
+ * and About. Plugin pages have their own view.
  */
 @customElement('main-menu')
 export class MainMenu extends PopoverMenu {
   @state()
   private updateAvailable = false;
+  @state()
+  private theme: Theme = 'system';
 
   private readonly navigation = new ServiceConsumer(this, navigationContext);
+  private readonly library = new ServiceConsumer(this, libraryContext);
+  private readonly settings = new ServiceConsumer(
+    this,
+    settingsContext,
+    (settings, signal) => {
+      void getSettingByName('theme').then(theme => (this.theme = theme));
+      settings.on(
+        'change',
+        ({ setting, value }) => {
+          if (setting === 'theme') this.theme = value as Theme;
+        },
+        { signal },
+      );
+    },
+  );
   private readonly plugins = new ServiceConsumer(
     this,
     pluginContext,
@@ -83,6 +117,26 @@ export class MainMenu extends PopoverMenu {
   private openFolder?: HTMLInputElement;
 
   static styles = [mainMenu, updateBadge];
+
+  private shortcuts?: AbortController;
+  connectedCallback() {
+    super.connectedCallback();
+    this.shortcuts = new AbortController();
+    window.addEventListener('keydown', this._onShortcut, {
+      signal: this.shortcuts.signal,
+    });
+  }
+  disconnectedCallback() {
+    this.shortcuts?.abort();
+    super.disconnectedCallback();
+  }
+  /** Ctrl+O opens files, Shift+Ctrl+O a folder, as in the menu. */
+  private _onShortcut = (event: KeyboardEvent) => {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+    if (event.defaultPrevented || event.key.toLowerCase() !== 'o') return;
+    event.preventDefault();
+    this._pick(event.shiftKey ? this.openFolder : this.openFiles);
+  };
 
   /** Files or a folder to play, as a drop: for phones and the keyboard. */
   private _pick(input: HTMLInputElement | undefined) {
@@ -119,6 +173,46 @@ export class MainMenu extends PopoverMenu {
     }
   };
 
+  private _setTheme(theme: Theme) {
+    this.theme = theme;
+    void this.settings.value?.set('theme', theme, this);
+  }
+
+  /** Loads the collection from the server again, with a toast that says so. */
+  private _refresh() {
+    this._close();
+    const work = import('../musicdb').then(async ({ updateAndRefresh }) => {
+      await updateAndRefresh();
+      this.library.value?.refreshed();
+      return 'Collection refreshed';
+    });
+    window.dispatchEvent(
+      new ToastEvent('Refreshing collection…', {
+        pending: work,
+        failure: 'The collection could not be refreshed',
+      }),
+    );
+  }
+
+  /* The style switcher: a round button per style, the chosen one ringed.
+     It leaves the menu open, so the change shows behind it. */
+  private _renderStyles() {
+    return html`<div class="style-switcher" role="group" aria-label="Style">
+      ${STYLES.map(
+        ({ theme, label }) =>
+          html`<button
+            role="menuitemradio"
+            tabindex="-1"
+            class="style ${theme}"
+            aria-checked=${this.theme === theme ? 'true' : 'false'}
+            aria-label=${label}
+            title=${label}
+            @click=${() => this._setTheme(theme)}
+          ></button>`,
+      )}
+    </div>`;
+  }
+
   private _restart() {
     this._close();
     this.updates.value?.applyUpdate();
@@ -129,10 +223,13 @@ export class MainMenu extends PopoverMenu {
     activate: () => void,
     accel?: string,
     badge = false,
+    hint?: string,
   ) {
     return html`<button
       role="menuitem"
       tabindex="-1"
+      title=${hint ?? nothing}
+      aria-description=${hint ?? nothing}
       aria-keyshortcuts=${accel ? accel.replace(MAC ? '⌘' : 'Ctrl', MAC ? 'Meta' : 'Control') : nothing}
       @click=${activate}
     >
@@ -169,6 +266,8 @@ export class MainMenu extends PopoverMenu {
         @toggle=${this._onMenuToggle}
         @keydown=${this._onKeydown}
       >
+        ${this._renderStyles()}
+        <div role="separator"></div>
         ${
           this.updateAvailable
             ? html`${this._item(
@@ -180,8 +279,23 @@ export class MainMenu extends PopoverMenu {
                 <div role="separator"></div>`
             : nothing
         }
-        ${this._item('Open Files…', () => this._pick(this.openFiles))}
-        ${this._item('Open Folder…', () => this._pick(this.openFolder))}
+        ${this._item(
+          'Open Files…',
+          () => this._pick(this.openFiles),
+          `${ctrl}+O`,
+        )}
+        ${this._item(
+          'Open Folder…',
+          () => this._pick(this.openFolder),
+          `Shift+${ctrl}+O`,
+        )}
+        ${this._item(
+          'Refresh Collection',
+          () => this._refresh(),
+          undefined,
+          false,
+          REFRESH_HINT,
+        )}
         <div role="separator"></div>
         <div role="group" aria-labelledby="preferences-label">
           <div class="section-label" id="preferences-label" aria-hidden="true">

@@ -8,15 +8,18 @@ type Shortcut = { title: string; subtitle?: string; keys: string[][] };
 
 const MAC = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform ?? '');
 const CTRL = MAC ? '⌘' : 'Ctrl';
+const ALT = MAC ? '⌥' : 'Alt';
 
 /* Each shortcut is one or more key combinations, each a list of keys. */
 const SECTIONS: { title: string; shortcuts: Shortcut[] }[] = [
   {
     title: 'General',
     shortcuts: [
+      { title: 'Open files', keys: [[CTRL, 'O']] },
+      { title: 'Open a folder', keys: [['Shift', CTRL, 'O']] },
       { title: 'Preferences', keys: [[CTRL, ',']] },
       { title: 'Keyboard shortcuts', keys: [[CTRL, '?']] },
-      { title: 'Go back', keys: [['Alt', '←']] },
+      { title: 'Go back', keys: [[ALT, '←']] },
       { title: 'Close a dialog or the search bar', keys: [['Esc']] },
     ],
   },
@@ -24,11 +27,6 @@ const SECTIONS: { title: string; shortcuts: Shortcut[] }[] = [
     title: 'Search',
     shortcuts: [
       { title: 'Search', keys: [[CTRL, 'F']] },
-      {
-        title: 'Search for what you type',
-        subtitle: 'Not in Browse, which has filters',
-        keys: [['A–Z'], ['0–9']],
-      },
       { title: 'Go to the first result', keys: [['Enter']] },
     ],
   },
@@ -41,11 +39,61 @@ const SECTIONS: { title: string; shortcuts: Shortcut[] }[] = [
       { title: 'Stop', keys: [['Stop']] },
     ],
   },
+  {
+    title: 'Seek bar',
+    shortcuts: [
+      { title: 'Back or forward 5 seconds', keys: [['←'], ['→']] },
+      {
+        title: 'Back or forward 30 seconds',
+        keys: [['Page Down'], ['Page Up']],
+      },
+      { title: 'Start or end of the track', keys: [['Home'], ['End']] },
+    ],
+  },
+  {
+    title: 'Column browser',
+    shortcuts: [
+      { title: 'Previous or next item', keys: [['↑'], ['↓']] },
+      { title: 'A page up or down', keys: [['Page Up'], ['Page Down']] },
+      { title: 'First or last item', keys: [['Home'], ['End']] },
+      {
+        title: 'Find an item',
+        subtitle: 'Type the start of its name',
+        keys: [['A–Z'], ['0–9']],
+      },
+      {
+        title: 'Open and go to the next column',
+        keys: [['Enter'], ['→']],
+      },
+      { title: 'Previous column', keys: [['←']] },
+      {
+        title: 'Filter the artists or albums',
+        subtitle: 'From the first item of the column',
+        keys: [['↑']],
+      },
+      {
+        title: 'Open the first match',
+        subtitle: 'In a filter',
+        keys: [['Enter']],
+      },
+      {
+        title: 'Clear the filter',
+        subtitle: 'In a filter; when it is empty, back to the column',
+        keys: [['Esc']],
+      },
+      {
+        title: 'Resize the columns and the playlist',
+        subtitle: 'On the divider',
+        keys: [['↑'], ['↓']],
+      },
+    ],
+  },
 ];
 
 /**
  * AdwShortcutsDialog: the keyboard shortcuts, in sections, each a title and
- * its keys. The playback keys are the media keys of a keyboard or headset.
+ * its keys. The playback keys are the media keys of a keyboard or headset;
+ * the seek bar and column browser keys work where they have the focus.
  */
 @customElement('shortcuts-dialog')
 export class ShortcutsDialog extends AppDialog {
@@ -73,6 +121,37 @@ export class ShortcutsDialog extends AppDialog {
         padding-inline: 0.125rem;
         font-size: 0.9375rem;
         font-weight: 700;
+      }
+      /* wide screens: the sections in columns, a section never split, and
+         rows a bit tighter, so every shortcut fits without scrolling */
+      @media (min-width: 1024px) {
+        dialog {
+          --dialog-width: 60rem;
+        }
+        .sections {
+          display: block;
+          columns: 2;
+          column-gap: 1.5rem;
+        }
+        section {
+          break-inside: avoid;
+          margin-block-end: 1.25rem;
+        }
+        .row {
+          min-height: 2.75rem;
+          padding-block: 0.25rem;
+        }
+        .keys {
+          flex-wrap: nowrap;
+        }
+      }
+      @media (min-width: 1280px) {
+        dialog {
+          --dialog-width: 76rem;
+        }
+        .sections {
+          columns: 3;
+        }
       }
       .boxed-list {
         list-style: none;

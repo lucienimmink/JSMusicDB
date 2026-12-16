@@ -5,6 +5,45 @@ All notable changes to JSMusicDB are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Ctrl+O opens files to play and Shift+Ctrl+O a folder, as _Open Files…_
+  and _Open Folder…_ in the main menu do (⌘ on a Mac).
+
+### Changed
+
+- Preferences follow the GNOME guidelines more closely:
+  - Five pages instead of six. Accounts has the listening history and
+    upcoming releases settings too. Appearance is grouped into _Layout_,
+    _Now playing_ and _Home page_ (recently listened and this week).
+    Library is grouped into _Collection_, _Uploads_ and _This device_.
+  - The style (follow system, light or dark) is picked with three small
+    swatches at the top of the main menu, as in GNOME apps, and is no
+    longer in Preferences.
+  - _Refresh Collection_ moved to the main menu, with a tooltip on what it
+    does; Rescan stays in Library.
+  - Logging out, unlinking Last.fm or ListenBrainz, clearing the album art
+    cache, removing a plugin and resetting the naming scheme ask first.
+  - Settings that need a wider window, such as the column browser and the
+    visualisation, are greyed out with a note instead of hidden.
+  - The naming scheme saves as you go: each pattern has its own apply
+    button (or press Enter), and the album art switch saves at once.
+  - The collection's statistics are a sub-page of Library › Collection,
+    whose row shows the number of albums and tracks and when it was
+    updated.
+  - "Logout" is now "Log out".
+- Preferences has sub-pages, as About does: Library › Uploads › _Naming
+  scheme_, Library › Collection › _Statistics_ and each plugin in Plugins,
+  with its own settings pages, open with their title and a back button in
+  the header, in place of the tabs.
+- Keyboard Shortcuts lists the keys of the seek bar and the column
+  browser too. On a wide screen it shows its sections in two or three
+  columns, so every shortcut fits without scrolling.
+- Search opens with Ctrl+F or the search button only: typing outside a
+  field no longer starts a search.
+
 ## [4.8.0] - 2026-12-15
 
 ### Changed

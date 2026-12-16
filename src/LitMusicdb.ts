@@ -11,7 +11,6 @@ import './components/loading-indicator/loading-indicator';
 import './components/view-switcher/view-switcher';
 import musicdb, {
   loadCollection,
-  refresh,
   updateAndRefresh,
 } from './components/musicdb';
 import { html as staticHtml, literal } from 'lit/static-html.js';
@@ -617,8 +616,10 @@ export class LitMusicdb extends LitElement {
       new Promise(resolve => setTimeout(resolve, 500)),
     ]);
   }
+  /** After a scan: parse the new collection, not the cached one. */
   async _doRefresh() {
-    await refresh();
+    await updateAndRefresh();
+    this.library.refreshed();
     this.requestUpdate();
   }
   _doToggleSetting(change: SettingChange) {

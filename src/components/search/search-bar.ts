@@ -4,7 +4,6 @@ import { navigationContext } from '../../services/contexts';
 import type { MenuAction } from '../../services/navigation-service';
 import { ServiceConsumer } from '../../services/service-consumer';
 import forms from '../../styles/forms';
-import { showsColumnBrowser } from '../../utils/views';
 import { searchIcon } from '../icons/search';
 import { timesIcon } from '../icons/times';
 
@@ -23,29 +22,15 @@ const queryOf = (route: string) => {
   }
 };
 
-/** Whether a key press is meant for something else than the page. */
-const isForSomethingElse = (event: KeyboardEvent) =>
-  event
-    .composedPath()
-    .some(
-      target =>
-        target instanceof HTMLElement &&
-        (target.isContentEditable ||
-          target.matches(
-            'input, textarea, select, dialog, [role=listbox], [role=menu], [role=slider]',
-          )),
-    );
-
 /**
  * A search mode for the header bar: a bar with a search entry that slides
- * down over it. The header bar's search button, Ctrl+F or typing anywhere
- * outside a field opens it. Results follow as you type: the first query adds
- * a history entry, later ones replace it, so Back leaves the search in one
- * step. Escape or the close button closes it and goes back to where the
- * search started; Enter moves the focus to the first result. In the column
- * browser typing does not open it: its columns have their own filters. Once the focus
- * leaves the bar, it hides and the results stay; the header bar then shows
- * the search as a page of its own.
+ * down over it. The header bar's search button or Ctrl+F opens it. Results
+ * follow as you type: the first query adds a history entry, later ones
+ * replace it, so Back leaves the search in one step. Escape or the close
+ * button closes it and goes back to where the search started; Enter moves
+ * the focus to the first result. Once the focus leaves the bar, it hides and
+ * the results stay; the header bar then shows the search as a page of its
+ * own.
  */
 @customElement('search-bar')
 export class SearchBar extends LitElement {
@@ -188,27 +173,18 @@ export class SearchBar extends LitElement {
     else this.close();
   }
 
-  /** Opens the bar and puts the focus in its entry, with `text` typed. */
-  async show(text?: string) {
+  /** Opens the bar and puts the focus in its entry, with the query selected. */
+  async show() {
     if (!this.open) {
       this.returnFocus = this._activeElement();
       this.origin = this.route;
-      this._show(text === undefined ? (queryOf(this.route) ?? '') : '');
-    }
-    // keys typed while the bar opens are added up, not lost
-    if (text !== undefined && this.input) {
-      this.input.value += text;
-      this._schedule();
+      this._show(queryOf(this.route) ?? '');
     }
     await this.updateComplete;
     const input = this.input;
     if (!input) return;
     input.focus();
-    if (text === undefined) {
-      input.select();
-    } else {
-      input.setSelectionRange(input.value.length, input.value.length);
-    }
+    input.select();
   }
 
   private _show(query: string) {
@@ -248,25 +224,9 @@ export class SearchBar extends LitElement {
   private _onWindowKeydown = (event: KeyboardEvent) => {
     if (event.defaultPrevented) return;
     const ctrl = event.ctrlKey || event.metaKey;
-    if (ctrl && !event.altKey && event.key.toLowerCase() === 'f') {
-      event.preventDefault();
-      void this.show();
-      return;
-    }
-    // type to search: a printable key, not meant for a field or a list.
-    // Not in the column browser: its columns have filters of their own.
-    if (
-      showsColumnBrowser(this.route) ||
-      ctrl ||
-      event.altKey ||
-      event.key.length !== 1 ||
-      event.key === ' ' ||
-      isForSomethingElse(event)
-    ) {
-      return;
-    }
+    if (!ctrl || event.altKey || event.key.toLowerCase() !== 'f') return;
     event.preventDefault();
-    void this.show(event.key);
+    void this.show();
   };
 
   /** The focus left the bar: hide it, and keep the results. */

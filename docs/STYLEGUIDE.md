@@ -151,8 +151,8 @@ describes.
   the start is empty on a view's own page, so it has room there.
 - **The search bar** slides down over the header bar, in its place and in
   its colour, with an entry at most 30rem wide and a close button; it never
-  adds a second bar. The search button, Ctrl+F or typing anywhere outside a
-  field or list opens it. Results follow as you type. Once the focus leaves
+  adds a second bar. The search button or Ctrl+F opens it; typing alone
+  does not. Results follow as you type. Once the focus leaves
   the entry (Enter moves it to the first result) the bar slides away and
   the results stay, a page with "Search" and the query as its title.
   Escape or the close button closes the search and goes back to where it

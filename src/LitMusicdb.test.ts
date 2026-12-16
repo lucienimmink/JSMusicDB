@@ -168,9 +168,49 @@ describe('<lit-musicdb>', () => {
     expect(app.route).toBe('/');
     const selected = dialog.querySelector('[role=tab][aria-selected=true]');
     expect(selected?.textContent).toContain('Library');
-    expect(dialog.querySelector('[role=tabpanel]')?.textContent).toContain(
-      'Statistics',
+    expect(
+      dialog.querySelector('[role=tabpanel] collection-preferences'),
+    ).not.toBeNull();
+    dialog.close();
+  });
+
+  it('shows a sub-page in the header of Preferences, with a way back', async () => {
+    const { SubpageEvent } =
+      await import('./components/settings/subpage-event');
+    await app._changeUrl('/settings/library');
+    const dialog = await dialogOf('preferences-dialog');
+    await waitFor(() => dialog.open);
+    const root = dialog.getRootNode() as ShadowRoot;
+    const host = root.host as HTMLElement & { updateComplete: Promise<void> };
+    const part = dialog.querySelector('.preferences-page')!
+      .firstElementChild as HTMLElement;
+    const back = vi.fn();
+    const close = vi.fn();
+
+    part.setAttribute('subpage', '');
+    part.dispatchEvent(
+      new SubpageEvent({ title: 'Naming scheme', depth: 1, back, close }),
     );
+    await host.updateComplete;
+    expect(dialog.querySelector('.dialog-title')?.textContent).toContain(
+      'Naming scheme',
+    );
+    const button = dialog.querySelector<HTMLButtonElement>('.back-button')!;
+    await waitFor(() => root.activeElement === button);
+    button.click();
+    expect(back).toHaveBeenCalledOnce();
+
+    // it opens again at the tab
+    dialog.close();
+    await host.updateComplete;
+    await (host as unknown as { show: () => Promise<void> }).show();
+    expect(close).toHaveBeenCalledOnce();
+    await host.updateComplete;
+    expect(dialog.querySelector('.back-button')).toBeNull();
+    expect(dialog.querySelector('.dialog-title')?.textContent).toContain(
+      'Preferences',
+    );
+    part.removeAttribute('subpage');
     dialog.close();
   });
 
@@ -183,6 +223,7 @@ describe('<lit-musicdb>', () => {
           .querySelector('[role=tab][aria-selected=true]')
           ?.textContent?.includes('Playback'),
     );
+    await waitFor(() => preferences.open);
     expect(preferences.open).toBe(true);
 
     // the arrow keys move between pages

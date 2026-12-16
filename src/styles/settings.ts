@@ -10,10 +10,12 @@ export default css`
     display: contents;
     color: var(--text-color);
   }
-  /* wide enough for every page's tab in the header bar, between its
-     buttons; the page itself stays a readable column */
+  /* just wide enough for every page's tab in the header bar, between its
+     buttons; the page itself stays a readable column. A window too narrow
+     for that gets the tabs at the bottom, as phones do (AdwViewSwitcherBar):
+     43rem and the dialog's 1rem margins make the 720px below. */
   dialog {
-    --dialog-width: 48rem;
+    --dialog-width: 43rem;
     --dialog-height: 46rem;
   }
   .switcher {
@@ -60,8 +62,49 @@ export default css`
       height: 1rem;
     }
   }
-  @media (min-width: 576px) {
-    .dialog-title {
+  /* A sub-page is open: its part of the page has the subpage attribute.
+     The tabs and the rest of the page make way; the header shows its title
+     and a back button instead (PreferencesDialog). */
+  dialog:has(.preferences-page > [subpage]) .switcher,
+  .preferences-page:has(> [subpage]) > :not([subpage]) {
+    display: none;
+  }
+  .subpage-title {
+    display: grid;
+    min-width: 0;
+    .subtitle {
+      overflow: hidden;
+      font-size: 0.8125rem;
+      font-weight: 400;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      opacity: var(--dim-opacity);
+    }
+  }
+  /* a row that opens a sub-page: AdwActionRow, activatable */
+  button.row {
+    width: 100%;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    &:hover {
+      background-color: var(--hover-bg);
+    }
+    &:active {
+      background-color: var(--active-bg);
+    }
+    svg {
+      width: 16px;
+      height: 16px;
+      opacity: var(--dim-opacity);
+    }
+  }
+  @media (min-width: 720px) {
+    .dialog-title:not(.subpage-title) {
       position: absolute;
       width: 1px;
       height: 1px;
@@ -76,7 +119,7 @@ export default css`
       justify-content: center;
     }
   }
-  @media (max-width: 575.98px) {
+  @media (max-width: 719.98px) {
     .switcher {
       order: 1;
       padding: 0.25rem 0.375rem calc(0.25rem + env(safe-area-inset-bottom, 0px));
@@ -136,17 +179,5 @@ export default css`
     margin: 0;
     font-size: 0.875rem;
     opacity: var(--dim-opacity);
-  }
-  /* Settings that change nothing on this screen are hidden: the
-     visualisation shows from 768px, the column browser from 1024px. */
-  @media (max-width: 767.98px) {
-    .now-playing-group {
-      display: none;
-    }
-  }
-  @media (max-width: 1023.98px) {
-    .wide-only {
-      display: none;
-    }
   }
 `;
