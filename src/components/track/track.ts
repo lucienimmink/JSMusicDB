@@ -32,6 +32,9 @@ export class TrackInList extends PopoverMenu {
   isActive = false;
   @property({ type: Boolean })
   showDisc = true;
+  /** Whether the row shows the track number; by default only in an album. */
+  @property({ type: Boolean })
+  numbered: boolean | undefined;
   @property({ type: Number })
   playcount: number | undefined;
   /** In a listbox, which moves the focus itself: the menu button is not a tab stop. */
@@ -251,7 +254,7 @@ export class TrackInList extends PopoverMenu {
    * the list does that itself.
    */
   render() {
-    const numbered = this.type === 'album';
+    const numbered = this.numbered ?? this.type === 'album';
     const title = this.track?.title;
     return html`
       <div

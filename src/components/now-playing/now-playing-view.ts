@@ -15,7 +15,7 @@ import { playlistsIcon } from '../icons/playlists';
 import { previousIcon } from '../icons/previous';
 import { randomIcon } from '../icons/random';
 import { renderSeekBar } from '../player/seek-bar';
-import { renderTrackInList } from '../track/track-in-list-view';
+import { numbersTracks, renderTrackInList } from '../track/track-in-list-view';
 import './../track/track.js';
 import '../plugins/plugin-actions';
 import '../drop/upload-action';
@@ -284,6 +284,7 @@ const renderBottom = ({ playlist, onSetPlaylist }: PlayingViewModel) => html`
             onSetPlaylist,
             undefined,
             false,
+            numbersTracks(playlist),
           ),
         )}
       </div>

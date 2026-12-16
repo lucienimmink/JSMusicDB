@@ -198,6 +198,13 @@ export class UploadJob extends EventTarget {
       this.files[index].exists = status.exists;
       this.files[index].sent = status.received;
     });
+    // the server reads a cue sheet to know where its files go, so it has to
+    // have the sheet before it says: cue sheets are small, and go first
+    for (const file of this.files) {
+      if (file.item.request.kind !== 'cue' || file.exists) continue;
+      await this.sendFile(upload.uploadId, file, true);
+      if (this.cancelled) return;
+    }
     this.preview = await this.deps.commit(
       this.server,
       upload.uploadId,
@@ -290,13 +297,14 @@ export class UploadJob extends EventTarget {
     }
   }
 
-  private async sendFile(uploadId: string, file: FileProgress) {
+  /** Sends a file, from what the server has; `early`, before Save, for a cue sheet. */
+  private async sendFile(uploadId: string, file: FileProgress, early = false) {
     const blob = await file.item.file();
     const fileId = file.fileId!;
     const size = blob.size;
     let failures = 0;
     while (file.sent < size || size === 0) {
-      if (this.phase !== 'sending') return;
+      if (this.cancelled || (!early && this.phase !== 'sending')) return;
       const part = blob.slice(file.sent, file.sent + PART_SIZE);
       try {
         const status = await this.deps.send(

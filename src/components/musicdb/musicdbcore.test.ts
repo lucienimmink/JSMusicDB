@@ -130,4 +130,102 @@ describe('@addasoft/musicdbcore 2 (TypeScript source)', () => {
     expect(core.getNextAlbum(help).name).toBe('Abbey Road');
     expect(core.getNextAlbum(abbey).artist?.name).not.toBe('The Beatles');
   });
+
+  it("reads scanner.py's older and newer rows in one collection", () => {
+    // the newer format: artist lists, null for no value, and a cue segment
+    const newer: SourceJson = {
+      album: 'The Theory Of Everything',
+      albumartist: 'Ayreon',
+      albumartistmbids: [],
+      albumartists: ['Ayreon'],
+      albumgain: -2.35,
+      albummbid: '011624a1-ebc8-4bfb-94a2-8a7009779359',
+      artist: 'Ayreon',
+      artistmbid: null,
+      artistmbids: [],
+      artists: ['Ayreon'],
+      bitrate: 2910178,
+      bits_per_sample: 24,
+      channels: 2,
+      disc: 1,
+      duration: 74573.625,
+      end: 1341.813625,
+      id: 'newer',
+      modified: 1797412239595.442,
+      number: 42,
+      path: '/Ayreon/Ayreon - The Theory Of Everything/Ayreon - The Theory Of Everything - SideD.flac',
+      samplerate: 96000,
+      start: 1267.24,
+      title: 'The Blackboard (Reprise)',
+      trackgain: null,
+      type: 'flac',
+      year: '2013',
+    };
+    const older: SourceJson = {
+      album: 'Afterwords',
+      albumartist: 'The Gathering',
+      albumgain: -7.59,
+      albummbid: '286cb9bf-e3f0-4a14-a180-7d86f7e51147',
+      artist: 'The Gathering',
+      artistmbid: '004e5eed-e267-46ea-b504-54526f1f377d',
+      bitrate: 259200,
+      bits_per_sample: 16,
+      channels: 2,
+      disc: null,
+      duration: 302346.6666666667,
+      id: 'older',
+      modified: 1718628020378.4312,
+      number: 1,
+      path: '/The Gathering/The Gathering - Afterwords {2013-Album}/01 - S.I.B.A.L.D..mp3',
+      samplerate: 44100,
+      title: 'S.I.B.A.L.D.',
+      trackgain: -7.32,
+      type: 'mp3',
+      year: '2013',
+    };
+    // a newer row with only the lists, and the artist's id only in them
+    const listsOnly: SourceJson = {
+      ...newer,
+      id: 'lists',
+      title: 'The Blackboard',
+      number: 1,
+      artist: null,
+      albumartist: null,
+      artists: ['Ayreon', 'Guest'],
+      albumartistmbids: ['5f2a7b50-ayreon'],
+    };
+    const core = new musicdbcore();
+    core.parseSourceJson([newer, older, listsOnly], true);
+
+    expect(core.tracks.newer).toMatchObject({
+      title: 'The Blackboard (Reprise)',
+      trackArtist: 'Ayreon',
+      disc: 1,
+      number: 42,
+      duration: 74573.625,
+      trackGain: 0,
+      segment: { start: 1267.24, end: 1341.813625 },
+    });
+    expect(core.tracks.newer.album?.mbid).toBe(
+      '011624a1-ebc8-4bfb-94a2-8a7009779359',
+    );
+    expect(core.tracks.older).toMatchObject({
+      title: 'S.I.B.A.L.D.',
+      trackArtist: 'The Gathering',
+      // no disc: the first
+      disc: 1,
+      trackGain: -7.32,
+    });
+    expect(core.tracks.older.segment).toBeUndefined();
+    expect(core.tracks.older.artist?.mbid).toBe(
+      '004e5eed-e267-46ea-b504-54526f1f377d',
+    );
+    expect(Object.keys(core.artists).sort()).toEqual(['AYREON', 'GATHERING']);
+
+    // the lists stand in for the single fields
+    expect(core.tracks.lists.trackArtist).toBe('Ayreon, Guest');
+    expect(core.tracks.lists.artist).toBe(core.tracks.newer.artist);
+    // a later row gives the artist the id the first one had not
+    expect(core.tracks.newer.artist?.mbid).toBe('5f2a7b50-ayreon');
+  });
 });

@@ -136,7 +136,9 @@ export default css`
     view-transition-name: player;
   }
   /* Files dragged over the window: a card that says what dropping does,
-     over the dimmed app */
+     over the dimmed app. The overlay takes the drag, so the page under it
+     (an iframe of a plugin, too) never sees it; its card does not, so the
+     drag never leaves the overlay for a child of it. */
   .drop-overlay {
     position: fixed;
     inset: 0;
@@ -145,8 +147,10 @@ export default css`
     place-items: center;
     padding: 1.5rem;
     background: color-mix(in srgb, var(--background) 70%, transparent);
-    pointer-events: none;
     animation: drop-fade-in 0.15s ease-out;
+    * {
+      pointer-events: none;
+    }
     @media (prefers-reduced-motion: reduce) {
       animation: none;
     }

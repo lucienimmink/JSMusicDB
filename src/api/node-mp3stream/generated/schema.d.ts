@@ -819,9 +819,14 @@ export interface paths {
          *       the collection, gets ` (2)` (and on), with a warning and
          *       `nameTaken`. With `overwrite: true` a file takes the place of the
          *       collection file with its name instead; that file is kept for 30
-         *       days, as a replaced file is, and nothing is ever deleted. A cue
-         *       sheet follows its audio file's name. A path taken between the
-         *       dry run and the commit is a `409`.
+         *       days, as a replaced file is, and nothing is ever deleted. A path
+         *       taken between the dry run and the commit is a `409`.
+         *     - The files of a cue sheet keep their names, in the folder the
+         *       `singleFile` pattern gives; the cue sheet goes there too, with
+         *       its own name. A `FILE` line only changes when the file it names
+         *       is saved under another name: a ` (2)`, or another extension than
+         *       the sheet says (`.wav` in the sheet, `.flac` uploaded). A cue
+         *       sheet may be UTF-16, as EAC writes a "Unicode" one.
          *     - A replacement goes next to the file it replaces, with that
          *       file's name and its own extension. The old file moves out of the
          *       music folder and is kept for 30 days.
@@ -846,9 +851,9 @@ export interface paths {
         /**
          * Get the naming scheme
          * @description How uploaded files are named in the collection: foobar2000 title
-         *     formatting patterns, one for tracks and one for albums in a single
-         *     file with a cue sheet. The server stores them for the whole
-         *     library.
+         *     formatting patterns, one for tracks and one for the folder of an
+         *     album with a cue sheet, whose files keep their names. The server
+         *     stores them for the whole library.
          */
         get: operations["getNamingScheme"];
         /**
@@ -1544,8 +1549,10 @@ export interface components {
              */
             tracks: string;
             /**
-             * @description The pattern for an album in one file with a cue sheet. It has no
-             *     track fields.
+             * @description The pattern for the folder of an album with a cue sheet. It has
+             *     no track fields. Only its folder is used: the audio files and the
+             *     cue sheet keep their own names, so the cue sheet's `FILE` lines
+             *     still name its files, also when there are several.
              */
             singleFile: string;
             /**

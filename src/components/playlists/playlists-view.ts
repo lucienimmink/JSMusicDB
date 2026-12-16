@@ -3,7 +3,7 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { nowPlayingIcon } from '../icons/now-playing';
 import { playlistsIcon } from '../icons/playlists';
 import { redoIcon } from '../icons/redo';
-import { renderTrackInList } from '../track/track-in-list-view';
+import { numbersTracks, renderTrackInList } from '../track/track-in-list-view';
 import '../drop/upload-action';
 import type { Artist, Track } from '../musicdb';
 import type { Playlist } from '../../utils/player';
@@ -218,6 +218,8 @@ const renderPlaylist = (
           playlist.type ?? '',
           view.onSetPlaylist,
           playlist.type === 'top' ? playlist.playcounts?.[track.id] : undefined,
+          true,
+          numbersTracks(playlist),
         )}
     >
     </lit-virtualizer>
