@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs';
+import { readdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import puppeteer from 'puppeteer-core';
@@ -11,6 +12,8 @@ const { values: options } = parseArgs({
     album: { type: 'string', default: 'The Source' },
     artist: { type: 'string', default: 'Ayreon' },
     track: { type: 'string', default: 'Star of Sirrah' },
+    // the folder whose files are dropped for the drop to play screenshots
+    drop: { type: 'string' },
     login: { type: 'boolean', default: false },
     only: { type: 'string' },
     chrome: { type: 'string', default: process.env.CHROME_PATH },
@@ -126,6 +129,18 @@ const SHOTS = [
   { name: 'shortcuts', route: '/', openDialog: 'shortcuts', sizes: BOTH },
   // the search bar, open with the results for the artist
   { name: 'search', route: 'search', sizes: BOTH },
+  // Drop to play: the overlay while files are dragged over the album, then
+  // the files of --drop opened as from Open Files…, in their playlist and in
+  // Upload to collection. A drop stops the music, so these come last.
+  { name: 'drop', route: 'album', dragOverlay: true, sizes: BOTH },
+  { name: 'dropped', route: '/playlists/current', drop: true, sizes: BOTH },
+  {
+    name: 'upload',
+    route: '/playlists/current',
+    drop: true,
+    openUpload: true,
+    sizes: BOTH,
+  },
   { name: 'login', route: '/', login: 'mp3stream', sizes: BOTH },
   { name: 'login-lastfm', route: '/', login: 'lastfm', sizes: BOTH },
   {
@@ -405,6 +420,12 @@ const setUpdateAvailable = available =>
     app.updates.setAvailable(available ? () => {} : undefined);
   }, available);
 
+// Shows the drop overlay, as while files are dragged over the window.
+const setDragging = dragging =>
+  page.evaluate(dragging => {
+    document.querySelector('lit-musicdb').dragging = dragging;
+  }, dragging);
+
 const openAlbumArt = async () => {
   const art = await page
     .waitForSelector('>>> [data-testid="album-art"]', { timeout: 10000 })
@@ -524,6 +545,105 @@ const showLogin = async kind => {
   );
   await page.mouse.move(0, 0);
 };
+
+// What a drop of --drop takes: audio, playlists, cue sheets and cover art.
+const DROPPABLE =
+  /\.(flac|mp3|m4a|aac|ogg|oga|opus|wav|aiff?|cue|m3u8?|jpe?g|png|webp)$/i;
+const AUDIO = /\.(flac|mp3|m4a|aac|ogg|oga|opus|wav|aiff?)$/i;
+
+let dropped = false;
+
+// Opens the files of --drop as Open Files… in the main menu does, once, and
+// waits until their playlist shows every track with its label.
+const dropFiles = async () => {
+  if (dropped) return;
+  if (!options.drop) {
+    throw new Error('Pass --drop <folder> with an album for the drop shots');
+  }
+  const folder = resolve(options.drop);
+  const files = (await readdir(folder, { withFileTypes: true }))
+    .filter(entry => entry.isFile() && DROPPABLE.test(entry.name))
+    .map(entry => resolve(folder, entry.name))
+    .sort();
+  const tracks = files.filter(file => AUDIO.test(file)).length;
+  if (!tracks) throw new Error(`No audio files in ${folder}`);
+  log(`Dropping ${files.length} files from ${folder}`);
+  const input = await page.waitForSelector('>>> main-menu >>> #open-files', {
+    timeout: 10000,
+  });
+  await input.uploadFile(...files);
+  await navigate('/playlists/current');
+  await page
+    .waitForFunction(
+      count => {
+        const labels = [];
+        const walk = root => {
+          for (const element of root.querySelectorAll('*')) {
+            if (element.localName === 'dropped-label') labels.push(element);
+            if (element.shadowRoot) walk(element.shadowRoot);
+          }
+        };
+        walk(document);
+        return labels.length >= count;
+      },
+      { timeout: 60000 },
+      // the list is virtual: only the rows on screen are there
+      Math.min(tracks, 8),
+    )
+    .catch(() => {
+      throw new Error('The dropped playlist did not show within 60s');
+    });
+  // tags are read in the background, and looked up online
+  await networkIdle({ idle: 1500, timeout: 30000 });
+  dropped = true;
+};
+
+// Opens Upload to collection for the dropped playlist, with "Upload and
+// overwrite everything" on when the collection has the files already, and
+// waits until they are read and the server knows where each one goes.
+const openUpload = async () => {
+  const button = await page
+    .waitForSelector('>>> upload-action >>> button', { timeout: 10000 })
+    .catch(() => {
+      throw new Error('No Upload to collection: may this account upload?');
+    });
+  await button.evaluate(element => element.click());
+  await page.waitForSelector('>>> upload-dialog >>> dialog[open]', {
+    timeout: 10000,
+  });
+  const ready = () =>
+    page.waitForFunction(
+      () => {
+        const phase = document.querySelector('upload-dialog')?.job?.phase;
+        return phase === 'ready' || phase === 'failed' || !phase;
+      },
+      { timeout: 600000, polling: 500 },
+    );
+  await ready();
+  const empty = await page.evaluate(
+    () => !document.querySelector('upload-dialog').job,
+  );
+  if (empty) {
+    log('  everything is in the collection: turning on overwrite everything');
+    const toggle = await page.waitForSelector(
+      '>>> upload-dialog >>> input[role=switch]',
+      { timeout: 10000 },
+    );
+    await toggle.click();
+    await sleep(500);
+    log('  reading the files');
+    await ready();
+  }
+};
+
+// Closes Upload to collection; the server forgets the upload, as nothing
+// was sent.
+const cancelUpload = () =>
+  page.evaluate(async () => {
+    const dialog = document.querySelector('upload-dialog');
+    await dialog?.job?.cancel();
+    dialog?.shadowRoot?.querySelector('dialog[open]')?.close();
+  });
 
 const hideLogin = kind => page.evaluate(kind => window.toggleLogin(kind), kind);
 
@@ -757,9 +877,12 @@ const takeShot = async (shot, theme, size, routes = {}) => {
     if (route !== '/') await navigate('/', { settle: false });
     await navigate(route);
   }
+  if (shot.drop) await dropFiles();
   if (shot.scroll) {
     await page.evaluate(y => window.scrollTo(0, y), shot.scroll);
   }
+  if (shot.dragOverlay) await setDragging(true);
+  if (shot.openUpload) await openUpload();
   if (shot.openAlbumArt) await openAlbumArt();
   if (shot.openPlaylist) await openPlaylist();
   if (shot.openMenu) await openMenu(shot.openMenu);
@@ -779,6 +902,15 @@ const takeShot = async (shot, theme, size, routes = {}) => {
   await page.screenshot({ path: file, type: 'webp', quality: 85 });
   log(`  saved ${file}`);
   if (shot.openAlbumArt) await page.keyboard.press('Escape');
+  if (shot.dragOverlay) await setDragging(false);
+  if (shot.openUpload) {
+    await page.evaluate(() =>
+      document
+        .querySelector('upload-dialog')
+        .shadowRoot.querySelector('dialog[open]')
+        ?.close(),
+    );
+  }
   if (shot.fakeUpdate) await setUpdateAvailable(false);
   if (shot.login) await hideLogin(shot.login);
 };
@@ -832,6 +964,7 @@ try {
   log(`Failed: ${error.message}`);
   process.exitCode = 1;
 } finally {
+  if (dropped) await cancelUpload().catch(() => {});
   log('Restoring settings and closing Chrome');
   for (const setting of touched) {
     await setSetting(

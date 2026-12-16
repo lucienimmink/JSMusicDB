@@ -45,6 +45,10 @@ const RESIZE = [
   ['screenshot-home-dark.webp', 960],
   ['screenshot-browse-light.webp', 960],
   ['screenshot-browse-dark.webp', 960],
+  ['screenshot-dropped-light.webp', 960],
+  ['screenshot-dropped-dark.webp', 960],
+  ['screenshot-upload-light.webp', 960],
+  ['screenshot-upload-dark.webp', 960],
   ['screenshot-album-light-xs.webp', 325],
   ['screenshot-album-dark-xs.webp', 325],
 ];

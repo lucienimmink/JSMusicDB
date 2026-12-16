@@ -222,6 +222,10 @@
       <symbol id="i-tabs" viewBox="0 0 16 16"><rect x="1.5" y="4.5" width="13" height="7" rx="3.5" /><path d="M6 4.5v7M10 4.5v7" /></symbol>
       <symbol id="i-back" viewBox="0 0 16 16"><path d="M10 3.5 5.5 8l4.5 4.5" /></symbol>
       <symbol id="i-player" viewBox="0 0 16 16"><path d="M2.5 2.5h11M2.5 5h7" /><rect x="1.5" y="8.5" width="13" height="5" rx="1.5" /><path d="M7 10v2l2-1z" /></symbol>
+      <symbol id="i-drop" viewBox="0 0 16 16"><path d="M8 1.5v8M5 6.5l3 3 3-3" /><path d="M1.5 10v2.5a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V10" /></symbol>
+      <symbol id="i-upload" viewBox="0 0 16 16"><path d="M4.5 12.5H4a3 3 0 0 1-.4-6A4.5 4.5 0 0 1 12.3 5 3.75 3.75 0 0 1 12 12.5h-.5" /><path d="M8 14.5v-7M5.5 10 8 7.5l2.5 2.5" /></symbol>
+      <symbol id="i-tag" viewBox="0 0 16 16"><path d="M1.5 2.5v5l7 7 6-6-7-7h-5a1 1 0 0 0-1 1z" /><circle cx="5" cy="5" r="1" /></symbol>
+      <symbol id="i-folder" viewBox="0 0 16 16"><path d="M1.5 4a1 1 0 0 1 1-1h3.5l1.5 1.5h6a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1z" /></symbol>
       <symbol id="i-lock" viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="7" rx="1.5" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" /></symbol>
     </svg>
 
@@ -232,7 +236,7 @@
           JSMusicDB
         </a>
         <nav class="nav" aria-label="Main menu">
-          <a class="btn flat" href="#new-layout">What's new</a>
+          <a class="btn flat" href="#drop">What's new</a>
           <a class="btn flat" href="#features">Features</a>
           <a class="btn flat" href="#tour">Tour</a>
           <a class="btn flat" href="#get-started">Get started</a>
@@ -249,8 +253,8 @@
 
     <div class="banner" role="note">
       <div class="container">
-        <span><strong>New in 4.7:</strong> plugin support. Add pages, home panels and buttons to JSMusicDB, installed once on your server for everyone.</span>
-        <a class="btn" href="https://github.com/lucienimmink/jsmusicdb-plugins/">Browse plugins</a>
+        <span><strong>New in 4.8:</strong> drop to play. Drop music on the window to play it straight away, and upload what your collection is missing to your server.</span>
+        <a class="btn" href="#drop">See what's new</a>
       </div>
     </div>
 
@@ -289,6 +293,98 @@
             <div class="stat card"><span class="value">2</span><span class="dim-label">scrobbling services: Last.fm and ListenBrainz</span></div>
             <div class="stat card"><span class="value">MIT</span><span class="dim-label">open source license</span></div>
           </div>
+        </div>
+      </section>
+
+      <!-- NEW: DROP TO PLAY -->
+      <section id="drop" class="spotlight">
+        <div class="container">
+          <div class="section-head">
+            <span class="eyebrow">New in 4.8</span>
+            <h2>Drop to play: music from your computer, straight away</h2>
+            <p class="dim-label">Drop audio files or a whole folder on the window and they play, without uploading anything. A new download, an album you are about to rip or tag, a playlist on a USB stick: it plays next to your collection, with its tags and cover art.</p>
+          </div>
+
+          <div class="spotlight-shot window">
+            <img class="light-only" src="../public/assets/screenshot-dropped-light.webp" srcset="./images/screenshot-dropped-light-960.webp 960w, ../public/assets/screenshot-dropped-light.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="A dropped album with a cue sheet as its playlist: 42 tracks with their titles from the cue sheet, each labelled as a dropped file that is in the collection, and an Upload to collection button, in light mode" />
+            <img class="dark-only" src="../public/assets/screenshot-dropped-dark.webp" srcset="./images/screenshot-dropped-dark-960.webp 960w, ../public/assets/screenshot-dropped-dark.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="A dropped album with a cue sheet as its playlist: 42 tracks with their titles from the cue sheet, each labelled as a dropped file that is in the collection, and an Upload to collection button, in dark mode" />
+          </div>
+
+          <div class="features spotlight-features">
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-drop" /></svg></span>
+              <h3>Drop, or open</h3>
+              <p>Drop files or folders anywhere on the window, or choose <em>Open Files…</em> or <em>Open Folder…</em> in the main menu. The installed app opens audio files from your computer too.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-list" /></svg></span>
+              <h3>In track order</h3>
+              <p>Folders play in track order with their cover art. Tags are read in the background, and what they miss is looked up on MusicBrainz.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-disc" /></svg></span>
+              <h3>Cue sheets and playlists</h3>
+              <p>An album in one file with a cue sheet plays as its tracks, without gaps between them. M3U and M3U8 playlists play too.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-server" /></svg></span>
+              <h3>Knows your collection</h3>
+              <p>A dropped file that is in your collection shows its details, with the choice to play the collection's copy instead.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-update" /></svg></span>
+              <h3>Picks up where you were</h3>
+              <p>In Chrome and Edge, a dropped playlist can be resumed after a restart, once you allow access to the files again.</p>
+            </article>
+          </div>
+
+          <p class="spotlight-how dim-label"><svg class="icon" aria-hidden="true"><use href="#i-update" /></svg><span>Nothing to set up: drag some music over the window and <strong>Drop to play</strong> shows where it goes.</span></p>
+        </div>
+      </section>
+
+      <!-- NEW: UPLOAD -->
+      <section id="upload">
+        <div class="container">
+          <div class="section-head">
+            <span class="eyebrow">New in 4.8</span>
+            <h2>Add it to your collection, from the browser</h2>
+            <p class="dim-label">Like what you dropped? <strong>Upload to collection</strong> saves the files your collection doesn't have on your server, in the right folder and with their tags filled in. No file manager, no network share, no rescan by hand.</p>
+          </div>
+
+          <div class="spotlight-shot window">
+            <img class="light-only" src="../public/assets/screenshot-upload-light.webp" srcset="./images/screenshot-upload-light-960.webp 960w, ../public/assets/screenshot-upload-light.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="The Upload to collection dialog: for each dropped file, the folder and name it will be saved as and the tags that are added, with Cancel upload and Upload buttons, in light mode" />
+            <img class="dark-only" src="../public/assets/screenshot-upload-dark.webp" srcset="./images/screenshot-upload-dark-960.webp 960w, ../public/assets/screenshot-upload-dark.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="The Upload to collection dialog: for each dropped file, the folder and name it will be saved as and the tags that are added, with Cancel upload and Upload buttons, in dark mode" />
+          </div>
+
+          <div class="features spotlight-features">
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-folder" /></svg></span>
+              <h3>See where it goes</h3>
+              <p>Before anything is sent, the dialog shows the folder and name of every file, and which tags are added.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-tag" /></svg></span>
+              <h3>Your naming scheme</h3>
+              <p>Choose where uploads are saved with foobar2000 title formatting, in Preferences › Library › Naming scheme, with a preview of the path.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-wave" /></svg></span>
+              <h3>ReplayGain included</h3>
+              <p>With ReplayGain on, albums without ReplayGain tags are measured first (ReplayGain 2.0, EBU R128) and get track and album gains and peaks.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-upload" /></svg></span>
+              <h3>Only what is missing</h3>
+              <p>Files your server has already are not sent again, and uploads resume after a dropped connection. They show in the header while they run.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-lock" /></svg></span>
+              <h3>Nothing is lost</h3>
+              <p>Replace a track or a whole album with a better copy, or overwrite everything: the files that are replaced are kept on your server for 30 days.</p>
+            </article>
+          </div>
+
+          <p class="spotlight-how dim-label"><svg class="icon" aria-hidden="true"><use href="#i-settings" /></svg><span>Uploading needs a node-mp3stream server with upload support, and an account that may upload. <strong>Upload to collection</strong> then shows above a dropped playlist and in Now playing.</span></p>
         </div>
       </section>
 
