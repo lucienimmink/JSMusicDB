@@ -5,7 +5,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  workbox-build>glob: ^15.0.3
+  workbox-build>glob: ^15.0.5
 
 importers:
 
