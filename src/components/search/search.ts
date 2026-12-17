@@ -14,6 +14,7 @@ import './../app-link/app-link';
 import albumArtTransition from '../../styles/album-art-transition';
 import type { Album, Artist, Track } from '../musicdb';
 import { formatClock } from '../../utils/time';
+import { formatFileType } from '../../utils/file-type';
 import { artistName } from '../../utils/album-info';
 
 const MAX = 100;
@@ -257,7 +258,11 @@ export class SearchNav extends LitElement {
                             >${formatClock(track.position, track.duration)}</span
                           >
                         `
-                      : html` <span class="small muted">${track.type}</span> `
+                      : html`
+                          <span class="small muted"
+                            >${formatFileType(track.type)}</span
+                          >
+                        `
                   }
                 </span>
               </li>

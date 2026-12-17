@@ -6,6 +6,7 @@
 import type { BrowseArtist } from '../../utils/browse-index';
 import { countOf, totalDuration } from '../../utils/album-info';
 import { formatDuration } from '../../utils/time';
+import { formatFileType } from '../../utils/file-type';
 import { sortAlbumTracks } from '../../utils/player';
 import type { Album, Track } from '../musicdb';
 
@@ -85,7 +86,7 @@ export const albumFacts = (album: Album): string[] => {
     countOf(album.tracks.length, 'track'),
     discs > 1 ? `${discs} discs` : '',
     formatDuration(totalDuration(album.tracks)),
-    album.type ? album.type.toUpperCase() : '',
+    formatFileType(album.type),
     Number.isFinite(album.albumGain) ? `Gain ${album.albumGain} dB` : '',
   ].filter(Boolean);
 };

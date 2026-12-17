@@ -26,6 +26,7 @@ import '../app-link/app-link';
 import '../track/track';
 import { numbersTracks, renderTrackInList } from '../track/track-in-list-view';
 import { followScroll } from '../../utils/follow-scroll';
+import { formatFileType } from '../../utils/file-type';
 import type { Album, Track } from '../musicdb';
 
 const signature = (playlist: Playlist | null) =>
@@ -314,7 +315,7 @@ export class BrowsePlaylist extends LitElement {
           • ${formatDuration(totalDuration(album.tracks))}
         </p>
         <p class="small muted technical">
-          ${album.type}${
+          ${formatFileType(album.type)}${
             this.replayGain && album.albumGain
               ? html` • Album gain: ${album.albumGain} dB`
               : nothing

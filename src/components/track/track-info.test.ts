@@ -61,7 +61,7 @@ describe('<track-info-modal>', () => {
       Artist: 'Metallica',
       Album: 'Death Magnetic',
       Length: '07:56',
-      'File type': '.flac',
+      'File type': 'FLAC',
       'Sample rate': '44.1 kHz',
       'Bit rate': '900 kbps',
       'Bit depth': '16 bit',
