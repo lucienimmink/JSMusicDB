@@ -970,7 +970,9 @@ const takeShot = async (shot, theme, size, routes = {}) => {
   if (shot.openTrackInfo) await openTrackInfo();
   if (shot.openTrackMenu) await openTrackMenu();
   if (shot.openEqualizer) await openEqualizer(shot.openEqualizer);
-  if (shot.fakeUpdate) await setUpdateAvailable(true);
+  // Only the update shot shows the banner: a real update the app found
+  // during the run is hidden from the others.
+  await setUpdateAvailable(Boolean(shot.fakeUpdate));
   if (shot.openDialog) {
     await page.evaluate(
       dialog =>

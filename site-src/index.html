@@ -226,6 +226,9 @@
       <symbol id="i-upload" viewBox="0 0 16 16"><path d="M4.5 12.5H4a3 3 0 0 1-.4-6A4.5 4.5 0 0 1 12.3 5 3.75 3.75 0 0 1 12 12.5h-.5" /><path d="M8 14.5v-7M5.5 10 8 7.5l2.5 2.5" /></symbol>
       <symbol id="i-tag" viewBox="0 0 16 16"><path d="M1.5 2.5v5l7 7 6-6-7-7h-5a1 1 0 0 0-1 1z" /><circle cx="5" cy="5" r="1" /></symbol>
       <symbol id="i-folder" viewBox="0 0 16 16"><path d="M1.5 4a1 1 0 0 1 1-1h3.5l1.5 1.5h6a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1z" /></symbol>
+      <symbol id="i-eq" viewBox="0 0 16 16"><path d="M4 2.5v11M8 2.5v11M12 2.5v11" /><path d="M2.5 10h3M6.5 5h3M10.5 8h3" /></symbol>
+      <symbol id="i-curve" viewBox="0 0 16 16"><path d="M1.5 13.5h13" /><path d="M1.5 9c2 0 2.5-5 4.5-5s2.5 7 4.5 7 2-3 4-3" /></symbol>
+      <symbol id="i-speaker" viewBox="0 0 16 16"><path d="M2.5 6h2.5l3.5-3v10L5 10H2.5z" /><path d="M11 5.5a3.5 3.5 0 0 1 0 5M13 3.5a6.5 6.5 0 0 1 0 9" /></symbol>
       <symbol id="i-lock" viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="7" rx="1.5" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" /></symbol>
     </svg>
 
@@ -236,7 +239,7 @@
           JSMusicDB
         </a>
         <nav class="nav" aria-label="Main menu">
-          <a class="btn flat" href="#drop">What's new</a>
+          <a class="btn flat" href="#equalizer">What's new</a>
           <a class="btn flat" href="#features">Features</a>
           <a class="btn flat" href="#tour">Tour</a>
           <a class="btn flat" href="#get-started">Get started</a>
@@ -253,8 +256,8 @@
 
     <div class="banner" role="note">
       <div class="container">
-        <span><strong>New in 4.8:</strong> drop to play. Drop music on the window to play it straight away, and upload what your collection is missing to your server.</span>
-        <a class="btn" href="#drop">See what's new</a>
+        <span><strong>New in 4.9:</strong> a parametric equalizer and balance. Shape the sound with as many bands as you need, or import a preset from AutoEQ or Equalizer APO.</span>
+        <a class="btn" href="#equalizer">See what's new</a>
       </div>
     </div>
 
@@ -296,8 +299,54 @@
         </div>
       </section>
 
+      <!-- NEW: EQUALIZER -->
+      <section id="equalizer" class="spotlight">
+        <div class="container">
+          <div class="section-head">
+            <span class="eyebrow">New in 4.9</span>
+            <h2>A parametric equalizer, and balance</h2>
+            <p class="dim-label">Make your headphones or speakers sound the way you like. Shape the sound with as many bands as you need, or load a correction for your headphones from AutoEQ, and move the sound to the left or right with balance.</p>
+          </div>
+
+          <div class="spotlight-shot window">
+            <img class="light-only" src="../public/assets/screenshot-settings-equalizer-light.webp" srcset="./images/screenshot-settings-equalizer-light-960.webp 960w, ../public/assets/screenshot-settings-equalizer-light.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="The Equalizer page of Preferences: the equalizer switched on, the preset Headphones imported from Equalizer APO, and a graph of its curve, in light mode" />
+            <img class="dark-only" src="../public/assets/screenshot-settings-equalizer-dark.webp" srcset="./images/screenshot-settings-equalizer-dark-960.webp 960w, ../public/assets/screenshot-settings-equalizer-dark.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="The Equalizer page of Preferences: the equalizer switched on, the preset Headphones imported from Equalizer APO, and a graph of its curve, in dark mode" />
+          </div>
+
+          <div class="features spotlight-features">
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-eq" /></svg></span>
+              <h3>Bands your way</h3>
+              <p>Add and remove bands as in Easy Effects. Each has a type (peak, shelf, pass, notch or all-pass), a frequency, a Q and a gain, up to 31 bands.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-curve" /></svg></span>
+              <h3>See the curve</h3>
+              <p>The graph follows every change as you make it, and the automatic preamp turns the sound down just enough to keep it from clipping.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-folder" /></svg></span>
+              <h3>AutoEQ and Equalizer APO</h3>
+              <p>Import a <code>ParametricEQ.txt</code> from AutoEQ, or an Equalizer APO configuration (Peace saves those too): open it, paste it or drop it. Export any preset as Equalizer APO text.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-list" /></svg></span>
+              <h3>Presets</h3>
+              <p>Keep a preset for each pair of headphones or speakers, and rename, duplicate or delete them. Plugins can add presets too, like <a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/loudness">Loudness</a> for a bass and treble boost.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-speaker" /></svg></span>
+              <h3>Balance</h3>
+              <p>Move the sound to the left or right. Only the other side is turned down, and in the centre nothing changes.</p>
+            </article>
+          </div>
+
+          <p class="spotlight-how dim-label"><svg class="icon" aria-hidden="true"><use href="#i-settings" /></svg><span>Open Preferences › Playback: <strong>Equalizer</strong> and <strong>Balance</strong> are in the Sound group.</span></p>
+        </div>
+      </section>
+
       <!-- NEW: DROP TO PLAY -->
-      <section id="drop" class="spotlight">
+      <section id="drop">
         <div class="container">
           <div class="section-head">
             <span class="eyebrow">New in 4.8</span>
@@ -343,7 +392,7 @@
       </section>
 
       <!-- NEW: UPLOAD -->
-      <section id="upload">
+      <section id="upload" class="spotlight">
         <div class="container">
           <div class="section-head">
             <span class="eyebrow">New in 4.8</span>
@@ -389,7 +438,7 @@
       </section>
 
       <!-- NEW: LAYOUT -->
-      <section id="new-layout" class="spotlight">
+      <section id="new-layout">
         <div class="container">
           <div class="section-head">
             <span class="eyebrow">New in 4.5</span>
@@ -435,7 +484,7 @@
       </section>
 
       <!-- COLUMN BROWSER -->
-      <section id="browse">
+      <section id="browse" class="spotlight">
         <div class="container">
           <div class="section-head">
             <span class="eyebrow">Column browser</span>

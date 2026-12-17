@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.9.0] - 2026-12-17
+
 ### Added
 
 - A parametric equalizer, in Preferences › Playback › Sound › Equalizer:
@@ -1202,7 +1204,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v4.8.0...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v4.9.0...HEAD
+[4.9.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.8.1...v4.9.0
 [4.8.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.7.0...v4.8.0
 [4.7.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.6.0...v4.7.0
 [4.6.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.5.1...v4.6.0

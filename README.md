@@ -4,12 +4,13 @@
 
 [Open www.jsmusicdb.com](https://www.jsmusicdb.com) · [What's new](docs/CHANGELOG.md) · [Getting started](#getting-started)
 
-> **New in 4.5: a brand new layout.** Tabs for Home, Artists, Albums and Playlists replace the side menu: in the header bar on wide screens, in a bar at the bottom on phones. Search from anywhere by just typing, open Preferences as a window from the main menu, and let the player float above the page. See the [screenshots](#screenshots) and the [changelog](docs/CHANGELOG.md).
+> **New in 4.9: a parametric equalizer and balance.** Add, remove and shape as many bands as you need, see the curve as you go, and import presets from AutoEQ or Equalizer APO (and so from Peace). Balance moves the sound to the left or right. Find both in Preferences › Playback › Sound. See the [screenshots](#equalizer) and the [changelog](docs/CHANGELOG.md).
 
 ## Why JSMusicDB
 
 - **Your music, your server.** Stream your own files in full quality, FLAC included, with ReplayGain and automatic recovery when a stream stalls. Your sign-in stays with your own server; JSMusicDB never stores it.
 - **Made for browsing.** Tabs for Home, Artists, Albums and Playlists, with the page using the full width of the window and the player floating above it. Group albums by name or year, browse in columns with artists, albums and tracks side by side, or search with Ctrl+F. Albums get large artwork from MusicBrainz, fanart.tv, Deezer and more, and the accent colour follows the album that is playing.
+- **Sound the way you like it.** A parametric equalizer with presets, imported from AutoEQ or Equalizer APO, and a balance control. Plugins can add presets of their own.
 - **A now playing screen to leave open.** A spectrum analyzer or classic LEDs, with large or compact album art, in light, dark or system theme.
 - **Playlists that write themselves.** Radio by preference, artist radio, random tracks, your loved and most played tracks from Last.fm and your ListenBrainz _Weekly Jams_. Or paste a list of tracks. Start an artist radio, or love a track, from any track's menu.
 - **Your listening history, where you want it.** Scrobble to Last.fm, ListenBrainz or both, and see what you played recently on the home page, next to recently added albums and new releases from an RSS feed. Look back further on the _Listening history_ page: your scrobbles over a week, a month, a year or all time, with the change from the period before, a timeline, a listening clock and your top artists, albums and tracks. Turn on _This week on the home page_ for this week's top artist and album on the home page.
@@ -492,6 +493,66 @@ Every track row ends in a ⋯ button. Its menu starts an artist radio, loves or 
     <th>Mobile</th>
     <td align="center"><img src="public/assets/screenshot-settings-appearance-light-xs.webp" width="200" alt="The Appearance page of Preferences on a phone, in light mode" /></td>
     <td align="center"><img src="public/assets/screenshot-settings-appearance-dark-xs.webp" width="200" alt="The Appearance page of Preferences on a phone, in dark mode" /></td>
+  </tr>
+</table>
+
+### Playback preferences
+
+<table>
+  <tr>
+    <th></th>
+    <th>Light</th>
+    <th>Dark</th>
+  </tr>
+  <tr>
+    <th>Desktop</th>
+    <td align="center"><img src="public/assets/screenshot-settings-playback-light.webp" width="480" alt="The Playback page of Preferences, with the equalizer and balance, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-settings-playback-dark.webp" width="480" alt="The Playback page of Preferences, with the equalizer and balance, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th>Mobile</th>
+    <td align="center"><img src="public/assets/screenshot-settings-playback-light-xs.webp" width="200" alt="The Playback page of Preferences, with the equalizer and balance on a phone, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-settings-playback-dark-xs.webp" width="200" alt="The Playback page of Preferences, with the equalizer and balance on a phone, in dark mode" /></td>
+  </tr>
+</table>
+
+### Equalizer
+
+<table>
+  <tr>
+    <th></th>
+    <th>Light</th>
+    <th>Dark</th>
+  </tr>
+  <tr>
+    <th>Desktop</th>
+    <td align="center"><img src="public/assets/screenshot-settings-equalizer-light.webp" width="480" alt="The Equalizer page of Preferences, with a preset and its curve, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-settings-equalizer-dark.webp" width="480" alt="The Equalizer page of Preferences, with a preset and its curve, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th>Mobile</th>
+    <td align="center"><img src="public/assets/screenshot-settings-equalizer-light-xs.webp" width="200" alt="The Equalizer page of Preferences, with a preset and its curve on a phone, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-settings-equalizer-dark-xs.webp" width="200" alt="The Equalizer page of Preferences, with a preset and its curve on a phone, in dark mode" /></td>
+  </tr>
+</table>
+
+### Equalizer bands
+
+<table>
+  <tr>
+    <th></th>
+    <th>Light</th>
+    <th>Dark</th>
+  </tr>
+  <tr>
+    <th>Desktop</th>
+    <td align="center"><img src="public/assets/screenshot-settings-equalizer-bands-light.webp" width="480" alt="The bands and preamp of the Equalizer page, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-settings-equalizer-bands-dark.webp" width="480" alt="The bands and preamp of the Equalizer page, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th>Mobile</th>
+    <td align="center"><img src="public/assets/screenshot-settings-equalizer-bands-light-xs.webp" width="200" alt="The bands and preamp of the Equalizer page on a phone, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-settings-equalizer-bands-dark-xs.webp" width="200" alt="The bands and preamp of the Equalizer page on a phone, in dark mode" /></td>
   </tr>
 </table>
 
