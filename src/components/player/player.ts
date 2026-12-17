@@ -15,8 +15,6 @@ import {
   pluginContext,
   settingsContext,
 } from '../../services/contexts';
-import { toPluginTrack } from '../../plugins/convert';
-import type { ScrobbleService } from '../../plugins/api.js';
 import { ServiceConsumer } from '../../services/service-consumer';
 import type { SettingChange } from '../../services/settings-service';
 import type { SlideDirection } from '../../utils/animations';
@@ -25,13 +23,10 @@ import {
   announceNowPlaying,
   getLastFMUserName,
   getTrackInfo,
-  isLastFmLinked,
-  scrobbleTrack,
   toggleLoved,
 } from '../../utils/lastfm';
 import {
   announceListenBrainzNowPlaying,
-  scrobbleListenBrainzTrack,
   setRecordingFeedback,
 } from '../../utils/listenbrainz';
 import {
@@ -54,16 +49,20 @@ import {
   type Playlist,
 } from '../../utils/player';
 import type { Track } from '../musicdb';
-import {
-  hasCollectionAlbum,
-  isLocalTrack,
-  type LocalTrack,
-} from '../musicdb/local';
+import { hasCollectionAlbum, isLocalTrack } from '../musicdb/local';
 import { getSettingByName } from '../../utils/settings';
-import { allowAccess, loadFile } from '../../utils/drop/access';
-import { localArtUrl } from '../../utils/drop/art';
 import { ToastEvent } from '../toast/toast-event';
+import { AudioGraph, replayGain } from './audio-graph';
+import { AccessNeeded, CANT_RESUME, LocalFileUrls } from './local-files';
+import {
+  handleMediaSession,
+  mediaMetadata,
+  showPosition,
+} from './media-session';
 import { renderPlayer } from './player-view';
+import { PositionStore } from './position-store';
+import { sendScrobble, shouldScrobble } from './scrobbling';
+import { StreamRecovery } from './stream-recovery';
 import {
   continuesInto,
   pastEnd,
@@ -72,19 +71,6 @@ import {
   trackLength,
   trackTime,
 } from './segment';
-
-const ONEMINUTE = 1 * 60 * 1000;
-const FOURMINUTES = 4 * ONEMINUTE;
-/** Last.fm only takes tracks longer than this. */
-const MIN_SCROBBLE_DURATION = 30 * 1000;
-const STREAM_STALL_TIMEOUT_MS = 15000;
-const MAX_STREAM_STALL_RECOVERIES = 2;
-
-const POSITION_PERSIST_INTERVAL = 5;
-
-const UNTAGGED_GAIN = -11;
-
-const dbToGain = (db: number) => Math.pow(10, db / 20);
 
 /** Playlists that another follows when they end (Preferences › Playback). */
 const CONTINUES = new Set([
@@ -101,11 +87,7 @@ const CONTINUES = new Set([
 const keyOf = (track: Track) =>
   isLocalTrack(track) ? `local:${track.local.key}` : track.id;
 
-export const CANT_RESUME =
-  "Dropped files can't be resumed. Drop them again to play.";
-
-/** A dropped file whose folder the user has yet to allow again. */
-class AccessNeeded extends Error {}
+export { CANT_RESUME } from './local-files';
 
 @customElement('lit-player')
 export class Album extends LitElement {
@@ -126,7 +108,6 @@ export class Album extends LitElement {
   @state()
   isShuffled = false;
   useDynamicAccentColor = false;
-  gain = 0;
   @state()
   hasErrorWhilePlaying = false;
   doNavigateToAlbum = false;
@@ -141,33 +122,43 @@ export class Album extends LitElement {
   private titleKey = 0;
   private titleDirection: SlideDirection = 'up';
 
-  private audioContext?: AudioContext;
-  private audioSource?: MediaElementAudioSourceNode;
-  private gainNode?: GainNode;
-  private streamStallTimer?: number;
+  private readonly audio = new AudioGraph({
+    audio: () => this.audioElement,
+    sourceChanged: source => this.playback.value?.setAudioSource(source),
+    renewAudio: () => {
+      this.audioGeneration++;
+      return this.updateComplete;
+    },
+  });
+  /** Counts up with each track played: work for an older one stops. */
   private playbackGeneration = 0;
-  private streamStallRecoveries = 0;
-  private isRecoveringStream = false;
   private shouldResumePlayback = false;
   private lastKnownPlaybackPosition = 0;
   /** The whole second last published: positions go out once a second, and
    *  the progress bars glide in between (CSS). */
   private publishedSecond = -1;
-  private lastPersistedPosition: number | undefined;
-  /** Closed with its close button: nothing stores a position any more. */
-  private isClosed = false;
+  private readonly position = new PositionStore();
   /** Stopped, not paused: no track is playing or paused until it plays again. */
   private isStopped = false;
-  /** The object URL of the dropped file that plays, until another plays. */
-  private localUrl: { file: File; url: string } | undefined;
+  private readonly localFiles = new LocalFileUrls();
   /** A restored dropped file waits for the user to allow its folder. */
   private waitingForAccess: number | undefined;
   private readonly segmentClock = new SegmentClock(() => this._onSegmentEnd());
+  private readonly stream = new StreamRecovery({
+    audio: () => this.audioElement,
+    track: () => this.track,
+    generation: () => this.playbackGeneration,
+    shouldResume: () => this.shouldResumePlayback,
+    hasError: () => this.hasErrorWhilePlaying,
+    lastPosition: () => this.lastKnownPlaybackPosition,
+    trackUrl: server => this._getTrackURL(server),
+    fail: error => this._handlePlaybackError(error),
+  });
   private readonly playback = new ServiceConsumer(
     this,
     playerContext,
     (playback, signal) => {
-      playback.setAudioSource(this.audioSource);
+      playback.setAudioSource(this.audio.audioSource);
       playback.attachController(
         {
           startCurrentPlaylist: () => this._startCurrentPlaylist(),
@@ -232,12 +223,12 @@ export class Album extends LitElement {
         this._toggleShuffled();
       }
     });
-    const { mediaSession } = navigator;
-    mediaSession.setActionHandler('play', () => this._togglePlayPause());
-    mediaSession.setActionHandler('pause', () => this._togglePlayPause());
-    mediaSession.setActionHandler('stop', () => this._stop());
-    mediaSession.setActionHandler('previoustrack', () => this._previous());
-    mediaSession.setActionHandler('nexttrack', () => this._next());
+    handleMediaSession({
+      togglePlayPause: () => this._togglePlayPause(),
+      stop: () => this._stop(),
+      previous: () => void this._previous(),
+      next: () => void this._next(),
+    });
   }
   _shuffleCollection() {
     const playlist = this.playlist;
@@ -265,28 +256,10 @@ export class Album extends LitElement {
     this.playback.value?.setAudioSource(undefined);
     playingAccentArt(null);
   }
-  private _setAudioSource(source: MediaElementAudioSourceNode | undefined) {
-    this.audioSource = source;
-    this.playback.value?.setAudioSource(source);
-  }
-  private _persistPosition(position: number, force = false) {
-    // closed: the stored position stays reset
-    if (this.isClosed) return;
-    if (
-      !force &&
-      this.lastPersistedPosition !== undefined &&
-      Math.abs(position - this.lastPersistedPosition) <
-        POSITION_PERSIST_INTERVAL
-    ) {
-      return;
-    }
-    this.lastPersistedPosition = position;
-    void setCurrentTime(position);
-  }
   private _flushPosition = () => {
     const player = this.audioElement;
     if (player && this.track) {
-      this._persistPosition(trackTime(this.track, player.currentTime), true);
+      this.position.save(trackTime(this.track, player.currentTime), true);
     }
   };
   /**
@@ -332,10 +305,9 @@ export class Album extends LitElement {
     { paused = false } = {},
   ) {
     const generation = ++this.playbackGeneration;
-    this.isClosed = false;
+    this.position.closed = false;
     this.isStopped = false;
-    this._resetStreamStallRecovery();
-    this.isRecoveringStream = false;
+    this.stream.restart();
     this.track = this._selectTrack(track);
     if (!this.track) return;
     this.shouldResumePlayback = !paused;
@@ -345,7 +317,7 @@ export class Album extends LitElement {
     this.segmentClock.clear();
 
     try {
-      await this._prepareAudioContext(Number(this.track.samplerate));
+      await this.audio.prepare(Number(this.track.samplerate));
     } catch (error) {
       this._handlePlaybackError(error);
       return;
@@ -371,7 +343,11 @@ export class Album extends LitElement {
     let url: string;
     try {
       url = isLocalTrack(this.track)
-        ? await this._getLocalURL(this.track)
+        ? await this.localFiles.url(
+            this.track,
+            this.playlist?.tracks ?? [this.track],
+            () => this._dropUnreadable(),
+          )
         : await this._getTrackURL(server ?? '');
     } catch (error) {
       if (generation !== this.playbackGeneration) return;
@@ -402,7 +378,7 @@ export class Album extends LitElement {
       .then(() => this._handlePlaybackStart(player, startPosition))
       .catch(error => {
         if (player.error) {
-          void this._recoverStalledStream(generation, true);
+          void this.stream.recover(generation, true);
           return;
         }
         this._handlePlaybackError(error);
@@ -411,71 +387,10 @@ export class Album extends LitElement {
     this._navigateToCurrentAlbum();
     this._scheduleTrackUpdate();
   }
-  private async _prepareAudioContext(sampleRate: number) {
-    const requestedSampleRate =
-      Number.isFinite(sampleRate) && sampleRate > 0 ? sampleRate : undefined;
-    if (
-      !this.audioContext ||
-      (requestedSampleRate &&
-        this.audioContext.sampleRate !== requestedSampleRate)
-    ) {
-      const previousContext = this.audioContext;
-      const audioContext = requestedSampleRate
-        ? new AudioContext({ sampleRate: requestedSampleRate })
-        : new AudioContext();
-      this.audioContext = audioContext;
-      this.gainNode = undefined;
-      this._setAudioSource(undefined);
-
-      if (previousContext) {
-        this.audioGeneration++;
-        await Promise.all([previousContext.close(), this.updateComplete]);
-      }
-    }
-
-    const player = this.audioElement;
-    if (!player || !this.audioContext) {
-      throw new Error('Unable to initialize audio playback');
-    }
-
-    if (!this.audioSource) {
-      const source = this.audioContext.createMediaElementSource(player);
-      this.gainNode = this.audioContext.createGain();
-      this.gainNode.gain.value = dbToGain(this.gain);
-      source.connect(this.gainNode).connect(this.audioContext.destination);
-      this._setAudioSource(source);
-    }
-    await this.audioContext.resume();
-  }
   private _selectTrack(track: Track | null): Track | null {
     if (track) return track;
     if (!this.playlist) return null;
     return this._getTrackAtCurrentIndex() ?? null;
-  }
-  /**
-   * A dropped file as an object URL. A file restored after a restart is
-   * read from its handle once the user allows its folder: Play asks.
-   */
-  private async _getLocalURL(track: LocalTrack) {
-    if (!track.local.file) {
-      const tracks = this.playlist?.tracks ?? [track];
-      if (!(await allowAccess(tracks, true))) {
-        if (navigator.userActivation?.isActive) {
-          // the user said no: as without handles
-          await this._dropUnreadable();
-          throw new Error(CANT_RESUME);
-        }
-        throw new AccessNeeded();
-      }
-      await loadFile(track);
-    }
-    const file = track.local.file;
-    if (!file) throw new Error('The dropped file is gone');
-    if (this.localUrl?.file !== file) {
-      if (this.localUrl) URL.revokeObjectURL(this.localUrl.url);
-      this.localUrl = { file, url: URL.createObjectURL(file) };
-    }
-    return this.localUrl.url;
   }
   /** Leaves out the dropped files that may not be read again. */
   private async _dropUnreadable() {
@@ -507,7 +422,7 @@ export class Album extends LitElement {
     if (Math.abs(player.currentTime - start) > 0.25) player.currentTime = start;
     this.lastKnownPlaybackPosition = startPosition;
     this.segmentClock.schedule(player, track);
-    this._persistPosition(startPosition, true);
+    this.position.save(startPosition, true);
     await setCurrentPlaylist(playlist);
 
     const username = await getLastFMUserName();
@@ -558,7 +473,7 @@ export class Album extends LitElement {
     if (!track) return;
     const player = this.audioElement;
     if (player) {
-      this._resetStreamStallRecovery();
+      this.stream.reset();
       const time = trackTime(track, player.currentTime);
       // a dropped file without a length in its tags: the audio knows it
       if (!track.duration && player.duration) {
@@ -566,7 +481,7 @@ export class Album extends LitElement {
       }
       track.position = time * 1000;
       this.lastKnownPlaybackPosition = time;
-      this._persistPosition(time);
+      this.position.save(time);
       if (pastEnd(track, player.currentTime)) {
         this._onSegmentEnd();
         return;
@@ -583,95 +498,31 @@ export class Album extends LitElement {
         this.requestUpdate();
       }
       if (!this.hasScrobbled) this._scrobble();
-      if (player.duration) {
-        const duration = trackLength(track, player.duration);
-        navigator.mediaSession.setPositionState({
-          duration,
-          position: Math.min(time, duration),
-        });
-      }
+      if (player.duration)
+        showPosition(time, trackLength(track, player.duration));
     }
   }
   _scrobble() {
     const track = this.track;
-    if (!track) return;
-    if (track.duration <= MIN_SCROBBLE_DURATION) return;
-    if (track.position > FOURMINUTES || track.position > track.duration / 2) {
-      this.hasScrobbled = true;
-      void this._sendScrobble(track, this.listenbrainzToken, this.isLoved);
-    }
+    if (!track || !shouldScrobble(track)) return;
+    this.hasScrobbled = true;
+    void this._sendScrobble(track, this.listenbrainzToken, this.isLoved);
   }
-  /**
-   * Sends a play to Last.fm and ListenBrainz, except to the services a plugin
-   * holds it back from (manual scrobbling). When the plugin cannot keep it,
-   * it is sent after all, so a play is never lost.
-   */
+  /** Sends a play to the services, and tells the app it did. */
   private async _sendScrobble(
     track: Track,
     listenbrainzToken: string,
     loved: boolean,
   ) {
-    const send = (services: ScrobbleService[]) => {
-      if (services.includes('lastfm')) scrobbleTrack(track);
-      if (services.includes('listenbrainz') && listenbrainzToken) {
-        scrobbleListenBrainzTrack(
-          listenbrainzToken,
-          {
-            artist: track.trackArtist,
-            title: track.title,
-            album: track.album?.name ?? '',
-            durationMs: track.duration,
-          },
-          Math.floor(Date.now()),
-        );
-      }
-    };
-    const plugins = this.plugins.value;
-    let held: ScrobbleService[] = [];
-    const scrobble = {
-      track: toPluginTrack(track),
-      scrobbledAt: Math.floor(Date.now() / 1000),
-    };
-    if (plugins) {
-      const linked: ScrobbleService[] = [];
-      if (await isLastFmLinked()) linked.push('lastfm');
-      if (listenbrainzToken) linked.push('listenbrainz');
-      held = plugins.heldServices(scrobble, linked);
-    }
-    send(
-      (['lastfm', 'listenbrainz'] as ScrobbleService[]).filter(
-        service => !held.includes(service),
-      ),
-    );
-    if (held.length) {
-      plugins!.hold(scrobble, held).catch(error => {
-        console.error('A held-back scrobble was not kept; sending it:', error);
-        send(held);
-      });
-    }
+    await sendScrobble(track, listenbrainzToken, this.plugins.value);
     this.playback.value?.publishScrobble(track, loved);
   }
-  /**
-   * Tells the system what plays, art or not. The art is the image the
-   * Cloudinary URL fetches: full size, not the player's thumbnail.
-   */
+  /** Tells the system what plays. */
   _onloadstart() {
     const track = this.track;
     if (!track) return;
     this.publishedSecond = -1;
-    const original = this.art.lastIndexOf('https://');
-    // art that came with a dropped file is its own object URL
-    const local = localArtUrl(track);
-    navigator.mediaSession.metadata = new MediaMetadata({
-      title: track.title,
-      artist: track.trackArtist,
-      album: track.album?.name ?? '',
-      artwork: local
-        ? [{ src: local }]
-        : original === -1
-          ? []
-          : [{ src: this.art.slice(original) }],
-    });
+    navigator.mediaSession.metadata = mediaMetadata(track, this.art);
   }
   _onplay() {
     const track = this.track;
@@ -710,7 +561,7 @@ export class Album extends LitElement {
     const track = this.track;
     if (!track) return;
     this.segmentClock.clear();
-    this._clearStreamStallTimer();
+    this.stream.stopWatching();
     this._flushPosition();
     this.isPlaying = false;
     // the pause that stopping causes: _stop already cleared the tracks
@@ -744,123 +595,7 @@ export class Album extends LitElement {
         this.requestUpdate();
       }
       if (player.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
-        this._resetStreamStallRecovery();
-      }
-    }
-  }
-  private _scheduleStreamStallRecovery() {
-    const player = this.audioElement;
-    // a file on this computer cannot stall
-    if (isLocalTrack(this.track)) return;
-    if (
-      !player ||
-      player.paused ||
-      this.isRecoveringStream ||
-      this.streamStallTimer !== undefined ||
-      this.hasErrorWhilePlaying
-    ) {
-      return;
-    }
-
-    const generation = this.playbackGeneration;
-    this.streamStallTimer = window.setTimeout(() => {
-      this.streamStallTimer = undefined;
-      void this._recoverStalledStream(generation);
-    }, STREAM_STALL_TIMEOUT_MS);
-  }
-  private _clearStreamStallTimer() {
-    if (this.streamStallTimer !== undefined) {
-      window.clearTimeout(this.streamStallTimer);
-      this.streamStallTimer = undefined;
-    }
-  }
-  private _resetStreamStallRecovery() {
-    this._clearStreamStallTimer();
-    this.streamStallRecoveries = 0;
-  }
-  private async _recoverStalledStream(generation: number, force = false) {
-    const player = this.audioElement;
-    if (isLocalTrack(this.track)) {
-      if (force && player?.error) {
-        this._handlePlaybackError(player.error);
-      }
-      return;
-    }
-    if (
-      !player ||
-      (!force && player.paused) ||
-      !this.shouldResumePlayback ||
-      generation !== this.playbackGeneration ||
-      !this.track
-    ) {
-      return;
-    }
-
-    if (this.streamStallRecoveries >= MAX_STREAM_STALL_RECOVERIES) {
-      this._handlePlaybackError(
-        new Error('Audio stream remained stalled after recovery attempts'),
-      );
-      return;
-    }
-
-    this.streamStallRecoveries++;
-    this.isRecoveringStream = true;
-    const position = Math.max(
-      player.currentTime,
-      this.lastKnownPlaybackPosition,
-    );
-
-    try {
-      const server = await getServer();
-      if (!server) throw new Error('No node-mp3stream server configured');
-      const url = await this._getTrackURL(server);
-      if (
-        generation !== this.playbackGeneration ||
-        !this.shouldResumePlayback ||
-        player !== this.audioElement
-      ) {
-        return;
-      }
-
-      const loaded = new Promise<void>((resolve, reject) => {
-        const loadTimeout = window.setTimeout(() => {
-          cleanup();
-          reject(new Error('Timed out reloading stalled audio stream'));
-        }, STREAM_STALL_TIMEOUT_MS);
-        const cleanup = () => {
-          window.clearTimeout(loadTimeout);
-          player.removeEventListener('loadedmetadata', onLoaded);
-          player.removeEventListener('error', onError);
-        };
-        const onLoaded = () => {
-          cleanup();
-          resolve();
-        };
-        const onError = () => {
-          cleanup();
-          reject(new Error('Unable to reload stalled audio stream'));
-        };
-
-        player.addEventListener('loadedmetadata', onLoaded, { once: true });
-        player.addEventListener('error', onError, { once: true });
-      });
-
-      player.src = url;
-      player.load();
-      await loaded;
-
-      if (generation !== this.playbackGeneration) return;
-      player.currentTime = position;
-      if (this.shouldResumePlayback) {
-        await player.play();
-      }
-    } catch (error) {
-      if (generation === this.playbackGeneration) {
-        this._handlePlaybackError(error);
-      }
-    } finally {
-      if (generation === this.playbackGeneration) {
-        this.isRecoveringStream = false;
+        this.stream.reset();
       }
     }
   }
@@ -879,12 +614,12 @@ export class Album extends LitElement {
       }
       this.shouldResumePlayback = true;
       if (player.error) {
-        void this._recoverStalledStream(this.playbackGeneration, true);
+        void this.stream.recover(this.playbackGeneration, true);
         return;
       }
       player.play().catch(error => {
         if (player.error) {
-          void this._recoverStalledStream(this.playbackGeneration, true);
+          void this.stream.recover(this.playbackGeneration, true);
           return;
         }
         this._handlePlaybackError(error);
@@ -964,7 +699,7 @@ export class Album extends LitElement {
     this.publishedSecond = -1;
     this.segmentClock.schedule(player, track);
     void setCurrentPlaylist(this.playlist!);
-    this._persistPosition(0, true);
+    this.position.save(0, true);
     this._onloadstart();
     this._onplay();
     this._scheduleTrackUpdate();
@@ -997,10 +732,7 @@ export class Album extends LitElement {
     const player = this.audioElement;
     const position = player ? trackTime(current, player.currentTime) : 0;
     const wasPlaying = this.isPlaying;
-    if (this.localUrl) {
-      URL.revokeObjectURL(this.localUrl.url);
-      this.localUrl = undefined;
-    }
+    this.localFiles.revoke();
     await this._play(position, replacement);
     if (!wasPlaying) this.audioElement?.pause();
   }
@@ -1049,7 +781,7 @@ export class Album extends LitElement {
    * playlist starts from the beginning of its track next time.
    */
   async _close() {
-    this.isClosed = true;
+    this.position.closed = true;
     this.navigation.value?.setNowPlayingTitle({ title: null, artist: null });
     this._stop();
     await setCurrentTime(0);
@@ -1107,22 +839,8 @@ export class Album extends LitElement {
     }
   }
   async _setGain() {
-    if (!(await getSettingByName('replaygain'))) {
-      this.gain = 0;
-    } else {
-      // an album, or a dropped playlist of one album: the album gain
-      const albumGain =
-        this.playlist?.type === 'album' ||
-        (this.playlist?.type === 'dropped' && !!this.playlist.album);
-      const tagged = Number(
-        albumGain ? this.track?.album?.albumGain : this.track?.trackGain,
-      );
-      this.gain = Math.min(
-        Number.isFinite(tagged) && tagged !== 0 ? tagged : UNTAGGED_GAIN,
-        0,
-      );
-    }
-    if (this.gainNode) this.gainNode.gain.value = dbToGain(this.gain);
+    const on = await getSettingByName('replaygain');
+    this.audio.setGain(on ? replayGain(this.playlist, this.track) : 0);
   }
   render() {
     return renderPlayer({
@@ -1139,17 +857,15 @@ export class Album extends LitElement {
       onPlay: () => this._onplay(),
       onPause: () => this._onpause(),
       onProgress: () => this._onprogress(),
-      onWaiting: () => this._scheduleStreamStallRecovery(),
+      onWaiting: () => this.stream.watch(),
       onError: () => {
         if (this.shouldResumePlayback) {
-          void this._recoverStalledStream(this.playbackGeneration, true);
+          void this.stream.recover(this.playbackGeneration, true);
         }
       },
-      onCanPlay: () => {
-        this._resetStreamStallRecovery();
-      },
+      onCanPlay: () => this.stream.reset(),
       onPlaying: () => {
-        this._resetStreamStallRecovery();
+        this.stream.reset();
         this._rescheduleSegment();
       },
       onClockChange: () => this._rescheduleSegment(),

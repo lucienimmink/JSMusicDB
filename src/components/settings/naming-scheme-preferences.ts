@@ -16,11 +16,11 @@ import { metadataOf } from '../../utils/drop/upload';
 import { refreshUploadCapabilities } from '../../utils/drop/upload-capabilities';
 import { getServer } from '../../utils/node-mp3stream';
 import { checkIcon } from '../icons/check';
-import { chevronRightIcon } from '../icons/chevron-right';
 import { confirmAction } from '../dialog/alert-dialog';
 import { isLocalTrack, type LocalTrack } from '../musicdb/local';
 import { ToastEvent } from '../toast/toast-event';
 import { announceSubpage } from './subpage-event';
+import { group, subpageRow, switchRow } from './rows';
 
 type Pattern = 'tracks' | 'singleFile';
 
@@ -153,25 +153,18 @@ export class NamingSchemePreferences extends LitElement {
 
   /** In Library: a row that opens the sub-page. */
   private renderRow() {
-    return html`<section
-      class="preferences-group"
-      aria-labelledby="uploads-title"
-    >
-      <header class="group-header">
-        <h3 class="group-title" id="uploads-title">Uploads</h3>
-      </header>
-      <div class="boxed-list">
-        <button type="button" class="row naming-row" @click=${this.open}>
-          <span class="row-text">
-            <span class="row-title">Naming scheme</span>
-            <span class="row-subtitle">
-              Where uploaded files are saved in your collection
-            </span>
-          </span>
-          <span class="row-suffix">${chevronRightIcon}</span>
-        </button>
-      </div>
-    </section>`;
+    return group(
+      'uploads',
+      'Uploads',
+      html`<div class="boxed-list">
+        ${subpageRow(
+          'Naming scheme',
+          'Where uploaded files are saved in your collection',
+          () => this.open(),
+          'naming-row',
+        )}
+      </div>`,
+    );
   }
 
   private async load() {
@@ -370,30 +363,22 @@ export class NamingSchemePreferences extends LitElement {
       <div class="boxed-list">
         ${this.renderEntry('tracks', 'Tracks')}
         ${this.renderEntry('singleFile', 'Album in one file with a cue sheet')}
-        <label class="row">
-          <span class="row-text">
-            <span class="row-title">Save album art found online</span>
-            <span class="row-subtitle">
-              As cover.jpg, when an album's folder has no art
-            </span>
-          </span>
-          <input
-            type="checkbox"
-            role="switch"
-            .checked=${draft.saveOnlineArt}
-            ?disabled=${this.saving}
-            @change=${(event: Event) => {
-              const { checked } = event.target as HTMLInputElement;
-              this.edit({ saveOnlineArt: checked });
-              void this.save(
-                { saveOnlineArt: checked },
-                checked
-                  ? 'Album art found online is saved'
-                  : 'Album art found online is not saved',
-              );
-            }}
-          />
-        </label>
+        ${switchRow({
+          title: 'Save album art found online',
+          subtitle: "As cover.jpg, when an album's folder has no art",
+          checked: draft.saveOnlineArt,
+          disabled: this.saving,
+          onChange: (event: Event) => {
+            const { checked } = event.target as HTMLInputElement;
+            this.edit({ saveOnlineArt: checked });
+            void this.save(
+              { saveOnlineArt: checked },
+              checked
+                ? 'Album art found online is saved'
+                : 'Album art found online is not saved',
+            );
+          },
+        })}
       </div>
       ${
         this.serverProblems.length

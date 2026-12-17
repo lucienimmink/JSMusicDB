@@ -30,6 +30,7 @@ import '../plugins/plugin-home-panels';
 import '../album-art/album-art';
 import { RecentlyPlayedController } from './recently-played-controller';
 import { LOCALE, getRelativeTime } from '../../utils/date';
+import { artistName } from '../../utils/album-info';
 
 const DATE_TIME_FORMATTER = new Intl.DateTimeFormat(LOCALE, {
   dateStyle: 'medium',
@@ -173,10 +174,7 @@ export class HomeNav extends LitElement {
     return html`<li>
       <div>
         <album-art
-          artist="${
-            this.currentTrack?.artist?.albumArtist ||
-            this.currentTrack?.artist?.name
-          }"
+          artist="${artistName(this.currentTrack?.artist)}"
           album="${this.currentTrack?.album?.name}"
           mbid="${this.currentTrack?.album?.mbid}"
           dimension="70"

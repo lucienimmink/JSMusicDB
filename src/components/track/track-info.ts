@@ -9,6 +9,7 @@ import { ServiceConsumer } from '../../services/service-consumer';
 import { AppDialog, DIALOG_ID, dialogHeader } from '../dialog/app-dialog';
 import type { Track } from '../musicdb';
 import { formatClock } from '../../utils/time';
+import { artistName } from '../../utils/album-info';
 
 export { OpenTrackInfoEvent } from './track-info-event';
 
@@ -146,7 +147,7 @@ export class TrackInfoModal extends AppDialog {
     return html`
       <album-art
         class="art"
-        artist=${artist.albumArtist || artist.name}
+        artist=${artistName(artist)}
         album=${album.name}
         mbid=${album.mbid}
         .src=${localArtUrl(track)}

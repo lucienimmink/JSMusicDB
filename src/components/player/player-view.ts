@@ -13,6 +13,7 @@ import { localArtUrl } from '../../utils/drop/art';
 import { renderDisc } from '../track/disc-view';
 import { renderSeekBar } from './seek-bar';
 import { slideInClass, type SlideDirection } from '../../utils/animations';
+import { artistName } from '../../utils/album-info';
 
 interface PlayerViewModel {
   titleKey: number;
@@ -158,7 +159,7 @@ const renderArt = (player: PlayerViewModel, track: Track) => html`
   <app-link href="/playing" class="art">
     <album-art
       @art=${player.onArt}
-      artist=${track.album.artist.albumArtist || track.album.artist.name}
+      artist=${artistName(track.album.artist)}
       album=${track.album.name}
       mbid="${track.album.mbid}"
       .src=${localArtUrl(track)}

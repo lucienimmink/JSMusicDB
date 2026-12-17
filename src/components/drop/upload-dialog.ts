@@ -23,6 +23,7 @@ import type { Track } from '../musicdb';
 import type { LocalTrack } from '../musicdb/local';
 import { AppDialog, DIALOG_ID, dialogHeader } from '../dialog/app-dialog';
 import { ToastEvent } from '../toast/toast-event';
+import { artistName } from '../../utils/album-info';
 
 const FIELD_NAMES: Record<string, string> = {
   title: 'Title',
@@ -408,7 +409,7 @@ export class UploadDialog extends AppDialog {
     const albums = new Map<string, typeof sent>();
     for (const file of sent) {
       const album = file.item.album;
-      const key = `${album.artist.albumArtist || album.artist.name} • ${album.name}`;
+      const key = `${artistName(album.artist)} • ${album.name}`;
       albums.set(key, [...(albums.get(key) ?? []), file]);
     }
     return html`

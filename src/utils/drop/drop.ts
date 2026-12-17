@@ -1,4 +1,4 @@
-import musicdb, { type MusicDB, type Track } from '../../components/musicdb';
+import type { MusicDB, Track } from '../../components/musicdb';
 import {
   isLocalTrack,
   type LocalArt,
@@ -6,12 +6,6 @@ import {
   type LocalTrack,
 } from '../../components/musicdb/local';
 import { ToastEvent } from '../../components/toast/toast-event';
-import {
-  playerService,
-  type PlayerService,
-} from '../../services/player-service';
-import { navigationService } from '../../services/navigation-service';
-import { getJwt } from '../node-mp3stream';
 import {
   getCurrentPlaylist,
   setCurrentPlaylist,
@@ -30,13 +24,11 @@ import {
 } from './build';
 import {
   baseName,
-  canPlay,
   classify,
   dropName,
   extension,
   folderOf,
   naturalCompare,
-  readHandles,
   withoutExtension,
   type DropSource,
   type DroppedFile,
@@ -46,192 +38,36 @@ import { fillFromRelease, lookupRelease } from './lookup';
 import { matchTracks } from './match';
 import { cueSegments, parseCue, type CueSheet } from './playlist-files/cue';
 import { decodePlaylistText } from './playlist-files/decode';
-import { parseM3u, type M3uEntry } from './playlist-files/m3u';
+import { parseM3u } from './playlist-files/m3u';
 import {
   CollectionPaths,
   resolveCueFile,
   resolveInCollection,
   resolveInDrop,
 } from './playlist-files/resolve';
-import { tagsFromPath, type FileTags } from './tag-fields';
-import { readTags } from './tags';
+import type { FileTags } from './tag-fields';
+import { artistName } from '../album-info';
+import { eachLimited } from '../each-limited';
+import { defaults, type DropDeps } from './drop-deps';
+import {
+  missingFiles,
+  unitOrder,
+  type CueUnit,
+  type M3uUnit,
+  type PlainUnit,
+  type Unit,
+} from './drop-units';
+import { albumFields, pathLayer, sheetLayer } from './tag-layers';
 
-/** What a drop uses from the rest of the app; tests give their own. */
-export interface DropDeps {
-  readTags: (file: Blob, name: string) => Promise<FileTags>;
-  /** The collection, when signed in and loaded; otherwise undefined. */
-  collection: () => Promise<MusicDB | undefined>;
-  canPlay: (type: string) => boolean;
-  player: PlayerService;
-  toast: (event: ToastEvent) => void;
-  /** Whether to look up what the tags miss, online. */
-  lookups: boolean;
-  /** Shows the dropped playlist. */
-  show: () => void;
-  /** Asks for a folder, for playlist entries the drop does not have. */
-  pickFolder?: (startIn?: FileSystemHandle) => Promise<DropSource | undefined>;
-  /** Shows the entries of a playlist file that were not found. */
-  details?: (heading: string, description: string, items: string[]) => void;
-}
-
-const pickFolder = async (startIn?: FileSystemHandle) => {
-  if (!window.showDirectoryPicker) return undefined;
-  try {
-    const folder = await window.showDirectoryPicker({
-      id: 'drop',
-      mode: 'read',
-      startIn,
-    });
-    return readHandles([folder]);
-  } catch (error) {
-    // the user closed the picker
-    if (error instanceof DOMException && error.name === 'AbortError') {
-      return undefined;
-    }
-    throw error;
-  }
-};
-
-const defaults = (): DropDeps => ({
-  readTags,
-  collection: async () =>
-    (await getJwt()) ? musicdb.catch(() => undefined) : undefined,
-  canPlay,
-  player: playerService,
-  toast: event => window.dispatchEvent(event),
-  lookups: true,
-  show: () => navigationService.navigate('/playlists/current'),
-  pickFolder,
-  details: (heading, description, items) =>
-    void import('../../components/drop/drop-details').then(module =>
-      module.showDropDetails(heading, description, items),
-    ),
-});
+export type { DropDeps } from './drop-deps';
 
 /** How many files are read at the same time. */
 const READ_AHEAD = 4;
 /** Larger folders show their tracks in batches as they are read. */
 const BATCH = 12;
 
-/* ---------------------------------------------------------------------
-   The parts of a drop, each giving tracks in its own order
-   --------------------------------------------------------------------- */
-
-interface PlainUnit {
-  kind: 'plain';
-  folder: string;
-  files: DroppedFile[];
-  tracks: Track[];
-}
-interface CueUnit {
-  kind: 'cue';
-  folder: string;
-  cue: DroppedFile;
-  disc?: number;
-  sheet?: CueSheet;
-  /** Audio files by the FILE names of the cue sheet. */
-  audio: Map<string, DroppedFile | undefined>;
-  tracks: Track[];
-}
-interface M3uUnit {
-  kind: 'm3u';
-  folder: string;
-  playlist: DroppedFile;
-  name?: string;
-  entries: M3uEntry[];
-  /** Each entry: a dropped file, a collection track, or missing. */
-  found: (DroppedFile | Track | undefined)[];
-  tracks: Track[];
-}
-type Unit = PlainUnit | CueUnit | M3uUnit;
-
-/** Each part of a drop: the first folder dropped first, by name inside it. */
-const unitOrder = (folders: string[]) => (a: Unit, b: Unit) => {
-  const top = (unit: Unit) => {
-    if (unit.kind === 'm3u' && !unit.folder) return -1;
-    if (unit.kind === 'cue' && !unit.folder) return -1;
-    const index = folders.indexOf(unit.folder.split('/')[0]);
-    return index === -1 ? folders.length : index;
-  };
-  const kind = (unit: Unit) => (unit.kind === 'plain' ? 1 : 0);
-  return (
-    top(a) - top(b) ||
-    naturalCompare(a.folder, b.folder) ||
-    kind(a) - kind(b) ||
-    (a.kind === 'cue' && b.kind === 'cue'
-      ? naturalCompare(a.cue.path, b.cue.path)
-      : 0)
-  );
-};
-
 const readText = async (dropped: DroppedFile) =>
   decodePlaylistText(await dropped.file.arrayBuffer(), dropped.file.name);
-
-/** Runs `work` on each item, a few at a time, in order of starting. */
-const eachLimited = async <T>(
-  items: T[],
-  limit: number,
-  work: (item: T, index: number) => Promise<void>,
-) => {
-  let next = 0;
-  const worker = async () => {
-    while (next < items.length) {
-      const index = next++;
-      await work(items[index], index);
-    }
-  };
-  await Promise.all(
-    Array.from({ length: Math.min(limit, items.length) }, worker),
-  );
-};
-
-/** What the path says, where the tags have nothing. */
-const pathLayer = (tags: FileTags, path: string): FileTags => {
-  const fromPath = tagsFromPath(path);
-  if (tags.artist || tags.albumArtist) {
-    delete fromPath.artist;
-    delete fromPath.albumArtist;
-  }
-  if (tags.album) delete fromPath.album;
-  return fromPath;
-};
-
-/** The fields of an audio file that hold for every track of its cue sheet. */
-const albumFields = (tags: FileTags): FileTags => ({
-  albumArtist: tags.albumArtist ?? tags.artist,
-  album: tags.album,
-  year: tags.year,
-  albumGain: tags.albumGain,
-  releaseMbid: tags.releaseMbid,
-  artistMbid: tags.artistMbid,
-  genre: tags.genre,
-  type: tags.type,
-  bitrate: tags.bitrate,
-  samplerate: tags.samplerate,
-  channels: tags.channels,
-  bitsPerSample: tags.bitsPerSample,
-  duration: tags.duration,
-});
-
-const sheetLayer = (
-  sheet: CueSheet,
-  segment: ReturnType<typeof cueSegments>[number],
-  disc?: number,
-): FileTags => ({
-  title: segment.hidden
-    ? (segment.track.title ?? 'Hidden track')
-    : segment.track.title,
-  artist: segment.track.performer ?? sheet.performer,
-  albumArtist: sheet.performer,
-  album: sheet.title,
-  year: Number(sheet.date?.match(/\d{4}/)?.[0]) || undefined,
-  disc,
-  number: segment.number,
-  trackGain: segment.track.trackGain,
-  albumGain: sheet.albumGain,
-  releaseMbid: sheet.releaseMbid,
-  genre: sheet.genre,
-});
 
 /** A key for a track that stays the same once it matched. */
 const keyOf = (track: Track) =>
@@ -688,7 +524,7 @@ class Drop {
         if (this.stopped) return;
         const { album } = inAlbum[0];
         const release = await lookupRelease({
-          artist: album.artist.albumArtist || album.artist.name,
+          artist: artistName(album.artist),
           name: album.name,
           mbid: album.mbid || undefined,
         });
@@ -721,32 +557,8 @@ class Drop {
   }
 
   private missingToast() {
-    const m3us = this.units.filter(
-      (unit): unit is M3uUnit => unit.kind === 'm3u',
-    );
-    const cues = this.units.filter(
-      (unit): unit is CueUnit => unit.kind === 'cue',
-    );
-    const missing = [
-      ...m3us.flatMap(unit =>
-        unit.entries
-          .filter((_, index) => !unit.found[index])
-          .map(entry => entry.location),
-      ),
-      ...cues.flatMap(unit =>
-        [...unit.audio]
-          .filter(([, file]) => !file)
-          .map(([name]) => `${unit.folder ? `${unit.folder}/` : ''}${name}`),
-      ),
-    ];
+    const { missing, total, handle } = missingFiles(this.units);
     if (!missing.length) return false;
-    const total =
-      m3us.reduce((sum, unit) => sum + unit.entries.length, 0) +
-      cues.reduce((sum, unit) => sum + unit.audio.size, 0);
-    const handle =
-      m3us.find(unit => unit.found.includes(undefined))?.playlist.handle ??
-      cues.find(unit => [...unit.audio.values()].includes(undefined))?.cue
-        .handle;
     const actions = [];
     if (handle && this.deps.pickFolder) {
       actions.push({

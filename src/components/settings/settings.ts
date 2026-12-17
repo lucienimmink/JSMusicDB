@@ -2,7 +2,6 @@ import { clear } from 'idb-keyval';
 import { artStore } from '../album-art/art-store';
 import { html, nothing } from 'lit';
 import { customElement, query, state } from 'lit/decorators.js';
-import { ifDefined } from 'lit/directives/if-defined.js';
 import boxedList from '../../styles/boxed-list';
 import buttons from '../../styles/buttons';
 import forms from '../../styles/forms';
@@ -49,6 +48,14 @@ import {
   PERIODS,
   SOURCE_NAME,
 } from '../../utils/history/model';
+import {
+  actionRow,
+  entryRow,
+  group,
+  numberRow,
+  rowText,
+  switchRow,
+} from './rows';
 
 type SwitchSetting = {
   [K in SettingName]: Settings[K] extends boolean ? K : never;
@@ -265,22 +272,7 @@ export class PreferencesDialog extends AppDialog {
       ? this._save(prop, input.valueAsNumber)
       : this._save(prop, input.value);
   }
-  private _rowText(title: string, subtitle?: unknown) {
-    return html`<span class="row-text">
-      <span class="row-title">${title}</span>
-      ${
-        subtitle ? html`<span class="row-subtitle">${subtitle}</span>` : nothing
-      }
-    </span>`;
-  }
-  /* AdwActionRow */
-  private _actionRow(title: string, subtitle: unknown, suffix: unknown) {
-    return html`<div class="row">
-      ${this._rowText(title, subtitle)}
-      <span class="row-suffix">${suffix}</span>
-    </div>`;
-  }
-  /* AdwSwitchRow */
+  /* rows bound to the app's settings: see ./rows */
   private _switchRow(
     setting: SwitchSetting,
     title: string,
@@ -288,96 +280,53 @@ export class PreferencesDialog extends AppDialog {
     disabled = false,
     className = '',
   ) {
-    return html`<label class="row ${className}">
-      ${this._rowText(title, subtitle)}
-      <input
-        name=${setting}
-        type="checkbox"
-        role="switch"
-        .checked=${Boolean(this.settings?.[setting])}
-        ?disabled=${disabled}
-        @change=${(e: Event) => this._setSwitch(setting, e)}
-      />
-    </label>`;
+    return switchRow({
+      name: setting,
+      title,
+      subtitle,
+      disabled,
+      className,
+      checked: Boolean(this.settings?.[setting]),
+      onChange: e => this._setSwitch(setting, e),
+    });
   }
-  /* AdwSpinRow */
   private _spinRow(
     setting: 'playlistSize' | 'recentlyListenedLimit',
     title: string,
     subtitle: string,
     { min, max }: { min: number; max: number },
   ) {
-    return html`<label class="row">
-      ${this._rowText(title, subtitle)}
-      <input
-        name=${setting}
-        type="number"
-        inputmode="numeric"
-        min=${min}
-        max=${max}
-        step="1"
-        required
-        .value=${String(this.settings?.[setting])}
-        @change=${(e: Event) => this._setNumber(setting, e)}
-      />
-    </label>`;
+    return numberRow({
+      name: setting,
+      title,
+      subtitle,
+      min,
+      max,
+      step: 1,
+      numeric: true,
+      value: this.settings?.[setting],
+      onChange: e => this._setNumber(setting, e),
+    });
   }
-  /* AdwEntryRow / AdwPasswordEntryRow */
   private _entryRow(setting: 'feed', title: string, type: 'url' | 'password') {
-    return html`<div class="entry-row">
-      <input
-        id=${setting}
-        name=${setting}
-        type=${type}
-        placeholder=" "
-        spellcheck="false"
-        autocomplete="off"
-        .value=${this.settings?.[setting] || ''}
-        @change=${(e: Event) => this._setText(setting, e)}
-      />
-      <label for=${setting}>${title}</label>
-    </div>`;
-  }
-  /* AdwPreferencesGroup. A group that only repeats its page's title has none. */
-  private _group(
-    id: string,
-    title: string,
-    content: unknown,
-    description?: string,
-    className = '',
-  ) {
-    const header =
-      title || description
-        ? html`<header class="group-header">
-            ${
-              title
-                ? html`<h3 class="group-title" id="${id}-title">${title}</h3>`
-                : nothing
-            }
-            ${
-              description
-                ? html`<p class="group-description">${description}</p>`
-                : nothing
-            }
-          </header>`
-        : nothing;
-    return html`<section
-      class="preferences-group ${className}"
-      aria-labelledby=${ifDefined(title ? `${id}-title` : undefined)}
-    >
-      ${header} ${content}
-    </section>`;
+    return entryRow({
+      name: setting,
+      title,
+      type,
+      value: this.settings?.[setting] || '',
+      onChange: e => this._setText(setting, e),
+    });
   }
   private _renderAccounts() {
     const lastFMLinked =
       this.lastFMUsername && this.lastFMUsername !== 'mdb-skipped';
     const listenBrainzLinked =
       this.listenBrainz && this.listenBrainz !== 'skipped';
-    return this._group(
+    return group(
       'accounts',
       '',
       html`<div class="boxed-list">
-        ${this._actionRow(
+        ${actionRow(
           'node-mp3stream',
           this.mp3stream || 'Not connected',
           this.mp3stream
@@ -389,7 +338,7 @@ export class PreferencesDialog extends AppDialog {
               </button>`
             : nothing,
         )}
-        ${this._actionRow(
+        ${actionRow(
           'Last.fm',
           lastFMLinked ? this.lastFMUsername : 'Not linked',
           this.lastFMUsername
@@ -401,7 +350,7 @@ export class PreferencesDialog extends AppDialog {
               </button>`
             : nothing,
         )}
-        ${this._actionRow(
+        ${actionRow(
           'ListenBrainz',
           listenBrainzLinked ? this.listenBrainz : 'Not linked',
           this.listenBrainz
@@ -428,7 +377,7 @@ export class PreferencesDialog extends AppDialog {
   /* What the home page shows. This week needs a scrobbling account. */
   private _renderHome() {
     const { lastFM, listenBrainz } = this._linked;
-    return this._group(
+    return group(
       'home',
       'Home page',
       html`<div class="boxed-list">
@@ -456,14 +405,14 @@ export class PreferencesDialog extends AppDialog {
     const { lastFM: lastFMLinked, listenBrainz: listenBrainzLinked } =
       this._linked;
     if (!lastFMLinked && !listenBrainzLinked) return nothing;
-    return this._group(
+    return group(
       'history',
       'Listening history',
       html`<div class="boxed-list">
         ${
           lastFMLinked && listenBrainzLinked
             ? html`<label class="row">
-                ${this._rowText('Source', 'Read your history from this account')}
+                ${rowText('Source', 'Read your history from this account')}
                 <select
                   name="historySource"
                   @change=${(e: Event) => this._setHistorySource(e)}
@@ -482,7 +431,7 @@ export class PreferencesDialog extends AppDialog {
             : nothing
         }
         <label class="row">
-          ${this._rowText('Period to open with')}
+          ${rowText('Period to open with')}
           <select
             name="historyPeriod"
             @change=${(e: Event) => this._setHistoryPeriod(e)}
@@ -507,7 +456,7 @@ export class PreferencesDialog extends AppDialog {
     );
   }
   private _renderPlayback() {
-    return this._group(
+    return group(
       'playback',
       '',
       html`<div class="boxed-list">
@@ -541,7 +490,7 @@ export class PreferencesDialog extends AppDialog {
     );
   }
   private _renderAppearance() {
-    return this._group(
+    return group(
       'appearance',
       '',
       html`<div class="boxed-list">
@@ -559,7 +508,7 @@ export class PreferencesDialog extends AppDialog {
   private _renderLayout() {
     const wide = this.wide.browse;
     const note = (text: string) => (wide ? text : `${text}. ${NEEDS_WIDER}`);
-    return this._group(
+    return group(
       'layout',
       'Layout',
       html`<div class="boxed-list">
@@ -584,7 +533,7 @@ export class PreferencesDialog extends AppDialog {
     const visual = Boolean(this.settings?.visual);
     const wide = this.wide.nowPlaying;
     const note = (text: string) => (wide ? text : `${text}. ${NEEDS_WIDER}`);
-    return this._group(
+    return group(
       'now-playing',
       'Now playing',
       html`<div class="boxed-list">
@@ -615,7 +564,7 @@ export class PreferencesDialog extends AppDialog {
     );
   }
   private _renderUpcomingReleases() {
-    return this._group(
+    return group(
       'releases',
       'Upcoming releases',
       html`<div class="boxed-list">
@@ -625,11 +574,11 @@ export class PreferencesDialog extends AppDialog {
     );
   }
   private _renderDevice() {
-    return this._group(
+    return group(
       'device',
       'This device',
       html`<div class="boxed-list">
-        ${this._actionRow(
+        ${actionRow(
           'Album art cache',
           'Remove all album art stored on this device',
           html`<button

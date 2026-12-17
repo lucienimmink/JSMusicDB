@@ -23,7 +23,7 @@ import '../track/track';
 import { styleMap } from 'lit/directives/style-map.js';
 import type { Track } from '../musicdb';
 import { formatDuration } from '../../utils/time';
-import { totalDuration } from '../../utils/album-info';
+import { artistName, totalDuration } from '../../utils/album-info';
 
 const DUMMY_ALBUM = {
   dummy: true,
@@ -144,10 +144,7 @@ export class AlbumDetails extends LitElement {
     return html`<div class="details">
       <h2><span>${this.albumDetails?.name}</span></h2>
       <h3>
-        ${
-          this.albumDetails?.artist?.albumArtist ||
-          this.albumDetails?.artist?.name
-        }
+        ${artistName(this.albumDetails?.artist)}
         ${
           this.albumDetails?.type === 'mp4' ||
           this.albumDetails?.type === 'flac'
@@ -190,10 +187,7 @@ export class AlbumDetails extends LitElement {
         }
         <div class="container ${this.albumDetails?.dummy ? 'dummy ' : ''}">
           <album-art
-            artist="${
-              this.albumDetails?.artist?.albumArtist ||
-              this.albumDetails?.artist?.name
-            }"
+            artist="${artistName(this.albumDetails?.artist)}"
             album="${this.albumDetails?.name}"
             mbid="${this.albumDetails?.mbid}"
             ?static=${true}
@@ -205,10 +199,7 @@ export class AlbumDetails extends LitElement {
           ></album-art>
           <album-art-overlay
             exportparts="album-art"
-            artist="${
-              this.albumDetails?.artist?.albumArtist ||
-              this.albumDetails?.artist?.name
-            }"
+            artist="${artistName(this.albumDetails?.artist)}"
             album="${this.albumDetails?.name}"
             mbid="${this.albumDetails?.mbid}"
           ></album-art-overlay>

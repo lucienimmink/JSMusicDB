@@ -30,6 +30,7 @@ import {
   slideInClass,
   type SlideDirection,
 } from '../../utils/animations';
+import { artistName } from '../../utils/album-info';
 
 interface NowPlayingViewModel {
   titleKey: number;
@@ -71,7 +72,7 @@ const renderBackdrop = (track: Track) =>
       transparent
       no-lazy
       .album=${track.album.name}
-      .artist=${track.album.artist.albumArtist || track.album.artist.name}
+      .artist=${artistName(track.album.artist)}
       .src=${localArtUrl(track)}
     ></album-art>
   </div>`;
@@ -112,7 +113,7 @@ const renderArt = (
       transparent
       no-lazy
       .album=${track.album.name}
-      .artist=${track.album.artist.albumArtist || track.album.artist.name}
+      .artist=${artistName(track.album.artist)}
       .mbid=${track.album.mbid}
       .src=${localArtUrl(track)}
       part=${position === 'current' ? 'np-art' : nothing}
@@ -124,10 +125,7 @@ const renderArt = (
             <album-art
               part="np-art"
               .album=${player.track.album.name}
-              .artist=${
-                player.track.album.artist.albumArtist ||
-                player.track.album.artist.name
-              }
+              .artist=${artistName(player.track.album.artist)}
               .mbid=${player.track.album.mbid}
               .src=${localArtUrl(player.track)}
               dimension="${player.modalDimension}"

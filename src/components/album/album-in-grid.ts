@@ -7,6 +7,7 @@ import panel from '../../styles/panel';
 import frostedGlass from '../../styles/frosted-glass';
 import gridItem from '../../styles/grid-item';
 import albumArtTransition from '../../styles/album-art-transition';
+import { artistName } from '../../utils/album-info';
 
 @customElement('album-in-grid')
 export class AlbumInGrid extends LitElement {
@@ -38,10 +39,7 @@ export class AlbumInGrid extends LitElement {
                 <div class="panel ${this.home ? 'panel-home' : ''}">
                   <album-art
                     part="album-art"
-                    artist=${ifDefined(
-                      this.album?.artist?.albumArtist ||
-                        this.album?.artist?.name,
-                    )}
+                    artist=${ifDefined(artistName(this.album?.artist) || undefined)}
                     album="${this.album.name}"
                     mbid="${this.album.mbid}"
                   ></album-art>

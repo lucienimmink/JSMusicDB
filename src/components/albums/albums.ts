@@ -19,6 +19,7 @@ import musicdb from '../musicdb';
 import '../jump-list/jump-list';
 import type { JumpEvent, JumpList } from '../jump-list/jump-list';
 import type { Album, Artist, Letter } from '../musicdb';
+import { artistName } from '../../utils/album-info';
 
 interface ArtistHeader {
   header: string;
@@ -39,7 +40,7 @@ export class LetterNav extends LitElement {
           .sortAndReturnArtistsBy('sortName', 'asc')
           .flatMap((artist: Artist): AlbumListItem[] => [
             {
-              header: artist.albumArtist || artist.name,
+              header: artistName(artist),
               albums: artist.albums.length,
               id: artist.letter.letter,
             },

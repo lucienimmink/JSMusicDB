@@ -14,6 +14,7 @@ import './../app-link/app-link';
 import albumArtTransition from '../../styles/album-art-transition';
 import type { Album, Artist, Track } from '../musicdb';
 import { formatClock } from '../../utils/time';
+import { artistName } from '../../utils/album-info';
 
 const MAX = 100;
 
@@ -161,13 +162,11 @@ export class SearchNav extends LitElement {
                   }/artist/${artist.escapedName}"
                 >
                   <album-art
-                    artist="${artist.albumArtist || artist.name}"
+                    artist="${artistName(artist)}"
                     mbid="${artist.mbid}"
                   ></album-art>
                   <div class="details">
-                    <span class="artist"
-                      >${artist.albumArtist || artist.name}</span
-                    >
+                    <span class="artist">${artistName(artist)}</span>
                     <span class="small muted"
                       >Albums: ${artist.albums.length}</span
                     >
@@ -201,7 +200,7 @@ export class SearchNav extends LitElement {
                 >
                   <album-art
                     part="album-art"
-                    artist="${album.artist.albumArtist || album.artist.name}"
+                    artist="${artistName(album.artist)}"
                     album="${album.name}"
                     mbid="${album.mbid}"
                   ></album-art>

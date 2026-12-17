@@ -9,9 +9,9 @@ import { LOCALE } from '../../utils/date';
 import { getJwt, getRescan, getServer } from '../../utils/node-mp3stream';
 import { getLastParsed } from '../../utils/settings';
 import { formatDuration } from '../../utils/time';
-import { chevronRightIcon } from '../icons/chevron-right';
 import musicdb from '../musicdb';
 import { announceSubpage } from './subpage-event';
+import { actionRow, group, subpageRow } from './rows';
 
 const NUMBER = new Intl.NumberFormat(LOCALE);
 const SHORT_DATE = new Intl.DateTimeFormat(LOCALE, {
@@ -157,45 +157,30 @@ export class CollectionPreferences extends LitElement {
 
   render() {
     if (this.open) return this.renderStatistics();
-    return html`<section
-      class="preferences-group"
-      aria-labelledby="collection-title"
-    >
-      <header class="group-header">
-        <h3 class="group-title" id="collection-title">Collection</h3>
-      </header>
-      <div class="boxed-list">
-        <button
-          type="button"
-          class="row statistics-row"
-          @click=${() => (this.open = true)}
-        >
-          <span class="row-text">
-            <span class="row-title">Statistics</span>
-            <span class="row-subtitle">${this.summary}</span>
-          </span>
-          <span class="row-suffix">${chevronRightIcon}</span>
-        </button>
-        <div class="row">
-          <span class="row-text">
-            <span class="row-title">Rescan</span>
-            <span class="row-subtitle">
-              Let the server scan all music files again
-            </span>
-          </span>
-          <span class="row-suffix">
-            <button
-              type="button"
-              class="btn btn-secondary"
-              ?disabled=${this.rescanning}
-              @click=${this.rescan}
-            >
-              ${this.rescanning ? 'Rescanning…' : 'Rescan'}
-            </button>
-          </span>
-        </div>
-      </div>
-    </section>`;
+    return group(
+      'collection',
+      'Collection',
+      html`<div class="boxed-list">
+        ${subpageRow(
+          'Statistics',
+          this.summary,
+          () => (this.open = true),
+          'statistics-row',
+        )}
+        ${actionRow(
+          'Rescan',
+          'Let the server scan all music files again',
+          html`<button
+            type="button"
+            class="btn btn-secondary"
+            ?disabled=${this.rescanning}
+            @click=${this.rescan}
+          >
+            ${this.rescanning ? 'Rescanning…' : 'Rescan'}
+          </button>`,
+        )}
+      </div>`,
+    );
   }
 }
 

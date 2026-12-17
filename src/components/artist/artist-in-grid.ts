@@ -6,6 +6,7 @@ import smallMuted from '../../styles/small-muted';
 import panel from '../../styles/panel';
 import frostedGlass from '../../styles/frosted-glass';
 import gridItem from '../../styles/grid-item';
+import { artistName } from '../../utils/album-info';
 
 @customElement('artist-in-grid')
 export class ArtistInGrid extends LitElement {
@@ -25,11 +26,11 @@ export class ArtistInGrid extends LitElement {
               >
                 <div class="panel">
                   <album-art
-                    artist="${this.artist.albumArtist || this.artist.name}"
+                    artist="${artistName(this.artist)}"
                     mbid="${this.artist.mbid}"
                   ></album-art>
                   <div class="panel-info frosted-glass color-type-primary-alt">
-                    <span>${this.artist.albumArtist || this.artist.name}</span>
+                    <span>${artistName(this.artist)}</span>
                     <span class="small muted"
                       >Albums: ${this.artist?.albums?.length}</span
                     >

@@ -32,6 +32,7 @@ import {
 } from '../../api/node-mp3stream/events';
 import './../app-link/app-link';
 import type { Album, Artist } from '../musicdb';
+import { artistName } from '../../utils/album-info';
 
 type ProgressConnection = {
   server: string;
@@ -348,12 +349,12 @@ export class Header extends LitElement {
             href="/letter/${artist.letter.escapedLetter}/artist/${
               artist.escapedName
             }"
-            >${artist.albumArtist || artist.name}</app-link
+            >${artistName(artist)}</app-link
           ></span
         >`;
     }
     if (art) {
-      return html`<span class="title">${art.albumArtist || art.name}</span>`;
+      return html`<span class="title">${artistName(art)}</span>`;
     }
     const query = this.searchQuery;
     if (query) {

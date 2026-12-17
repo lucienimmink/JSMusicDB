@@ -1,5 +1,6 @@
 import type { RankedItem } from '../../utils/history/model';
 import type { Album, Artist, MusicDB } from '../musicdb';
+import { artistName } from '../../utils/album-info';
 
 export type Ranking = 'artists' | 'albums' | 'tracks';
 
@@ -21,8 +22,6 @@ export const artistPath = (artist: Artist) =>
   `/letter/${artist.letter.escapedLetter}/artist/${artist.escapedName}`;
 export const albumPath = (album: Album) =>
   `${artistPath(album.artist)}/album/${album.escapedName}`;
-
-const artistName = (artist: Artist) => artist.albumArtist || artist.name;
 
 const albumArt = (album: Album): ArtFor => ({
   artist: artistName(album.artist),
