@@ -1,0 +1,182 @@
+import type {
+  PanelRenderer,
+  PluginAction,
+  PluginAlbum,
+  PluginArtist,
+  PluginPage,
+  PluginPageAction,
+  PluginSettingsPage,
+} from '../../plugins/api.js';
+import { parsePluginRoute } from './routes';
+import { type Contribution, type PluginEntry } from './types';
+
+/** The extension points on the artist and album pages. */
+export type PageActionPoint = 'artistActions' | 'albumActions';
+
+/** What a plugin added while it was active. */
+export interface Registry {
+  pages: Map<string, PluginPage>;
+  panels: Map<string, PanelRenderer>;
+  actions: Map<string, PluginAction>;
+  artistActions: Map<string, PluginPageAction<PluginArtist>>;
+  albumActions: Map<string, PluginPageAction<PluginAlbum>>;
+  settingsPages: Map<string, PluginSettingsPage>;
+  /** The text under a settings page's row. */
+  subtitles: Map<string, string>;
+  /**
+   * Hidden contributions: an id for home panels and Now playing actions,
+   * `{point}:{id}` for the actions on the artist and album pages, and
+   * `settings:{key}` for settings rows.
+   */
+  hidden: Set<string>;
+}
+
+export const emptyRegistry = (): Registry => ({
+  pages: new Map(),
+  panels: new Map(),
+  actions: new Map(),
+  artistActions: new Map(),
+  albumActions: new Map(),
+  settingsPages: new Map(),
+  subtitles: new Map(),
+  hidden: new Set(),
+});
+
+type PageAction<P extends PageActionPoint> =
+  Registry[P] extends Map<string, infer A> ? A : never;
+
+/** What the contributions are read from: the plugin service's state. */
+export interface ContributionSource {
+  /** Every plugin, in the server's order. */
+  list(): PluginEntry[];
+  entry(id: string): PluginEntry | undefined;
+  /** Whether a plugin may run here. */
+  mayRun(entry: PluginEntry): boolean;
+  /** What a running plugin added, while it runs. */
+  registryOf(id: string): Registry | undefined;
+}
+
+/**
+ * What plugins add to the app, for it to show: the contributions their
+ * manifests list, each with what the running plugin registered for it, and
+ * without those the plugin hid.
+ */
+export class PluginContributions {
+  constructor(private readonly source: ContributionSource) {}
+
+  /** The pages in the manifests of plugins that may run. */
+  pages(): Contribution<{ path: string; title: string; icon?: string }>[] {
+    return this.source
+      .list()
+      .filter(entry => this.source.mayRun(entry))
+      .flatMap(entry =>
+        (entry.plugin.manifest.contributes?.pages ?? []).map(item => ({
+          entry,
+          item,
+        })),
+      );
+  }
+
+  /** The title of a plugin page's route, for the header bar. */
+  pageTitle(route: string): string | undefined {
+    const match = parsePluginRoute(route);
+    if (!match) return undefined;
+    return this.source
+      .entry(match.id)
+      ?.plugin.manifest.contributes?.pages?.find(
+        page => page.path === match.path,
+      )?.title;
+  }
+
+  /** The home panels of running plugins. */
+  homePanels(): Contribution<{
+    id: string;
+    title: string;
+    render: PanelRenderer;
+  }>[] {
+    return this.shown('homePanels', registry => registry.panels).map(
+      ({ entry, item, value }) => ({ entry, item: { ...item, render: value } }),
+    );
+  }
+
+  /** The Now playing buttons of running plugins. */
+  nowPlayingActions(): Contribution<{
+    id: string;
+    title: string;
+    icon?: string;
+    action: PluginAction;
+  }>[] {
+    return this.shown('nowPlayingActions', registry => registry.actions).map(
+      ({ entry, item, value }) => ({ entry, item: { ...item, action: value } }),
+    );
+  }
+
+  /** The buttons of running plugins on the artist or album page. */
+  pageActions<P extends PageActionPoint>(
+    point: P,
+  ): Contribution<{
+    id: string;
+    title: string;
+    icon?: string;
+    action: PageAction<P>;
+  }>[] {
+    return this.shown(
+      point,
+      registry => registry[point] as Map<string, PageAction<P>>,
+      `${point}:`,
+    ).map(({ entry, item, value }) => ({
+      entry,
+      item: { ...item, action: value },
+    }));
+  }
+
+  /** Whether a running plugin hid one of its settings rows. */
+  settingHidden(id: string, key: string) {
+    return !!this.source.registryOf(id)?.hidden.has(`settings:${key}`);
+  }
+
+  /** A running plugin's pages in Preferences, as its manifest lists them. */
+  settingsPages(id: string): {
+    id: string;
+    title: string;
+    subtitle?: string;
+    page: PluginSettingsPage;
+  }[] {
+    const entry = this.source.entry(id);
+    const registry = this.source.registryOf(id);
+    if (!entry || entry.status !== 'active' || !registry) return [];
+    return (entry.plugin.manifest.contributes?.settingsPages ?? []).flatMap(
+      ({ id: page, title }) => {
+        const defined = registry.settingsPages.get(page);
+        if (!defined) return [];
+        const subtitle = registry.subtitles.get(page);
+        return [{ id: page, title, subtitle, page: defined }];
+      },
+    );
+  }
+
+  /**
+   * The items of active plugins' manifests at an extension point that the
+   * plugin registered, without those it hid (by `{hiddenPrefix}{id}`).
+   */
+  private shown<T>(
+    point: 'homePanels' | 'nowPlayingActions' | PageActionPoint,
+    registered: (registry: Registry) => Map<string, T>,
+    hiddenPrefix = '',
+  ) {
+    return this.source
+      .list()
+      .filter(entry => entry.status === 'active')
+      .flatMap(entry => {
+        const registry = this.source.registryOf(entry.plugin.manifest.id);
+        if (!registry) return [];
+        return (entry.plugin.manifest.contributes?.[point] ?? []).flatMap(
+          item => {
+            const value = registered(registry).get(item.id);
+            const hidden = registry.hidden.has(`${hiddenPrefix}${item.id}`);
+            return value && !hidden ? [{ entry, item, value }] : [];
+          },
+        );
+      });
+  }
+}

@@ -3,6 +3,7 @@ import { html, LitElement, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import smallMuted from '../../styles/small-muted';
 import itemInList from '../../styles/item-in-list';
+import { artistName } from '../../utils/album-info';
 
 @customElement('artist-in-list')
 export class AlbumInList extends LitElement {
@@ -23,16 +24,14 @@ export class AlbumInList extends LitElement {
                 }"
               >
                 <album-art
-                  artist="${this.artist.albumArtist || this.artist.name}"
+                  artist="${artistName(this.artist)}"
                   mbid="${this.artist.mbid}"
                   dimension="50"
                   no-lazy
                   static
                 ></album-art>
                 <div class="details">
-                  <span class="artist"
-                    >${this.artist.albumArtist || this.artist.name}</span
-                  >
+                  <span class="artist">${artistName(this.artist)}</span>
                   <span class="small muted"
                     >Albums: ${this.artist?.albums?.length}</span
                   >

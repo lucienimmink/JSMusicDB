@@ -19,6 +19,7 @@ import {
   type DroppedFile,
 } from './files';
 import type { FileTags } from './tag-fields';
+import { artistName } from '../album-info';
 
 /** The details a track is made from, each with where it came from. */
 export type Layer = [FieldSource, FileTags];
@@ -209,8 +210,7 @@ export const sortTracks = (tracks: Track[], folders: string[] = []) => {
   );
 };
 
-const albumArtistOf = (track: Track) =>
-  track.album?.artist?.albumArtist || track.album?.artist?.name || '';
+const albumArtistOf = (track: Track) => artistName(track.album?.artist);
 
 /**
  * The playlist's name: the album, when every track is of one album; else

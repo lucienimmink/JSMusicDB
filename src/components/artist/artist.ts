@@ -10,6 +10,7 @@ import { toPluginArtist } from '../../plugins/convert';
 import '../album/album-in-grid';
 import '../plugins/plugin-page-actions';
 import type { Album } from '../musicdb';
+import { artistName } from '../../utils/album-info';
 
 @customElement('albums-in-artist')
 export class Artist extends LitElement {
@@ -19,7 +20,7 @@ export class Artist extends LitElement {
     task: async ([artist]) => {
       const found = (await musicdb).artists[artist];
       return {
-        name: found ? found.albumArtist || found.name : '',
+        name: found ? artistName(found) : '',
         albums: found?.sortAndReturnAlbumsBy('year', 'asc') ?? [],
         // what plugins' buttons get, made once per artist
         subject: found ? toPluginArtist(found) : undefined,

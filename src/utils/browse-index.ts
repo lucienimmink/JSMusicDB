@@ -1,4 +1,5 @@
 import type { Album } from '../components/musicdb';
+import { artistName } from './album-info';
 
 /**
  * An album artist in the column browser, with their albums. A compilation is
@@ -36,7 +37,7 @@ export const buildBrowseIndex = (albums: Iterable<Album>): BrowseArtist[] => {
       const sortName = artist.sortName || artist.name.toUpperCase();
       entry = {
         key: artist.escapedName,
-        name: artist.albumArtist || artist.name,
+        name: artistName(artist),
         sortName,
         letter: letterOf(sortName),
         albums: [],

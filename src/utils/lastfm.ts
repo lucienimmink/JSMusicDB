@@ -2,6 +2,7 @@ import { del, get, set } from 'idb-keyval';
 import { Encryption } from './encryption';
 import { fetchWithTimeout } from './fetch';
 import { SK } from './lastfm-session';
+import { artistName } from './album-info';
 
 export const LASTFMAPIKEY = import.meta.env.VITE_LASTFM_APIKEY;
 export const LASTFMSECRET = import.meta.env.VITE_LASTFM_SECRET;
@@ -59,10 +60,7 @@ export const getLovedTracks = (user: string) => {
 export const getTrackInfo = (track: any, user: string) => {
   const params = new URLSearchParams();
   params.set('method', 'track.getInfo');
-  params.set(
-    'artist',
-    track.album.artist.albumArtist || track.album.artist.name,
-  );
+  params.set('artist', artistName(track.album.artist));
   params.set('album', track.album.name);
   params.set('track', track.title);
   params.set('api_key', LASTFMAPIKEY);
@@ -143,7 +141,7 @@ export const toggleLoved = async (track: any, isLoved = true) => {
   params.set(
     'api_sig',
     _signTrack(
-      track.album.artist.albumArtist || track.album.artist.name,
+      artistName(track.album.artist),
       track.album.name,
       track.title,
       null,
@@ -151,10 +149,7 @@ export const toggleLoved = async (track: any, isLoved = true) => {
       method,
     ),
   );
-  params.set(
-    'artist',
-    track.album.artist.albumArtist || track.album.artist.name,
-  );
+  params.set('artist', artistName(track.album.artist));
   params.set('album', track.album.name);
   params.set('track', track.title);
   params.set('sk', sk);

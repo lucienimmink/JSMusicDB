@@ -19,7 +19,7 @@ import litMusicdb from './styles/lit-musicdb';
 import { getSK } from './utils/lastfm-session';
 import { isListenBrainzSetUp } from './utils/listenbrainz-session';
 import { launchQueue } from './utils/launch-queue';
-import { carriesFiles, takeDrop } from './utils/drop/files';
+import { DropZone } from './utils/drop/drop-zone';
 import { cdIcon } from './components/icons/cd';
 import { getJwt } from './utils/node-mp3stream';
 import {
@@ -83,15 +83,6 @@ import type { NowPlaying } from './components/now-playing/now-playing';
 const systemDarkMode = window.matchMedia('(prefers-color-scheme: dark)');
 
 const isSearch = (route = '') => route.startsWith('/search/');
-
-/** Whether a modal dialog is open, in the page or any shadow root in it. */
-const modalOpen = (root: Document | ShadowRoot): boolean => {
-  if (root.querySelector('dialog:modal')) return true;
-  for (const element of root.querySelectorAll('*')) {
-    if (element.shadowRoot && modalOpen(element.shadowRoot)) return true;
-  }
-  return false;
-};
 
 /** The sign-in steps, in the order the set-up shows them. */
 const SETUP_STEPS = {
@@ -205,10 +196,11 @@ export class LitMusicdb extends LitElement {
   /** The dialogs loaded so far; each stays in the page once loaded. */
   @state()
   private dialogs: DialogName[] = [];
-  /** Files are dragged over the window: the drop overlay shows. */
-  @state()
-  private dragging = false;
-  private dragEnd: ReturnType<typeof setTimeout> | undefined;
+  /** Files dropped on the window play, once the app is ready. */
+  private readonly dropZone = new DropZone(
+    this,
+    () => this.hasToken && this.hasData && !this.setupStep,
+  );
 
   private listeners: AbortController | undefined;
 
@@ -260,12 +252,6 @@ export class LitMusicdb extends LitElement {
       signal,
     });
     window.addEventListener('keydown', this._handleKeydown, { signal });
-    // capturing: a file drag is the app's before anything in the page sees it
-    const capture = { signal, capture: true };
-    window.addEventListener('dragenter', this._dragOver, capture);
-    window.addEventListener('dragover', this._dragOver, capture);
-    window.addEventListener('dragleave', this._dragLeave, capture);
-    window.addEventListener('drop', this._drop, capture);
     const syncPluginPages = () =>
       (this.pluginPages = this.plugins.pages().length > 0);
     syncPluginPages();
@@ -327,56 +313,6 @@ export class LitMusicdb extends LitElement {
     if (!dialog) return;
     e.preventDefault();
     void this._openDialog(dialog);
-  };
-  /**
-   * Files dragged over the window, to drop and play. Only a drag with files
-   * counts, so dragging text or links works as before, and not while a
-   * modal dialog is open, or before the app is ready. An accepted drag goes
-   * no further than the app, so the page under the overlay never reacts to
-   * it. The overlay goes when the drag leaves the window, is cancelled or is
-   * dropped: not by a timer on dragover, which comes as little as three
-   * times a second while the pointer is still.
-   */
-  private _acceptsDrop(event: DragEvent) {
-    return (
-      carriesFiles(event.dataTransfer) &&
-      this.hasToken &&
-      this.hasData &&
-      !this.setupStep &&
-      !modalOpen(document)
-    );
-  }
-  private _dragOver = (event: DragEvent) => {
-    // asked once a drag, not at every dragover
-    if (!carriesFiles(event.dataTransfer)) return;
-    if (!this.dragging && !this._acceptsDrop(event)) return;
-    event.preventDefault();
-    event.stopPropagation();
-    if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
-    this.dragging = true;
-    clearTimeout(this.dragEnd);
-  };
-  private _dragLeave = (event: DragEvent) => {
-    if (!this.dragging) return;
-    event.stopPropagation();
-    // from one element to the next; only leaving the window has none to go to
-    if (event.relatedTarget) return;
-    // a browser that gives no relatedTarget at all enters again right after
-    clearTimeout(this.dragEnd);
-    this.dragEnd = setTimeout(() => (this.dragging = false), 100);
-  };
-  private _drop = (event: DragEvent) => {
-    clearTimeout(this.dragEnd);
-    const accepted = this.dragging || this._acceptsDrop(event);
-    this.dragging = false;
-    if (!event.dataTransfer || !accepted) return;
-    event.preventDefault();
-    event.stopPropagation();
-    // the items are only there during this handler
-    const pending = takeDrop(event.dataTransfer);
-    void Promise.all([pending, import('./utils/drop/drop')]).then(
-      ([source, drop]) => drop.playDrop(source),
-    );
   };
   private albumArt: string | null = null;
   private _setAlbumArt = (event: AlbumArtEvent) => {
@@ -742,7 +678,7 @@ export class LitMusicdb extends LitElement {
         </div>
         <app-toast></app-toast>
         ${
-          this.dragging
+          this.dropZone.dragging
             ? html`<div class="drop-overlay" aria-hidden="true">
                 <div class="drop-target">
                   ${cdIcon}

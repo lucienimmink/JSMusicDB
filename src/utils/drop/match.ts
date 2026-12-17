@@ -1,6 +1,7 @@
 import type { Album, MusicDB, Track } from '../../components/musicdb';
 import { folderOf } from './files';
 import type { LocalTrack } from '../../components/musicdb/local';
+import { artistName } from '../album-info';
 
 /** A match only counts when the lengths differ by this much at most. */
 export const DURATION_TOLERANCE = 2000;
@@ -31,8 +32,7 @@ export const queryOf = (track: LocalTrack): MatchQuery => {
   return {
     title: own.title,
     trackArtist: own.trackArtist,
-    albumArtist:
-      track.album?.artist?.albumArtist || track.album?.artist?.name || '',
+    albumArtist: artistName(track.album?.artist),
     album: track.album?.name ?? '',
     disc: own.disc,
     number: own.number,

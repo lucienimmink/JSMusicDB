@@ -18,6 +18,7 @@ import { currentDroppedPlaylist, setDroppedPlaylist } from './drop/current';
 import { holdsDroppedFiles, savedPlaylist } from './drop/persist';
 import { getWeeklyJams } from './listenbrainz';
 import { getSettingByName } from './settings';
+import { artistName } from './album-info';
 
 export {
   PAUSE_PLAYER,
@@ -122,7 +123,7 @@ export const playAlbum = async (album: Album, track?: Track) => {
     ? album.tracks.findIndex(albumTrack => albumTrack.id === track.id)
     : 0;
   await setCurrentPlaylist({
-    name: `${album.artist?.albumArtist || album.artist?.name} • ${album.name}`,
+    name: `${artistName(album.artist)} • ${album.name}`,
     tracks: album.tracks,
     index: Math.max(index, 0),
     type: 'album',
@@ -226,7 +227,7 @@ const MAX_ARTISTS_PER_SLOT = 10;
 /** The artist as the library files it: the album artist, not the name of
  * the first track's performer ("Alter Bridge", not "Alter Bridge featuring
  * The Parallax Orchestra"). */
-const albumArtistName = (artist: Artist) => artist.albumArtist || artist.name;
+const albumArtistName = (artist: Artist) => artistName(artist);
 
 const _popularTracksLookup = (mdb: MusicDB) => {
   const cache = new Map<Artist, Promise<Track[] | null>>();
@@ -463,9 +464,7 @@ const _getNewPlaylistForAlbum = async (
   if (!playlist.album) throw new Error('Album playlist without an album');
   const nextAlbum = mdb.getNextAlbum(playlist.album);
   return {
-    name: `${nextAlbum.artist?.albumArtist || nextAlbum.artist?.name} • ${
-      nextAlbum.name
-    }`,
+    name: `${artistName(nextAlbum.artist)} • ${nextAlbum.name}`,
     tracks: nextAlbum.tracks,
     index: 0,
     type: 'album',

@@ -24,6 +24,7 @@ import { pluginIcon } from '../icons/plugin';
 import { ToastEvent } from '../toast/toast-event';
 import { confirmAction } from '../dialog/alert-dialog';
 import type { SettingValue } from '../../plugins/api.js';
+import { entryRow, numberRow, rowText, switchRow } from './rows';
 
 const STATUS: Record<PluginStatus, string> = {
   off: 'Turned off on the server',
@@ -224,15 +225,6 @@ export class PluginsPreferences extends LitElement {
     void this.plugins.value?.setSetting(id, setting.key, value);
   }
 
-  private _rowText(title: string, subtitle?: unknown) {
-    return html`<span class="row-text">
-      <span class="row-title">${title}</span>
-      ${
-        subtitle ? html`<span class="row-subtitle">${subtitle}</span>` : nothing
-      }
-    </span>`;
-  }
-
   private _renderSetting(
     plugins: PluginService,
     id: string,
@@ -243,33 +235,27 @@ export class PluginsPreferences extends LitElement {
     const change = (event: Event) => this._setSetting(id, setting, event);
     switch (setting.type) {
       case 'boolean':
-        return html`<label class="row">
-          ${this._rowText(setting.title, setting.subtitle)}
-          <input
-            name=${name}
-            type="checkbox"
-            role="switch"
-            .checked=${Boolean(value)}
-            @change=${change}
-          />
-        </label>`;
+        return switchRow({
+          name,
+          title: setting.title,
+          subtitle: setting.subtitle,
+          checked: Boolean(value),
+          onChange: change,
+        });
       case 'number':
-        return html`<label class="row">
-          ${this._rowText(setting.title, setting.subtitle)}
-          <input
-            name=${name}
-            type="number"
-            min=${setting.min}
-            max=${setting.max}
-            step=${setting.step ?? 'any'}
-            required
-            .value=${String(value)}
-            @change=${change}
-          />
-        </label>`;
+        return numberRow({
+          name,
+          title: setting.title,
+          subtitle: setting.subtitle,
+          min: setting.min,
+          max: setting.max,
+          step: setting.step ?? 'any',
+          value,
+          onChange: change,
+        });
       case 'choice':
         return html`<label class="row">
-          ${this._rowText(setting.title, setting.subtitle)}
+          ${rowText(setting.title, setting.subtitle)}
           <select name=${name} @change=${change}>
             ${setting.options.map(
               option =>
@@ -280,20 +266,14 @@ export class PluginsPreferences extends LitElement {
           </select>
         </label>`;
       case 'text':
-        return html`<div class="entry-row">
-          <input
-            id=${name}
-            name=${name}
-            type="text"
-            placeholder=" "
-            maxlength=${setting.maxLength ?? 1000}
-            spellcheck="false"
-            autocomplete="off"
-            .value=${String(value ?? '')}
-            @change=${change}
-          />
-          <label for=${name}>${setting.title}</label>
-        </div>`;
+        return entryRow({
+          name,
+          title: setting.title,
+          type: 'text',
+          maxLength: setting.maxLength ?? 1000,
+          value: String(value ?? ''),
+          onChange: change,
+        });
     }
   }
 
@@ -329,7 +309,7 @@ export class PluginsPreferences extends LitElement {
             ></span>`
           : pluginIcon
       }
-      ${this._rowText(
+      ${rowText(
         manifest.name,
         html`<span class=${entry.status === 'failed' ? 'status-failed' : ''}
           >${
@@ -380,7 +360,7 @@ export class PluginsPreferences extends LitElement {
         }
         <div class="boxed-list">
           <div class="row">
-            ${this._rowText(
+            ${rowText(
               about,
               manifest.homepage?.startsWith('https://')
                 ? html`<a
@@ -393,7 +373,7 @@ export class PluginsPreferences extends LitElement {
             )}
           </div>
           <div class="row">
-            ${this._rowText('Status', this._status(entry))}
+            ${rowText('Status', this._status(entry))}
             ${
               entry.status === 'failed'
                 ? html`<span class="row-suffix"
@@ -410,7 +390,7 @@ export class PluginsPreferences extends LitElement {
           ${
             manifest.permissions?.length
               ? html`<div class="row">
-                  ${this._rowText('Asks for', manifest.permissions.join(', '))}
+                  ${rowText('Asks for', manifest.permissions.join(', '))}
                 </div>`
               : nothing
           }
@@ -424,7 +404,7 @@ export class PluginsPreferences extends LitElement {
           ${
             manage
               ? html`<label class="row">
-                  ${this._rowText(
+                  ${rowText(
                     'For everyone',
                     'Everyone who signs in to this server can use it',
                   )}
@@ -438,7 +418,7 @@ export class PluginsPreferences extends LitElement {
               : nothing
           }
           <label class="row">
-            ${this._rowText('On this device', 'Use this plugin here')}
+            ${rowText('On this device', 'Use this plugin here')}
             <input
               type="checkbox"
               role="switch"
@@ -470,7 +450,7 @@ export class PluginsPreferences extends LitElement {
                       data-page=${page.id}
                       @click=${() => this._openPage(id, page.id)}
                     >
-                      ${this._rowText(page.title, page.subtitle)}
+                      ${rowText(page.title, page.subtitle)}
                       <span class="row-suffix">${chevronRightIcon}</span>
                     </button>`,
                 )}
@@ -483,7 +463,7 @@ export class PluginsPreferences extends LitElement {
           ? html`<section class="preferences-group" aria-label="Remove">
               <div class="boxed-list">
                 <div class="row">
-                  ${this._rowText(
+                  ${rowText(
                     'Remove',
                     'Remove it from the server, for everyone',
                   )}
@@ -533,7 +513,7 @@ export class PluginsPreferences extends LitElement {
       </header>
       <div class="boxed-list">
         <div class="row">
-          ${this._rowText(
+          ${rowText(
             'Install a plugin',
             'Upload a plugin zip to the server. It stays off until you turn it on.',
           )}

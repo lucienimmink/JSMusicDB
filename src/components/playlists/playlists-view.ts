@@ -7,6 +7,7 @@ import { numbersTracks, renderTrackInList } from '../track/track-in-list-view';
 import '../drop/upload-action';
 import type { Artist, Track } from '../musicdb';
 import type { Playlist } from '../../utils/player';
+import { artistName } from '../../utils/album-info';
 
 type PlaylistOption = {
   id: string;
@@ -161,7 +162,7 @@ const renderArtistSelector = (view: PlaylistsViewModel) =>
           ${view.artists.map(
             (artist: Artist) =>
               html`<option value="${artist.escapedName}">
-                ${artist.albumArtist || artist.name}
+                ${artistName(artist)}
               </option>`,
           )}
         </select>

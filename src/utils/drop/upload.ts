@@ -12,6 +12,7 @@ import {
   type LocalTrack,
 } from '../../components/musicdb/local';
 import { extension, folderOf } from './files';
+import { artistName } from '../album-info';
 
 /**
  * What an upload sends: the dropped files that are not in the collection,
@@ -110,7 +111,7 @@ export const metadataOf = (
 ): UploadMetadata => {
   const album = track.album;
   const albumFields = defined({
-    albumArtist: album.artist.albumArtist || album.artist.name,
+    albumArtist: artistName(album.artist),
     album: album.name,
     year: album.year ? String(album.year) : undefined,
     genre: track.local.genre,
@@ -294,7 +295,7 @@ export const planReplacement = (
       const metadata = defined({
         title: match.title,
         artist: match.trackArtist,
-        albumArtist: album?.artist?.albumArtist || album?.artist?.name,
+        albumArtist: artistName(album?.artist) || undefined,
         album: album?.name,
         year: album?.year ? String(album.year) : undefined,
         disc: match.disc || undefined,

@@ -1,4 +1,3 @@
-import { createStore, get, set } from 'idb-keyval';
 import {
   getServer,
   installPlugin,
@@ -12,75 +11,31 @@ import type {
   ServerPlugin,
 } from '../api/node-mp3stream/index.js';
 import type {
-  PanelRenderer,
-  PluginAction,
-  PluginAlbum,
-  PluginArtist,
   PluginHost,
   PluginModule,
-  PluginPage,
-  PluginPageAction,
   PluginScrobble,
-  PluginSettingsPage,
   ScrobbleHolder,
   ScrobbleService,
   SettingValue,
 } from '../plugins/api.js';
 import { PLUGIN_API_VERSION } from '../plugins/api.js';
 import { satisfies } from '../plugins/semver.js';
+import {
+  PluginContributions,
+  emptyRegistry,
+  type PageActionPoint,
+  type Registry,
+} from './plugins/contributions';
+import { PluginDeviceState, saveList, savedList } from './plugins/device-state';
+import { ScrobbleHold } from './plugins/scrobble-hold';
+import { message, type PluginEntry, type PluginStatus } from './plugins/types';
 import { TypedEventTarget } from './typed-event-target';
 
-/**
- * Where a plugin is:
- * - `off`: turned off on the server, for everyone. Only plugin managers
- *   see these: for other accounts the server leaves them out of the list,
- *   so turning one off stops it as removing it does;
- * - `device-off`: turned off on this device;
- * - `incompatible`: its `jsmusicdb` range does not include this app;
- * - `idle`: may run, and waits to be loaded;
- * - `loading`, `active`, `failed`.
- */
-export type PluginStatus =
-  | 'off'
-  | 'device-off'
-  | 'incompatible'
-  | 'idle'
-  | 'loading'
-  | 'active'
-  | 'failed';
+export type { PageActionPoint } from './plugins/contributions';
+export { parsePluginRoute, pluginRoute } from './plugins/routes';
+export type { Contribution, PluginEntry, PluginStatus } from './plugins/types';
 
-export interface PluginEntry {
-  plugin: ServerPlugin;
-  /** Where its files are, ending in `/`. */
-  base: string;
-  status: PluginStatus;
-  /** Why it failed to load. */
-  error?: string;
-  /** Loaded from a dev server with loadPlugin(); not on the server. */
-  dev?: boolean;
-}
-
-/** What a plugin added while it was active. */
-interface Registry {
-  pages: Map<string, PluginPage>;
-  panels: Map<string, PanelRenderer>;
-  actions: Map<string, PluginAction>;
-  artistActions: Map<string, PluginPageAction<PluginArtist>>;
-  albumActions: Map<string, PluginPageAction<PluginAlbum>>;
-  settingsPages: Map<string, PluginSettingsPage>;
-  /** The text under a settings page's row. */
-  subtitles: Map<string, string>;
-  /**
-   * Hidden contributions: an id for home panels and Now playing actions,
-   * `{point}:{id}` for the actions on the artist and album pages, and
-   * `settings:{key}` for settings rows.
-   */
-  hidden: Set<string>;
-}
-
-/** The extension points on the artist and album pages. */
-export type PageActionPoint = 'artistActions' | 'albumActions';
-
+/** A plugin while it runs. */
 interface Running {
   controller: AbortController;
   module?: PluginModule;
@@ -92,12 +47,6 @@ interface Running {
 export interface PluginServiceEvents {
   /** The plugins, their state or what they add changed. */
   change: Record<string, never>;
-}
-
-/** What a plugin contributes, with its plugin, for the app to show. */
-export interface Contribution<T> {
-  entry: PluginEntry;
-  item: T;
 }
 
 export interface PluginApi {
@@ -125,32 +74,6 @@ export interface PluginServiceOptions {
 }
 
 const ACTIVATE_TIMEOUT = 10_000;
-const PLUGIN_ROUTE = /^\/plugins\/([a-z0-9-]+)(\/.*)?$/;
-
-const store = () => createStore('jsmusicdb-plugins', 'state');
-const DEVICE_OFF = 'device-off';
-const SETTINGS = 'settings';
-const LIST = 'list';
-
-interface CachedList {
-  server: string;
-  list: PluginList | null;
-}
-/** The list this device saw last, for when the server cannot be reached. */
-const saveList = async (cached: CachedList) => {
-  try {
-    await set(LIST, cached, store());
-  } catch {
-    // only a cache
-  }
-};
-const savedList = async () => {
-  try {
-    return await get<CachedList>(LIST, store());
-  } catch {
-    return undefined;
-  }
-};
 
 const idle = (work: () => void) => {
   if ('requestIdleCallback' in globalThis) {
@@ -158,20 +81,6 @@ const idle = (work: () => void) => {
   } else {
     setTimeout(work, 1000);
   }
-};
-
-const message = (error: unknown) =>
-  error instanceof Error ? error.message : String(error);
-
-/** The route of a plugin's page: /plugins/{id}{path}. */
-export const pluginRoute = (id: string, path = '/') =>
-  `/plugins/${id}${path === '/' ? '' : path}`;
-
-/** The plugin id and page path of a route, or null. */
-export const parsePluginRoute = (route: string) => {
-  const match = PLUGIN_ROUTE.exec(route.split(/[?#]/)[0]);
-  if (!match) return null;
-  return { id: match[1], path: match[2] && match[2] !== '/' ? match[2] : '/' };
 };
 
 /**
@@ -183,8 +92,16 @@ export class PluginService extends TypedEventTarget<PluginServiceEvents> {
   private readonly entries = new Map<string, PluginEntry>();
   private readonly running = new Map<string, Running>();
   private readonly loading = new Map<string, Promise<void>>();
-  private deviceOff = new Set<string>();
-  private values: Record<string, Record<string, SettingValue>> = {};
+  private readonly device = new PluginDeviceState();
+  private readonly contributions = new PluginContributions({
+    list: () => this.list(),
+    entry: id => this.entry(id),
+    mayRun: entry => this.mayRun(entry),
+    registryOf: id => this.running.get(id)?.registry,
+  });
+  private readonly scrobbleHold = new ScrobbleHold(
+    id => this.entries.get(id)?.plugin.manifest.name,
+  );
   private server: string | undefined;
   private refreshing: Promise<void> | undefined;
   private refreshAgain = false;
@@ -242,7 +159,7 @@ export class PluginService extends TypedEventTarget<PluginServiceEvents> {
   }
 
   private async _refresh() {
-    await this._loadDeviceState();
+    await this.device.load();
     const server = await this.options.api.server();
     if (server !== this.server) await this.reset();
     this.server = server;
@@ -336,7 +253,7 @@ export class PluginService extends TypedEventTarget<PluginServiceEvents> {
   private blockedStatus(entry: PluginEntry): PluginStatus | null {
     const { manifest, enabled } = entry.plugin;
     if (!enabled) return 'off';
-    if (this.deviceOff.has(manifest.id)) return 'device-off';
+    if (this.device.isOff(manifest.id)) return 'device-off';
     if (!satisfies(PLUGIN_API_VERSION, manifest.jsmusicdb))
       return 'incompatible';
     return null;
@@ -378,16 +295,7 @@ export class PluginService extends TypedEventTarget<PluginServiceEvents> {
     const controller = new AbortController();
     const running: Running = {
       controller,
-      registry: {
-        pages: new Map(),
-        panels: new Map(),
-        actions: new Map(),
-        artistActions: new Map(),
-        albumActions: new Map(),
-        settingsPages: new Map(),
-        subtitles: new Map(),
-        hidden: new Set(),
-      },
+      registry: emptyRegistry(),
       events: new EventTarget(),
     };
     this.running.set(id, running);
@@ -481,18 +389,6 @@ export class PluginService extends TypedEventTarget<PluginServiceEvents> {
     this.emit('change', {});
   }
 
-  /** The pages in the manifests of plugins that may run. */
-  pages(): Contribution<{ path: string; title: string; icon?: string }>[] {
-    return this.list()
-      .filter(entry => this.mayRun(entry))
-      .flatMap(entry =>
-        (entry.plugin.manifest.contributes?.pages ?? []).map(item => ({
-          entry,
-          item,
-        })),
-      );
-  }
-
   /** A plugin's page at `path`, loading the plugin when it has not. */
   async page(id: string, path: string) {
     const entry = this.entries.get(id);
@@ -515,215 +411,72 @@ export class PluginService extends TypedEventTarget<PluginServiceEvents> {
     return { entry, title: contribution.title, page };
   }
 
-  /** The title of a plugin page's route, for the header bar. */
-  pageTitle(route: string): string | undefined {
-    const match = parsePluginRoute(route);
-    if (!match) return undefined;
-    const entry = this.entries.get(match.id);
-    return entry?.plugin.manifest.contributes?.pages?.find(
-      page => page.path === match.path,
-    )?.title;
+  // what the app shows of them: see PluginContributions
+  pages() {
+    return this.contributions.pages();
   }
-
-  /** The home panels of running plugins. */
-  homePanels(): Contribution<{
-    id: string;
-    title: string;
-    render: PanelRenderer;
-  }>[] {
-    return this.items('homePanels', (registry, id) => registry.panels.get(id))
-      .filter(({ entry, item }) => !this.registryOf(entry)?.hidden.has(item.id))
-      .map(({ entry, item, value }) => ({
-        entry,
-        item: { ...item, render: value },
-      }));
+  pageTitle(route: string) {
+    return this.contributions.pageTitle(route);
   }
-
-  /** The Now playing buttons of running plugins, without the hidden ones. */
-  nowPlayingActions(): Contribution<{
-    id: string;
-    title: string;
-    icon?: string;
-    action: PluginAction;
-  }>[] {
-    return this.items('nowPlayingActions', (registry, id) =>
-      registry.actions.get(id),
-    )
-      .filter(({ entry, item }) => !this.registryOf(entry)?.hidden.has(item.id))
-      .map(({ entry, item, value }) => ({
-        entry,
-        item: { ...item, action: value },
-      }));
+  homePanels() {
+    return this.contributions.homePanels();
   }
-
-  /** The buttons of running plugins on the artist or album page. */
-  pageActions<P extends PageActionPoint>(
-    point: P,
-  ): Contribution<{
-    id: string;
-    title: string;
-    icon?: string;
-    action: Registry[P] extends Map<string, infer A> ? A : never;
-  }>[] {
-    return this.items(point, (registry, id) => registry[point].get(id))
-      .filter(
-        ({ entry, item }) =>
-          !this.registryOf(entry)?.hidden.has(`${point}:${item.id}`),
-      )
-      .map(({ entry, item, value }) => ({
-        entry,
-        item: {
-          ...item,
-          action: value as Registry[P] extends Map<string, infer A> ? A : never,
-        },
-      }));
+  nowPlayingActions() {
+    return this.contributions.nowPlayingActions();
   }
-
-  /** Whether a running plugin hid one of its settings rows. */
+  pageActions<P extends PageActionPoint>(point: P) {
+    return this.contributions.pageActions(point);
+  }
   settingHidden(id: string, key: string) {
-    return !!this.running.get(id)?.registry.hidden.has(`settings:${key}`);
+    return this.contributions.settingHidden(id, key);
+  }
+  settingsPages(id: string) {
+    return this.contributions.settingsPages(id);
   }
 
-  /** A running plugin's pages in Preferences, as its manifest lists them. */
-  settingsPages(id: string): {
-    id: string;
-    title: string;
-    subtitle?: string;
-    page: PluginSettingsPage;
-  }[] {
-    const entry = this.entries.get(id);
-    const registry = this.running.get(id)?.registry;
-    if (!entry || entry.status !== 'active' || !registry) return [];
-    return (entry.plugin.manifest.contributes?.settingsPages ?? []).flatMap(
-      ({ id: page, title }) => {
-        const defined = registry.settingsPages.get(page);
-        return defined
-          ? [
-              {
-                id: page,
-                title,
-                subtitle: registry.subtitles.get(page),
-                page: defined,
-              },
-            ]
-          : [];
-      },
-    );
-  }
-
-  // --- held-back scrobbles ---------------------------------------------------
-
-  private holder:
-    { id: string; signal: AbortSignal; holder: ScrobbleHolder } | undefined;
+  // --- held-back scrobbles: see ScrobbleHold -------------------------------
 
   /** Called by the host: a plugin holds scrobbles back until it stops. */
   holdScrobbles(id: string, signal: AbortSignal, holder: ScrobbleHolder) {
-    const current = this.holder;
-    if (current && !current.signal.aborted && current.id !== id) {
-      const name = this.entries.get(current.id)?.plugin.manifest.name;
-      throw new Error(`${name ?? current.id} holds scrobbles back already`);
-    }
-    this.holder = { id, signal, holder };
-  }
-
-  private activeHolder() {
-    const current = this.holder;
-    if (!current || current.signal.aborted) return undefined;
-    return current.holder;
+    this.scrobbleHold.set(id, signal, holder);
   }
 
   /**
    * The services, of those given, that a plugin holds this scrobble back
-   * from. The player asks as it scrobbles; a plugin that throws holds
-   * nothing back.
+   * from. The player asks as it scrobbles.
    */
-  heldServices(
-    scrobble: PluginScrobble,
-    linked: ScrobbleService[],
-  ): ScrobbleService[] {
-    const holder = this.activeHolder();
-    if (!holder || !linked.length) return [];
-    try {
-      const asked = holder.services(structuredClone(scrobble));
-      return Array.isArray(asked)
-        ? linked.filter(service => asked.includes(service))
-        : [];
-    } catch (error) {
-      console.error('Holding back a scrobble failed:', error);
-      return [];
-    }
+  heldServices(scrobble: PluginScrobble, linked: ScrobbleService[]) {
+    return this.scrobbleHold.services(scrobble, linked);
   }
 
   /** Hands a held-back scrobble to the plugin; rejects when it cannot. */
-  async hold(scrobble: PluginScrobble, services: ScrobbleService[]) {
-    const holder = this.activeHolder();
-    if (!holder) throw new Error('No plugin holds scrobbles back');
-    await holder.hold(structuredClone(scrobble), [...services]);
+  hold(scrobble: PluginScrobble, services: ScrobbleService[]) {
+    return this.scrobbleHold.hold(scrobble, services);
   }
 
-  private registryOf(entry: PluginEntry) {
-    return this.running.get(entry.plugin.manifest.id)?.registry;
-  }
-
-  private items<T>(
-    point: 'homePanels' | 'nowPlayingActions' | PageActionPoint,
-    lookup: (registry: Registry, id: string) => T | undefined,
-  ) {
-    return this.list()
-      .filter(entry => entry.status === 'active')
-      .flatMap(entry => {
-        const registry = this.registryOf(entry);
-        return (entry.plugin.manifest.contributes?.[point] ?? []).flatMap(
-          item => {
-            const value = registry && lookup(registry, item.id);
-            return value ? [{ entry, item, value }] : [];
-          },
-        );
-      });
-  }
-
-  // --- this device ---------------------------------------------------------
-
-  private deviceLoaded: Promise<void> | undefined;
-  private _loadDeviceState() {
-    return (this.deviceLoaded ??= (async () => {
-      try {
-        const [off, values] = await Promise.all([
-          get<string[]>(DEVICE_OFF, store()),
-          get<Record<string, Record<string, SettingValue>>>(SETTINGS, store()),
-        ]);
-        this.deviceOff = new Set(off ?? []);
-        this.values = values ?? {};
-      } catch (error) {
-        console.error('Unable to read plugin state:', error);
-      }
-    })());
-  }
+  // --- this device -----------------------------------------------------------
 
   /** Whether a plugin is on for this device. */
   onThisDevice(id: string) {
-    return !this.deviceOff.has(id);
+    return !this.device.isOff(id);
   }
 
   /** Turns a plugin on or off for this device only. */
   async setOnThisDevice(id: string, on: boolean) {
-    await this._loadDeviceState();
-    if (on) this.deviceOff.delete(id);
-    else this.deviceOff.add(id);
-    await set(DEVICE_OFF, [...this.deviceOff], store());
+    await this.device.setOn(id, on);
     const entry = this.entries.get(id);
-    if (entry) {
-      await this.settle(entry);
-      this.emit('change', {});
-      if (on) await this.activate(id);
-    }
+    if (!entry) return;
+    await this.settle(entry);
+    this.emit('change', {});
+    if (on) await this.activate(id);
   }
 
-  /** A plugin's setting: the stored value, or the manifest's default. */
+  /** A plugin's setting: the value set here, or the manifest's default. */
   setting(id: string, key: string): SettingValue | undefined {
-    const stored = this.values[id]?.[key];
-    if (stored !== undefined) return stored;
-    return this.settingsOf(id).find(setting => setting.key === key)?.default;
+    return (
+      this.device.value(id, key) ??
+      this.settingsOf(id).find(setting => setting.key === key)?.default
+    );
   }
 
   /** All of a plugin's settings, with their defaults. */
@@ -738,12 +491,7 @@ export class PluginService extends TypedEventTarget<PluginServiceEvents> {
   }
 
   async setSetting(id: string, key: string, value: SettingValue) {
-    await this._loadDeviceState();
-    this.values = {
-      ...this.values,
-      [id]: { ...this.values[id], [key]: value },
-    };
-    await set(SETTINGS, this.values, store());
+    await this.device.setValue(id, key, value);
     this.running
       .get(id)
       ?.events.dispatchEvent(
@@ -796,7 +544,7 @@ export class PluginService extends TypedEventTarget<PluginServiceEvents> {
     const response = await fetch(new URL('plugin.json', base));
     if (!response.ok) throw new Error(`No plugin.json at ${base}`);
     const manifest = (await response.json()) as PluginManifest;
-    await this._loadDeviceState();
+    await this.device.load();
     await this.deactivate(manifest.id);
     const entry: PluginEntry = {
       plugin: {

@@ -1,0 +1,47 @@
+import { localArtUrl } from '../../utils/drop/art';
+import type { Track } from '../musicdb';
+
+export interface MediaSessionActions {
+  togglePlayPause(): void;
+  stop(): void;
+  previous(): void;
+  next(): void;
+}
+
+/** The system's media keys and controls act on the player. */
+export const handleMediaSession = (actions: MediaSessionActions) => {
+  const { mediaSession } = navigator;
+  mediaSession.setActionHandler('play', () => actions.togglePlayPause());
+  mediaSession.setActionHandler('pause', () => actions.togglePlayPause());
+  mediaSession.setActionHandler('stop', () => actions.stop());
+  mediaSession.setActionHandler('previoustrack', () => actions.previous());
+  mediaSession.setActionHandler('nexttrack', () => actions.next());
+};
+
+/**
+ * What the system shows of the playing track, art or not. The art is the
+ * image the Cloudinary URL fetches: full size, not the player's thumbnail.
+ * Art that came with a dropped file is its own object URL.
+ */
+export const mediaMetadata = (track: Track, art: string) => {
+  const original = art.lastIndexOf('https://');
+  const local = localArtUrl(track);
+  return new MediaMetadata({
+    title: track.title,
+    artist: track.trackArtist,
+    album: track.album?.name ?? '',
+    artwork: local
+      ? [{ src: local }]
+      : original === -1
+        ? []
+        : [{ src: art.slice(original) }],
+  });
+};
+
+/** Where the system shows the track is, in seconds. */
+export const showPosition = (position: number, duration: number) => {
+  navigator.mediaSession.setPositionState({
+    duration,
+    position: Math.min(position, duration),
+  });
+};
