@@ -56,6 +56,10 @@ export default css`
     app-link:active .row {
       background-color: var(--active-bg);
     }
+    /* the speaker while the queue plays, like AdwTabPage's indicator icon */
+    .playing [aria-hidden] {
+      display: flex;
+    }
     .playing svg {
       width: 1rem;
       opacity: var(--dim-opacity);

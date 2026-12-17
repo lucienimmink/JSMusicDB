@@ -68,12 +68,15 @@ export class LetterNav extends LitElement {
   @state()
   newPlaylistLength = 0;
   currentPlaylistId = '';
+  @state()
+  playing = false;
   private syncedPlaylist: unknown = null;
   private syncedTrackState = '';
   private readonly playback = new ServiceConsumer(
     this,
     playerContext,
     (playback, signal) => {
+      this.playing = !!playback.currentTrack?.isPlaying;
       playback.on('track-update', update => this._update(update), { signal });
       playback.on('playlist-loading', () => this._loadPlaylist(), { signal });
       playback.on('playlist-loaded', () => void this._loadedPlaylist(), {
@@ -238,6 +241,7 @@ export class LetterNav extends LitElement {
     );
   };
   _update({ track: current }: PlayerTrackUpdate) {
+    this.playing = !!current?.isPlaying;
     const syncedState = `${current?.id}|${current?.isPlaying}|${current?.isPaused}`;
     if (
       this.playlist === this.syncedPlaylist &&
@@ -337,6 +341,7 @@ export class LetterNav extends LitElement {
       max: this.max,
       playlistId: this.playlistId,
       currentPlaylistId: this.currentPlaylistId,
+      playing: this.playing,
       playlist: this.playlist,
       showStartArtistSelection: this.showStartArtistSelection,
       artists: this.artists,
