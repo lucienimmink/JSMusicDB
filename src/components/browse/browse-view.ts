@@ -90,6 +90,11 @@ interface DiscHeading {
   kind: 'disc';
   disc: number;
 }
+/** A selection on its way from the router: the artist or album key. */
+interface Awaited {
+  property: 'artist' | 'album';
+  value: string;
+}
 type ArtistItem = BrowseArtist | LetterHeading;
 type TrackItem = Track | DiscHeading;
 
@@ -183,7 +188,7 @@ export class BrowseView extends LitElement {
    * The column to focus after the next render, or once the selection it
    * waits for has come back from the router.
    */
-  private focusAfter?: { column: Column; waitFor?: 'artist' | 'album' };
+  private focusAfter?: { column: Column; waitFor?: Awaited };
   /** Whether to follow the playing track: select and show it. */
   private followTrack: boolean = DEFAULT_SETTINGS.followTrack;
   /** The playing track to show once its album is selected and rendered. */
@@ -326,6 +331,7 @@ export class BrowseView extends LitElement {
     if (!this.index.value) return;
     this._applyFocus(changed);
     this._revealPendingTrack(changed);
+    this._revealAfterClearedFilter(changed);
     if (!this.revealSelection) return;
     this.revealSelection = false;
     this._syncActive();
@@ -482,19 +488,19 @@ export class BrowseView extends LitElement {
    * Selects or plays the item. Returns the selection the router will change,
    * if any: the next column shows once it has.
    */
-  private _activate(column: Column, index: number) {
+  private _activate(column: Column, index: number): Awaited | undefined {
     this.active = { ...this.active, [column]: index };
     if (column === 'artists') {
       const item = this.artistItems[index];
       if (!item || isLetter(item) || item.key === this.artist) return;
       this._selectArtist(item);
-      return 'artist';
+      return { property: 'artist', value: item.key };
     }
     if (column === 'albums') {
       const album = this.albums[index];
       if (!album || album.escapedName === this.album) return;
       this._selectAlbum(album);
-      return 'album';
+      return { property: 'album', value: album.escapedName };
     }
     const item = this.trackItems[index];
     if (item && !isDisc(item)) void this._playTrack(item);
@@ -539,6 +545,7 @@ export class BrowseView extends LitElement {
   }
 
   private _onKeydown(column: Column, event: KeyboardEvent) {
+    this._cancelFocus();
     const model = this._model(column);
     // up from the first row goes to the column's filter
     if (
@@ -590,6 +597,7 @@ export class BrowseView extends LitElement {
   }
 
   private _setFilter(column: FilterColumn, value: string) {
+    this._cancelFocus();
     this.filter = { ...this.filter, [column]: value };
   }
 
@@ -626,6 +634,22 @@ export class BrowseView extends LitElement {
     }
   }
 
+  /**
+   * Emptying a filter brings back the whole list, scrolled wherever it
+   * was: the selection shows again, in the middle of its column.
+   */
+  private _revealAfterClearedFilter(changed: PropertyValues<this>) {
+    const before = (changed as Map<PropertyKey, unknown>).get('filter') as
+      Record<FilterColumn, string> | undefined;
+    if (!before) return;
+    for (const column of ['artists', 'albums'] as const) {
+      const index = this.active[column];
+      if (before[column] && !this.filter[column] && index >= 0) {
+        this._reveal(column, index, 'center');
+      }
+    }
+  }
+
   private _renderFilter(column: FilterColumn, label: string, disabled = false) {
     return html`<div class="filter">
       ${searchIcon}
@@ -655,14 +679,29 @@ export class BrowseView extends LitElement {
    * way, once the router has set it: before that the column still shows the
    * previous artist's albums or album's tracks.
    */
-  private _focusColumn(column: Column, waitFor?: 'artist' | 'album') {
+  private _focusColumn(column: Column, waitFor?: Awaited) {
     this.focusAfter = { column, waitFor };
     this.requestUpdate();
   }
 
+  /**
+   * The user went on to something else (typed in a filter, pressed a key in
+   * a list, clicked): a focus still waiting for the router is dropped, or it
+   * would take the focus away from them once the selection comes.
+   */
+  private _cancelFocus() {
+    this.focusAfter = undefined;
+  }
+
   private _applyFocus(changed: PropertyValues<this>) {
     const focus = this.focusAfter;
-    if (!focus || (focus.waitFor && !changed.has(focus.waitFor))) return;
+    if (!focus) return;
+    const { waitFor } = focus;
+    if (waitFor && this[waitFor.property] !== waitFor.value) {
+      // the router went elsewhere (Back, the playing track): not ours
+      if (changed.has(waitFor.property)) this.focusAfter = undefined;
+      return;
+    }
     this.focusAfter = undefined;
     const { column } = focus;
     if (this.active[column] < 0) {
@@ -680,7 +719,7 @@ export class BrowseView extends LitElement {
     behavior: ScrollBehavior = 'auto',
   ) {
     if (column === 'artists') {
-      this._revealArtist(index, { block, behavior });
+      void this._revealArtist(index, { block, behavior });
       return;
     }
     this.renderRoot
@@ -691,22 +730,28 @@ export class BrowseView extends LitElement {
   /** A reveal of an artist that waits for the virtualizer to know it. */
   private artistReveal?: AbortController;
   /**
-   * Scrolls an artist into view. The virtualizer takes new items only once
-   * its layout has loaded, some updates after it is given them: on opening
-   * the page it does not know the row yet. Then it reveals the row as soon
-   * as the virtualizer lays out its rows (rangeChanged).
+   * Scrolls an artist into view. The virtualizer takes new items in its own
+   * update, after this one: until then it knows the rows from before, such
+   * as those a filter left. And it takes them only once its layout has
+   * loaded, some updates later: on opening the page, or when the list comes
+   * back after no artist matched, it does not know the row yet. Then it
+   * reveals the row as soon as the virtualizer lays out its rows
+   * (rangeChanged).
    */
-  private _revealArtist(index: number, options: ScrollIntoViewOptions) {
+  private async _revealArtist(index: number, options: ScrollIntoViewOptions) {
     this.artistReveal?.abort();
-    this.artistReveal = undefined;
-    const list = this.artistList;
-    if (!list) return;
-    if (list.element(index)) {
-      list.element(index)?.scrollIntoView(options);
-      return;
-    }
     const pending = new AbortController();
     this.artistReveal = pending;
+    const list = this.artistList;
+    if (!list) return;
+    await list.updateComplete;
+    if (pending.signal.aborted) return;
+    const row = list.element(index);
+    if (row) {
+      pending.abort();
+      row.scrollIntoView(options);
+      return;
+    }
     list.addEventListener(
       'rangeChanged',
       () => {
@@ -1117,6 +1162,7 @@ export class BrowseView extends LitElement {
     return html`<div
         class="columns"
         style=${styleMap({ '--split': String(this.split) })}
+        @pointerdown=${this._cancelFocus}
       >
         ${this._renderArtists()} ${this._renderAlbums()} ${this._renderTracks()}
       </div>
