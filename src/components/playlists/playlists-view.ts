@@ -1,6 +1,6 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import { nowPlayingIcon } from '../icons/now-playing';
+import { speakerIcon } from '../icons/speaker';
 import { playlistsIcon } from '../icons/playlists';
 import { redoIcon } from '../icons/redo';
 import { numbersTracks, renderTrackInList } from '../track/track-in-list-view';
@@ -22,6 +22,8 @@ interface PlaylistsViewModel {
   max: number;
   playlistId: string;
   currentPlaylistId: string;
+  /* the queue is audible: its sidebar row shows a speaker */
+  playing: boolean;
   playlist: Playlist | null;
   showStartArtistSelection: boolean;
   artists: Artist[];
@@ -82,7 +84,7 @@ const rowText = (title: unknown, subtitle?: unknown) =>
     ${subtitle ? html`<span class="row-subtitle">${subtitle}</span>` : nothing}
   </span>`;
 
-/* A row of the navigation sidebar; the current playlist plays */
+/* A row of the navigation sidebar; the queue's shows a speaker while it plays */
 const renderPlaylistOption = (
   view: PlaylistsViewModel,
   { id, label }: PlaylistOption,
@@ -97,9 +99,10 @@ const renderPlaylistOption = (
       <span class="row">
         ${rowText(label)}
         ${
-          id === 'current'
+          id === 'current' && view.playing
             ? html`<span class="row-suffix playing" title="Playing"
-                >${nowPlayingIcon}</span
+                ><span aria-hidden="true">${speakerIcon}</span
+                ><span class="sr-only">, playing</span></span
               >`
             : nothing
         }
