@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A parametric equalizer, in Preferences › Playback › Sound › Equalizer:
+  bands of any type, frequency, Q and gain, added and removed as in Easy
+  Effects, with a graph of the curve and an automatic preamp. Presets can
+  be imported from Equalizer APO and AutoEQ (`ParametricEQ.txt`) files, and
+  exported as them.
+- A balance control, in Preferences › Playback › Sound.
+- Plugins can read and change the equalizer with `host.equalizer`, with the
+  `equalizer:read` and `equalizer:write` permissions. The plugin
+  [Loudness](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/loudness) uses it.
 - Ctrl+O opens files to play and Shift+Ctrl+O a folder, as _Open Files…_
   and _Open Folder…_ in the main menu do (⌘ on a Mac).
 

@@ -10,12 +10,15 @@ in the [plugin plan](PLUGINS-PLAN.md); the server side is in
 [PLUGINS-SERVER.md](PLUGINS-SERVER.md) and the endpoints in
 [PLUGINS-API-SPEC.md](PLUGINS-API-SPEC.md).
 
-Two complete examples are in [`examples/plugins/`](../examples/plugins/):
+Working plugins, and the tools to validate, test and build them, are in the
+[jsmusicdb-plugins](https://github.com/lucienimmink/jsmusicdb-plugins) repository:
 
 - **starter**: a page, a home panel, a Now playing button, settings and
   storage.
 - **webhook-scrobbler**: no UI at all; it listens to scrobbles and posts them
   to a URL from its settings.
+- **loudness**: the equalizer, switched from a Now playing button.
+- **biography** and **manual-scrobbling**: complete plugins, with tests.
 
 ## A plugin
 
@@ -28,8 +31,9 @@ starter/
 └── icon.svg
 ```
 
-`pnpm plugin:zip examples/plugins/starter` writes
-`dist-plugins/starter-1.0.0.zip`, ready to upload. Allowed files are `.js`,
+In jsmusicdb-plugins, `pnpm build starter` writes
+`dist/starter-1.0.0.zip`, ready to upload. Here, `pnpm plugin:zip <folder>`
+does the same for any plugin folder, into `dist-plugins/`. Allowed files are `.js`,
 `.css`, `.json`, `.svg`, `.png`, `.webp`, `.woff2`, `.txt` and `.md`.
 
 ### `plugin.json`
@@ -402,6 +406,48 @@ durationMs? }])` sends up to 1000 listens as an `import`.
 
 The [manual scrobbling](plugins/manual-scrobbling.md) plugin uses all of
 these.
+
+### Equalizer: `host.equalizer`
+
+The parametric equalizer of Preferences › Playback › Equalizer. Reading it
+needs `equalizer:read` in `permissions`, changing it `equalizer:write`;
+without them its methods throw. The balance is not part of it. Since API
+4.9.
+
+```js
+host.equalizer.enabled; // on or off
+host.equalizer.presets(); // copies, Flat first
+host.equalizer.active(); // the preset that plays when it is on
+await host.equalizer.setEnabled(true);
+await host.equalizer.activate(id);
+const id = await host.equalizer.savePreset({
+  name: 'Loudness',
+  autoPreamp: true,
+  preamp: 0,
+  bands: [
+    { type: 'low-shelf', frequency: 100, q: 0.7, gain: 6, enabled: true },
+  ],
+});
+await host.equalizer.deletePreset(id);
+host.equalizer.parse(text, 'HD 600 ParametricEQ.txt'); // Equalizer APO text
+host.equalizer.on('change', ({ enabled, active }) => …);
+```
+
+- A band is `{ type, frequency, q, gain, enabled }`. Types: `peak`,
+  `low-shelf`, `high-shelf`, `low-pass`, `high-pass`, `band-pass`, `notch`
+  and `all-pass`. Shelves take their midpoint frequency and Q, as Equalizer
+  APO's `LSC`/`HSC`. Values are brought within 10 Hz–24 kHz, Q 0.1–30,
+  ±30 dB gain, a preamp of −30–0 dB and 31 bands.
+- `savePreset` with the `id` of one of the plugin's presets replaces it. A
+  plugin changes and deletes only the presets it saved; they show its id in
+  Preferences, and stay when the plugin is removed. A name that is taken
+  gets a number.
+- `parse` reads Equalizer APO and AutoEQ text as the app's own import does,
+  into `{ name, preamp, bands, notes }`, and throws when there are no
+  filters.
+
+The [Loudness](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/loudness) plugin uses it. See the
+[equalizer plan](EQ-PLAN.md) for how it works.
 
 ### Storage: `host.storage`
 

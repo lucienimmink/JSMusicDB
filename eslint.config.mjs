@@ -28,15 +28,4 @@ export default [
       '@typescript-eslint/no-unused-expressions': 'off',
     },
   },
-  {
-    // example plugins: plain modules that run in the browser
-    files: ['examples/**/*.js'],
-    languageOptions: {
-      globals: {
-        console: 'readonly',
-        customElements: 'readonly',
-        fetch: 'readonly',
-      },
-    },
-  },
 ];

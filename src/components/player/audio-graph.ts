@@ -1,3 +1,13 @@
+import { balanceGains } from '../../utils/eq/balance';
+import {
+  bandCoefficients,
+  biquadNodeQ,
+  biquadType,
+  isIirBand,
+  type BiquadBandType,
+} from '../../utils/eq/coefficients';
+import type { Band, EqPreset } from '../../utils/eq/model';
+import { autoPreamp } from '../../utils/eq/response';
 import type { Playlist } from '../../utils/player';
 import type { Track } from '../musicdb';
 
@@ -37,10 +47,54 @@ export interface AudioGraphHost {
   renewAudio(): Promise<unknown>;
 }
 
+/** How fast values glide to a new setting: a time constant, in seconds. */
+const GLIDE = 0.015;
+/** How long the sound fades out while nodes are swapped, in ms. */
+const SWAP_MS = 45;
+
+type FilterNode = BiquadFilterNode | IIRFilterNode;
+
+interface Balance {
+  /** Makes a mono track two channels, so both sides have it. */
+  upmix: GainNode;
+  splitter: ChannelSplitterNode;
+  left: GainNode;
+  right: GainNode;
+  merger: ChannelMergerNode;
+}
+
+/** The nodes after the gain, and what they were built for. */
+interface Chain {
+  key: string;
+  bands: Band[];
+  filters: FilterNode[];
+  balance?: Balance;
+}
+
 /**
- * The audio element through a gain node to the speakers, in an
- * AudioContext at the track's sample rate: a track at another rate gets a
- * new context, and with it a new audio element.
+ * What needs new nodes: which bands there are, of which type, and the
+ * shelves' values, as an IIRFilterNode cannot change. The rest glides.
+ */
+const chainKey = (bands: readonly Band[], balanced: boolean) =>
+  [
+    ...bands.map(band =>
+      isIirBand(band)
+        ? `${band.type}:${band.frequency}:${band.q}:${band.gain}`
+        : band.type,
+    ),
+    balanced ? 'balance' : '',
+  ].join('|');
+
+/**
+ * The audio element through a gain node, the equalizer's bands and the
+ * balance to the speakers, in an AudioContext at the track's sample rate: a
+ * track at another rate gets a new context, and with it a new audio element.
+ * The visualisers listen to the source, before all of it.
+ *
+ * The gain is ReplayGain and the equalizer's preamp together. An equalizer
+ * that is off and a balance in the centre are not in the graph at all.
+ * Values glide to a change; a change that needs other nodes fades the sound
+ * out and in around the swap.
  */
 export class AudioGraph {
   private context?: AudioContext;
@@ -48,6 +102,11 @@ export class AudioGraph {
   private source?: MediaElementAudioSourceNode;
   /** The gain, in dB. */
   private gain = 0;
+  /** The equalizer's preset, or null when it is off. */
+  private eq: EqPreset | null = null;
+  private balance = 0;
+  private chain?: Chain;
+  private swapping?: ReturnType<typeof setTimeout>;
 
   constructor(private readonly host: AudioGraphHost) {}
 
@@ -66,6 +125,9 @@ export class AudioGraph {
         ? new AudioContext({ sampleRate: requested })
         : new AudioContext();
       this.gainNode = undefined;
+      this.chain = undefined;
+      clearTimeout(this.swapping);
+      this.swapping = undefined;
       this.setSource(undefined);
       if (previous)
         await Promise.all([previous.close(), this.host.renewAudio()]);
@@ -77,8 +139,8 @@ export class AudioGraph {
     if (!this.source) {
       const source = this.context.createMediaElementSource(player);
       this.gainNode = this.context.createGain();
-      this.gainNode.gain.value = dbToGain(this.gain);
-      source.connect(this.gainNode).connect(this.context.destination);
+      source.connect(this.gainNode);
+      this.build();
       this.setSource(source);
     }
     await this.context.resume();
@@ -87,7 +149,164 @@ export class AudioGraph {
   /** Sets the gain, in dB. */
   setGain(db: number) {
     this.gain = db;
-    if (this.gainNode) this.gainNode.gain.value = dbToGain(db);
+    this.update();
+  }
+
+  /** Sets the equalizer's preset, or null to take it out. */
+  setEq(preset: EqPreset | null) {
+    this.eq = preset;
+    this.update();
+  }
+
+  /** Sets the balance, from -1 (left) to 1 (right). */
+  setBalance(balance: number) {
+    this.balance = balance;
+    this.update();
+  }
+
+  private get bands() {
+    return this.eq?.bands.filter(band => band.enabled) ?? [];
+  }
+
+  /** The gain with the preamp, as a factor. */
+  private get level() {
+    const { eq, context } = this;
+    let db = this.gain;
+    if (eq && context) {
+      db += eq.autoPreamp
+        ? autoPreamp(this.bands, context.sampleRate)
+        : eq.preamp;
+    }
+    return dbToGain(db);
+  }
+
+  /** Brings the graph in line with the settings. */
+  private update() {
+    const { context, gainNode, chain } = this;
+    if (!context || !gainNode || this.swapping) return;
+    const bands = this.bands;
+    if (chain?.key === chainKey(bands, this.balance !== 0)) {
+      this.glide(chain, bands);
+      return;
+    }
+    if (context.state !== 'running') {
+      this.build();
+      return;
+    }
+    // fade out, swap the nodes, fade in: the latest settings win
+    this.set(gainNode.gain, 0, true);
+    this.swapping = setTimeout(() => {
+      this.swapping = undefined;
+      if (this.context !== context) return;
+      this.build(true);
+    }, SWAP_MS);
+  }
+
+  /** Sets a value, or glides to it while the audio plays. */
+  private set(param: AudioParam, value: number, glide: boolean) {
+    if (glide && this.context) {
+      param.setTargetAtTime(value, this.context.currentTime, GLIDE);
+    } else {
+      param.cancelScheduledValues(0);
+      param.value = value;
+    }
+  }
+
+  /** Changes the values of the nodes there are. */
+  private glide(chain: Chain, bands: Band[], glide = true) {
+    const rate = this.context!.sampleRate;
+    chain.bands = bands;
+    bands.forEach((band, i) => {
+      const filter = chain.filters[i];
+      if (!('Q' in filter)) return;
+      this.set(filter.frequency, Math.min(band.frequency, rate * 0.49), glide);
+      this.set(filter.Q, biquadNodeQ(band), glide);
+      this.set(filter.gain, band.gain, glide);
+    });
+    if (chain.balance) {
+      const { left, right } = balanceGains(this.balance);
+      this.set(chain.balance.left.gain, left, glide);
+      this.set(chain.balance.right.gain, right, glide);
+    }
+    this.set(this.gainNode!.gain, this.level, glide);
+  }
+
+  /** Builds the nodes after the gain anew, and connects them. */
+  private build(fadeIn = false) {
+    const { context, gainNode } = this;
+    if (!context || !gainNode) return;
+    gainNode.disconnect();
+    for (const node of this.chainNodes()) node.disconnect();
+
+    const bands = this.bands;
+    const rate = context.sampleRate;
+    const filters = bands.map(band => {
+      if (isIirBand(band)) {
+        const { b, a } = bandCoefficients(band, rate);
+        return context.createIIRFilter(b, a);
+      }
+      const filter = context.createBiquadFilter();
+      filter.type = biquadType(band.type as BiquadBandType);
+      return filter;
+    });
+    let balance: Balance | undefined;
+    if (this.balance !== 0) {
+      const upmix = context.createGain();
+      upmix.channelCount = 2;
+      upmix.channelCountMode = 'explicit';
+      upmix.channelInterpretation = 'speakers';
+      balance = {
+        upmix,
+        splitter: context.createChannelSplitter(2),
+        left: context.createGain(),
+        right: context.createGain(),
+        merger: context.createChannelMerger(2),
+      };
+    }
+    const chain: Chain = {
+      key: chainKey(bands, !!balance),
+      bands,
+      filters,
+      balance,
+    };
+    this.chain = chain;
+    this.glide(chain, bands, false);
+    if (fadeIn) {
+      // from silence, where the swap left it
+      gainNode.gain.cancelScheduledValues(0);
+      gainNode.gain.value = 0;
+      this.set(gainNode.gain, this.level, true);
+    }
+
+    let last: AudioNode = gainNode;
+    for (const filter of filters) last = last.connect(filter);
+    if (balance) {
+      last.connect(balance.upmix).connect(balance.splitter);
+      balance.splitter.connect(balance.left, 0);
+      balance.splitter.connect(balance.right, 1);
+      balance.left.connect(balance.merger, 0, 0);
+      balance.right.connect(balance.merger, 0, 1);
+      last = balance.merger;
+    }
+    last.connect(context.destination);
+  }
+
+  private chainNodes(): AudioNode[] {
+    const chain = this.chain;
+    if (!chain) return [];
+    const balance = chain.balance;
+    return [
+      ...chain.filters,
+      ...(balance
+        ? [
+            balance.upmix,
+            balance.splitter,
+            balance.left,
+            balance.right,
+            balance.merger,
+          ]
+        : []),
+    ];
   }
 
   private setSource(source: MediaElementAudioSourceNode | undefined) {

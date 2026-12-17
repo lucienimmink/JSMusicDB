@@ -63,6 +63,7 @@ import { PLUGIN_API_VERSION } from './api.js';
 import * as lit from './lit-exports.js';
 import { toPluginAlbum, toPluginArtist, toPluginTrack } from './convert.js';
 import { sanitize } from './sanitize.js';
+import { createEqualizer } from './equalizer.js';
 
 const storage = () => createStore('jsmusicdb-plugin-storage', 'storage');
 const PROGRESS_INTERVAL = 1000;
@@ -661,6 +662,7 @@ export async function createHost(
       layout: pluginLayout.styleSheet!,
     },
     lit,
+    equalizer: await createEqualizer(id, manifest.permissions, signal),
     server: {
       async fetch(path, init = {}) {
         if (!path.startsWith('/') || path.startsWith('//')) {

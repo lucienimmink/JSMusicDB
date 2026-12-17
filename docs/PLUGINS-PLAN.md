@@ -384,7 +384,7 @@ storage and notifications, and Preferences › Plugins with enable, disable and
 errors. Ship the webhook scrobbler as the first example.
 
 **Done**: `src/services/plugin-service.ts`, `src/plugins/host.ts` and
-Preferences › Plugins. The webhook scrobbler is in `examples/plugins/`.
+Preferences › Plugins. The webhook scrobbler is in the [jsmusicdb-plugins](https://github.com/lucienimmink/jsmusicdb-plugins) repository.
 
 ### 3. Pages
 
