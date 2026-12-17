@@ -45,6 +45,8 @@ const RESIZE = [
   ['screenshot-home-dark.webp', 960],
   ['screenshot-browse-light.webp', 960],
   ['screenshot-browse-dark.webp', 960],
+  ['screenshot-settings-equalizer-light.webp', 960],
+  ['screenshot-settings-equalizer-dark.webp', 960],
   ['screenshot-dropped-light.webp', 960],
   ['screenshot-dropped-dark.webp', 960],
   ['screenshot-upload-light.webp', 960],
