@@ -51,6 +51,11 @@ import {
 import type { Track } from '../musicdb';
 import { hasCollectionAlbum, isLocalTrack } from '../musicdb/local';
 import { getSettingByName } from '../../utils/settings';
+import {
+  activePreset,
+  sanitizeBalance,
+  sanitizeEqSettings,
+} from '../../utils/eq/model';
 import { ToastEvent } from '../toast/toast-event';
 import { AudioGraph, replayGain } from './audio-graph';
 import { AccessNeeded, CANT_RESUME, LocalFileUrls } from './local-files';
@@ -217,6 +222,11 @@ export class Album extends LitElement {
     getSettingByName('listenbrainzToken').then(listenbrainzToken => {
       this.listenbrainzToken = listenbrainzToken ?? '';
     });
+
+    void getSettingByName('eq').then(eq => this._setEq(eq));
+    void getSettingByName('balance').then(balance =>
+      this.audio.setBalance(sanitizeBalance(balance)),
+    );
 
     getIsShuffled().then(isShuffled => {
       if (isShuffled) {
@@ -836,7 +846,20 @@ export class Album extends LitElement {
       case 'listenbrainzToken':
         this.listenbrainzToken = value;
         break;
+      // the value, not the stored one: the equalizer page sends changes
+      // before it stores them, so they are heard at once
+      case 'eq':
+        this._setEq(value);
+        break;
+      case 'balance':
+        this.audio.setBalance(sanitizeBalance(value));
+        break;
     }
+  }
+  /** The active preset to the audio graph, or nothing when it is off. */
+  private _setEq(value: unknown) {
+    const eq = sanitizeEqSettings(value);
+    this.audio.setEq(eq.enabled ? activePreset(eq) : null);
   }
   async _setGain() {
     const on = await getSettingByName('replaygain');

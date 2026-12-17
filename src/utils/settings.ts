@@ -1,5 +1,6 @@
 import { get, set } from 'idb-keyval';
 import type { HistoryPeriod, SourceKind } from './history/model';
+import { DEFAULT_EQ_SETTINGS, type EqSettings } from './eq/model';
 
 const LAST_PARSED = 'last-parsed';
 const SETTINGS = 'settings';
@@ -34,6 +35,10 @@ export interface Settings {
   historyHomePanel: boolean;
   /** Listening history: leave out what is not in the collection. */
   historyOnlyOwned: boolean;
+  /** The parametric equalizer and its presets (utils/eq). */
+  eq: EqSettings;
+  /** Stereo balance, from -1 (left) through 0 (centre) to 1 (right). */
+  balance: number;
 }
 export type SettingName = keyof Settings;
 
@@ -62,6 +67,8 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   historyPeriod: 'week',
   historyHomePanel: false,
   historyOnlyOwned: false,
+  eq: DEFAULT_EQ_SETTINGS,
+  balance: 0,
 };
 
 /**

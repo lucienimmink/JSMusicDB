@@ -275,6 +275,80 @@ export interface ListenBrainzListen {
   durationMs?: number;
 }
 
+/** A band of the equalizer, as Preferences › Playback › Equalizer has it. */
+export interface PluginEqBand {
+  type:
+    | 'peak'
+    | 'low-shelf'
+    | 'high-shelf'
+    | 'low-pass'
+    | 'high-pass'
+    | 'band-pass'
+    | 'notch'
+    | 'all-pass';
+  /** In Hz, 10 to 24000. */
+  frequency: number;
+  /** 0.1 to 30. Shelves: Q at the shelf's midpoint, as Equalizer APO's LSC. */
+  q: number;
+  /** In dB, -30 to 30. Only peaks and shelves use it. */
+  gain: number;
+  enabled: boolean;
+}
+
+/** An equalizer preset. */
+export interface PluginEqPreset {
+  id: string;
+  name: string;
+  /** The preamp follows the bands: minus the curve's highest point. */
+  autoPreamp: boolean;
+  /** In dB, -30 to 0, when not automatic. */
+  preamp: number;
+  bands: PluginEqBand[];
+  /** Where it was imported from, such as AutoEQ. */
+  source?: string;
+  /** The id of the plugin that saved it; the user's own have none. */
+  owner?: string;
+}
+
+/** Equalizer APO or AutoEQ text, read as the app's own import does. */
+export interface PluginParsedEq {
+  /** From the file name, without AutoEQ's "ParametricEQ". */
+  name: string;
+  /** In dB, or undefined when the text has none. */
+  preamp: number | undefined;
+  bands: PluginEqBand[];
+  /** What was left out or changed, in sentences for the user. */
+  notes: string[];
+}
+
+/**
+ * The parametric equalizer (host.equalizer). Reading needs the permission
+ * `equalizer:read` in plugin.json, changing it `equalizer:write`. Every
+ * value is brought within the limits. A plugin changes and deletes only the
+ * presets it saved itself. The balance is not part of it.
+ */
+export interface PluginEqualizer {
+  readonly enabled: boolean;
+  setEnabled(enabled: boolean): Promise<void>;
+  /** All presets, as copies; Flat first. */
+  presets(): PluginEqPreset[];
+  /** The preset that plays when the equalizer is on. */
+  active(): PluginEqPreset;
+  activate(id: string): Promise<void>;
+  /**
+   * Adds one of this plugin's presets, or replaces it when `id` is one of
+   * them. Resolves with its id. A name that is taken gets a number.
+   */
+  savePreset(
+    preset: Omit<PluginEqPreset, 'id' | 'owner'> & { id?: string },
+  ): Promise<string>;
+  /** Deletes one of this plugin's presets; Flat plays when it was active. */
+  deletePreset(id: string): Promise<void>;
+  /** Reads Equalizer APO or AutoEQ text; throws when it has no filters. */
+  parse(text: string, filename?: string): PluginParsedEq;
+  on: On<{ change: { enabled: boolean; active: PluginEqPreset } }>;
+}
+
 /** A plugin's page in Preferences › Plugins (`settingsPages`). */
 export interface PluginSettingsPage {
   /** The custom element of the page. Its name starts with `{id}-`. */
@@ -408,6 +482,8 @@ export interface PluginHost {
   sanitize(html: string): string;
   /** The values of the settings in the manifest. */
   settings: PluginSettings;
+  /** The parametric equalizer: needs `equalizer:read` or `equalizer:write`. */
+  equalizer: PluginEqualizer;
   /** A key-value store of the plugin's own. */
   storage: PluginStorage;
   /** A short message at the bottom of the window. */

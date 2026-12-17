@@ -1,7 +1,8 @@
 /**
- * Zips a plugin folder for uploading to node-mp3stream:
+ * Zips a plugin folder for uploading to node-mp3stream, such as one from the
+ * jsmusicdb-plugins repository (which has its own `pnpm build`):
  *
- *   pnpm plugin:zip examples/plugins/starter
+ *   pnpm plugin:zip ../jsmusicdb-plugins/plugins/starter
  *
  * writes dist-plugins/starter-1.0.0.zip, with plugin.json at its root.
  */

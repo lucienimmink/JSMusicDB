@@ -15,6 +15,7 @@ import {
 import './collection-preferences';
 import './plugins-preferences';
 import './naming-scheme-preferences';
+import './equalizer-preferences';
 import { confirmAction } from '../dialog/alert-dialog';
 import { SubpageEvent, type Subpage } from './subpage-event';
 import { ServiceConsumer } from '../../services/service-consumer';
@@ -94,7 +95,7 @@ export class PreferencesDialog extends AppDialog {
   page: PageId = PAGES[0].id;
   @state()
   private open = false;
-  /** The sub-page that is open, from Plugins or Naming scheme. */
+  /** The sub-page that is open, from Plugins, Naming scheme or Equalizer. */
   @state()
   private subpage: Subpage | null = null;
   @query('.dialog-content')
@@ -597,7 +598,8 @@ export class PreferencesDialog extends AppDialog {
         return html`${this._renderAccounts()} ${this._renderHistory()}
         ${this._renderUpcomingReleases()}`;
       case 'playback':
-        return this._renderPlayback();
+        return html`${this._renderPlayback()}
+          <equalizer-preferences></equalizer-preferences>`;
       case 'appearance':
         return html`${this._renderAppearance()} ${this._renderLayout()}
         ${this._renderNowPlaying()} ${this._renderHome()}`;
