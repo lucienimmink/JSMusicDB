@@ -19,6 +19,7 @@ import { addReplayGain, measureFile } from './replaygain';
 import { hashFile } from './tags';
 import { getSettingByName } from '../settings';
 import type { UploadItem } from './upload';
+import musicdb from '../../components/musicdb';
 
 /** The size of one request: large enough to be quick, small to resume. */
 export const PART_SIZE = 8 * 1024 * 1024;
@@ -353,7 +354,6 @@ export class UploadJob extends EventTarget {
 export const rematchDropped = async () => {
   const playlist = currentDroppedPlaylist() ?? (await getCurrentPlaylist());
   if (!playlist || playlist.type !== 'dropped') return;
-  const { default: musicdb } = await import('../../components/musicdb');
   const mdb = await musicdb.catch(() => undefined);
   if (!mdb) return;
   const local = playlist.tracks.filter(isLocalTrack);

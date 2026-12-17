@@ -16,6 +16,7 @@ import { readFileList } from '../../utils/drop/files';
 import { getSettingByName, type Theme } from '../../utils/settings';
 import { ToastEvent } from '../toast/toast-event';
 import { PopoverMenu } from './popover-menu';
+import { updateAndRefresh } from '../musicdb';
 
 /** What Open files… offers: audio, playlist files, and covers to go with them. */
 const OPEN_ACCEPT = [
@@ -181,8 +182,7 @@ export class MainMenu extends PopoverMenu {
   /** Loads the collection from the server again, with a toast that says so. */
   private _refresh() {
     this._close();
-    const work = import('../musicdb').then(async ({ updateAndRefresh }) => {
-      await updateAndRefresh();
+    const work = updateAndRefresh().then(() => {
       this.library.value?.refreshed();
       return 'Collection refreshed';
     });

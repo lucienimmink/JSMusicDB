@@ -14,6 +14,8 @@ import './main-menu';
 vi.mock('../../utils/settings', () => ({
   getSettingByName: async () => 'system',
 }));
+// the collection is not loaded here: Refresh only asks for it again
+vi.mock('../musicdb', () => ({ updateAndRefresh: vi.fn(async () => {}) }));
 import type { MainMenu } from './main-menu';
 
 class TestRoot extends HTMLElement {}
