@@ -4,11 +4,11 @@
 
 [Open www.jsmusicdb.com](https://www.jsmusicdb.com) · [What's new](docs/CHANGELOG.md) · [Getting started](#getting-started)
 
-> **New in 4.9: a parametric equalizer and balance.** Add, remove and shape as many bands as you need, see the curve as you go, and import presets from AutoEQ or Equalizer APO (and so from Peace). Balance moves the sound to the left or right. Find both in Preferences › Playback › Sound. See the [screenshots](#equalizer) and the [changelog](docs/CHANGELOG.md).
+> **New in 4.10: calculate ReplayGain.** An album or a track without ReplayGain gets it measured in the browser, and after you confirm, it is applied at once and saved on your server, which keeps the files as they were for 30 days. Find _Calculate ReplayGain_ on the album page, in the browse view and in the track menu while ReplayGain is on. 4.9 added a parametric equalizer and balance: see the [screenshots](#equalizer) and the [changelog](docs/CHANGELOG.md).
 
 ## Why JSMusicDB
 
-- **Your music, your server.** Stream your own files in full quality, FLAC included, with ReplayGain and automatic recovery when a stream stalls. Your sign-in stays with your own server; JSMusicDB never stores it.
+- **Your music, your server.** Stream your own files in full quality, FLAC included, with ReplayGain (measured for you where an album has none) and automatic recovery when a stream stalls. Your sign-in stays with your own server; JSMusicDB never stores it.
 - **Made for browsing.** Tabs for Home, Artists, Albums and Playlists, with the page using the full width of the window and the player floating above it. Group albums by name or year, browse in columns with artists, albums and tracks side by side, or search with Ctrl+F. Albums get large artwork from MusicBrainz, fanart.tv, Deezer and more, and the accent colour follows the album that is playing.
 - **Sound the way you like it.** A parametric equalizer with presets, imported from AutoEQ or Equalizer APO, and a balance control. Plugins can add presets of their own.
 - **A now playing screen to leave open.** A spectrum analyzer or classic LEDs, with large or compact album art, in light, dark or system theme.
