@@ -17,14 +17,14 @@
     "fuse.js": "^7.5.0",
     "idb-keyval": "^6.3.0",
     "lit": "^3.3.3",
-    "music-metadata": "^13.5.1",
+    "music-metadata": "^13.6.0",
     "openapi-typesafe-fetch": "1.0.0-rc.16"
   },
   "description": "Web standards music database and player",
   "devDependencies": {
     "@custom-elements-manifest/analyzer": "^0.11.0",
     "@eslint/js": "^10.0.1",
-    "@redocly/cli": "^2.93.0",
+    "@redocly/cli": "^2.94.0",
     "@types/node": "^26.6.12",
     "@typescript-eslint/eslint-plugin": "^8.76.0",
     "@typescript-eslint/parser": "^8.76.0",
