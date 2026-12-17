@@ -1,4 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+// browse-model sorts with utils/player, which loads the collection: from a
+// store that is empty here, so it waits for a sign-in
+vi.mock('idb-keyval', () => ({
+  get: async () => undefined,
+  set: async () => {},
+  del: async () => {},
+  createStore: () => ({}),
+}));
 import type { BrowseArtist } from '../../utils/browse-index';
 import { formatDuration } from '../../utils/time';
 import {
