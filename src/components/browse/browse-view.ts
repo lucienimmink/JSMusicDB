@@ -116,10 +116,7 @@ export class BrowseView extends LitElement {
   private readonly keys = new ListboxKeys();
   private readonly artistReveal = new VirtualizerReveal();
   private readonly pendingFocus = new PendingFocus(this);
-  private readonly split = new PaneSplit(
-    this,
-    () => this.columns?.getBoundingClientRect().top,
-  );
+  private readonly split = new PaneSplit(this, () => this.columns);
   protected readonly follow = new FollowTrack(this, {
     selection: () => this.selection,
     select: ({ artist, album }) => this._go(browseUrl(artist, album), true),
