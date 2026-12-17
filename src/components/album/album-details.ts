@@ -23,6 +23,7 @@ import '../track/track';
 import { styleMap } from 'lit/directives/style-map.js';
 import type { Track } from '../musicdb';
 import { formatDuration } from '../../utils/time';
+import { totalDuration } from '../../utils/album-info';
 
 const DUMMY_ALBUM = {
   dummy: true,
@@ -102,14 +103,7 @@ export class AlbumDetails extends LitElement {
     }
   }
   calculateLength(tracks: Track[]) {
-    let duration = 0;
-    if (tracks) {
-      tracks.forEach(track => {
-        duration += track.duration;
-      });
-      return formatDuration(duration);
-    }
-    return 0;
+    return tracks ? formatDuration(totalDuration(tracks)) : 0;
   }
   _playAlbum(e: Event) {
     e.preventDefault();

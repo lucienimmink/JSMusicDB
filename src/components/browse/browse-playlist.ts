@@ -3,6 +3,12 @@ import { customElement, state } from 'lit/decorators.js';
 import smallMuted from '../../styles/small-muted';
 import trackList from '../../styles/track-list';
 import { formatDuration } from '../../utils/time';
+import {
+  albumArtistName,
+  countOf,
+  totalDuration,
+} from '../../utils/album-info';
+import { onActivateKey } from '../../utils/keys';
 import { playerContext, settingsContext } from '../../services/contexts';
 import type { PlayerTrackUpdate } from '../../services/player-service';
 import { ServiceConsumer } from '../../services/service-consumer';
@@ -269,19 +275,10 @@ export class BrowsePlaylist extends LitElement {
     this.renderRoot.querySelector<AlbumArtOverlay>('album-art-overlay')?.open();
   }
 
-  private _overlayKey(event: KeyboardEvent) {
-    if (event.key !== 'Enter' && event.key !== ' ') return;
-    event.preventDefault();
-    this._openOverlay();
-  }
+  private _overlayKey = onActivateKey(() => this._openOverlay());
 
   private _renderAlbum(album: Album) {
-    const tracks = album.tracks.length;
-    const length = album.tracks.reduce(
-      (total, { duration }) => total + (duration || 0),
-      0,
-    );
-    const artist = album.artist?.albumArtist || album.artist?.name || '';
+    const artist = albumArtistName(album);
     return html`<header>
       <album-art
         artist=${artist}
@@ -310,8 +307,11 @@ export class BrowsePlaylist extends LitElement {
         </h2>
         <p>${artist}</p>
         <p class="small muted">
-          ${album.year ? html`${album.year} • ` : nothing}${tracks}
-          track${tracks === 1 ? '' : 's'} • ${formatDuration(length)}
+          ${album.year ? html`${album.year} • ` : nothing}${countOf(
+            album.tracks.length,
+            'track',
+          )}
+          • ${formatDuration(totalDuration(album.tracks))}
         </p>
         <p class="small muted technical">
           ${album.type}${
@@ -329,10 +329,7 @@ export class BrowsePlaylist extends LitElement {
     return html`<header>
       <div class="details">
         <h2>${playlist.name}</h2>
-        <p class="small muted">
-          ${playlist.tracks.length}
-          track${playlist.tracks.length === 1 ? '' : 's'}
-        </p>
+        <p class="small muted">${countOf(playlist.tracks.length, 'track')}</p>
       </div>
     </header>`;
   }
