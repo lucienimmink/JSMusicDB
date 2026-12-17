@@ -4,7 +4,10 @@ import {
   createMediaResource,
   createUpload,
   getUploadOffset,
+  getUploads,
+  NodeMp3StreamApiError,
   uploadFileBytes,
+  type UploadCommit,
   type UploadFileRequest,
 } from '../../api/node-mp3stream';
 import type { Track } from '../../components/musicdb';
@@ -30,6 +33,9 @@ import { pathOf } from './eligible';
 /** The size of one request, as an upload sends it. */
 const PART_SIZE = 8 * 1024 * 1024;
 const RETRIES = 3;
+/** How often, and how long, to ask whether a commit that lost its answer is done. */
+const POLL_MS = 3000;
+const POLL_FOR_MS = 15 * 60 * 1000;
 
 /** One measured file. */
 export interface MeasuredTrack {
@@ -60,6 +66,8 @@ export interface ReplayGainDeps {
   offset: typeof getUploadOffset;
   commit: typeof commitUpload;
   cancel: typeof cancelUpload;
+  uploads: typeof getUploads;
+  wait: (ms: number) => Promise<unknown>;
   /** How far it is, for the header's progress ring. */
   progress: (label: string, done: number, total: number) => void;
 }
@@ -83,6 +91,8 @@ const defaults: ReplayGainDeps = {
   offset: getUploadOffset,
   commit: commitUpload,
   cancel: cancelUpload,
+  uploads: getUploads,
+  wait: ms => new Promise(resolve => setTimeout(resolve, ms)),
   progress: (label, done, total) => uploadService.show({ label, done, total }),
 };
 
@@ -216,6 +226,44 @@ export const uploadRequests = (result: ReplayGainResult): UploadFileRequest[] =>
   });
 
 /**
+ * Whether a request failed without the server's answer: the connection
+ * dropped, or a proxy in front of the server gave up waiting (502, 503,
+ * 504). The server may have done it all the same.
+ */
+const lostAnswer = (error: unknown) =>
+  error instanceof TypeError ||
+  (error instanceof NodeMp3StreamApiError &&
+    [0, 502, 503, 504].includes(error.status));
+
+/** The upload was saved, but the server wrote no ReplayGain into any file. */
+export class NothingWritten extends Error {}
+
+/** A commit that may still finish: it is not cancelled. */
+class StillSaving extends Error {}
+
+/**
+ * Waits for a commit whose answer was lost. The server removes an upload
+ * once it is saved, and keeps it when saving fails; so an upload that is
+ * no longer listed was saved.
+ */
+const savedAfterAll = async (
+  server: string,
+  uploadId: string,
+  { uploads, wait }: ReplayGainDeps,
+) => {
+  for (let waited = 0; waited < POLL_FOR_MS; waited += POLL_MS) {
+    const open = await uploads(server).catch(() => undefined);
+    if (open && !open.uploads.some(upload => upload.uploadId === uploadId)) {
+      return;
+    }
+    await wait(POLL_MS);
+  }
+  throw new StillSaving(
+    'The server did not say it was done: check the album again later',
+  );
+};
+
+/**
  * Saves the result on the server: the same files go back, each as its own
  * replacement, so the server writes the ReplayGain they miss, keeps them as
  * they were for 30 days, and scans their folders again.
@@ -224,10 +272,8 @@ export const saveResult = async (
   result: ReplayGainResult,
   deps: Partial<ReplayGainDeps> = {},
 ) => {
-  const { server, create, send, offset, commit, cancel, progress } = {
-    ...defaults,
-    ...deps,
-  };
+  const all = { ...defaults, ...deps };
+  const { server, create, send, offset, commit, cancel, progress } = all;
   const at = await server();
   if (!at) throw new Error('Not connected to a server');
   const maxFileSize = uploadService.capabilities?.maxFileSize;
@@ -239,6 +285,7 @@ export const saveResult = async (
   }
   // the server has these files: it is asked to take them all the same
   const upload = await create(at, uploadRequests(result), { sendAll: true });
+  let committed = false;
   try {
     const total = result.tracks.reduce((sum, { file }) => sum + file.size, 0);
     let done = 0;
@@ -275,15 +322,33 @@ export const saveResult = async (
       }
     }
     progress('Saving ReplayGain', total, total);
-    const saved = await commit(at, upload.uploadId, false);
-    // a server before ReplayGain in replacements takes the files, but no gain
+    let saved: UploadCommit;
+    try {
+      saved = await commit(at, upload.uploadId, false);
+      committed = true;
+    } catch (error) {
+      if (!lostAnswer(error)) throw error;
+      // the server may still be saving: a proxy gave up waiting for it
+      progress('Saving ReplayGain', total, total);
+      await savedAfterAll(at, upload.uploadId, all);
+      return undefined;
+    }
+    // the server keeps the ReplayGain a file has; and a server before
+    // ReplayGain in replacements takes the files, but writes no gain
     const written = saved.files.some(file =>
       file.tagsAdded.some(change => REPLAYGAIN_FIELDS.includes(change.field)),
     );
-    if (!written) throw new Error('The server saved no ReplayGain');
+    if (!written) {
+      throw new NothingWritten(
+        'the files have ReplayGain already, which the collection does not show yet, or node-mp3stream is too old to write it',
+      );
+    }
     return saved;
   } catch (error) {
-    await cancel(at, upload.uploadId).catch(() => undefined);
+    // a saved upload is gone, and one that may still be saving is left be
+    if (!committed && !(error instanceof StillSaving)) {
+      await cancel(at, upload.uploadId).catch(() => undefined);
+    }
     throw error;
   } finally {
     uploadService.hide();

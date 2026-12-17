@@ -46,7 +46,11 @@ export const calculateReplayGain = (
       await replayGain.saveResult(result);
     } catch (error) {
       console.error('Unable to save ReplayGain:', error);
-      return `ReplayGain for ${name} is applied, but could not be saved on the server`;
+      const reason = error instanceof Error ? error.message : String(error);
+      if (error instanceof replayGain.NothingWritten) {
+        return `ReplayGain for ${name} is applied, but the server wrote none: ${reason}`;
+      }
+      return `ReplayGain for ${name} is applied, but could not be saved on the server: ${reason}`;
     }
     return `ReplayGain for ${name} is applied and saved`;
   })();

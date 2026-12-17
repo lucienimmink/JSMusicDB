@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- _Calculate ReplayGain_ no longer says the ReplayGain could not be saved
+  when a proxy in front of the server stops waiting while the server saves
+  a large album: it asks the server until it is done. When saving does
+  fail, the toast says why.
+- _Calculate ReplayGain_ no longer cancels an upload the server has saved
+  (a `DELETE` that answered 404) when the server wrote no ReplayGain, and
+  says why instead: the files have it already, which the collection does
+  not show yet, or node-mp3stream is too old to write it.
+
 ## [4.10.0] - 2026-12-17
 
 ### Added
