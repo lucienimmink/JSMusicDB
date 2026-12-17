@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.10.0] - 2026-12-17
+
 ### Added
 
 - _Calculate ReplayGain_ for an album or a track of the collection that has
@@ -16,7 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   It then saves it on the server by sending the files back as their own
   replacements: the server writes only the ReplayGain they miss, and keeps
   the files as they were for 30 days. It needs an account that may upload,
-  and a node-mp3stream that fills ReplayGain in a replacement.
+  and an up-to-date node-mp3stream, whose scanner (scanner.py 2.5.2 or later)
+  reads the ReplayGain of MP3 files whatever the case of its tags.
 
 ### Fixed
 
@@ -1221,7 +1224,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v4.9.0...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v4.10.0...HEAD
+[4.10.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.9.0...v4.10.0
 [4.9.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.8.1...v4.9.0
 [4.8.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.7.0...v4.8.0
 [4.7.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.6.0...v4.7.0

@@ -239,7 +239,7 @@
           JSMusicDB
         </a>
         <nav class="nav" aria-label="Main menu">
-          <a class="btn flat" href="#equalizer">What's new</a>
+          <a class="btn flat" href="#replaygain">What's new</a>
           <a class="btn flat" href="#features">Features</a>
           <a class="btn flat" href="#tour">Tour</a>
           <a class="btn flat" href="#get-started">Get started</a>
@@ -256,8 +256,8 @@
 
     <div class="banner" role="note">
       <div class="container">
-        <span><strong>New in 4.9:</strong> a parametric equalizer and balance. Shape the sound with as many bands as you need, or import a preset from AutoEQ or Equalizer APO.</span>
-        <a class="btn" href="#equalizer">See what's new</a>
+        <span><strong>New in 4.10:</strong> calculate ReplayGain. Albums and tracks without it are measured, applied at once and saved on your server.</span>
+        <a class="btn" href="#replaygain">See what's new</a>
       </div>
     </div>
 
@@ -299,8 +299,49 @@
         </div>
       </section>
 
+      <!-- NEW: CALCULATE REPLAYGAIN -->
+      <section id="replaygain" class="spotlight">
+        <div class="container">
+          <div class="section-head">
+            <span class="eyebrow">New in 4.10</span>
+            <h2>ReplayGain for every album, also the ones without it</h2>
+            <p class="dim-label">An album or a track without ReplayGain plays at its own loudness, often louder than the rest. Now JSMusicDB measures it for you, applies the result at once and saves it on your server, so every device plays it evenly.</p>
+          </div>
+
+          <div class="features spotlight-features">
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-disc" /></svg></span>
+              <h3>An album or one track</h3>
+              <p>Calculate ReplayGain on the album page or in the browse view gives an album its album gain and every track its own. In the track menu it measures only that track.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-wave" /></svg></span>
+              <h3>Measured in the browser</h3>
+              <p>ReplayGain 2.0 (EBU R128), as uploads are measured: in the background, with how far it is in the header.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-info" /></svg></span>
+              <h3>Asks first</h3>
+              <p>You see the gain before anything changes. Cancel leaves everything as it was; Apply and Save uses it right away, also for the track that plays.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-server" /></svg></span>
+              <h3>Saved on your server</h3>
+              <p>The files go back to your server as their own replacements, and only their folder is scanned again: every device and browser gets the new gain.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-lock" /></svg></span>
+              <h3>Nothing is lost</h3>
+              <p>The server writes only the ReplayGain a file does not have, and keeps every file as it was for 30 days.</p>
+            </article>
+          </div>
+
+          <p class="spotlight-how dim-label"><svg class="icon" aria-hidden="true"><use href="#i-settings" /></svg><span>Turn on ReplayGain in Preferences › Playback, and <strong>Calculate ReplayGain</strong> shows wherever an album or track has none. It needs an account that may upload, and an up-to-date node&#8209;mp3stream.</span></p>
+        </div>
+      </section>
+
       <!-- NEW: EQUALIZER -->
-      <section id="equalizer" class="spotlight">
+      <section id="equalizer">
         <div class="container">
           <div class="section-head">
             <span class="eyebrow">New in 4.9</span>
@@ -346,7 +387,7 @@
       </section>
 
       <!-- NEW: DROP TO PLAY -->
-      <section id="drop">
+      <section id="drop" class="spotlight">
         <div class="container">
           <div class="section-head">
             <span class="eyebrow">New in 4.8</span>
@@ -392,7 +433,7 @@
       </section>
 
       <!-- NEW: UPLOAD -->
-      <section id="upload" class="spotlight">
+      <section id="upload">
         <div class="container">
           <div class="section-head">
             <span class="eyebrow">New in 4.8</span>
@@ -438,7 +479,7 @@
       </section>
 
       <!-- NEW: LAYOUT -->
-      <section id="new-layout">
+      <section id="new-layout" class="spotlight">
         <div class="container">
           <div class="section-head">
             <span class="eyebrow">New in 4.5</span>
@@ -484,7 +525,7 @@
       </section>
 
       <!-- COLUMN BROWSER -->
-      <section id="browse" class="spotlight">
+      <section id="browse">
         <div class="container">
           <div class="section-head">
             <span class="eyebrow">Column browser</span>
