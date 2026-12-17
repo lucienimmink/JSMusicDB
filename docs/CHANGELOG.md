@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- _Calculate ReplayGain_ for an album or a track of the collection that has
+  no ReplayGain, while ReplayGain is on: on the album page, in the browse
+  view and in the track menu (for that track only). The app measures the
+  files (ReplayGain 2.0, EBU R128) and asks before it applies the result.
+  It then saves it on the server by sending the files back as their own
+  replacements: the server writes only the ReplayGain they miss, and keeps
+  the files as they were for 30 days. It needs an account that may upload,
+  and a node-mp3stream that fills ReplayGain in a replacement.
+
+### Fixed
+
+- The album page and the album above the playlist in the browse view show
+  the collection as it is after it reloads, such as a new album gain,
+  instead of the details from before.
+
 ## [4.9.0] - 2026-12-17
 
 ### Added

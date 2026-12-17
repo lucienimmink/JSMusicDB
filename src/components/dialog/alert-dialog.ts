@@ -10,11 +10,14 @@ export interface Alert {
   body: string;
   /** The label of the button that does it, as "Clear" or "Log Out". */
   action: string;
+  /** A suggested action, in the accent colour, for one that is not destructive. */
+  suggested?: boolean;
 }
 
 /**
  * AdwAlertDialog: a small dialog that asks before something that cannot be
- * undone, with Cancel and a destructive button that says what it does. It
+ * undone, with Cancel and a destructive button that says what it does, or
+ * a suggested one when it is not destructive. It
  * stays a small dialog on phones, and Escape or a click outside cancels.
  */
 @customElement('alert-dialog')
@@ -84,7 +87,7 @@ export class AlertDialog extends AppDialog {
   }
 
   render() {
-    const { heading, body, action } = this.alert;
+    const { heading, body, action, suggested } = this.alert;
     return html`<dialog
       id=${DIALOG_ID}
       role="alertdialog"
@@ -108,7 +111,7 @@ export class AlertDialog extends AppDialog {
         </button>
         <button
           type="button"
-          class="btn btn-destructive"
+          class="btn ${suggested ? 'btn-primary' : 'btn-destructive'}"
           @click=${() => this._respond(true)}
         >
           ${action}

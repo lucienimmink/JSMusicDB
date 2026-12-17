@@ -93,14 +93,15 @@ mapped to a dialog by `dialogForRoute()`, and the app opens it directly.
 
 ## DOM events
 
-Two requests travel as DOM events (`bubbles`, `composed`) instead of through a
-service, because the components that send them are deep in shadow roots and
-need no service of their own:
+Three requests and notices travel as DOM events (`bubbles`, `composed`)
+instead of through a service, because the components that send them are deep
+in shadow roots and need no service of their own:
 
-| Event             | Class                | Sent by                                        | Handled by                             |
-| ----------------- | -------------------- | ---------------------------------------------- | -------------------------------------- |
-| `open-track-info` | `OpenTrackInfoEvent` | track rows (Properties in the track menu)      | app → `track-info-modal.open(track)`   |
-| `show-toast`      | `ToastEvent`         | track rows (Start artist radio), anything else | `app-toast`, which listens on `window` |
+| Event             | Class                | Sent by                                                              | Handled by                                       |
+| ----------------- | -------------------- | -------------------------------------------------------------------- | ------------------------------------------------ |
+| `open-track-info` | `OpenTrackInfoEvent` | track rows (Properties in the track menu)                            | app → `track-info-modal.open(track)`             |
+| `show-toast`      | `ToastEvent`         | track rows (Start artist radio, Calculate ReplayGain), anything else | `app-toast`, which listens on `window`           |
+| `replaygain`      | `ReplayGainEvent`    | whatever started _Calculate ReplayGain_, once it ends                | the album page and browse view, to show the gain |
 
 A `ToastEvent` carries its message and, optionally, `pending`: a promise for
 the message to show when the work is done, and `failure`, shown when the

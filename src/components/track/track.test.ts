@@ -3,6 +3,7 @@ import { ContextProvider } from '@lit/context';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { playerContext } from '../../services/contexts';
 import { PLAY_PLAYER, PlayerService } from '../../services/player-service';
+import { uploadService } from '../../services/upload-service';
 import './track';
 
 const actions = vi.hoisted(() => ({
@@ -11,6 +12,15 @@ const actions = vi.hoisted(() => ({
   startArtistRadio: vi.fn(async () => {}),
 }));
 vi.mock('./track-actions', () => actions);
+
+const settings = vi.hoisted(() => ({ replaygain: false }));
+vi.mock('../../utils/settings', async importOriginal => ({
+  ...(await importOriginal<typeof import('../../utils/settings')>()),
+  getSettingByName: async (name: string) =>
+    name === 'replaygain' ? settings.replaygain : undefined,
+}));
+const replayGain = vi.hoisted(() => ({ calculateReplayGain: vi.fn() }));
+vi.mock('../replaygain/calculate', () => replayGain);
 
 class TestRoot extends HTMLElement {}
 customElements.define('track-test-root', TestRoot);
@@ -216,6 +226,50 @@ describe('track-in-list menu items', () => {
     await row.updateComplete;
     expect(actions.setLoved).toHaveBeenCalledWith(row.track, false, player);
     expect(items(row)[1][0]).toBe('Love track');
+  });
+
+  it('offers to calculate ReplayGain for a track without it, while ReplayGain is on', async () => {
+    uploadService.setCapabilities({
+      canUpload: true,
+      maxFileSize: 1000,
+      acceptedTypes: ['flac'],
+      writableTagTypes: ['flac'],
+      cueSheets: true,
+      uploads: [],
+    });
+    const { rows } = await mountRows(1);
+    const [row] = rows;
+    await withAlbum(row);
+    row.track = { ...row.track, source: { url: 'Metallica/01.flac' } };
+    await row.updateComplete;
+    await open(row);
+    expect(items(row).map(([label]) => label)).not.toContain(
+      'Calculate ReplayGain',
+    );
+
+    settings.replaygain = true;
+    await open(row);
+    const labels = items(row).map(([label]) => label);
+    expect(labels.at(-2)).toBe('Calculate ReplayGain');
+    [...row.shadowRoot!.querySelectorAll('[role=menuitem]')]
+      .find(
+        (item: Element) => item.textContent!.trim() === 'Calculate ReplayGain',
+      )!
+      .click();
+    await new Promise(resolve => setTimeout(resolve));
+    expect(replayGain.calculateReplayGain).toHaveBeenCalledWith(row, {
+      track: row.track,
+    });
+
+    // a track with its own gain does not offer it
+    row.track = { ...row.track, trackGain: -6 };
+    await row.updateComplete;
+    await open(row);
+    expect(items(row).map(([label]) => label)).not.toContain(
+      'Calculate ReplayGain',
+    );
+    settings.replaygain = false;
+    uploadService.setCapabilities(null);
   });
 
   it('starts the artist radio, with a toast while it is made', async () => {
