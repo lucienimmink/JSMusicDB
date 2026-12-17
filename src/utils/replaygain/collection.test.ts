@@ -262,10 +262,77 @@ describe('saving', () => {
     expect(uploadService.progress).toBeUndefined();
   });
 
-  it('fails when the server wrote no ReplayGain, as one before it did', async () => {
+  it('says why when the server wrote no ReplayGain, and cancels nothing', async () => {
     const result = await measured(albumOf([{}]));
     const { deps } = fakeServer(0, false);
-    await expect(saveResult(result, deps)).rejects.toThrow('no ReplayGain');
+    await expect(saveResult(result, deps)).rejects.toThrow(
+      'the files have ReplayGain already',
+    );
+    // the upload is saved, and gone: there is nothing to cancel
+    expect(deps.cancel).not.toHaveBeenCalled();
+  });
+
+  it('waits for a commit whose answer a proxy lost, and takes it as saved once the upload is gone', async () => {
+    const { NodeMp3StreamApiError } = await import('../../api/node-mp3stream');
+    const result = await measured(albumOf([{}]));
+    const { deps } = fakeServer();
+    let polls = 0;
+    const uploads = vi.fn(async () => ({
+      ...capabilities(),
+      // still saving at first, then gone
+      uploads: polls++ < 2 ? [{ uploadId: 'u1' }] : [],
+    })) as unknown as Deps['uploads'];
+    const wait = vi.fn(async () => undefined);
+    await expect(
+      saveResult(result, {
+        ...deps,
+        commit: vi.fn(async () => {
+          throw new NodeMp3StreamApiError('Unable to save upload', 504);
+        }),
+        uploads,
+        wait,
+      }),
+    ).resolves.toBeUndefined();
+    expect(uploads).toHaveBeenCalledTimes(3);
+    expect(wait).toHaveBeenCalledTimes(2);
+    expect(deps.cancel).not.toHaveBeenCalled();
+  });
+
+  it('says so when the upload is still open after waiting, and leaves it be', async () => {
+    const result = await measured(albumOf([{}]));
+    const { deps } = fakeServer();
+    await expect(
+      saveResult(result, {
+        ...deps,
+        commit: vi.fn(async () => {
+          throw new TypeError('Failed to fetch');
+        }),
+        uploads: vi.fn(async () => ({
+          ...capabilities(),
+          uploads: [{ uploadId: 'u1' }],
+        })) as unknown as Deps['uploads'],
+        wait: async () => undefined,
+      }),
+    ).rejects.toThrow('did not say it was done');
+    expect(deps.cancel).not.toHaveBeenCalled();
+  });
+
+  it('fails at once when the server refuses the commit', async () => {
+    const { NodeMp3StreamApiError } = await import('../../api/node-mp3stream');
+    const result = await measured(albumOf([{}]));
+    const { deps } = fakeServer();
+    const uploads = vi.fn();
+    await expect(
+      saveResult(result, {
+        ...deps,
+        commit: vi.fn(async () => {
+          throw new NodeMp3StreamApiError('Unable to save upload', 409);
+        }),
+        uploads: uploads as unknown as Deps['uploads'],
+      }),
+    ).rejects.toThrow('Unable to save upload');
+    expect(uploads).not.toHaveBeenCalled();
+    expect(deps.cancel).toHaveBeenCalled();
   });
 
   it('stops the upload on the server when sending fails', async () => {
