@@ -18,6 +18,10 @@ import '../drop/dropped-label';
 import { formatClock } from '../../utils/time';
 import { formatFileType } from '../../utils/file-type';
 import { hasMoreDiscs } from './disc-view';
+import { getSettingByName } from '../../utils/settings';
+import { canCalculateTrack } from '../../utils/replaygain/eligible';
+import { uploadService } from '../../services/upload-service';
+import { refreshUploadCapabilities } from '../../utils/drop/upload-capabilities';
 
 @customElement('track-in-list')
 export class TrackInList extends PopoverMenu {
@@ -45,6 +49,9 @@ export class TrackInList extends PopoverMenu {
    *  undefined until then, and without Last.fm. */
   @state()
   private loved: boolean | undefined;
+  /** Whether the menu offers to calculate ReplayGain, looked up when it opens. */
+  @state()
+  private replayGain = false;
 
   static styles = [trackNav, popoverMenu];
   protected readonly playback = new ServiceConsumer(
@@ -155,7 +162,26 @@ export class TrackInList extends PopoverMenu {
       .then(loved => {
         if (this.track?.id === track.id) this.loved = loved;
       });
+    void this._lookUpReplayGain(track);
   };
+  /** Offered while ReplayGain is on, for a track without a gain that the
+   *  server can tag, and no upload runs. */
+  private async _lookUpReplayGain(track: Track) {
+    if (!(await getSettingByName('replaygain'))) {
+      this.replayGain = false;
+      return;
+    }
+    if (!uploadService.capabilities) await refreshUploadCapabilities();
+    if (this.track?.id !== track.id) return;
+    this.replayGain = !uploadService.progress && canCalculateTrack(track);
+  }
+  private async _calculateReplayGain() {
+    const track = this.track;
+    if (!track) return;
+    this._close();
+    const { calculateReplayGain } = await import('../replaygain/calculate');
+    calculateReplayGain(this, { track });
+  }
   private async _toggleLoved() {
     const track = this.track;
     if (!track || this.loved === undefined) return;
@@ -232,6 +258,11 @@ export class TrackInList extends PopoverMenu {
               }
               ${link('Go to artist', artistPath(artist))}
               <div role="separator"></div>`
+          : nothing
+      }
+      ${
+        this.replayGain
+          ? item('Calculate ReplayGain', () => void this._calculateReplayGain())
           : nothing
       }
       ${item('Properties', () => this._showInfo())}

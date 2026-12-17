@@ -7,7 +7,7 @@ import container from '../../styles/container';
 import responsive from '../../styles/responsive';
 import smallMuted from '../../styles/small-muted';
 import motion from '../../styles/motion';
-import { settingsContext } from '../../services/contexts';
+import { libraryContext, settingsContext } from '../../services/contexts';
 import { ServiceConsumer } from '../../services/service-consumer';
 import { getSettingByName } from '../../utils/settings';
 import { AlbumArtEvent } from './album-art-event';
@@ -18,6 +18,7 @@ import { hqIcon } from '../icons/hq';
 import { toPluginAlbum } from '../../plugins/convert';
 import type { PluginAlbum } from '../../plugins/api.js';
 import '../plugins/plugin-page-actions';
+import '../replaygain/replaygain-action';
 import musicdb from '../musicdb';
 import '../track/track';
 import { styleMap } from 'lit/directives/style-map.js';
@@ -70,6 +71,15 @@ export class AlbumDetails extends LitElement {
     }
     return this.subject;
   }
+
+  /** A reloaded collection has new albums: show the new one. */
+  protected readonly library = new ServiceConsumer(
+    this,
+    libraryContext,
+    (library, signal) => {
+      library.on('refresh', () => void this.details.run(), { signal });
+    },
+  );
 
   protected readonly settingsService = new ServiceConsumer(
     this,
@@ -135,6 +145,14 @@ export class AlbumDetails extends LitElement {
       <button class="btn btn-secondary" @click=${this._queueAlbum}>
         Queue <span>album</span>
       </button>
+      ${
+        this.replayGainApplied
+          ? html`<replaygain-action
+              .album=${this.details.value}
+              @replaygain=${() => this.requestUpdate()}
+            ></replaygain-action>`
+          : nothing
+      }
       <plugin-page-actions
         point="albumActions"
         .subject=${this.pluginSubject}

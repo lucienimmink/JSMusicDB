@@ -9,7 +9,11 @@ import {
   totalDuration,
 } from '../../utils/album-info';
 import { onActivateKey } from '../../utils/keys';
-import { playerContext, settingsContext } from '../../services/contexts';
+import {
+  libraryContext,
+  playerContext,
+  settingsContext,
+} from '../../services/contexts';
 import type { PlayerTrackUpdate } from '../../services/player-service';
 import { ServiceConsumer } from '../../services/service-consumer';
 import {
@@ -23,6 +27,7 @@ import '../album-art/album-art';
 import '../album/album-art-overlay';
 import type { AlbumArtOverlay } from '../album/album-art-overlay';
 import '../app-link/app-link';
+import '../replaygain/replaygain-action';
 import '../track/track';
 import { numbersTracks, renderTrackInList } from '../track/track-in-list-view';
 import { followScroll } from '../../utils/follow-scroll';
@@ -129,6 +134,10 @@ export class BrowsePlaylist extends LitElement {
         gap: 0.25rem;
         min-width: 0;
       }
+      replaygain-action::part(button) {
+        justify-self: start;
+        margin-top: 0.5rem;
+      }
       album-art {
         flex: none;
         width: 128px;
@@ -198,6 +207,20 @@ export class BrowsePlaylist extends LitElement {
       void this.refresh();
     },
   );
+
+  /** A reloaded collection has new albums: the header shows the new one. */
+  protected readonly library = new ServiceConsumer(
+    this,
+    libraryContext,
+    (library, signal) => {
+      library.on('refresh', () => void this._reloadAlbum(), { signal });
+    },
+  );
+
+  private async _reloadAlbum() {
+    const album = await albumOf(this.playlist);
+    if (album !== this.album) this.album = album;
+  }
 
   /**
    * Reads the current playlist again, and shows it if it changed. With
@@ -321,6 +344,14 @@ export class BrowsePlaylist extends LitElement {
               : nothing
           }
         </p>
+        ${
+          this.replayGain
+            ? html`<replaygain-action
+                .album=${album}
+                @replaygain=${() => this.requestUpdate()}
+              ></replaygain-action>`
+            : nothing
+        }
       </div>
     </header>`;
   }
