@@ -12,12 +12,15 @@ import {
 /** The panes' height, in percent of the viewport. */
 const SPLIT = { min: 15, max: 75, step: 2 } as const;
 const clamp = (split: number) =>
-  Math.round(Math.min(SPLIT.max, Math.max(SPLIT.min, split)));
+  Math.min(SPLIT.max, Math.max(SPLIT.min, split));
 
 /**
  * The divider between the columns and the playlist: dragging it, or the
  * arrow keys on it, set how tall the columns are; letting go keeps that in
  * the settings, and a double click resets it.
+ *
+ * Dragging writes the height straight to the panes: rendering the host for
+ * every move would redraw all of its rows, and make the divider stutter.
  */
 export class PaneSplit implements ReactiveController {
   /** The columns' height, in percent of the viewport. */
@@ -25,8 +28,8 @@ export class PaneSplit implements ReactiveController {
 
   constructor(
     private readonly host: ReactiveControllerHost,
-    /** The top of the panes being resized, in viewport pixels. */
-    private readonly panesTop: () => number | undefined,
+    /** The panes being resized, which take their height from --split. */
+    private readonly panes: () => HTMLElement | undefined,
   ) {
     host.addController(this);
   }
@@ -44,17 +47,21 @@ export class PaneSplit implements ReactiveController {
   }
 
   private drag = (event: PointerEvent) => {
-    const top = this.panesTop();
-    if (event.button !== 0 || top === undefined) return;
+    const panes = this.panes();
+    if (event.button !== 0 || !panes) return;
     event.preventDefault();
+    const { top } = panes.getBoundingClientRect();
     const handle = event.currentTarget as HTMLElement;
     handle.setPointerCapture(event.pointerId);
     const controller = new AbortController();
     const { signal } = controller;
     handle.addEventListener(
       'pointermove',
-      (move: PointerEvent) =>
-        this.set(((move.clientY - top) / innerHeight) * 100, false),
+      (move: PointerEvent) => {
+        // not rounded: a whole percent is a visible jump of several pixels
+        this.value = clamp(((move.clientY - top) / innerHeight) * 100);
+        panes.style.setProperty('--split', String(this.value));
+      },
       { signal },
     );
     const end = () => {
@@ -90,7 +97,7 @@ export class PaneSplit implements ReactiveController {
       aria-label="Resize the columns and the playlist"
       aria-valuemin=${SPLIT.min}
       aria-valuemax=${SPLIT.max}
-      aria-valuenow=${this.value}
+      aria-valuenow=${Math.round(this.value)}
       title="Drag to resize, double-click to reset"
       @pointerdown=${this.drag}
       @keydown=${this.keydown}

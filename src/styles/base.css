@@ -1,3 +1,12 @@
+/* The column browser's divider (styles/browse.ts). It does not inherit, so
+   dragging it does not restyle every row in the columns. Registered here, as
+   @property has no effect in a shadow root. */
+@property --split {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 33;
+}
+
 /*
  * The theme. Every colour that differs between light and dark is a
  * light-dark() pair, so the colour scheme alone picks the theme: the system's

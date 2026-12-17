@@ -583,6 +583,38 @@ describe('<browse-view>', () => {
     expect(divider.getAttribute('aria-valuenow')).toBe('75');
   });
 
+  it('drags the divider without rendering the page for every move', async () => {
+    const view = await mount();
+    const divider = view.shadowRoot!.querySelector<HTMLElement>('.divider')!;
+    const columns = view.shadowRoot!.querySelector<HTMLElement>('.columns')!;
+    divider.setPointerCapture = vi.fn();
+    const pointer = (type: string, percent: number) =>
+      divider.dispatchEvent(
+        new PointerEvent(type, {
+          button: 0,
+          clientY: (percent / 100) * innerHeight,
+          cancelable: true,
+        }),
+      );
+    const split = () => Number(columns.style.getPropertyValue('--split'));
+    const requestUpdate = vi.spyOn(view, 'requestUpdate');
+
+    pointer('pointerdown', 33);
+    pointer('pointermove', 40.25);
+    expect(split()).toBeCloseTo(40.25);
+    pointer('pointermove', 90);
+    expect(split()).toBe(75);
+    pointer('pointermove', 50.5);
+    expect(requestUpdate).not.toHaveBeenCalled();
+
+    pointer('pointerup', 50.5);
+    await view.updateComplete;
+    expect(split()).toBeCloseTo(50.5);
+    expect(divider.getAttribute('aria-valuenow')).toBe('51');
+    pointer('pointermove', 20);
+    expect(split()).toBeCloseTo(50.5);
+  });
+
   it('shows no playlist while nothing plays, even if one is saved', async () => {
     const view = await mount('', '', false);
     const playlist = view.shadowRoot!.querySelector('browse-playlist')!;
