@@ -43,6 +43,45 @@ const LAYOUT_DEFAULTS = {
 };
 const BOTH = ['wide', 'narrow'];
 
+// The equalizer and balance for the Sound shots: a made-up headphone
+// correction, as an AutoEQ import gives one, playing, and the balance a
+// little to the left, so the row's subtitle and the reset button show.
+const DEMO_EQ = {
+  enabled: true,
+  activePresetId: 'screenshots',
+  presets: [
+    { id: 'flat', name: 'Flat', autoPreamp: true, preamp: 0, bands: [] },
+    {
+      id: 'screenshots',
+      name: 'Headphones',
+      autoPreamp: false,
+      preamp: -6.4,
+      source: 'Equalizer APO',
+      bands: [
+        { type: 'low-shelf', frequency: 105, q: 0.7, gain: 5.5, enabled: true },
+        { type: 'peak', frequency: 186, q: 0.71, gain: -2.9, enabled: true },
+        { type: 'peak', frequency: 2735, q: 1.8, gain: 3.6, enabled: true },
+        { type: 'peak', frequency: 6100, q: 4, gain: -4.2, enabled: true },
+        {
+          type: 'high-shelf',
+          frequency: 10000,
+          q: 0.7,
+          gain: -1.7,
+          enabled: true,
+        },
+      ],
+    },
+  ],
+};
+const SOUND = { eq: DEMO_EQ, balance: -0.25 };
+
+// What a setting goes back to when it was not stored before the shots.
+const RESTORE_DEFAULTS = {
+  theme: 'system',
+  balance: 0,
+  eq: { enabled: false, activePresetId: 'flat', presets: [] },
+};
+
 // Every view is taken in each theme. 'album', 'artist' and 'browse' are
 // replaced by the album being played, its artist and the column browser with
 // that album selected; 'search' by a search for the artist.
@@ -122,6 +161,28 @@ const SHOTS = [
   {
     name: 'settings-appearance',
     route: '/settings/appearance',
+    sizes: BOTH,
+  },
+  // Playback, with the Sound group: the equalizer's row and the balance
+  {
+    name: 'settings-playback',
+    route: '/settings/playback',
+    settings: SOUND,
+    sizes: BOTH,
+  },
+  // the Equalizer page: its preset and the graph, then the bands and preamp
+  {
+    name: 'settings-equalizer',
+    route: '/settings/playback',
+    settings: SOUND,
+    openEqualizer: 'top',
+    sizes: BOTH,
+  },
+  {
+    name: 'settings-equalizer-bands',
+    route: '/settings/playback',
+    settings: SOUND,
+    openEqualizer: 'bands',
     sizes: BOTH,
   },
   { name: 'update', route: '/settings', fakeUpdate: true, sizes: BOTH },
@@ -485,6 +546,26 @@ const openTrackInfo = async () => {
   await page.waitForSelector('>>> track-info-modal >>> dialog[open]', {
     timeout: 10000,
   });
+};
+
+// Opens the Equalizer page of Preferences › Playback, at its top or
+// scrolled to its bands.
+const openEqualizer = async part => {
+  const row = await page.waitForSelector(
+    '>>> equalizer-preferences >>> .equalizer-row',
+    { timeout: 10000 },
+  );
+  await row.evaluate(element => element.click());
+  await page.waitForSelector('>>> equalizer-preferences >>> .graph', {
+    timeout: 10000,
+  });
+  if (part === 'bands') {
+    const bands = await page.waitForSelector(
+      '>>> equalizer-preferences >>> .bands-frame',
+      { timeout: 10000 },
+    );
+    await bands.evaluate(element => element.scrollIntoView({ block: 'start' }));
+  }
 };
 
 // Slides the playlist up over the now playing screen. It is closed again by
@@ -888,6 +969,7 @@ const takeShot = async (shot, theme, size, routes = {}) => {
   if (shot.openMenu) await openMenu(shot.openMenu);
   if (shot.openTrackInfo) await openTrackInfo();
   if (shot.openTrackMenu) await openTrackMenu();
+  if (shot.openEqualizer) await openEqualizer(shot.openEqualizer);
   if (shot.fakeUpdate) await setUpdateAvailable(true);
   if (shot.openDialog) {
     await page.evaluate(
@@ -969,7 +1051,7 @@ try {
   for (const setting of touched) {
     await setSetting(
       setting,
-      original[setting] ?? (setting === 'theme' ? 'system' : false),
+      original[setting] ?? RESTORE_DEFAULTS[setting] ?? false,
     ).catch(() => {});
   }
   await browser.close();
