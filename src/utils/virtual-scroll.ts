@@ -14,6 +14,61 @@ export const handleScroll = (scroller: any, index = 0) => {
   }
 };
 
+/** What revealing a row needs of a lit-virtualizer. */
+interface RevealableList extends HTMLElement {
+  readonly updateComplete: Promise<unknown>;
+  element(
+    index: number,
+  ): { scrollIntoView(options?: ScrollIntoViewOptions): void } | undefined;
+}
+
+/**
+ * Scrolls a row of a lit-virtualizer into view, once the virtualizer knows
+ * it. The virtualizer takes new items in its own update, after its host's:
+ * until then it knows the rows from before, such as those a filter left.
+ * And it takes them only once its layout has loaded, some updates later: on
+ * opening the page, or when the list was just made, it does not know the
+ * row yet. Then the row is revealed as soon as the virtualizer lays out its
+ * rows (rangeChanged). A new reveal cancels one still waiting.
+ */
+export class VirtualizerReveal {
+  private pending?: AbortController;
+
+  async reveal(
+    list: RevealableList | null | undefined,
+    index: number,
+    options: ScrollIntoViewOptions,
+  ) {
+    this.cancel();
+    if (!list) return;
+    const pending = new AbortController();
+    this.pending = pending;
+    await list.updateComplete;
+    if (pending.signal.aborted) return;
+    const row = list.element(index);
+    if (row) {
+      pending.abort();
+      row.scrollIntoView(options);
+      return;
+    }
+    list.addEventListener(
+      'rangeChanged',
+      () => {
+        const row = list.element(index);
+        if (!row) return;
+        pending.abort();
+        row.scrollIntoView(options);
+      },
+      { signal: pending.signal },
+    );
+  }
+
+  cancel() {
+    this.pending?.abort();
+    this.pending = undefined;
+  }
+}
+
 /**
  * Where a row sits in the group under its heading: `first`, `last`, both or
  * neither, as class names. The rows of a group are drawn as one boxed list.
