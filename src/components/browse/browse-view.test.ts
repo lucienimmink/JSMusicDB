@@ -482,6 +482,75 @@ describe('<browse-view>', () => {
       expect(filter(view, 'albums').value).toBe('voulez');
     });
 
+    it('shows the selected artist again once its filter is emptied', async () => {
+      const view = await mount('VARIOUS%20ARTISTS');
+      await type(view, 'artists', 'various');
+      const artists = view.shadowRoot!.querySelector<any>('#artists')!;
+      artists.revealed = [];
+      await type(view, 'artists', '');
+      // A, ABBA, V, Various Artists: not row 1 of the filtered list
+      await vi.waitFor(() => expect(artists.revealed).toEqual([3]));
+    });
+
+    it('shows the selected artist again after no artist matched', async () => {
+      const view = await mount('VARIOUS%20ARTISTS');
+      await type(view, 'artists', 'nobody');
+      await type(view, 'artists', '');
+      const artists = view.shadowRoot!.querySelector<any>('#artists')!;
+      await vi.waitFor(() => expect(artists.revealed).toContain(3));
+    });
+
+    it('shows the selected album again once its filter is emptied', async () => {
+      const scrolled = vi
+        .spyOn(HTMLElement.prototype, 'scrollIntoView')
+        .mockImplementation(function (this: HTMLElement) {});
+      try {
+        const view = await mount('ABBA', 'VOULEZ-VOUS');
+        await type(view, 'albums', 'vous');
+        scrolled.mockClear();
+        await type(view, 'albums', '');
+        const ids = scrolled.mock.contexts.map(el => (el as HTMLElement).id);
+        expect(ids).toEqual(['albums-1']);
+      } finally {
+        scrolled.mockRestore();
+      }
+    });
+
+    it('does not take the focus to a column once the user went on to a filter', async () => {
+      const view = await mount('ABBA');
+      const albums = view.shadowRoot!.querySelector<HTMLElement>('#albums')!;
+      albums.focus();
+      await key(view, albums, 'ArrowDown');
+      // Enter on Arrival: the tracks are to get the focus once it shows
+      await key(view, albums, 'Enter');
+      expect(fake.urls).toEqual(['/browse/ABBA/ARRIVAL']);
+      // meanwhile the user types in the artists filter
+      const input = filter(view, 'artists');
+      input.focus();
+      await type(view, 'artists', 'a');
+      view.album = 'ARRIVAL';
+      await view.updateComplete;
+      expect(view.shadowRoot!.activeElement).toBe(input);
+    });
+
+    it('does not take the focus for a selection the router made elsewhere', async () => {
+      const view = await mount('ABBA');
+      const albums = view.shadowRoot!.querySelector<HTMLElement>('#albums')!;
+      albums.focus();
+      await key(view, albums, 'ArrowDown');
+      await key(view, albums, 'Enter');
+      expect(fake.urls).toEqual(['/browse/ABBA/ARRIVAL']);
+      const input = filter(view, 'albums');
+      input.focus();
+      // the playing track's album comes first
+      view.album = 'VOULEZ-VOUS';
+      await view.updateComplete;
+      expect(view.shadowRoot!.activeElement).toBe(input);
+      view.album = 'ARRIVAL';
+      await view.updateComplete;
+      expect(view.shadowRoot!.activeElement).toBe(input);
+    });
+
     it('clears a filter that would hide a selection made elsewhere', async () => {
       const view = await mount();
       await type(view, 'artists', 'various');
@@ -614,7 +683,7 @@ describe('<browse-view>', () => {
       expect(ids).toContain('albums-0');
       expect(ids).toContain('tracks-1');
       // A, ABBA, V, Various Artists
-      expect(element).toHaveBeenCalledWith(3);
+      await vi.waitFor(() => expect(element).toHaveBeenCalledWith(3));
     } finally {
       scrolled.mockRestore();
     }
