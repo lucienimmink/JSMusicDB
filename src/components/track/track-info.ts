@@ -9,6 +9,7 @@ import { ServiceConsumer } from '../../services/service-consumer';
 import { AppDialog, DIALOG_ID, dialogHeader } from '../dialog/app-dialog';
 import type { Track } from '../musicdb';
 import { formatClock } from '../../utils/time';
+import { formatFileType } from '../../utils/file-type';
 import { artistName } from '../../utils/album-info';
 
 export { OpenTrackInfoEvent } from './track-info-event';
@@ -169,7 +170,7 @@ export class TrackInfoModal extends AppDialog {
       ${this._group(
         'audio',
         'Audio',
-        html`${this._property('File type', track.type ? `.${track.type}` : '')}
+        html`${this._property('File type', formatFileType(track.type))}
         ${
           track.samplerate
             ? html`${this._property('Sample rate', `${track.samplerate / 1000} kHz`)}

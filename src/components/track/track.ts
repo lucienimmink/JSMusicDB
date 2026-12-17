@@ -16,6 +16,7 @@ import type { Track } from '../musicdb';
 import { hasCollectionAlbum, isLocalTrack } from '../musicdb/local';
 import '../drop/dropped-label';
 import { formatClock } from '../../utils/time';
+import { formatFileType } from '../../utils/file-type';
 import { hasMoreDiscs } from './disc-view';
 
 @customElement('track-in-list')
@@ -91,7 +92,7 @@ export class TrackInList extends PopoverMenu {
     const below = this.isActive
       ? formatClock(track?.position ?? 0, track?.duration)
       : this.type !== 'album'
-        ? track?.type
+        ? formatFileType(track?.type)
         : undefined;
     return html`<span class="time">
       <span>${formatClock(track?.duration ?? 0)}</span>

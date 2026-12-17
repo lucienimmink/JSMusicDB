@@ -23,6 +23,7 @@ import '../track/track';
 import { styleMap } from 'lit/directives/style-map.js';
 import type { Track } from '../musicdb';
 import { formatDuration } from '../../utils/time';
+import { formatFileType } from '../../utils/file-type';
 import { artistName, totalDuration } from '../../utils/album-info';
 
 const DUMMY_ALBUM = {
@@ -160,7 +161,7 @@ export class AlbumDetails extends LitElement {
         track${this.albumDetails?.tracks?.length !== 1 ? 's' : ''} •
         ${this.calculateLength(this.albumDetails?.tracks)}
         <span class="small muted md-up-inline">
-          • ${this.albumDetails?.type}
+          • ${formatFileType(this.albumDetails?.type)}
           ${
             this.replayGainApplied && this.albumDetails?.albumGain !== 0
               ? html` • Album gain: ${this.albumDetails?.albumGain} dB `
