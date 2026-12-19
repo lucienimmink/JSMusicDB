@@ -381,11 +381,11 @@ and a toast with actions stays until it is closed.
 
 ### Drop overlay
 
-While files are dragged over the window, the page dims behind a dashed
-box in the accent colour with "Drop to play"
-([`lit-musicdb.ts`](../src/styles/lit-musicdb.ts)). It has the dialog
-shadow, fades in over 0.15 s (not with reduced motion) and never takes
-pointer events. It shows only when a drop can play: signed in, the
+While files are dragged over the window, it acts like a modal dialog: the
+whole app turns grey and blurred behind a dashed box in the accent colour with
+"Drop to play" ([`lit-musicdb.ts`](../src/styles/lit-musicdb.ts)). The box has
+the dialog shadow, appears as a dialog does, over 0.2 s (at once with reduced
+motion), and never takes pointer events. It shows only when a drop can play: signed in, the
 collection loaded, and no dialog open.
 
 ### Tags

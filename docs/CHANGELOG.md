@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- While you drag files over the window, the app behind _Drop to play_ turns
+  grey and blurred, as it does behind a dialog.
+
 ## [4.10.3] - 2026-12-19
 
 ### Added
