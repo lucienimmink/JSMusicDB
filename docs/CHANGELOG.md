@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.10.3] - 2026-12-19
+
 ### Added
 
 - Keyboard shortcuts for playback, for keyboards without media keys:
@@ -23,6 +25,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comparison with the file it replaces.
 - The period and source switches on the listening history page are linked
   buttons too, and the chosen one stands out more in dark mode.
+
+### Fixed
+
+- A dropped album starts at its first track. It started at whichever file was
+  read first, so sometimes at track 2 or 3.
 
 ## [4.10.2] - 2026-12-19
 
@@ -1297,7 +1304,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v4.10.2...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v4.10.3...HEAD
+[4.10.3]: https://github.com/lucienimmink/JSMusicDB/compare/v4.10.2...v4.10.3
 [4.10.2]: https://github.com/lucienimmink/JSMusicDB/compare/v4.10.1...v4.10.2
 [4.10.1]: https://github.com/lucienimmink/JSMusicDB/compare/v4.10.0...v4.10.1
 [4.10.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.9.0...v4.10.0
