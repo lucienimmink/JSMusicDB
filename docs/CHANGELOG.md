@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.10.2] - 2026-12-19
+
 ### Added
 
 - Lists that scroll in a pane of their own (the column browser and its
@@ -1278,7 +1280,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v4.10.1...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v4.10.2...HEAD
+[4.10.2]: https://github.com/lucienimmink/JSMusicDB/compare/v4.10.1...v4.10.2
 [4.10.1]: https://github.com/lucienimmink/JSMusicDB/compare/v4.10.0...v4.10.1
 [4.10.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.9.0...v4.10.0
 [4.9.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.8.1...v4.9.0
