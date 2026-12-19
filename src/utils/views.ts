@@ -104,5 +104,8 @@ export function browsePathFor(route: string): string | null {
 export function redirectFor(route: string): string | null {
   if (/^\/letters\/?$/.test(route)) return '/artists';
   if (/^\/years\/?$/.test(route)) return ALBUMS_BY_YEAR;
+  // listening history is a plugin; /history/month had the period in it
+  const history = /^\/history(\/[^/]+)?\/?$/.exec(route);
+  if (history) return `/plugins/history${history[1] ?? ''}`;
   return null;
 }

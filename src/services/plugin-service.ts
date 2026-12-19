@@ -390,10 +390,23 @@ export class PluginService extends TypedEventTarget<PluginServiceEvents> {
     this.emit('change', {});
   }
 
+  /**
+   * Why a plugin is not in the list. Accounts that cannot manage plugins do
+   * not see the ones that are turned off, so it can be either for them.
+   */
+  private get missingMessage() {
+    if (this.supported === false) {
+      return 'This is part of a plugin, and your server does not support plugins yet.';
+    }
+    return this.canManage
+      ? 'This plugin is not on your server. You can add it in Preferences.'
+      : 'This plugin is not on your server, or is turned off there. The owner of the server can add it.';
+  }
+
   /** A plugin's page at `path`, loading the plugin when it has not. */
   async page(id: string, path: string) {
     const entry = this.entries.get(id);
-    if (!entry) return { error: 'There is no such plugin.' } as const;
+    if (!entry) return { error: this.missingMessage } as const;
     const match = matchPage(entry.plugin.manifest.contributes?.pages, path);
     if (!match) return { error: 'This plugin has no such page.' };
     if (!this.mayRun(entry)) {

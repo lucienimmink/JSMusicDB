@@ -301,7 +301,7 @@ choose one of a few options that all fit side by side. They sit flush on
 `--button-bg`, with a 1px line of the surface between them, and only the outer
 corners of the row are rounded, with `--radius-small`. The chosen one is
 filled with `--button-active-bg`: no shadow, and never the accent. The toggles
-are words (the period and source of the listening history) or icons with a
+are words (the period and source in the listening history plugin) or icons with a
 `title` and an `aria-label` (the style switcher). Mark the chosen one with
 `aria-current` on a link, `aria-pressed` on a button or `aria-checked` on a
 menu item.
@@ -396,7 +396,7 @@ track row it comes last in the subtitle, after a space rather than a "•".
 Never use the accent for it; the accent marks what plays. Use it for:
 
 - **Play counts:** _Played 12 times_ in the most played tracks playlist, and
-  _12 plays_ on the listening history page: at the end of a ranking's row,
+  _12 plays_ on the page of the listening history plugin: at the end of a ranking's row,
   and below the names of the top artist, album and track.
 - **Dropped files** ([`dropped.ts`](../src/styles/dropped.ts)), to say where
   audio comes from: _Dropped file_ next to the playing track, _Not in

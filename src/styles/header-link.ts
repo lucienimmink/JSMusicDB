@@ -1,6 +1,6 @@
 import { css } from 'lit';
 
-/* A heading with a link to more at its end, such as Listening history. Markup:
+/* A heading with a link to more at its end, as a plugin's home panel has. Markup:
    h2.header.with-link > a.header-link. */
 export default css`
   .header.with-link {

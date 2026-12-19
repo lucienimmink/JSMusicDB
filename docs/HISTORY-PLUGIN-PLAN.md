@@ -12,9 +12,9 @@ from the app, and in what order. The work is in two repositories: this one
 [jsmusicdb-plugins](https://github.com/lucienimmink/jsmusicdb-plugins).
 node-mp3stream does not need to change.
 
-**Status:** part 1 is released as 4.11.0. Part 2 is built; the plugin still
-has to be installed from its zip on a real server and published. Part 3 has
-not started.
+**Status:** part 1 is released as 4.11.0. Parts 2 and 3 are built. Left to do:
+install the plugin from its zip on a real server, publish it as 1.0.0, and then
+release 4.12.0 without listening history.
 
 ## What moves and what stays
 
@@ -208,7 +208,7 @@ happy-dom as well.
 
 | File                                                                        | What changes                                                                                                                                                                                                                                |
 | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/routes.ts`                                                             | `/history{/:period}?` goes to `/plugins/history{/:period}?`, replacing the address.                                                                                                                                                         |
+| `src/routes.ts`, `redirectFor()` in `src/utils/views.ts`                    | `/history{/:period}?` goes to `/plugins/history{/:period}?`, replacing the address.                                                                                                                                                         |
 | `src/components/plugins/plugin-page.ts`, `src/services/plugin-service.ts`   | "There is no such plugin." becomes a message that helps: the plugin is not on this server or is turned off, and the server's owner can add it.                                                                                              |
 | `src/components/header/header.ts`                                           | Remove the title for `/history`.                                                                                                                                                                                                            |
 | `src/components/home/home.ts`, `src/styles/home.ts`                         | Remove `<history-panel>`, its setting and kept space, and the link next to _Recently listened_.                                                                                                                                             |

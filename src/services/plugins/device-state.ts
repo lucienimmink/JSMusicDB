@@ -1,6 +1,7 @@
 import { createStore, get, set } from 'idb-keyval';
 import type { PluginList } from '../../api/node-mp3stream/index.js';
 import type { SettingValue } from '../../plugins/api.js';
+import { HISTORY_PLUGIN, migrateHistory } from './migrate-history';
 
 /**
  * What this device keeps about plugins, apart from the server: which are
@@ -10,6 +11,8 @@ const store = () => createStore('jsmusicdb-plugins', 'state');
 const DEVICE_OFF = 'device-off';
 const SETTINGS = 'settings';
 const LIST = 'list';
+/** Set once listening history's settings have moved to its plugin. */
+const HISTORY_MOVED = 'history-moved';
 
 type Values = Record<string, Record<string, SettingValue>>;
 
@@ -52,8 +55,28 @@ export class PluginDeviceState {
         this.values = values ?? {};
       } catch (error) {
         console.error('Unable to read plugin state:', error);
+        return;
       }
+      await this.moveHistory();
     })());
+  }
+
+  /** Once: what is set for the plugin already stays as it is. */
+  private async moveHistory() {
+    try {
+      if (await get<boolean>(HISTORY_MOVED, store())) return;
+      await migrateHistory(async moved => {
+        if (!Object.keys(moved).length) return;
+        this.values = {
+          ...this.values,
+          [HISTORY_PLUGIN]: { ...moved, ...this.values[HISTORY_PLUGIN] },
+        };
+        await set(SETTINGS, this.values, store());
+      });
+      await set(HISTORY_MOVED, true, store());
+    } catch (error) {
+      console.error('Unable to move the listening history settings:', error);
+    }
   }
 
   isOff(id: string) {

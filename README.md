@@ -13,7 +13,7 @@
 - **Sound the way you like it.** A parametric equalizer with presets, imported from AutoEQ or Equalizer APO, and a balance control. Plugins can add presets of their own.
 - **A now playing screen to leave open.** A spectrum analyzer or classic LEDs, with large or compact album art, in light, dark or system theme.
 - **Playlists that write themselves.** Radio by preference, artist radio, random tracks, your loved and most played tracks from Last.fm and your ListenBrainz _Weekly Jams_. Or paste a list of tracks. Start an artist radio, or love a track, from any track's menu.
-- **Your listening history, where you want it.** Scrobble to Last.fm, ListenBrainz or both, and see what you played recently on the home page, next to recently added albums and new releases from an RSS feed. Look back further on the _Listening history_ page: your scrobbles over a week, a month, a year or all time, with the change from the period before, a timeline, a listening clock and your top artists, albums and tracks. Turn on _This week on the home page_ for this week's top artist and album on the home page.
+- **Your listening history, where you want it.** Scrobble to Last.fm, ListenBrainz or both, and see what you played recently on the home page, next to recently added albums and new releases from an RSS feed. Look back further with the [Listening history plugin](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/history): your scrobbles over a week, a month, a year or all time, with a timeline, a listening clock and your top artists, albums and tracks.
 - **Feels like a native app.** Install it on desktop or mobile, control it with media keys, the lock screen and app shortcuts, and let it update itself without cutting off the song you are listening to.
 
 ## For developers
@@ -42,7 +42,7 @@ The [`docs`](docs/) folder has the rest of the documentation:
 | [node-mp3stream server events](docs/SSE.md)        | The live events node-mp3stream sends, such as scan progress.           |
 | [Plugins plan](docs/PLUGINS-PLAN.md)               | How plugins uploaded to node-mp3stream work, and why.                  |
 | [Equalizer plan](docs/EQ-PLAN.md)                  | A parametric equalizer with presets, and a balance control.            |
-| [History plugin plan](docs/HISTORY-PLUGIN-PLAN.md) | Moving listening history out of the app and into a plugin.             |
+| [History plugin plan](docs/HISTORY-PLUGIN-PLAN.md) | How listening history moved out of the app into a plugin.              |
 | [Plugins](docs/plugins/)                           | Each plugin, built or planned: what it does and needs.                 |
 | [Code of conduct](docs/CODE_OF_CONDUCT.md)         | How we treat each other in this project.                               |
 
@@ -60,13 +60,13 @@ These are taken with the screenshot script described [below](#screenshots-for-th
   </tr>
   <tr>
     <th>Desktop</th>
-    <td align="center"><img src="public/assets/screenshot-home-light.webp" width="480" alt="The home page, with recently listened tracks, this week's top artist and album, recently added albums and the floating player, in light mode" /></td>
-    <td align="center"><img src="public/assets/screenshot-home-dark.webp" width="480" alt="The home page, with recently listened tracks, this week's top artist and album, recently added albums and the floating player, in dark mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-home-light.webp" width="480" alt="The home page, with recently listened tracks, recently added albums and the floating player, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-home-dark.webp" width="480" alt="The home page, with recently listened tracks, recently added albums and the floating player, in dark mode" /></td>
   </tr>
   <tr>
     <th>Mobile</th>
-    <td align="center"><img src="public/assets/screenshot-home-light-xs.webp" width="200" alt="The home page, with recently listened tracks, this week's top artist and album, recently added albums and the floating player on a phone, in light mode" /></td>
-    <td align="center"><img src="public/assets/screenshot-home-dark-xs.webp" width="200" alt="The home page, with recently listened tracks, this week's top artist and album, recently added albums and the floating player on a phone, in dark mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-home-light-xs.webp" width="200" alt="The home page, with recently listened tracks, recently added albums and the floating player on a phone, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-home-dark-xs.webp" width="200" alt="The home page, with recently listened tracks, recently added albums and the floating player on a phone, in dark mode" /></td>
   </tr>
 </table>
 
@@ -324,26 +324,6 @@ Every track row ends in a ⋯ button. Its menu starts an artist radio, loves or 
     <th>Mobile</th>
     <td align="center"><img src="public/assets/screenshot-playlists-light-xs.webp" width="200" alt="The playlists page, showing the current playlist on a phone, in light mode" /></td>
     <td align="center"><img src="public/assets/screenshot-playlists-dark-xs.webp" width="200" alt="The playlists page, showing the current playlist on a phone, in dark mode" /></td>
-  </tr>
-</table>
-
-### Listening history
-
-<table>
-  <tr>
-    <th></th>
-    <th>Light</th>
-    <th>Dark</th>
-  </tr>
-  <tr>
-    <th>Desktop</th>
-    <td align="center"><img src="public/assets/screenshot-history-light.webp" width="480" alt="Listening history for a month: the scrobbles with the change from the month before, the top artist, album and track, the timeline, the listening clock and the top artists, albums and tracks, in light mode" /></td>
-    <td align="center"><img src="public/assets/screenshot-history-dark.webp" width="480" alt="Listening history for a month: the scrobbles with the change from the month before, the top artist, album and track, the timeline, the listening clock and the top artists, albums and tracks, in dark mode" /></td>
-  </tr>
-  <tr>
-    <th>Mobile</th>
-    <td align="center"><img src="public/assets/screenshot-history-light-xs.webp" width="200" alt="Listening history for a month on a phone: the period and source toggles, the scrobbles and the top artist, album and track, in light mode" /></td>
-    <td align="center"><img src="public/assets/screenshot-history-dark-xs.webp" width="200" alt="Listening history for a month on a phone: the period and source toggles, the scrobbles and the top artist, album and track, in dark mode" /></td>
   </tr>
 </table>
 
@@ -758,7 +738,7 @@ The list of screenshots, with their route, settings and sizes, is the `SHOTS` ar
 
 A screenshot should only change when the app does, so you can spot a regression by comparing a new run with the committed ones. `scripts/screenshots-mocks.mjs` therefore gives the app fixed data:
 
-- **Last.fm and ListenBrainz** are not asked about your account: recently listened, _This week_, the listening history and loved tracks are made up. Nothing is scrobbled during a run either. Link Last.fm with `--login`, as the listening history uses its data.
+- **Last.fm and ListenBrainz** are not asked about your account: recently listened and loved tracks are made up, as are the numbers for the history plugin. Nothing is scrobbled during a run either. Link Last.fm with `--login`, as the home page uses its data.
 - **The date** is always 19 December 2026, 21:00, in the Amsterdam time zone.
 - **Albums added to your collection after that date** are left out. If you remove or retag older ones, the screenshots do change.
 - **The playing track** is held at one minute, fully loaded, and the spectrum analyzer gets the same sound every time.

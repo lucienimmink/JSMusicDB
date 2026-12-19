@@ -35,8 +35,6 @@ const renderCallback = (
 
 // The column browser: /browse, /browse/:artist and /browse/:artist/:album.
 const BROWSE = '/browse{/:artist}?{/:album}?';
-// Listening history, with the period in the address: /history/month.
-const HISTORY = '/history{/:period}?';
 // A plugin's pages: /plugins/lyrics, /plugins/lyrics/settings and so on.
 const PLUGIN = '/plugins/:plugin{/*}?';
 
@@ -242,20 +240,6 @@ export default (controller: LitMusicdb) =>
       },
       enter: async () => {
         await import('./components/search/search');
-        return true;
-      },
-    },
-    {
-      name: 'history',
-      pattern: new URLPattern({ pathname: HISTORY }),
-      render: props =>
-        renderCallback(
-          html`<history-nav .period=${props.period ?? ''}></history-nav>`,
-          HISTORY,
-          controller,
-        ),
-      enter: async () => {
-        await import('./components/history/history');
         return true;
       },
     },

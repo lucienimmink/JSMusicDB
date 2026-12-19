@@ -73,6 +73,8 @@ describe('views', () => {
   it('redirects the old addresses', () => {
     expect(redirectFor('/letters')).toBe('/artists');
     expect(redirectFor('/years')).toBe(ALBUMS_BY_YEAR);
+    expect(redirectFor('/history')).toBe('/plugins/history');
+    expect(redirectFor('/history/month')).toBe('/plugins/history/month');
     expect(redirectFor('/browse')).toBeNull();
     expect(redirectFor('/artists')).toBeNull();
   });

@@ -8,7 +8,7 @@ import type { PluginHost, PluginModule } from '../plugins/api.js';
 
 const db = vi.hoisted(() => new Map<string, unknown>());
 vi.mock('idb-keyval', () => ({
-  createStore: () => ({}),
+  createStore: () => async () => {},
   get: async (key: string) => db.get(key),
   set: async (key: string, value: unknown) => void db.set(key, value),
 }));
@@ -345,6 +345,19 @@ describe('PluginService', () => {
     expect(await service.page('lyrics', '/other')).toEqual({
       error: 'This plugin has no such page.',
     });
+  });
+
+  it('says why there is no such plugin, and who can add it', async () => {
+    const { service, setList } = setup();
+    const errorOf = async () => {
+      await service.refresh();
+      return (await service.page('history', '/month')).error;
+    };
+    expect(await errorOf()).toContain('You can add it in Preferences');
+    setList({ canManage: false, plugins: [] });
+    expect(await errorOf()).toContain('The owner of the server can add it');
+    setList(null);
+    expect(await errorOf()).toContain('does not support plugins yet');
   });
 
   it('finds a page by its pattern, and lists those it can link to', async () => {

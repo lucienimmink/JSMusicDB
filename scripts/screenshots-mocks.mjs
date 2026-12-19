@@ -150,7 +150,7 @@ const mockPage = ({ now, data, album }) => {
     const to = Number(params.get('to') ?? Infinity);
     const times = data.times.filter(time => time >= from && time < to);
     const limit = Number(params.get('limit'));
-    // the history asks for a range, the home page for the latest tracks
+    // the history plugin asks for a range, the home page for the latest
     const track = params.has('from')
       ? (limit === 1 ? times.slice(0, 1) : times).map(time => ({
           date: { uts: String(time) },
@@ -293,7 +293,7 @@ export const installMocks = async (page, { album }) => {
 export const sinceMockedCall = page =>
   page.evaluate(() => performance.now() - (window.lastMockedCall ?? -Infinity));
 
-/** Forgets the history and listens the app cached, real or from older mocks. */
+/** Forgets the listens the app cached, real or from older mocks. */
 export const clearCachedListens = page =>
   page.evaluate(
     () =>
@@ -304,7 +304,6 @@ export const clearCachedListens = page =>
           const transaction = request.result.transaction('keyval', 'readwrite');
           const store = transaction.objectStore('keyval');
           store.delete('recentlyplayed');
-          store.delete(IDBKeyRange.bound('history:', 'history:\uffff'));
           transaction.oncomplete = () => done();
           transaction.onerror = () => fail(transaction.error);
         };
