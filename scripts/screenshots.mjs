@@ -41,19 +41,15 @@ const THEMES = ['light', 'dark'];
 
 // Settings that change the layout, the same for every shot unless the shot
 // sets them: with your own "Browse with columns" on, wide windows would open
-// albums and artists in the column browser instead. "This week on the home
-// page" is on, so Home shows the listening history panel.
+// albums and artists in the column browser instead.
 const LAYOUT_DEFAULTS = {
   browseColumns: false,
   letterBar: false,
-  historyHomePanel: true,
 };
 // Settings that decide what live data shows: the same for the whole run.
 const DATA_SETTINGS = {
   feed: '',
   recentlyListenedLimit: '4',
-  historySource: 'lastfm',
-  historyOnlyOwned: false,
 };
 const BOTH = ['wide', 'narrow'];
 
@@ -136,9 +132,6 @@ const SHOTS = [
   },
   { name: 'years', route: '/albums/by-year', sizes: BOTH },
   { name: 'playlists', route: '/playlists/current', sizes: BOTH },
-  // listening history for a month: the overview, the timeline and the clock
-  // (Last.fm asks once per day of the timeline, so give it time)
-  { name: 'history', route: '/history/month', settle: 3000, sizes: BOTH },
   {
     name: 'playing',
     route: '/playing',

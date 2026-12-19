@@ -1,5 +1,4 @@
 import { get, set } from 'idb-keyval';
-import type { HistoryPeriod, SourceKind } from './history/model';
 import { DEFAULT_EQ_SETTINGS, type EqSettings } from './eq/model';
 
 const LAST_PARSED = 'last-parsed';
@@ -27,14 +26,6 @@ export interface Settings {
   recentlyListenedLimit: string;
   listenbrainzToken: string;
   playlistSize: number;
-  /** Listening history: where it comes from when both accounts are linked. */
-  historySource: SourceKind;
-  /** Listening history: the period it opens with. */
-  historyPeriod: HistoryPeriod;
-  /** This week's listening as a panel on the home page. */
-  historyHomePanel: boolean;
-  /** Listening history: leave out what is not in the collection. */
-  historyOnlyOwned: boolean;
   /** The parametric equalizer and its presets (utils/eq). */
   eq: EqSettings;
   /** Stereo balance, from -1 (left) through 0 (centre) to 1 (right). */
@@ -63,10 +54,6 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   recentlyListenedLimit: '4',
   listenbrainzToken: '',
   playlistSize: 100,
-  historySource: 'lastfm',
-  historyPeriod: 'week',
-  historyHomePanel: false,
-  historyOnlyOwned: false,
   eq: DEFAULT_EQ_SETTINGS,
   balance: 0,
 };
@@ -97,6 +84,22 @@ export const setSetting = async <K extends SettingName>(
   const settings = await getStoredSettings();
   settings[prop] = value;
   return set(SETTINGS, settings);
+};
+
+/**
+ * Settings the app no longer has: gives those that are stored to `use`, and
+ * removes them when it is done with them.
+ */
+export const takeStoredSettings = async (
+  names: string[],
+  use: (stored: Record<string, unknown>) => Promise<void>,
+) => {
+  const settings = (await getStoredSettings()) as Record<string, unknown>;
+  const found = names.filter(name => Object.hasOwn(settings, name));
+  if (!found.length) return;
+  await use(Object.fromEntries(found.map(name => [name, settings[name]])));
+  for (const name of found) delete settings[name];
+  await set(SETTINGS, settings);
 };
 
 export const getSettingByName = async <K extends SettingName>(

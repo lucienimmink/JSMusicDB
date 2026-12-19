@@ -2,7 +2,6 @@ import { LitElement, html, nothing } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import container from '../../styles/container';
-import headerLink from '../../styles/header-link';
 import headers from '../../styles/headers';
 import home from '../../styles/home';
 import panel from '../../styles/panel';
@@ -19,7 +18,6 @@ import type { SettingChange } from '../../services/settings-service';
 import type { RecentTrack } from '../../utils/recently-played';
 import { getJwt, getRSSFeed, getServer } from '../../utils/node-mp3stream';
 import { parseReleaseFeed, type Release } from '../../utils/release-feed';
-import { HISTORY_ROUTE } from '../../utils/history/model';
 import { getSettingByName } from '../../utils/settings';
 import { albumPlaceholder } from '../album-art/defaultart';
 import { lovedHeartIcon } from '../icons/heart';
@@ -51,7 +49,7 @@ export class HomeNav extends LitElement {
 
   private readonly LATEST_ADDITIONS = 12;
 
-  static styles = [container, headers, headerLink, smallMuted, panel, home];
+  static styles = [container, headers, smallMuted, panel, home];
   protected readonly library = new ServiceConsumer(
     this,
     libraryContext,
@@ -74,9 +72,6 @@ export class HomeNav extends LitElement {
       settings.on(
         'change',
         change => {
-          if (change.setting === 'historyHomePanel') {
-            void this._showHistoryPanel(change.value);
-          }
           if (change.setting === 'recentlyListenedLimit') {
             this.recent.setLimit(Number(change.value));
           }
@@ -111,35 +106,10 @@ export class HomeNav extends LitElement {
   connectedCallback() {
     super.connectedCallback();
 
-    this.historyPanelRead = this._readHistoryPanel();
     void this._init();
   }
-  /** This week's listening, a setting: its code loads only when it is on. */
-  @state()
-  historyPanel = false;
-  /** Resolves once it is known whether the panel shows. */
-  private historyPanelRead?: Promise<void>;
-  private async _readHistoryPanel() {
-    try {
-      void this._showHistoryPanel(await getSettingByName('historyHomePanel'));
-    } catch (error) {
-      console.error('Unable to read the home page settings:', error);
-    }
-  }
-  private async _showHistoryPanel(on: boolean) {
-    // shown before its code is there: the styles keep its place until then
-    this.historyPanel = on;
-    if (!on) return;
-    try {
-      await import('../history/history-panel');
-    } catch (error) {
-      console.error('Unable to load this week:', error);
-      this.historyPanel = false;
-    }
-  }
   async _init() {
-    // the panel's place comes first, so the albums do not move down for it
-    const [mdb] = await Promise.all([musicdb, this.historyPanelRead]);
+    const mdb = await musicdb;
     if (!this.isConnected) return;
     this.recentAdded = mdb.getLatestAdditions(this.LATEST_ADDITIONS);
     await this._updateFeed();
@@ -280,10 +250,7 @@ export class HomeNav extends LitElement {
     if (!tracks.length && !this._nowPlaying) return nothing;
 
     return html`<div class="container">
-      <h2 class="header with-link">
-        Recently listened
-        <a class="header-link" href=${HISTORY_ROUTE}>Listening history</a>
-      </h2>
+      <h2 class="header">Recently listened</h2>
       <ol class="recent">
         ${this._nowPlaying ? this._renderCurrentTrack() : nothing}
         ${tracks.map(track => this._renderRecentTrack(track))}
@@ -356,17 +323,9 @@ export class HomeNav extends LitElement {
   }
 
   render() {
-    // live listening first, then this week's summary of it, then what
-    // plugins add
+    // live listening first, then what plugins add
     return html`
       ${this._renderRecentTracks()}
-      ${
-        this.historyPanel
-          ? html`<div class="container">
-              <history-panel></history-panel>
-            </div>`
-          : nothing
-      }
       <plugin-home-panels></plugin-home-panels>
       ${this._renderRecentlyAdded()} ${this._renderNewReleases()}
     `;

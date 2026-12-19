@@ -164,15 +164,7 @@ export default defineConfig(({ mode }) => {
               type: 'image/webp',
               form_factor: 'wide',
               label:
-                'Home with recently listened tracks, this week and recently added albums',
-            },
-            {
-              src: '/assets/screenshot-history-dark.webp',
-              sizes: '1920x1040',
-              type: 'image/webp',
-              form_factor: 'wide',
-              label:
-                'Listening history with a timeline and a listening clock in dark mode',
+                'Home with recently listened tracks and recently added albums',
             },
             {
               src: '/assets/screenshot-album-dark.webp',
@@ -259,13 +251,6 @@ export default defineConfig(({ mode }) => {
               label: 'Playlists',
             },
             {
-              src: '/assets/screenshot-history-light-xs.webp',
-              sizes: '540x789',
-              type: 'image/webp',
-              form_factor: 'narrow',
-              label: 'Listening history',
-            },
-            {
               src: '/assets/screenshot-login-dark-xs.webp',
               sizes: '540x789',
               type: 'image/webp',
@@ -346,8 +331,9 @@ export default defineConfig(({ mode }) => {
               handler: 'NetworkOnly',
             },
             {
-              // listening history: the URL is the same every day for a
-              // period, and the app keeps its own hourly cache in IndexedDB
+              // statistics, for plugins such as listening history: the URL is
+              // the same every day for a period, and a plugin keeps its own
+              // cache, where an old answer would count as a new one
               urlPattern:
                 /https:\/\/ws\.audioscrobbler\.com\/2\.0\/.*method=user\.(gettopartists|gettopalbums|gettoptracks|getinfo)(&|$)/i,
               handler: 'NetworkOnly',

@@ -5,7 +5,7 @@ import { css } from 'lit';
      inset like the app's cards (at the edge of the container on wide
      screens, 0.75rem in on narrow ones, where the page has no padding) with
      room before the next heading. Its children get a little space between.
-   - links in the accent colour, as the home page's "Listening history"; a
+   - links in the accent colour, as in the heading of a home panel; a
      link that is a row's title stays in the text colour.
    - <album-art> at the start of a .row: small and rounded, as in the home
      page's "Recently played".

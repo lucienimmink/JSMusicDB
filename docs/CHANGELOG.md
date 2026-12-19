@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- Listening history, with its page, _This week_ on the home page and its
+  settings. It is now a plugin, so the owner of a server decides whether to
+  have it. To get it back, the owner adds the
+  [Listening history plugin](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/history)
+  in Preferences › Plugins **and turns it on**: a new plugin starts turned
+  off. It needs a node-mp3stream with plugin support. Your settings move to
+  the plugin, and old addresses such as `/history/month` open it.
+
+### Changed
+
+- The address of a plugin that is not there says why, and who can add it.
+
 ### Fixed
 
 - What Last.fm says about you, such as your loved tracks and whether the

@@ -45,20 +45,7 @@ import { playIcon } from '../icons/play';
 import { pluginIcon } from '../icons/plugin';
 import { AppDialog, DIALOG_ID, dialogHeader } from '../dialog/app-dialog';
 import '../alerts/update-alert';
-import {
-  isPeriod,
-  isSourceKind,
-  PERIODS,
-  SOURCE_NAME,
-} from '../../utils/history/model';
-import {
-  actionRow,
-  entryRow,
-  group,
-  numberRow,
-  rowText,
-  switchRow,
-} from './rows';
+import { actionRow, entryRow, group, numberRow, switchRow } from './rows';
 
 type SwitchSetting = {
   [K in SettingName]: Settings[K] extends boolean ? K : never;
@@ -181,14 +168,6 @@ export class PreferencesDialog extends AppDialog {
     }
     await this._save(prop, checked);
   }
-  private _setHistorySource(e: Event) {
-    const { value } = e.target as HTMLSelectElement;
-    if (isSourceKind(value)) return this._save('historySource', value);
-  }
-  private _setHistoryPeriod(e: Event) {
-    const { value } = e.target as HTMLSelectElement;
-    if (isPeriod(value)) return this._save('historyPeriod', value);
-  }
   private _setText(prop: 'feed', e: Event) {
     const input = e.target as HTMLInputElement;
     if (!input.checkValidity()) return;
@@ -217,7 +196,7 @@ export class PreferencesDialog extends AppDialog {
       linked &&
       !(await confirmAction({
         heading: 'Unlink Last.fm?',
-        body: 'Tracks are no longer scrobbled to Last.fm, and loved tracks and your Last.fm history no longer show.',
+        body: 'Tracks are no longer scrobbled to Last.fm, and your loved tracks no longer show.',
         action: 'Unlink',
       }))
     ) {
@@ -252,7 +231,7 @@ export class PreferencesDialog extends AppDialog {
       linked &&
       !(await confirmAction({
         heading: 'Unlink ListenBrainz?',
-        body: 'Tracks are no longer submitted to ListenBrainz, and your Weekly Jams and ListenBrainz history no longer show.',
+        body: 'Tracks are no longer submitted to ListenBrainz, and your Weekly Jams no longer show.',
         action: 'Unlink',
       }))
     ) {
@@ -373,16 +352,8 @@ export class PreferencesDialog extends AppDialog {
       </div>`,
     );
   }
-  /** Which scrobbling accounts are linked. */
-  private get _linked() {
-    return {
-      lastFM: !!this.lastFMUsername && this.lastFMUsername !== 'mdb-skipped',
-      listenBrainz: !!this.listenBrainz && this.listenBrainz !== 'skipped',
-    };
-  }
-  /* What the home page shows. This week needs a scrobbling account. */
+  /* What the home page shows. */
   private _renderHome() {
-    const { lastFM, listenBrainz } = this._linked;
     return group(
       'home',
       'Home page',
@@ -392,71 +363,6 @@ export class PreferencesDialog extends AppDialog {
           'Recently listened',
           'Number of tracks on the home page, from 1 to 10',
           RECENTLY_LISTENED_LIMIT,
-        )}
-        ${
-          lastFM || listenBrainz
-            ? this._switchRow(
-                'historyHomePanel',
-                'This week',
-                "Show this week's top artist, top album and scrobbles on the home page",
-              )
-            : nothing
-        }
-      </div>`,
-    );
-  }
-  /* Shown once Last.fm or ListenBrainz is linked; the source only when
-     both are. */
-  private _renderHistory() {
-    const { lastFM: lastFMLinked, listenBrainz: listenBrainzLinked } =
-      this._linked;
-    if (!lastFMLinked && !listenBrainzLinked) return nothing;
-    return group(
-      'history',
-      'Listening history',
-      html`<div class="boxed-list">
-        ${
-          lastFMLinked && listenBrainzLinked
-            ? html`<label class="row">
-                ${rowText('Source', 'Read your history from this account')}
-                <select
-                  name="historySource"
-                  @change=${(e: Event) => this._setHistorySource(e)}
-                >
-                  ${(['lastfm', 'listenbrainz'] as const).map(
-                    kind =>
-                      html`<option
-                        value=${kind}
-                        ?selected=${this.settings?.historySource === kind}
-                      >
-                        ${SOURCE_NAME[kind]}
-                      </option>`,
-                  )}
-                </select>
-              </label>`
-            : nothing
-        }
-        <label class="row">
-          ${rowText('Period to open with')}
-          <select
-            name="historyPeriod"
-            @change=${(e: Event) => this._setHistoryPeriod(e)}
-          >
-            ${PERIODS.map(
-              ({ id, label }) =>
-                html`<option
-                  value=${id}
-                  ?selected=${this.settings?.historyPeriod === id}
-                >
-                  ${label}
-                </option>`,
-            )}
-          </select>
-        </label>
-        ${this._switchRow(
-          'historyOnlyOwned',
-          'Only your collection',
-          'Leave out music that is not in your collection',
         )}
       </div>`,
     );
@@ -600,8 +506,7 @@ export class PreferencesDialog extends AppDialog {
   private _renderPage(page: Page) {
     switch (page.id) {
       case 'accounts':
-        return html`${this._renderAccounts()} ${this._renderHistory()}
-        ${this._renderUpcomingReleases()}`;
+        return html`${this._renderAccounts()} ${this._renderUpcomingReleases()}`;
       case 'playback':
         return html`${this._renderPlayback()}
           <equalizer-preferences></equalizer-preferences>`;

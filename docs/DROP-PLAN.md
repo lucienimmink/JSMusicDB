@@ -201,9 +201,7 @@ accepted when the durations differ by **±2 s** or less.
    or by `getTrackByAlbumAndName`.
 2. **Track by artist and title:** `getTrackByArtistAndName`.
 
-Names are compared the way [`collection-match.ts`](../src/components/history/collection-match.ts)
-compares them: without case, and without a leading "The". Move that
-normalisation into a shared helper, so history and drops cannot drift apart.
+Names are compared without case, and without a leading "The".
 
 **Folders:** once most tracks of a folder match one album, use that album as
 a hint for the rest. This catches tracks with small tag differences.

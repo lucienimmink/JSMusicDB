@@ -232,7 +232,7 @@ host.homePanels.define('plays', (container, signal) => {
 });
 ```
 
-The panel shows under its `title`, below _This week_. The app calls the
+The panel shows under its `title`, below _Recently listened_. The app calls the
 function once per time the home page shows; `signal` aborts when the panel
 goes. A panel that leaves its container empty takes no room.
 

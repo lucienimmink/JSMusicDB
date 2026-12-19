@@ -330,7 +330,7 @@ Build these alongside the host. Each one tests a different part:
 - **Lyrics:** a now-playing action and an overlay on the album art; listens
   to `track-change` and follows the playback position; talks to an outside
   API. See [plugins/lyrics.md](plugins/lyrics.md).
-- **Listening history:** a page and a home panel; reads the linked Last.fm or
+- **Listening history** (built): a page and a home panel; reads the linked Last.fm or
   ListenBrainz account; caches answers in plugin storage. See
   [plugins/history.md](plugins/history.md).
 - **Sleep timer:** a now-playing action and playback commands; settings rows.
@@ -400,9 +400,9 @@ Home panels and now-playing actions first. Ship listening stats and the sleep
 timer.
 
 **Done** for home panels and Now playing actions, shown by the _starter_
-example. Listening history is built into the app since 4.6; moving it to a
-plugin is planned in [HISTORY-PLUGIN-PLAN.md](HISTORY-PLUGIN-PLAN.md). The
-sleep timer is not built.
+example. Listening history was part of the app from 4.6 to 4.11 and is a plugin now
+([HISTORY-PLUGIN-PLAN.md](HISTORY-PLUGIN-PLAN.md)). The sleep timer is not
+built.
 
 Plugin API 4.7 adds artist and album page actions, `host.dialog`,
 `host.lastfm`, `host.musicbrainz`, `host.language` and `host.sanitize`, for
