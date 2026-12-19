@@ -4,6 +4,15 @@ export default css`
   .container {
     display: block;
   }
+  /* This week before its code has loaded: the height of its heading and cards
+     (history-panel.ts), so what is below it stays where it is */
+  history-panel:not(:defined) {
+    display: block;
+    height: 206px;
+    @media (min-width: 768px) {
+      height: 190px;
+    }
+  }
   /* a heading with a link to more at its end, such as Listening history */
   .header.with-link {
     display: flex;

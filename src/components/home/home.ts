@@ -107,20 +107,35 @@ export class HomeNav extends LitElement {
   connectedCallback() {
     super.connectedCallback();
 
+    this.historyPanelRead = this._readHistoryPanel();
     void this._init();
-    void getSettingByName('historyHomePanel').then(on =>
-      this._showHistoryPanel(on),
-    );
   }
   /** This week's listening, a setting: its code loads only when it is on. */
   @state()
   historyPanel = false;
+  /** Resolves once it is known whether the panel shows. */
+  private historyPanelRead?: Promise<void>;
+  private async _readHistoryPanel() {
+    try {
+      void this._showHistoryPanel(await getSettingByName('historyHomePanel'));
+    } catch (error) {
+      console.error('Unable to read the home page settings:', error);
+    }
+  }
   private async _showHistoryPanel(on: boolean) {
-    if (on) await import('../history/history-panel');
+    // shown before its code is there: the styles keep its place until then
     this.historyPanel = on;
+    if (!on) return;
+    try {
+      await import('../history/history-panel');
+    } catch (error) {
+      console.error('Unable to load this week:', error);
+      this.historyPanel = false;
+    }
   }
   async _init() {
-    const mdb = await musicdb;
+    // the panel's place comes first, so the albums do not move down for it
+    const [mdb] = await Promise.all([musicdb, this.historyPanelRead]);
     if (!this.isConnected) return;
     this.recentAdded = mdb.getLatestAdditions(this.LATEST_ADDITIONS);
     await this._updateFeed();

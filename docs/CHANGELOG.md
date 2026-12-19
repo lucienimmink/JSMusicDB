@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- _This week on the home page_ keeps its place while it loads, so _Recently
+  added_ no longer jumps down when it appears.
+
 ## [4.10.1] - 2026-12-19
 
 ### Added

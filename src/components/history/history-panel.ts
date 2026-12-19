@@ -15,6 +15,7 @@ import {
 } from '../../utils/history';
 
 import musicdb from '../musicdb';
+import { albumPlaceholder, artistPlaceholder } from '../album-art/defaultart';
 import { CollectionMatcher, type Ranking } from './collection-match';
 
 import '../album-art/album-art';
@@ -29,12 +30,15 @@ const PERCENT = new Intl.NumberFormat(LOCALE, {
  * This week on the home page, from a setting, under a heading as the home
  * page's other sections have: the top artist and album, and the number of
  * scrobbles with the change from last week. Each opens the listening
- * history at the week.
+ * history at the week. Blurred cards hold its place while it loads.
  */
 @customElement('history-panel')
 export class HistoryPanel extends LitElement {
   @state()
   private history: History | undefined;
+  /** Until the first answer, whether there is a week to show or not. */
+  @state()
+  private loading = true;
   /** For the art: the collection's own names and ids where it has them. */
   @state()
   private matcher = new CollectionMatcher(undefined);
@@ -69,6 +73,9 @@ export class HistoryPanel extends LitElement {
           /* the totals card has its own padding: keep it inside the width */
           box-sizing: border-box;
           min-width: 0;
+          /* as high with the change from last week as without it; the home
+             page's styles keep this height free before this code loads */
+          min-height: 97px;
           scroll-snap-align: start;
           border-radius: var(--radius-large);
           background: var(--background3);
@@ -116,6 +123,27 @@ export class HistoryPanel extends LitElement {
             }
           }
         }
+      }
+      /* while it loads: as the rows of Recently listened do */
+      .loading {
+        pointer-events: none;
+        a,
+        .count {
+          filter: blur(4px);
+          opacity: 0.8;
+        }
+      }
+      .placeholder {
+        flex: none;
+        width: 64px;
+        height: 64px;
+        border-radius: var(--radius-medium);
+        background: var(--background-album-art);
+        fill: none;
+        stroke: var(--default-art-color);
+        stroke-width: 4;
+        stroke-linecap: round;
+        stroke-linejoin: round;
       }
       a {
         display: flex;
@@ -211,6 +239,7 @@ export class HistoryPanel extends LitElement {
       console.error('Unable to load this week:', error);
       if (request === this.request) this.history = undefined;
     }
+    if (request === this.request) this.loading = false;
   }
 
   /** The number of scrobbles, with the change from last week. */
@@ -227,7 +256,34 @@ export class HistoryPanel extends LitElement {
       >`;
   }
 
+  /** The cards with made-up text, as high as the real ones. */
+  private _renderLoading() {
+    const card = (art: typeof albumPlaceholder, label: string) =>
+      html`<li>
+        <a>
+          <svg class="placeholder" viewBox="0 0 128 128">${art}</svg>
+          <span class="text">
+            <span class="small muted">${label}</span>
+            <span class="name">Name</span>
+            <span class="small muted">0 scrobbles</span>
+          </span>
+        </a>
+      </li>`;
+    return html`<h2 class="header">This week</h2>
+      <ul class="cards loading" aria-hidden="true">
+        ${card(artistPlaceholder, 'Top artist')}
+        ${card(albumPlaceholder, 'Top album')}
+        <li class="total">
+          <span class="count"
+            ><strong>0</strong>
+            <span class="small muted">scrobbles<br />0% on last week</span>
+          </span>
+        </li>
+      </ul>`;
+  }
+
   render() {
+    if (this.loading) return this._renderLoading();
     const history = this.history;
     const artist = history?.artists[0];
     if (!history || history.empty || !artist) return nothing;
