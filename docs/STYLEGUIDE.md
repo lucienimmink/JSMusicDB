@@ -245,6 +245,11 @@ from it:
   value.
 - `.property`: a read-only value next to its title.
 
+A row with more to tell than fits opens in place
+([`expander.ts`](../src/styles/expander.ts), AdwExpanderRow): a `<details>`
+that starts closed, with a chevron at its end. The closed row says in
+[tags](#tags) what is inside. _Upload to collection_ shows its files so.
+
 Track lists use the same card from [`track-list.ts`](../src/styles/track-list.ts).
 
 A list that scrolls in a pane of its own shows a dashed line along its top or
@@ -396,6 +401,8 @@ Never use the accent for it; the accent marks what plays. Use it for:
 - **Dropped files** ([`dropped.ts`](../src/styles/dropped.ts)), to say where
   audio comes from: _Dropped file_ next to the playing track, _Not in
   collection_ or _Dropped file · in collection_ in track rows.
+- **Uploads:** what happens to a file, on its closed row in _Upload to
+  collection_: _2 details added_, _ReplayGain added_, _1 warning_.
 
 A tag is plain text, unless it offers a choice: then it is a button, as
 _Dropped file · in collection_ is, which opens a popover that compares the

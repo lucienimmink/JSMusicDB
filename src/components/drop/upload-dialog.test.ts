@@ -94,6 +94,49 @@ describe('<upload-dialog>', () => {
     ]);
   });
 
+  it('shows what happens to a file in short, and the rest once opened', async () => {
+    await showUploadDialog(album('First'));
+    Object.assign(jobs[0].files[0], { fileId: 'f1' });
+    Object.assign(jobs[0], {
+      preview: {
+        files: [
+          {
+            fileId: 'f1',
+            path: 'First/First - 01.flac',
+            nameTaken: 'First/First - 01.flac',
+            warnings: ['The year is not known'],
+            tagsAdded: [
+              { field: 'disc', value: '1' },
+              { field: 'trackGain', value: '4.2', source: 'calculated' },
+              { field: 'trackPeak', value: '0.1', source: 'calculated' },
+            ],
+          },
+        ],
+      },
+    });
+    const dialog = document.querySelector('upload-dialog')!;
+    dialog.requestUpdate();
+    await dialog.updateComplete;
+    const rows = dialog.shadowRoot!.querySelectorAll('details');
+    // the second file is not known yet: it does not open
+    expect(rows).toHaveLength(1);
+    expect(rows[0].open).toBe(false);
+    const summary = rows[0].querySelector('summary')!;
+    expect(summary.querySelector('.row-title')?.textContent).toBe('First 1');
+    expect(
+      [...summary.querySelectorAll('.tag')].map(tag => tag.textContent),
+    ).toEqual([
+      '1 warning',
+      'Name taken',
+      '1 detail added',
+      'ReplayGain added',
+    ]);
+    const details = rows[0].querySelector('.details')!.textContent;
+    expect(details).toContain('First/First - 01.flac');
+    expect(details).toContain('The year is not known');
+    expect(details).toContain('Track gain');
+  });
+
   it('keeps the upload of the same files', async () => {
     await showUploadDialog(album('First'));
     await showUploadDialog(album('First'));

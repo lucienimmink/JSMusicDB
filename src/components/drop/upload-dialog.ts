@@ -1,5 +1,6 @@
 import { css, html, nothing } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
+import { repeat } from 'lit/directives/repeat.js';
 import {
   apiErrorCode,
   type UploadCommitFile,
@@ -8,6 +9,8 @@ import {
 import boxedList from '../../styles/boxed-list';
 import buttons from '../../styles/buttons';
 import dialog from '../../styles/dialog';
+import expander from '../../styles/expander';
+import tag from '../../styles/tag';
 import { compareCopies } from '../../utils/drop/compare';
 import {
   leftBehind,
@@ -16,12 +19,13 @@ import {
   type UploadItem,
   type UploadPlan,
 } from '../../utils/drop/upload';
-import { UploadJob } from '../../utils/drop/upload-job';
+import { UploadJob, type FileProgress } from '../../utils/drop/upload-job';
 import { refreshUploadCapabilities } from '../../utils/drop/upload-capabilities';
 import { uploadService } from '../../services/upload-service';
 import type { Track } from '../musicdb';
 import type { LocalTrack } from '../musicdb/local';
 import { AppDialog, DIALOG_ID, dialogHeader } from '../dialog/app-dialog';
+import { chevronRightIcon } from '../icons/chevron-right';
 import { ToastEvent } from '../toast/toast-event';
 import { artistName } from '../../utils/album-info';
 
@@ -45,6 +49,13 @@ const FIELD_NAMES: Record<string, string> = {
   albumPeak: 'Album peak',
 };
 
+const REPLAYGAIN_FIELDS = new Set([
+  'trackGain',
+  'albumGain',
+  'trackPeak',
+  'albumPeak',
+]);
+
 const SOURCE_NAMES: Record<UploadFieldSource, string> = {
   tag: 'from the tags',
   cue: 'from the cue sheet',
@@ -59,6 +70,9 @@ const size = (bytes: number) =>
   bytes >= 1024 ** 3
     ? `${(bytes / 1024 ** 3).toFixed(1)} GB`
     : `${Math.max(0.1, bytes / 1024 ** 2).toFixed(1)} MB`;
+
+const counted = (number: number, one: string, more: string) =>
+  `${number} ${number === 1 ? one : more}`;
 
 const nameOf = (path: string) => path.slice(path.lastIndexOf('/') + 1);
 
@@ -121,6 +135,8 @@ export class UploadDialog extends AppDialog {
     boxedList,
     buttons,
     dialog,
+    expander,
+    tag,
     css`
       :host {
         display: contents;
@@ -146,19 +162,43 @@ export class UploadDialog extends AppDialog {
       .description {
         margin: 0 0 0.75rem;
       }
-      .row {
-        display: grid;
-        gap: 0.25rem;
-        overflow-wrap: anywhere;
+      .boxed-list {
+        list-style: none;
+      }
+      .subtitle {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.25rem 0.375rem;
+        font-size: 0.875rem;
       }
       .name {
-        font-weight: 700;
+        overflow-wrap: anywhere;
+      }
+      .details {
+        display: grid;
+        gap: 0.75rem;
+        padding: 0.25rem 0.875rem 0.875rem;
+        font-size: 0.875rem;
+      }
+      dl {
+        display: grid;
+        grid-template-columns: fit-content(40%) 1fr;
+        gap: 0.25rem 1rem;
+        margin: 0;
+      }
+      dt {
+        opacity: var(--dim-opacity);
+      }
+      dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+        user-select: text;
+        font-variant-numeric: tabular-nums;
       }
       .path {
         font-family: var(--monospace-font, monospace);
-        font-size: 0.875rem;
       }
-      .tags,
       .warnings {
         margin: 0;
         padding: 0;
@@ -322,19 +362,57 @@ export class UploadDialog extends AppDialog {
     return commit?.files.find(file => file.fileId === fileId);
   }
 
-  private renderTags(file: UploadCommitFile | undefined) {
-    if (!file?.tagsAdded.length) return nothing;
-    return html`<ul class="tags">
-      ${file.tagsAdded.map(
-        change =>
-          html`<li>
-            ${FIELD_NAMES[change.field] ?? change.field}: ${change.value}
-            <span class="dim"
-              >${change.source ? SOURCE_NAMES[change.source] : ''}</span
-            >
-          </li>`,
-      )}
-    </ul>`;
+  /** What happens to a file, in a few words, for its closed row. */
+  private tagsOf(progress: FileProgress, preview: UploadCommitFile) {
+    const added = preview.tagsAdded.length;
+    const gain = preview.tagsAdded.filter(({ field }) =>
+      REPLAYGAIN_FIELDS.has(field),
+    ).length;
+    const warnings = preview.warnings.length;
+    const track = progress.item.tracks[0];
+    const match = this.replacing.length ? track?.local.match : undefined;
+    const from = match?.type.toUpperCase();
+    const to = track?.local.audio.type.toUpperCase();
+    return [
+      warnings ? counted(warnings, 'warning', 'warnings') : '',
+      preview.nameTaken
+        ? this.job?.overwrite
+          ? 'Overwrites a file'
+          : 'Name taken'
+        : '',
+      from && to && from !== to ? `${from} → ${to}` : '',
+      added > gain
+        ? counted(added - gain, 'detail added', 'details added')
+        : '',
+      gain ? 'ReplayGain added' : '',
+    ].filter(Boolean);
+  }
+
+  private renderDetails(item: UploadItem, preview: UploadCommitFile) {
+    return html`<div class="details">
+      ${
+        preview.warnings.length
+          ? html`<ul class="warnings">
+              ${preview.warnings.map(warning => html`<li>${warning}</li>`)}
+            </ul>`
+          : nothing
+      }
+      <dl>
+        <dt>Saved as</dt>
+        <dd class="path">${preview.path}</dd>
+        ${preview.tagsAdded.map(
+          change =>
+            html`<dt>${FIELD_NAMES[change.field] ?? change.field}</dt>
+              <dd>
+                ${change.value}
+                <span class="dim"
+                  >${change.source ? SOURCE_NAMES[change.source] : ''}</span
+                >
+              </dd>`,
+        )}
+      </dl>
+      ${this.replacing.length ? this.renderComparison(item) : nothing}
+    </div>`;
   }
 
   private renderComparison(item: UploadItem) {
@@ -367,38 +445,54 @@ export class UploadDialog extends AppDialog {
     </table>`;
   }
 
-  private renderFile(progress: UploadJob['files'][number]) {
+  /** A file: its row says what happens to it in short, and opens for the rest. */
+  private renderFile(progress: FileProgress) {
     const { item } = progress;
+    const name = nameOf(item.request.relativePath);
+    // a cue sheet and its audio carry several tracks: their file names them
+    const title = item.tracks.length === 1 ? item.tracks[0].title : '';
     const preview = this.previewOf(progress.fileId);
-    const sending = this.job?.phase === 'sending' && !progress.exists;
-    return html`<li class="row">
-      <span class="name">${nameOf(item.request.relativePath)}</span>
+    const size = item.request.size;
+    const sending = this.job?.phase === 'sending';
+    const sent = sending && progress.sent >= size;
+    const tags = sent
+      ? ['Uploaded']
+      : preview
+        ? this.tagsOf(progress, preview)
+        : [];
+    const text = html`<span class="row-text">
+      <span class="row-title">${title || name}</span>
       ${
-        preview
-          ? html`<span class="path"
-              ><span class="dim">Will be saved as</span> ${preview.path}</span
-            >`
+        title || tags.length
+          ? html`<span class="subtitle">
+              ${title ? html`<span class="dim name">${name}</span>` : nothing}
+              ${tags.map(tag => html`<span class="tag">${tag}</span>`)}
+            </span>`
           : nothing
       }
-      ${this.renderTags(preview)}
-      ${this.replacing.length ? this.renderComparison(item) : nothing}
       ${
-        preview?.warnings.length
-          ? html`<ul class="warnings">
-              ${preview.warnings.map(warning => html`<li>${warning}</li>`)}
-            </ul>`
-          : nothing
-      }
-      ${
-        sending
+        sending && !sent && progress.sent
           ? html`<progress
-              max=${item.request.size || 1}
+              max=${size || 1}
               value=${progress.sent}
-              aria-label="${nameOf(item.request.relativePath)} uploaded"
+              aria-label="${name} uploaded"
             ></progress>`
           : nothing
       }
-    </li>`;
+    </span>`;
+    // until the server said where it goes, there is nothing to open
+    return preview
+      ? html`<li>
+          <details class="expander">
+            <summary class="row">
+              ${text}<span class="chevron" aria-hidden="true"
+                >${chevronRightIcon}</span
+              >
+            </summary>
+            ${this.renderDetails(item, preview)}
+          </details>
+        </li>`
+      : html`<li class="row">${text}</li>`;
   }
 
   private renderGroups() {
@@ -417,7 +511,11 @@ export class UploadDialog extends AppDialog {
         ([name, files]) =>
           html`<h3>${name}</h3>
             <ul class="boxed-list">
-              ${files.map(file => this.renderFile(file))}
+              ${repeat(
+                files,
+                file => file.item,
+                file => this.renderFile(file),
+              )}
             </ul>`,
       )}
       ${
@@ -454,17 +552,15 @@ export class UploadDialog extends AppDialog {
     const taken = job?.namesTaken.length ?? 0;
     const known = job?.files.filter(file => file.exists).length ?? 0;
     if (!inCollection && !taken && !known && !this.everything) return nothing;
-    const count = (number: number, one: string, more: string) =>
-      number === 1 ? `1 ${one}` : `${number} ${more}`;
     const situation = [
       inCollection
-        ? `${count(inCollection, 'track is', 'tracks are')} in your collection already.`
+        ? `${counted(inCollection, 'track is', 'tracks are')} in your collection already.`
         : '',
       known
-        ? `${count(known, 'file is', 'files are')} on your server already.`
+        ? `${counted(known, 'file is', 'files are')} on your server already.`
         : '',
       taken
-        ? `${count(taken, 'file has the name of a file', 'files have the names of files')} there; ${taken === 1 ? 'it is' : 'they are'} saved next to ${taken === 1 ? 'it' : 'them'}, as (2).`
+        ? `${counted(taken, 'file has the name of a file', 'files have the names of files')} there; ${taken === 1 ? 'it is' : 'they are'} saved next to ${taken === 1 ? 'it' : 'them'}, as (2).`
         : '',
     ]
       .filter(Boolean)
@@ -558,8 +654,8 @@ export class UploadDialog extends AppDialog {
         return html`<p class="description">
           ${
             this.replacing.length
-              ? 'The dropped files take the place of the files in your collection, with their details. The old files are kept on your server for 30 days.'
-              : 'Your files are copied to your server and saved with these names. Tags they have stay as they are; the details below are added.'
+              ? 'The dropped files take the place of the files in your collection, with their details. The old files are kept on your server for 30 days. Open a file to compare the two.'
+              : 'Your files are copied to your server. Tags they have stay as they are; what they miss is added. Open a file to see its new name and details.'
           }
         </p>`;
       case 'sending':
