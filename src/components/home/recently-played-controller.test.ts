@@ -14,6 +14,7 @@ const state = vi.hoisted(() => ({
 
 vi.mock('../../utils/settings', () => ({
   DEFAULT_SETTINGS: { recentlyListenedLimit: '4' },
+  RECENTLY_LISTENED_LIMIT: { min: 1, max: 10 },
   getSettingByName: async () => '4',
 }));
 vi.mock('../../utils/recently-played', async importOriginal => ({

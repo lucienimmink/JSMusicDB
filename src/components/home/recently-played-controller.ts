@@ -1,5 +1,9 @@
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
-import { DEFAULT_SETTINGS, getSettingByName } from '../../utils/settings';
+import {
+  DEFAULT_SETTINGS,
+  getSettingByName,
+  RECENTLY_LISTENED_LIMIT,
+} from '../../utils/settings';
 import {
   fetchRecentTracks,
   getRecentSource,
@@ -20,6 +24,9 @@ export interface RecentlyPlayedOptions {
   staleAfter?: number;
 }
 
+/** Always this many are kept, so showing more of them needs no request. */
+const KEPT = RECENTLY_LISTENED_LIMIT.max;
+
 type Host = ReactiveControllerHost & HTMLElement;
 
 /**
@@ -28,6 +35,7 @@ type Host = ReactiveControllerHost & HTMLElement;
  * server only when it can have changed.
  */
 export class RecentlyPlayedController implements ReactiveController {
+  /** More than `limit`, when there are: the host shows the first ones. */
   tracks: RecentTrack[] = [];
   limit = Number(DEFAULT_SETTINGS.recentlyListenedLimit);
 
@@ -88,6 +96,12 @@ export class RecentlyPlayedController implements ReactiveController {
     void this.start();
   }
 
+  /** Shows this many tracks from now on. */
+  setLimit(limit: number) {
+    this.limit = limit;
+    this.host.requestUpdate();
+  }
+
   private async start() {
     const [source, limit] = await Promise.all([
       getRecentSource(),
@@ -101,11 +115,7 @@ export class RecentlyPlayedController implements ReactiveController {
       return;
     }
     const cached = await readCachedTracks(source).catch(() => undefined);
-    this.setTracks(
-      cached?.length
-        ? cached.slice(0, this.limit)
-        : placeholderTracks(this.limit),
-    );
+    this.setTracks(cached?.length ? cached : placeholderTracks(this.limit));
     await this.refresh();
   }
 
@@ -117,7 +127,7 @@ export class RecentlyPlayedController implements ReactiveController {
       mergeRecentTracks(
         this.tracks.filter(t => !t.dummy),
         this.pending,
-        this.limit,
+        KEPT,
       ).tracks,
     );
     this.schedule(this.scrobbleDelay);
@@ -129,9 +139,9 @@ export class RecentlyPlayedController implements ReactiveController {
     this.clearTimer();
     const request = ++this.request;
     try {
-      const server = await fetchRecentTracks(source, this.limit);
+      const server = await fetchRecentTracks(source, KEPT);
       if (request !== this.request) return;
-      const merged = mergeRecentTracks(server, this.pending, this.limit);
+      const merged = mergeRecentTracks(server, this.pending, KEPT);
       this.pending = merged.pending;
       this.setTracks(merged.tracks);
       await writeCachedTracks(source, server);

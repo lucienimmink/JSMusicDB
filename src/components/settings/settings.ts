@@ -19,6 +19,7 @@ import './equalizer-preferences';
 import { confirmAction } from '../dialog/alert-dialog';
 import { SubpageEvent, type Subpage } from './subpage-event';
 import { ServiceConsumer } from '../../services/service-consumer';
+import type { Account } from '../../services/session-service';
 import { getLastFMUserName, removeLastFMLink } from '../../utils/lastfm';
 import { getListenBrainzUserName } from '../../utils/listenbrainz';
 import {
@@ -32,6 +33,7 @@ import {
   DEFAULT_SETTINGS,
   getSettings,
   PLAYLIST_SIZE,
+  RECENTLY_LISTENED_LIMIT,
   type SettingName,
   type Settings,
 } from '../../utils/settings';
@@ -61,8 +63,6 @@ import {
 type SwitchSetting = {
   [K in SettingName]: Settings[K] extends boolean ? K : never;
 }[SettingName];
-
-const RECENTLY_LISTENED_LIMIT = { min: 1, max: 10 } as const;
 
 const PAGES = [
   { id: 'accounts', title: 'Accounts', icon: peopleIcon },
@@ -194,6 +194,11 @@ export class PreferencesDialog extends AppDialog {
     if (!input.checkValidity()) return;
     return this._save(prop, input.value.trim());
   }
+  /** Closes the dialog: the app goes on to the sign-in page of the account. */
+  private _accountChanged(account: Account) {
+    this.close();
+    this.session.value?.changed(account);
+  }
   private async _resetmp3Stream() {
     const confirmed = await confirmAction({
       heading: 'Log out?',
@@ -203,7 +208,7 @@ export class PreferencesDialog extends AppDialog {
     if (!confirmed) return;
     await resetServer();
     this.mp3stream = null;
-    this.session.value?.changed('mp3stream');
+    this._accountChanged('mp3stream');
   }
   private async _resetLastfM() {
     // not linked yet: the button links, nothing to ask
@@ -220,7 +225,7 @@ export class PreferencesDialog extends AppDialog {
     }
     await removeLastFMLink();
     this.lastFMUsername = null;
-    this.session.value?.changed('lastfm');
+    this._accountChanged('lastfm');
   }
   private async _loadListenBrainz(token: string) {
     if (!token) {
@@ -256,7 +261,7 @@ export class PreferencesDialog extends AppDialog {
     await this._save('listenbrainzToken', '');
     await resetListenBrainzSetUp();
     this.listenBrainz = null;
-    this.session.value?.changed('listenbrainz');
+    this._accountChanged('listenbrainz');
   }
   private async _clearImageCache() {
     const confirmed = await confirmAction({

@@ -17,6 +17,7 @@ import buttons from '../../styles/buttons';
 import forms from '../../styles/forms';
 import frostedGlass from '../../styles/frosted-glass';
 import smallMuted from '../../styles/small-muted';
+import undershoot from '../../styles/undershoot';
 import { libraryContext, navigationContext } from '../../services/contexts';
 import { ServiceConsumer } from '../../services/service-consumer';
 import { albumArtistName } from '../../utils/album-info';
@@ -111,7 +112,14 @@ export class BrowseView extends LitElement {
   @query('browse-playlist')
   private playlist?: BrowsePlaylist;
 
-  static styles = [buttons, forms, smallMuted, frostedGlass, browse];
+  static styles = [
+    buttons,
+    forms,
+    smallMuted,
+    frostedGlass,
+    undershoot,
+    browse,
+  ];
 
   private readonly keys = new ListboxKeys();
   private readonly artistReveal = new VirtualizerReveal();
@@ -592,7 +600,7 @@ export class BrowseView extends LitElement {
     headerClass = '',
   ) {
     return html`<section
-      class="column"
+      class="column undershoot"
       id="column-${column}"
       aria-labelledby="${column}-title"
     >
@@ -871,12 +879,14 @@ export class BrowseView extends LitElement {
         ${this._renderArtists()} ${this._renderAlbums()} ${this._renderTracks()}
       </div>
       ${this.split.render()}
-      <browse-playlist
-        exportparts="album-art"
-        @pointerdown=${this._playlistPress}
-        @keydown=${this._playlistPress}
-        @playing-album=${this._selectPlayingAlbum}
-      ></browse-playlist>
+      <div class="playlist-pane undershoot">
+        <browse-playlist
+          exportparts="album-art"
+          @pointerdown=${this._playlistPress}
+          @keydown=${this._playlistPress}
+          @playing-album=${this._selectPlayingAlbum}
+        ></browse-playlist>
+      </div>
       <p class="too-narrow">
         Browsing with columns needs a wider window.
         <app-link href="/artists">Go to Artists</app-link>

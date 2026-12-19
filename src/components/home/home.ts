@@ -76,6 +76,9 @@ export class HomeNav extends LitElement {
           if (change.setting === 'historyHomePanel') {
             void this._showHistoryPanel(change.value);
           }
+          if (change.setting === 'recentlyListenedLimit') {
+            this.recent.setLimit(Number(change.value));
+          }
           void this._updateFeed(change);
         },
         { signal },

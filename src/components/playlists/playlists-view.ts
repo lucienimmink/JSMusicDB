@@ -288,7 +288,7 @@ export const renderPlaylists = (view: PlaylistsViewModel): TemplateResult => {
   const options = getPlaylistOptions(view);
   const option = options.find(({ id }) => id === view.playlistId);
   return html`
-    <div class="split-view">
+    <div class="split-view undershoot">
       ${renderPlaylistSelector(view, options)}
       <section class="page">
         ${view.playlist ? renderPlaylist(view, view.playlist, option) : nothing}

@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Lists that scroll in a pane of their own (the column browser and its
+  playlist, the sidebar of _Playlists_ and the playlist on _Now playing_)
+  show a dashed line at the top or bottom while there is more to scroll to
+  on that side, as in GNOME apps.
+
+### Changed
+
+- The sign-in page of node-mp3stream no longer opens _What's this?_ by
+  itself.
+- Preferences closes when you log out of node-mp3stream, or link or unlink
+  Last.fm or ListenBrainz.
+- The number of recently listened tracks on the home page changes at once,
+  instead of the next time the home page opens.
+
 ### Fixed
 
 - _This week on the home page_ keeps its place while it loads, so _Recently

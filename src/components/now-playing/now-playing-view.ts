@@ -272,7 +272,7 @@ const renderTop = (player: PlayingViewModel) => html`
 `;
 
 const renderBottom = ({ playlist, onSetPlaylist }: PlayingViewModel) => html`
-  <div class="bottom">
+  <div class="bottom undershoot">
     <div class="playlist">
       <div class="track-list">
         ${playlist?.tracks.map(track =>

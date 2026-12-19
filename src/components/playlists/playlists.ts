@@ -11,6 +11,7 @@ import statusPage from '../../styles/status-page';
 import responsive from '../../styles/responsive';
 import smallMuted from '../../styles/small-muted';
 import trackList from '../../styles/track-list';
+import undershoot from '../../styles/undershoot';
 import {
   navigationContext,
   playerContext,
@@ -130,6 +131,7 @@ export class LetterNav extends LitElement {
     trackList,
     statusPage,
     playlists,
+    undershoot,
     splitView,
   ];
   protected async willUpdate(
