@@ -531,7 +531,9 @@ const setUpdateAvailable = available =>
 // Shows the drop overlay, as while files are dragged over the window.
 const setDragging = dragging =>
   page.evaluate(dragging => {
-    document.querySelector('lit-musicdb').dragging = dragging;
+    const app = document.querySelector('lit-musicdb');
+    app.dropZone.dragging = dragging;
+    app.requestUpdate();
   }, dragging);
 
 const openAlbumArt = async () => {
@@ -1074,7 +1076,10 @@ const takeShot = async (shot, theme, size, routes = {}) => {
   if (shot.scroll) {
     await page.evaluate(y => window.scrollTo(0, y), shot.scroll);
   }
-  if (shot.dragOverlay) await setDragging(true);
+  if (shot.dragOverlay) {
+    await setDragging(true);
+    await page.waitForSelector('>>> .drop-overlay', { timeout: 10000 });
+  }
   if (shot.openUpload) await openUpload();
   if (shot.openAlbumArt) await openAlbumArt();
   if (shot.openPlaylist) await openPlaylist();

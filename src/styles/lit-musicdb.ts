@@ -136,7 +136,8 @@ export default css`
     view-transition-name: player;
   }
   /* Files dragged over the window: a card that says what dropping does,
-     over the dimmed app. The overlay takes the drag, so the page under it
+     over the app, which turns grey and blurred as behind a modal dialog
+     (dialog-backdrop.ts). The overlay takes the drag, so the page under it
      (an iframe of a plugin, too) never sees it; its card does not, so the
      drag never leaves the overlay for a child of it. */
   .drop-overlay {
@@ -146,16 +147,21 @@ export default css`
     display: grid;
     place-items: center;
     padding: 1.5rem;
-    background: color-mix(in srgb, var(--background) 70%, transparent);
-    animation: drop-fade-in 0.15s ease-out;
+    background: rgb(0 0 0 / 10%);
+    backdrop-filter: blur(5px) grayscale(1);
+    animation: drop-backdrop-in 0.2s ease-in-out;
     * {
       pointer-events: none;
     }
     @media (prefers-reduced-motion: reduce) {
-      animation: none;
+      &,
+      .drop-target {
+        animation: none;
+      }
     }
   }
   .drop-target {
+    animation: drop-target-in 0.2s ease-out;
     display: grid;
     justify-items: center;
     gap: 0.75rem;
@@ -179,9 +185,16 @@ export default css`
       font-weight: 800;
     }
   }
-  @keyframes drop-fade-in {
+  @keyframes drop-backdrop-in {
+    from {
+      background: transparent;
+      backdrop-filter: blur(0px) grayscale(0);
+    }
+  }
+  @keyframes drop-target-in {
     from {
       opacity: 0;
+      scale: 0.95;
     }
   }
   .loading-wrapper {
