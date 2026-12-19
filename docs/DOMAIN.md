@@ -96,7 +96,8 @@ app without a page reload.
 
 The cover image of an album, or the photo of an artist. JSMusicDB looks it up
 on the server first, then online, asking several providers at once and
-taking the first image. See
+taking the first image. When none has the cover of an album, it looks for the
+cover of any edition of it, by **release group**. See
 [Album art](#album-art-1).
 
 ### Accent colour
@@ -133,7 +134,7 @@ art, year, tracks, length, type and album gain. The code is in
 | **JWT** / **token**           | The access token node-mp3stream gives after sign-in, sent with every request. It is renewed with a refresh token; when renewal fails, the session has **expired** and the user signs in again.                                         |
 | **Last.fm**                   | An online service for listening history. JSMusicDB uses it for scrobbling, loved tracks, top tracks and artists, similar artists, listening history and album art.                                                                     |
 | **ListenBrainz**              | An open alternative to Last.fm. JSMusicDB uses it for scrobbling, Weekly Jams, recently listened tracks and listening history. It is linked with a user token.                                                                         |
-| **MusicBrainz ID** / **mbid** | The ID of an artist or album in the MusicBrainz database, read from the file tags. It makes album art lookups exact.                                                                                                                   |
+| **MusicBrainz ID** / **mbid** | The ID of an artist or album in the MusicBrainz database, read from the file tags. It makes album art lookups exact. For an album it is the ID of the release: one edition of it.                                                      |
 
 ## The collection
 
@@ -269,6 +270,7 @@ The code is in [`src/utils/drop/`](../src/utils/drop/); the plan is
 | Term                      | Meaning                                                                                                                                                                                                      |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Album art**             | The cover of an album. The server (by mbid) first; when it has none, Deezer, Last.fm and Cover Art Archive (by mbid) at once; when those have none either, Cover Art Archive and fanart.tv by release group. |
+| **Release group**         | What MusicBrainz calls an album whatever its edition: all its releases together. Looked up on MusicBrainz from the mbid of the album.                                                                        |
 | **Artist art**            | The photo of an artist. The server (by mbid) first; when it has none, fanart.tv (by mbid) and Deezer at once.                                                                                                |
 | **Provider**              | One online source of art, in [`src/components/album-art/provider/`](../src/components/album-art/provider/).                                                                                                  |
 | **Dynamic accent colour** | Taking the accent colour from album art. Called `dynamicTheme` in the settings.                                                                                                                              |
