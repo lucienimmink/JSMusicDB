@@ -334,17 +334,17 @@ Build these alongside the host. Each one tests a different part:
   ListenBrainz account; caches answers in plugin storage. See
   [plugins/history.md](plugins/history.md).
 - **Sleep timer:** a now-playing action and playback commands; settings rows.
-- **Webhook scrobbler:** no UI at all; lifecycle events and a settings row
+- **Webhook scrobbler** (built): no UI at all; lifecycle events and a settings row
   for the URL.
 - **Paste playlist:** a playlist source; turns a pasted list of track IDs
   into a playlist and plays it. It was built into the app until 4.4.2, and
   moves here to prove `playlistSources` and the play and queue commands.
-- **Manual scrobbling:** a settings row and a settings page; holds back
+- **Manual scrobbling** (built): a settings row and a settings page; holds back
   Last.fm scrobbles and sends them later. It was built into the app until
   4.5.1, and needs a way to hold back the app's own scrobble and to send
   signed scrobbles without seeing the secret. See
   [plugins/manual-scrobbling.md](plugins/manual-scrobbling.md).
-- **Biography:** an artist action and an album action that open a host
+- **Biography** (built): an artist action and an album action that open a host
   dialog; reads the library's MusicBrainz ids and shares the app's Last.fm
   and MusicBrainz calls. See [plugins/biography.md](plugins/biography.md).
 
@@ -352,10 +352,9 @@ Features waiting to become plugins are described in [`plugins/`](plugins/).
 
 ## Phases
 
-Status, 14 December 2026: phases 2 to 5 are built in JSMusicDB, against
-spec 6.1.0. node-mp3stream does not have the endpoints yet, so plugins can
-only be tried with `loadPlugin()` on the dev server until it does. How to
-write a plugin is in [PLUGINS.md](PLUGINS.md).
+Status, 19 December 2026: phases 1 to 4 are built, in JSMusicDB and in
+node-mp3stream, and phase 5 in part. How to write a plugin is in
+[PLUGINS.md](PLUGINS.md).
 
 ### 0. Spike
 
@@ -375,7 +374,7 @@ it in node-mp3stream as in [PLUGINS-SERVER.md](PLUGINS-SERVER.md), and
 regenerate the client in JSMusicDB. This comes first: shared plugins need a
 server to come from.
 
-**Spec done** (6.1.0) and the client regenerated. **node-mp3stream to do.**
+**Done**: spec 6.1.0, the client and the endpoints in node-mp3stream.
 
 ### 2. Host with lifecycle hooks
 
@@ -401,8 +400,9 @@ Home panels and now-playing actions first. Ship listening stats and the sleep
 timer.
 
 **Done** for home panels and Now playing actions, shown by the _starter_
-example. Listening history is built into the app since 4.6, so it is no
-longer a plugin to ship; the sleep timer is not built.
+example. Listening history is built into the app since 4.6; moving it to a
+plugin is planned in [HISTORY-PLUGIN-PLAN.md](HISTORY-PLUGIN-PLAN.md). The
+sleep timer is not built.
 
 Plugin API 4.7 adds artist and album page actions, `host.dialog`,
 `host.lastfm`, `host.musicbrainz`, `host.language` and `host.sanitize`, for

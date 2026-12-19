@@ -1,5 +1,8 @@
 # Plugin support: API spec changes
 
+**Status:** released as spec 6.1.0 and built in node-mp3stream and JSMusicDB.
+This page is the design from before that.
+
 What the [node-mp3stream OpenAPI spec](../api-spec/openapi.yaml) needs before
 anyone can build plugins that work on every server. The spec lives in its own
 repository (`node-mp3stream-openapi-spec`) and is a submodule of both
