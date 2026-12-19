@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- What Last.fm says about you, such as your loved tracks and whether the
+  playing track is one, is asked again each time. It could be up to a week
+  old; a kept answer is now only used offline.
+
+## [4.11.0] - 2026-12-19
+
 ### Added
 
 - For plugins, so that listening history can become one
