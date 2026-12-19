@@ -218,9 +218,11 @@ describe('host.lastfm', () => {
       api_key: 'stolen',
       sk: 'session',
     });
-    expect(lastfm.read).toHaveBeenCalledWith('artist.getInfo', {
-      artist: 'Band',
-    });
+    expect(lastfm.read).toHaveBeenCalledWith(
+      'artist.getInfo',
+      { artist: 'Band' },
+      { fresh: false, spread: true },
+    );
     expect(answer).toEqual(shared);
     (answer.artist as { name: string }).name = 'Changed';
     expect(shared.artist.name).toBe('Band');

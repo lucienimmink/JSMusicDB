@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ServerPlugin } from '../api/node-mp3stream/index.js';
 import type { Track } from '../components/musicdb';
 
@@ -12,7 +12,13 @@ vi.mock('idb-keyval', () => ({
   delMany: async (keys: string[]) => keys.forEach(key => db.delete(key)),
   keys: async () => [...db.keys()],
 }));
-vi.mock('../components/musicdb', () => ({ default: Promise.resolve({}) }));
+const library = vi.hoisted(() => ({}) as Record<string, unknown>);
+vi.mock('../components/musicdb', () => ({ default: Promise.resolve(library) }));
+const lastfmRead = vi.hoisted(() => vi.fn(async () => ({})));
+vi.mock('../components/album-art/provider/metainfo', () => ({
+  hasLastfmKey: () => true,
+  lastfmRead,
+}));
 vi.mock('../api/node-mp3stream/index.js', async importOriginal => ({
   ...(await importOriginal<object>()),
   getServer: async () => 'https://music.example',
@@ -108,6 +114,123 @@ describe('toPluginTrack', () => {
       mbid: 'mbid-1',
       path: '/letter/A/artist/Artist/album/Album?id=t1',
     });
+  });
+});
+
+/** A host of the demo plugin, with these permissions. */
+const demoHost = (permissions: string[] = [], plugins = service()) =>
+  createHost(
+    plugins,
+    {
+      ...entry,
+      plugin: {
+        ...entry.plugin,
+        manifest: { ...entry.plugin.manifest, permissions },
+      },
+    },
+    new AbortController().signal,
+  );
+
+describe('reading accounts and outside sources', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('gives user names only with the permission', async () => {
+    db.set('lastfm-username', 'someone');
+    db.set('sk', 'key');
+    const without = await demoHost();
+    await expect(without.accounts.user('lastfm')).rejects.toThrow(
+      'accounts:read',
+    );
+    const host = await demoHost(['accounts:read']);
+    expect(await host.accounts.user('lastfm')).toBe('someone');
+    expect(await host.accounts.user('listenbrainz')).toBeUndefined();
+  });
+
+  it('asks Last.fm again when told to', async () => {
+    const host = await demoHost();
+    await host.lastfm.get('user.getTopArtists', { user: 'someone' });
+    await host.lastfm.get(
+      'user.getTopArtists',
+      { user: 'someone' },
+      { fresh: true },
+    );
+    const params = ['user.getTopArtists', { user: 'someone' }];
+    expect(lastfmRead.mock.calls).toEqual([
+      [...params, { fresh: false, spread: true }],
+      [...params, { fresh: true, spread: true }],
+    ]);
+  });
+
+  it('reads public ListenBrainz statistics, without the token', async () => {
+    const fetch = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response('{"payload":{}}'))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const host = await demoHost();
+
+    expect(
+      await host.listenbrainz.get('/stats/user/a%2Fb/artists', {
+        range: 'week',
+      }),
+    ).toEqual({ payload: {} });
+    const [url, init] = fetch.mock.calls[0];
+    expect(url).toBe(
+      'https://api.listenbrainz.org/1/stats/user/a%2Fb/artists?range=week',
+    );
+    expect(new Headers(init?.headers).has('Authorization')).toBe(false);
+    expect(
+      await host.listenbrainz.get('/stats/user/new/artists'),
+    ).toBeUndefined();
+  });
+
+  it('refuses any other ListenBrainz path', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch');
+    const host = await demoHost();
+    for (const path of [
+      '/validate-token',
+      '/stats/user/../../validate-token',
+      '/stats/user/name/artists?range=week',
+      '/stats/user/name',
+      '.evil.example/1/stats/user/name/artists',
+      '@evil.example/1/stats/user/name/artists',
+    ]) {
+      await expect(host.listenbrainz.get(path)).rejects.toThrow();
+    }
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('finds many artists, albums and tracks at once', async () => {
+    const song = track('t1');
+    const { album } = song;
+    const artist = album!.artist;
+    Object.assign(library, {
+      getArtistByName: (name: string) =>
+        name === 'artist' ? artist : undefined,
+      getAlbumByArtistAndName: (_: unknown, name: string) =>
+        name === 'album' ? album : undefined,
+      getTrackByArtistAndName: (_: string, title: string) =>
+        title === 'song' ? song : null,
+    });
+    const host = await demoHost();
+    const found = await host.library.match([
+      { artist: 'artist' },
+      { artist: 'nobody' },
+      { artist: 'artist', album: 'album' },
+      { artist: 'artist', album: 'nope' },
+      { artist: 'artist', track: 'song' },
+      { artist: 'artist', track: 'nope' },
+    ]);
+    expect(found).toEqual([
+      expect.objectContaining({
+        name: 'Artist',
+        path: '/letter/A/artist/Artist',
+      }),
+      undefined,
+      expect.objectContaining({ name: 'Album', artist: 'Artist' }),
+      undefined,
+      expect.objectContaining({ id: 't1', title: 'Track t1' }),
+      undefined,
+    ]);
   });
 });
 

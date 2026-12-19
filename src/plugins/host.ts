@@ -26,20 +26,29 @@ import buttons from '../styles/buttons';
 import container from '../styles/container';
 import forms from '../styles/forms';
 import headers from '../styles/headers';
+import pageTitle from '../styles/page-title';
 import smallMuted from '../styles/small-muted';
+import statusPage from '../styles/status-page';
+import tag from '../styles/tag';
+import toggleGroup from '../styles/toggle-group';
 import pluginLayout from '../styles/plugin-layout';
-// <album-art> is part of the plugin API: plugins render it as it is
+// part of the plugin API: plugins render these elements as they are
 import '../components/album-art/album-art';
+import '../components/loading-indicator/loading-indicator';
 import { linkedAccounts } from '../utils/accounts';
 import {
+  getLastFMUserName,
   MAX_SCROBBLES_PER_CALL,
   scrobbleBatch,
   takeLegacyScrobbles,
 } from '../utils/lastfm';
 import {
+  getCachedListenBrainzUserName,
+  getListenBrainzStats,
   importListenBrainzListens,
   MAX_LISTENS_PER_CALL,
 } from '../utils/listenbrainz';
+import { getLinkedListenBrainzUser } from '../utils/listenbrainz-session';
 import { musicbrainzGet } from '../utils/musicbrainz';
 import { getSettingByName } from '../utils/settings';
 import {
@@ -48,6 +57,7 @@ import {
   setCurrentTime,
 } from '../utils/player';
 import type {
+  LibraryQuery,
   LifecycleEvents,
   On,
   PlaybackState,
@@ -57,6 +67,7 @@ import type {
   PluginDialog,
   PluginHost,
   PluginPageActions,
+  ScrobbleService,
   SettingValue,
 } from './api.js';
 import { PLUGIN_API_VERSION } from './api.js';
@@ -113,6 +124,32 @@ const findTrack = (mdb: MusicDB, id: string) => {
   } catch {
     return undefined;
   }
+};
+
+/** An artist, album or track by name, as a plain copy. */
+const findByName = (mdb: MusicDB, { artist, album, track }: LibraryQuery) => {
+  if (track !== undefined) {
+    const found = mdb.getTrackByArtistAndName(String(artist), String(track));
+    return found ? toPluginTrack(found) : undefined;
+  }
+  const owner = mdb.getArtistByName(String(artist));
+  if (!owner) return undefined;
+  if (album === undefined) return toPluginArtist(owner);
+  const found = mdb.getAlbumByArtistAndName(owner, String(album));
+  return found?.name ? toPluginAlbum(found) : undefined;
+};
+
+/** Reading whose accounts are linked, not only that they are. */
+const ACCOUNTS_READ = 'accounts:read';
+
+/** The user name of a linked account; undefined when it is not linked. */
+const accountUser = async (service: ScrobbleService) => {
+  if (!(await linkedAccounts())[service]) return undefined;
+  if (service === 'lastfm') return getLastFMUserName();
+  return (
+    (await getLinkedListenBrainzUser()) ||
+    getCachedListenBrainzUserName(await getSettingByName('listenbrainzToken'))
+  );
 };
 
 // --- the host ---------------------------------------------------------------
@@ -413,6 +450,11 @@ export async function createHost(
         const track = findTrack(await musicdb, trackId);
         return track ? toPluginTrack(track) : undefined;
       },
+      async match(queries) {
+        if (!Array.isArray(queries)) throw new Error('match() takes a list');
+        const mdb = await musicdb;
+        return queries.map(query => findByName(mdb, query));
+      },
     },
     navigation: {
       navigate: path => navigationService.navigate(path),
@@ -434,9 +476,26 @@ export async function createHost(
       },
     },
     homePanels: {
-      define(panel, render) {
+      define(panel, render, { link } = {}) {
         declared('homePanels', panel);
-        register(registry => registry.panels.set(panel, render));
+        if (link && !/^\/(?!\/)/.test(link.path)) {
+          throw new Error("A panel's link takes a path in the app");
+        }
+        register(registry =>
+          registry.panels.set(panel, {
+            render,
+            ...(link && {
+              link: { path: link.path, title: String(link.title) },
+            }),
+          }),
+        );
+      },
+      setHidden(panel, hidden) {
+        declared('homePanels', panel);
+        const key = `homePanels:${panel}`;
+        register(registry =>
+          hidden ? registry.hidden.add(key) : registry.hidden.delete(key),
+        );
       },
     },
     nowPlayingActions: {
@@ -497,7 +556,7 @@ export async function createHost(
       get available() {
         return hasLastfmKey();
       },
-      async get(method, params = {}) {
+      async get(method, params = {}, { fresh = false } = {}) {
         if (!hasLastfmKey()) throw new Error('This app has no Last.fm key');
         if (!LASTFM_READ.test(method)) {
           throw new Error(`lastfm.get() only reads; ${method} does not`);
@@ -507,7 +566,10 @@ export async function createHost(
             .filter(([key]) => !LASTFM_OWN.has(key))
             .map(([key, value]) => [key, String(value)]),
         );
-        const answer = await lastfmRead(method, own);
+        const answer = await lastfmRead(method, own, {
+          fresh,
+          spread: true,
+        });
         if (answer.error) {
           throw new Error(
             `Last.fm ${method} failed: ${String(answer.message ?? answer.error)}`,
@@ -540,6 +602,13 @@ export async function createHost(
       takeLegacyScrobbles: () => takeLegacyScrobbles(),
     },
     listenbrainz: {
+      get: (path, params = {}) =>
+        getListenBrainzStats(
+          String(path),
+          Object.fromEntries(
+            Object.entries(params).map(([key, value]) => [key, String(value)]),
+          ),
+        ),
       async submit(listens) {
         if (!Array.isArray(listens)) throw new Error('submit() takes a list');
         if (listens.length > MAX_LISTENS_PER_CALL) {
@@ -569,6 +638,14 @@ export async function createHost(
       },
       get listenbrainz() {
         return accounts.listenbrainz;
+      },
+      async user(account) {
+        if (!manifest.permissions?.includes(ACCOUNTS_READ)) {
+          throw new Error(
+            `${ACCOUNTS_READ} is not in the permissions of plugin.json`,
+          );
+        }
+        return accountUser(account);
       },
     },
     scrobbling: {
@@ -660,6 +737,10 @@ export async function createHost(
       headers: headers.styleSheet!,
       smallMuted: smallMuted.styleSheet!,
       layout: pluginLayout.styleSheet!,
+      toggleGroup: toggleGroup.styleSheet!,
+      tag: tag.styleSheet!,
+      statusPage: statusPage.styleSheet!,
+      pageTitle: pageTitle.styleSheet!,
     },
     lit,
     equalizer: await createEqualizer(id, manifest.permissions, signal),

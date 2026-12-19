@@ -1,4 +1,5 @@
 import packageJson from '../../package.json';
+import { limitedFetch } from './limit';
 
 const LISTENBRAINZ_API_URL = 'https://api.listenbrainz.org/1/submit-listens';
 const USER_AGENT = `JSMusicDB/${packageJson.version} ( https://github.com/lucienimmink/JSMusicDB )`;
@@ -298,6 +299,42 @@ async function getJSON<T>(
   }
 
   return (await response.json()) as T;
+}
+
+/** The public statistics of a user: /stats/user/{name}/{statistic}. */
+const PUBLIC_STATS = /^\/1\/stats\/user\/[^/]+\/[a-z-]+$/;
+
+/**
+ * Reads public statistics, such as `/stats/user/{name}/artists`, without the
+ * user's token. Undefined when ListenBrainz has not worked them out yet.
+ */
+export async function getListenBrainzStats(
+  path: string,
+  params: Record<string, string> = {},
+): Promise<Record<string, unknown> | undefined> {
+  const url = new URL(`${LISTENBRAINZ_API_ROOT}${path}`);
+  if (
+    !path.startsWith('/') ||
+    url.search ||
+    url.hash ||
+    !PUBLIC_STATS.test(url.pathname)
+  ) {
+    throw new Error(
+      'ListenBrainz reads take a path such as /stats/user/{name}/artists',
+    );
+  }
+  url.search = new URLSearchParams(params).toString();
+  const response = await limitedFetch(url.href, {
+    headers: { Accept: 'application/json', 'User-Agent': USER_AGENT },
+  });
+  // worked out once a day: none yet for a new account
+  if (response.status === 204) return undefined;
+  if (!response.ok) {
+    throw new Error(
+      `ListenBrainz request failed: ${response.status} ${await response.text()}`,
+    );
+  }
+  return response.json();
 }
 
 export async function getListenBrainzUserName(token: string): Promise<string> {

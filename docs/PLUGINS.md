@@ -78,8 +78,8 @@ does the same for any plugin folder, into `dist-plugins/`. Allowed files are `.j
   plugin whose range does not include its version and says so in
   Preferences.
 - `entry`: the module the app imports.
-- `permissions`: what the plugin uses, shown in Preferences. They are **not
-  enforced** yet; see [Trust](#trust).
+- `permissions`: what the plugin uses, shown in Preferences. Except for the
+  equalizer's and `accounts:read`, they are **not enforced** yet; see [Trust](#trust).
 - `contributes`: what the plugin adds. The app shows menu entries and
   settings from it before the plugin's code has loaded. A plugin can only
   define what is listed here.
@@ -172,6 +172,18 @@ Read-only, all async: `search(query)` (artists, albums and tracks),
 `tracks(artist, album)`, `track(id)`. Artists and albums carry their `path`
 in the app, to link to.
 
+`match(queries)` finds many at once by name, such as a list from Last.fm.
+Since API 4.11. Each answer is at the place of its question, and `undefined`
+when it is not in the collection:
+
+```js
+const [artist, album, track] = await host.library.match([
+  { artist: 'Radiohead' },
+  { artist: 'Radiohead', album: 'OK Computer' },
+  { artist: 'Radiohead', track: 'Airbag' },
+]);
+```
+
 ### Pages: `host.pages`
 
 A page is a custom element whose name starts with the plugin's id:
@@ -190,9 +202,19 @@ host.pages.define('/', { element: 'starter-page' });
 
 - The page with `path` `/` is at `/plugins/{id}`; `/stats` is at
   `/plugins/{id}/stats`.
+- A path can be a
+  [`URLPattern`](https://developer.mozilla.org/en-US/docs/Web/API/URL_Pattern_API),
+  such as `/{:period}?`, for a page with its state in the address. Since API
+  4.11. Define it with the same path as in the manifest. The app sets the
+  element's `params` property, such as `{ period: 'month' }`, before the
+  element shows and each time the address changes; the element stays the
+  same. Give it a property for that: `static properties = { params: {} }`. A
+  page with exactly the address goes before a pattern, and the first pattern
+  that matches before the next.
 - Once a running plugin has a page, the view switcher in the header (and the
   bottom bar on phones) gets a _Plugins_ view, at `/plugins`. It lists every
-  plugin page by its `title`, with the plugin's name and icon. A page opens
+  plugin page by its `title`, with the plugin's name and icon, except pages
+  that need a param, such as `/track/:id`. A page opens
   as a pushed page on that view, with a back button to `/plugins`; the
   header bar shows its title. Preferences › Plugins, where plugins are set
   up, stays as it is.
@@ -213,6 +235,20 @@ host.homePanels.define('plays', (container, signal) => {
 The panel shows under its `title`, below _This week_. The app calls the
 function once per time the home page shows; `signal` aborts when the panel
 goes. A panel that leaves its container empty takes no room.
+
+Since API 4.11, the heading can have a link to more at its end, and the panel
+can hide, such as from a setting:
+
+```js
+host.homePanels.define('plays', render, {
+  link: { path: '/plugins/starter', title: 'All plays' },
+});
+host.homePanels.setHidden('plays', true); // and false
+```
+
+Plugins load after the home page shows. The app keeps the room the panel took
+last time free until its function is done, so the page does not jump: wait
+for what you need there, or draw a placeholder as high as the real thing.
 
 `container` is in the home page's shadow root, which has `host.styles`
 `buttons`, `boxedList` and `smallMuted`: use their classes, as in a dialog,
@@ -320,7 +356,16 @@ html`<album-art
 - Give it a size with CSS. At the start of a `.row`, `host.styles.layout`
   makes it 48 pixels and rounded, as in the home page's _Recently played_.
 
-### Outside sources: `host.lastfm`, `host.musicbrainz`
+### Spinner: `<loading-indicator>`
+
+Since API 4.11. The app's own spinner, with a `label` for screen readers. In
+a `.status-page`, put it in the `.status-icon`.
+
+```js
+html`<loading-indicator label="Loading your plays"></loading-indicator>`;
+```
+
+### Outside sources: `host.lastfm`, `host.listenbrainz`, `host.musicbrainz`
 
 Since API 4.7.
 
@@ -340,8 +385,17 @@ const artist = await host.musicbrainz.get(`/artist/${mbid}`, {
   which the plugin never sees. Only methods that read (`….get…` and
   `….search`). `available` is false in a build without a key; `get` then
   throws, as it does when Last.fm answers an error. The app and plugins
-  share answers: asking for what the album art already asked costs no
-  call.
+  share answers until the app reloads: asking for what the album art already
+  asked costs no call. For numbers that change, such as your top artists, ask
+  for a new answer with `host.lastfm.get(method, params, { fresh: true })`.
+  Since API 4.11.
+- `host.listenbrainz.get(path, params)` reads the public statistics of a user,
+  such as `/stats/user/{name}/artists` with `{ range: 'month' }`, and nothing
+  else. It never sends the user's token. `undefined` means ListenBrainz has not
+  worked them out yet. Put a name in the path with `encodeURIComponent`. Since
+  API 4.11.
+- Calls to Last.fm and ListenBrainz are spread out: at most three at a time,
+  for every plugin together.
 - `host.musicbrainz.get(path, params)` reads `https://musicbrainz.org/ws/2`
   as JSON. The app and every plugin share one queue, at most one call a
   second as MusicBrainz asks, retried when it is busy. Expect to wait.
@@ -389,6 +443,9 @@ host.settingsPages.setSubtitle('saved', '12 waiting');
 - `host.accounts.lastfm`, `host.accounts.listenbrainz`: whether those
   accounts are linked. Never their keys. Up to date before `account-change`
   reaches the plugin.
+- `host.accounts.user('lastfm')`, or `'listenbrainz'`: resolves with the user
+  name of that account, or `undefined` when it is not linked. Needs
+  `accounts:read` in `permissions`; without it, it rejects. Since API 4.11.
 - `host.scrobbling.holdBack({ services, hold })` keeps the app's scrobbles
   back from Last.fm, ListenBrainz or both, until the plugin stops. As the
   app scrobbles, it calls `services(scrobble)`, which must answer at once
@@ -405,7 +462,7 @@ durationMs? }])` sends up to 1000 listens as an `import`.
   4.5.1, handed over once.
 
 The [manual scrobbling](plugins/manual-scrobbling.md) plugin uses all of
-these.
+these but `accounts.user`.
 
 ### Equalizer: `host.equalizer`
 
@@ -476,8 +533,10 @@ Plugins follow the app's look with CSS, never with script:
 - **Shared stylesheets**, as `CSSStyleSheet`s to adopt in a shadow root:
   `host.styles.buttons` (`.btn`, `.btn-primary`, `.btn-secondary`,
   `.btn-destructive`), `forms`, `boxedList` (`.boxed-list`, `.row`),
-  `container`, `headers` (`h2.header`), `smallMuted` and `layout`
-  (`.section`). With `host.lit.LitElement`, list them in `static styles`.
+  `container`, `headers` (`h2.header`), `smallMuted`, `layout` (`.section`)
+  and, since API 4.11, `toggleGroup` (`.toggle-group`), `tag` (`.tag`),
+  `statusPage` (`.status-page`) and `pageTitle` (`h2.page-title`). The
+  [style guide](STYLEGUIDE.md) shows how the app uses them. With `host.lit.LitElement`, list them in `static styles`.
 - **A page** is laid out as the app's own pages are: a heading, then a
   section under it. `.container` alone lays its children out in a row, so
   add `container-block`:
@@ -508,17 +567,23 @@ Plugins follow the app's look with CSS, never with script:
   from the album art by themselves. They are part of the plugin API: the app
   does not rename them in a minor version.
 
-  | Property                                              | For                                  |
-  | ----------------------------------------------------- | ------------------------------------ |
-  | `--primary`, `--primary-hover`                        | The accent colour                    |
-  | `--text-color`                                        | Text                                 |
-  | `--background`, `--background2`, `--background3`      | The page, cards, raised surfaces     |
-  | `--border-colour`                                     | Lines and borders                    |
-  | `--error-color`, `--error-bg`                         | Errors                               |
-  | `--dim-opacity`                                       | Dimmed text and icons                |
-  | `--radius-small`, `--radius-medium`, `--radius-large` | Corners                              |
-  | `--card-shadow`, `--dialog-shadow`                    | Elevation                            |
-  | `--colour-transition`                                 | Following the accent colour smoothly |
+  | Property                                                 | For                                                 |
+  | -------------------------------------------------------- | --------------------------------------------------- |
+  | `--primary`, `--primary-hover`                           | The accent colour                                   |
+  | `--text-color`                                           | Text                                                |
+  | `--background`, `--background2`, `--background3`         | The page, cards, raised surfaces                    |
+  | `--border-colour`                                        | Lines and borders                                   |
+  | `--error-color`, `--error-bg`                            | Errors                                              |
+  | `--dim-opacity`                                          | Dimmed text and icons                               |
+  | `--radius-small`, `--radius-medium`, `--radius-large`    | Corners                                             |
+  | `--card-shadow`, `--dialog-shadow`                       | Elevation                                           |
+  | `--colour-transition`                                    | Following the accent colour smoothly                |
+  | `--primary-subtle`                                       | The accent colour, faint, as a background           |
+  | `--button-bg`, `--button-hover-bg`, `--button-active-bg` | Buttons                                             |
+  | `--hover-bg`, `--active-bg`                              | Rows and links under the pointer, and pressed       |
+  | `--focus-ring`                                           | The outline of what has the keyboard focus          |
+  | `--background-album-art`, `--default-art-color`          | A placeholder for album art                         |
+  | `--app-top`, `--app-bottom`                              | The room the app's bars take above and below a page |
 
 ## Developing
 

@@ -26,13 +26,14 @@ import {
   type PageActionPoint,
   type Registry,
 } from './plugins/contributions';
+import { matchPage } from './plugins/routes';
 import { PluginDeviceState, saveList, savedList } from './plugins/device-state';
 import { ScrobbleHold } from './plugins/scrobble-hold';
 import { message, type PluginEntry, type PluginStatus } from './plugins/types';
 import { TypedEventTarget } from './typed-event-target';
 
 export type { PageActionPoint } from './plugins/contributions';
-export { parsePluginRoute, pluginRoute } from './plugins/routes';
+export { matchPage, parsePluginRoute, pluginRoute } from './plugins/routes';
 export type { Contribution, PluginEntry, PluginStatus } from './plugins/types';
 
 /** A plugin while it runs. */
@@ -393,10 +394,8 @@ export class PluginService extends TypedEventTarget<PluginServiceEvents> {
   async page(id: string, path: string) {
     const entry = this.entries.get(id);
     if (!entry) return { error: 'There is no such plugin.' } as const;
-    const contribution = entry.plugin.manifest.contributes?.pages?.find(
-      page => page.path === path,
-    );
-    if (!contribution) return { error: 'This plugin has no such page.' };
+    const match = matchPage(entry.plugin.manifest.contributes?.pages, path);
+    if (!match) return { error: 'This plugin has no such page.' };
     if (!this.mayRun(entry)) {
       return { error: `${entry.plugin.manifest.name} is turned off.` };
     }
@@ -404,11 +403,17 @@ export class PluginService extends TypedEventTarget<PluginServiceEvents> {
     if (entry.status === 'failed') {
       return { error: `${entry.plugin.manifest.name} failed to load.` };
     }
-    const page = this.running.get(id)?.registry.pages.get(path);
+    const page = this.running.get(id)?.registry.pages.get(match.page.path);
     if (!page) {
       return { error: `${entry.plugin.manifest.name} has no page here.` };
     }
-    return { entry, title: contribution.title, page };
+    return {
+      entry,
+      title: match.page.title,
+      page,
+      path: match.page.path,
+      params: match.params,
+    };
   }
 
   // what the app shows of them: see PluginContributions

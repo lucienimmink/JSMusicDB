@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- For plugins, so that listening history can become one
+  ([plan](HISTORY-PLUGIN-PLAN.md)). All of it is described in
+  [PLUGINS.md](PLUGINS.md):
+  - A page's path can be a pattern, such as `/{:period}?`: one page for
+    several addresses.
+  - A home panel can have a link in its heading and can hide. Its place on
+    the home page stays free until the plugin has loaded.
+  - `host.accounts.user()`, `host.listenbrainz.get()`,
+    `host.library.match()` and fresh answers from `host.lastfm.get()`.
+  - More shared styles and custom properties, and `<loading-indicator>`.
+
 ### Changed
 
 - While you drag files over the window, the app behind _Drop to play_ turns

@@ -79,7 +79,7 @@ import {
   fetchListenBrainzHistory,
   fetchListenBrainzTimeline,
 } from './listenbrainz';
-import { limited, MAX_CALLS } from './limit';
+import { limited, MAX_CALLS } from '../limit';
 
 const method = (url: URL) => url.searchParams.get('method');
 const stat = (url: URL) => url.pathname.split('/').pop();

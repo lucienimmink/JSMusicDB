@@ -107,7 +107,7 @@ export class PluginsView extends LitElement {
                 page =>
                   html`<a
                     class="row"
-                    href=${pluginRoute(page.entry.plugin.manifest.id, page.item.path)}
+                    href=${pluginRoute(page.entry.plugin.manifest.id, page.item.address)}
                   >
                     ${this._icon(page)}
                     <span class="row-text">
