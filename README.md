@@ -33,17 +33,18 @@ See [Getting started](#getting-started) to run your own copy, and the [changelog
 
 The [`docs`](docs/) folder has the rest of the documentation:
 
-| Document                                    | What it covers                                                         |
-| ------------------------------------------- | ---------------------------------------------------------------------- |
-| [Changelog](docs/CHANGELOG.md)              | What changed in each release.                                          |
-| [Domain language](docs/DOMAIN.md)           | The terms the app and its code use, from album artist to scrobble.     |
-| [Style guide](docs/STYLEGUIDE.md)           | How the app looks, moves and reads, and how to build screens that fit. |
-| [Application events](docs/EVENTS.md)        | The shared services, their commands and notifications.                 |
-| [node-mp3stream server events](docs/SSE.md) | The live events node-mp3stream sends, such as scan progress.           |
-| [Plugins plan](docs/PLUGINS-PLAN.md)        | A proposal for plugins uploaded to node-mp3stream.                     |
-| [Equalizer plan](docs/EQ-PLAN.md)           | A parametric equalizer with presets, and a balance control.            |
-| [Plugins](docs/plugins/)                    | Plugins to build: manual scrobbling, listening history and lyrics.     |
-| [Code of conduct](docs/CODE_OF_CONDUCT.md)  | How we treat each other in this project.                               |
+| Document                                           | What it covers                                                         |
+| -------------------------------------------------- | ---------------------------------------------------------------------- |
+| [Changelog](docs/CHANGELOG.md)                     | What changed in each release.                                          |
+| [Domain language](docs/DOMAIN.md)                  | The terms the app and its code use, from album artist to scrobble.     |
+| [Style guide](docs/STYLEGUIDE.md)                  | How the app looks, moves and reads, and how to build screens that fit. |
+| [Application events](docs/EVENTS.md)               | The shared services, their commands and notifications.                 |
+| [node-mp3stream server events](docs/SSE.md)        | The live events node-mp3stream sends, such as scan progress.           |
+| [Plugins plan](docs/PLUGINS-PLAN.md)               | A proposal for plugins uploaded to node-mp3stream.                     |
+| [Equalizer plan](docs/EQ-PLAN.md)                  | A parametric equalizer with presets, and a balance control.            |
+| [History plugin plan](docs/HISTORY-PLUGIN-PLAN.md) | Moving listening history out of the app and into a plugin.             |
+| [Plugins](docs/plugins/)                           | Plugins to build: manual scrobbling, listening history and lyrics.     |
+| [Code of conduct](docs/CODE_OF_CONDUCT.md)         | How we treat each other in this project.                               |
 
 ## Screenshots
 
