@@ -195,6 +195,10 @@ playback** plays next.
 **Playlist size** (`playlistSize`) is how many tracks generated playlists
 get, between 10 and 250.
 
+Making a playlist can take a while, as it asks Last.fm or ListenBrainz for
+tracks. Choosing another one on the Playlists page, or leaving the page,
+cancels it. One made for continuous playback is never cancelled that way.
+
 ## Dropped files
 
 Playing audio files from the user's own computer, without uploading them.
