@@ -746,6 +746,7 @@ Options:
 | `--artist <name>`     | `Ayreon`                               | Artist of that album                                                                 |
 | `--track <title>`     | `Star of Sirrah`                       | Track of that album to start at                                                      |
 | `--only home,playing` | all screenshots                        | Retake only the listed views                                                         |
+| `--drop <folder>`     | none                                   | Folder with an album, for the views of dropped files; without it they are left out   |
 | `--url <url>`         | `http://localhost:5173`                | Where the app runs                                                                   |
 | `--chrome <path>`     | Chrome or Edge in the default location | Browser to use; `CHROME_PATH` works too                                              |
 
