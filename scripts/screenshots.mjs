@@ -241,6 +241,30 @@ if (!executablePath) {
   process.exit(1);
 }
 
+const wanted = options.only?.split(',').map(name => name.trim());
+const unknown = wanted?.filter(name => !SHOTS.some(shot => shot.name === name));
+if (unknown?.length) {
+  console.error(
+    `Unknown screenshot ${unknown.join(', ')}; choose from ${SHOTS.map(({ name }) => name).join(', ')}.`,
+  );
+  process.exit(1);
+}
+// The shots of dropped files need a folder to drop: without one they are left
+// out of a full run, and asking for them is an error.
+const needsDrop = shot => shot.drop && !options.drop;
+const chosen = SHOTS.filter(({ name }) => !wanted || wanted.includes(name));
+const leftOut = options.login ? [] : chosen.filter(needsDrop);
+if (leftOut.length) {
+  const names = leftOut.map(({ name }) => name).join(',');
+  const hint = `--only ${names} --drop <folder with an album>`;
+  if (wanted) {
+    console.error(`Pass a folder to drop: ${hint}`);
+    process.exit(1);
+  }
+  console.log(`Leaving out ${names}; to take them: ${hint}`);
+}
+const shots = chosen.filter(shot => !needsDrop(shot));
+
 try {
   await fetch(options.url);
 } catch {
@@ -898,17 +922,6 @@ const startPlayback = async () => {
   }
   log(`Playing "${await playingTitle()}"`);
 };
-
-const wanted = options.only?.split(',').map(name => name.trim());
-const unknown = wanted?.filter(name => !SHOTS.some(shot => shot.name === name));
-if (unknown?.length) {
-  console.error(
-    `Unknown screenshot ${unknown.join(', ')}; choose from ${SHOTS.map(({ name }) => name).join(', ')}.`,
-  );
-  await browser.close();
-  process.exit(1);
-}
-const shots = SHOTS.filter(({ name }) => !wanted || wanted.includes(name));
 
 log(`Loading ${options.url}`);
 await page.goto(options.url, { waitUntil: 'domcontentloaded' });
