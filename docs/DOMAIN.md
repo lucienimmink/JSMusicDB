@@ -266,12 +266,12 @@ The code is in [`src/utils/drop/`](../src/utils/drop/); the plan is
 
 ## Album art
 
-| Term                      | Meaning                                                                                                                       |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| **Album art**             | The cover of an album. The server (by mbid) first; when it has none, Deezer, Last.fm and Cover Art Archive (by mbid) at once. |
-| **Artist art**            | The photo of an artist. The server (by mbid) first; when it has none, fanart.tv (by mbid) and Deezer at once.                 |
-| **Provider**              | One online source of art, in [`src/components/album-art/provider/`](../src/components/album-art/provider/).                   |
-| **Dynamic accent colour** | Taking the accent colour from album art. Called `dynamicTheme` in the settings.                                               |
+| Term                      | Meaning                                                                                                                                                                                                      |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Album art**             | The cover of an album. The server (by mbid) first; when it has none, Deezer, Last.fm and Cover Art Archive (by mbid) at once; when those have none either, Cover Art Archive and fanart.tv by release group. |
+| **Artist art**            | The photo of an artist. The server (by mbid) first; when it has none, fanart.tv (by mbid) and Deezer at once.                                                                                                |
+| **Provider**              | One online source of art, in [`src/components/album-art/provider/`](../src/components/album-art/provider/).                                                                                                  |
+| **Dynamic accent colour** | Taking the accent colour from album art. Called `dynamicTheme` in the settings.                                                                                                                              |
 
 ## Code
 

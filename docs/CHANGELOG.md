@@ -7,8 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- When no other source has the cover of an album, the app looks for the
+  cover of any edition of it (its MusicBrainz release group) on the Cover
+  Art Archive and fanart.tv. This needs the MusicBrainz ID of the album.
+
 ### Fixed
 
+- Answers from fanart.tv are cached for a week, like those of Last.fm and the
+  Cover Art Archive. The cache rule never matched them.
 - _Calculate ReplayGain_ no longer says the ReplayGain could not be saved
   when a proxy in front of the server stops waiting while the server saves
   a large album: it asks the server until it is done. When saving does
