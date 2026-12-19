@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - What Last.fm says about you, such as your loved tracks and whether the
   playing track is one, is asked again each time. It could be up to a week
   old; a kept answer is now only used offline.
+- For plugins, `host.library.match()` and `host.library.album()` answer
+  `undefined` for a track or album that is not in the collection. They gave
+  an empty one.
 
 ## [4.11.0] - 2026-12-19
 

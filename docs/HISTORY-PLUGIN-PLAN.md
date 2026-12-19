@@ -12,6 +12,10 @@ from the app, and in what order. The work is in two repositories: this one
 [jsmusicdb-plugins](https://github.com/lucienimmink/jsmusicdb-plugins).
 node-mp3stream does not need to change.
 
+**Status:** part 1 is released as 4.11.0. Part 2 is built; the plugin still
+has to be installed from its zip on a real server and published. Part 3 has
+not started.
+
 ## What moves and what stays
 
 | Part                                                                | Where it goes                                                      |
