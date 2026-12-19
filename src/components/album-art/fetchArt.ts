@@ -1,4 +1,7 @@
-import { config as albumConfig } from './provider/album/config';
+import {
+  config as albumConfig,
+  fallbackConfig as albumFallbackConfig,
+} from './provider/album/config';
 import { config as artistConfig } from './provider/artist/config';
 import { getMBID, getMetaInfo } from './provider/metainfo';
 import { findArt } from './provider/populate';
@@ -49,7 +52,7 @@ const fetchArtForAlbum = async ({
       return '';
     }
   }
-  return await findArt(iid, albumConfig);
+  return await findArt(iid, albumConfig, albumFallbackConfig);
 };
 
 export { fetchArtForAlbum, fetchArtForArtist };

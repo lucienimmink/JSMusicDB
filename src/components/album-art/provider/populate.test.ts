@@ -70,6 +70,24 @@ describe('artwork providers', () => {
     );
   });
 
+  it('asks the fallback providers only when all others have no image', async () => {
+    const none = { provider: async () => '' };
+    const some = { provider: async () => 'https://images.example/a.jpg' };
+    const fallback = vi.fn(async () => 'https://images.example/fallback.jpg');
+
+    await expect(
+      findArt({}, [none, some], [{ provider: fallback }]),
+    ).resolves.toBe('https://images.example/a.jpg');
+    expect(fallback).not.toHaveBeenCalled();
+
+    await expect(
+      findArt({}, [none, none], [{ provider: fallback }]),
+    ).resolves.toBe('https://images.example/fallback.jpg');
+    await expect(findArt({}, [none], [none])).rejects.toBeInstanceOf(
+      AggregateError,
+    );
+  });
+
   it('rejects when no provider has an image', async () => {
     const config = [
       { provider: async () => '' },

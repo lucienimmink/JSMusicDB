@@ -393,7 +393,7 @@ export default defineConfig(({ mode }) => {
             },
             {
               urlPattern:
-                /https:\/\/webservice\.fanart\.tv\/$|.*image\?mbid.*$|https:\/\/ws\.audioscrobbler\.com\/2\.0\/.*$/i,
+                /https:\/\/webservice\.fanart\.tv\/.*$|.*image\?mbid.*$|https:\/\/ws\.audioscrobbler\.com\/2\.0\/.*$/i,
               handler: 'CacheFirst',
               options: {
                 cacheName: 'XHR',
