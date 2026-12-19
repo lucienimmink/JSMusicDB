@@ -111,7 +111,7 @@ const renderClose = (player: PlayerViewModel) => html`
  */
 export const renderDroppedChip = (track: Track) =>
   isLocalTrack(track)
-    ? html`<span class="dropped-chip" title="Plays the file you dropped"
+    ? html`<span class="tag dropped-chip" title="Plays the file you dropped"
         >Dropped file</span
       >`
     : nothing;

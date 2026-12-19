@@ -106,7 +106,11 @@ describe('radio by preference', () => {
       username: 'listener',
     });
 
-    expect(lastfm.getTopArtists).toHaveBeenLastCalledWith('listener', '3month');
+    expect(lastfm.getTopArtists).toHaveBeenLastCalledWith(
+      'listener',
+      '3month',
+      undefined,
+    );
     expect(tracks).toHaveLength(15);
     tracks.forEach((track, index) => {
       const rank = top.indexOf(artistOf(track)) + 1;
@@ -295,8 +299,15 @@ describe('artist radio', () => {
       max: 10,
     });
 
-    expect(lastfm.getArtistTopTracks).toHaveBeenCalledWith('alter bridge', 50);
-    expect(lastfm.getSimilairArtists).toHaveBeenCalledWith('alter bridge');
+    expect(lastfm.getArtistTopTracks).toHaveBeenCalledWith(
+      'alter bridge',
+      50,
+      undefined,
+    );
+    expect(lastfm.getSimilairArtists).toHaveBeenCalledWith(
+      'alter bridge',
+      undefined,
+    );
     expect(tracks.map(track => track.title)).toEqual(['blackbird']);
     lastfm.getArtistTopTracks.mockImplementation(async () => ({}));
   });
@@ -364,7 +375,10 @@ describe('weekly jams', () => {
 
     const playlist = await getNewPlaylistForWeeklyJams();
 
-    expect(listenbrainz.getWeeklyJams).toHaveBeenLastCalledWith('token');
+    expect(listenbrainz.getWeeklyJams).toHaveBeenLastCalledWith(
+      'token',
+      undefined,
+    );
     expect(playlist).toMatchObject({
       name: 'Weekly Jams for listener',
       type: 'weekly-jams',
@@ -392,6 +406,31 @@ describe('playlist generators', () => {
         username: 'listener',
       }),
     ).resolves.toMatchObject({ type: 'radio-pref' });
+  });
+
+  it('stops asking Last.fm once it is cancelled', async () => {
+    mdb.artists = {};
+    addArtist('start', [3, 3, 3, 3]);
+    addArtist('b', [3, 3, 3, 3]);
+    const controller = new AbortController();
+    const signals: unknown[] = [];
+    lastfm.getSimilairArtists.mockImplementation((async (
+      _name: string,
+      signal: AbortSignal,
+    ) => {
+      signals.push(signal);
+      controller.abort();
+      // as lastfm.ts does, a failed request resolves with its error
+      return signal.reason;
+    }) as any);
+    lastfm.getArtistTopTracks.mockClear();
+
+    await expect(
+      getNewPlaylistForRadio({ artist: 'START', max: 10 }, controller.signal),
+    ).rejects.toHaveProperty('name', 'AbortError');
+
+    expect(signals).toEqual([controller.signal]);
+    expect(lastfm.getArtistTopTracks).toHaveBeenCalledOnce();
   });
 
   it('rejects instead of never settling when Last.fm fails', async () => {

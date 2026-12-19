@@ -73,6 +73,36 @@ export default css`
       height: 1rem;
     }
   }
+  /* the "What's this?" dialog */
+  dialog {
+    --dialog-width: 28rem;
+  }
+  .info-body {
+    padding: 0.5rem 1.5rem 0;
+    p {
+      margin: 0 0 0.75rem;
+    }
+    a {
+      color: var(--primary);
+      text-decoration: none;
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+  }
+  .info-actions {
+    display: grid;
+    gap: 0.5rem;
+    padding: 0.75rem 1.5rem 1.5rem;
+    .btn {
+      border-radius: 9999px;
+      padding: 0.5rem 1rem;
+      text-decoration: none;
+      & + .btn {
+        margin-left: 0;
+      }
+    }
+  }
   /* dev server only, see utils/login-preview */
   .preview-banner {
     position: fixed;

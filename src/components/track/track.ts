@@ -1,6 +1,7 @@
 import { html, nothing, PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import popoverMenu from '../../styles/popover-menu';
+import tag from '../../styles/tag';
 import trackNav from '../../styles/track-nav';
 import { playerContext } from '../../services/contexts';
 import { artistPath, trackAlbumPath } from '../../services/navigation-service';
@@ -53,7 +54,7 @@ export class TrackInList extends PopoverMenu {
   @state()
   private replayGain = false;
 
-  static styles = [trackNav, popoverMenu];
+  static styles = [trackNav, tag, popoverMenu];
   protected readonly playback = new ServiceConsumer(
     this,
     playerContext,
@@ -130,14 +131,18 @@ export class TrackInList extends PopoverMenu {
     const parts = [
       this.track?.trackArtist,
       this.showAlbum ? this.track?.album?.name : undefined,
-      this.playcount === undefined
-        ? undefined
-        : `Played ${this.playcount} ${this.playcount === 1 ? 'time' : 'times'}`,
     ].filter(Boolean);
+    const played = this.playcount !== undefined;
     const dropped = isLocalTrack(this.track);
-    return parts.length || dropped
+    return parts.length || played || dropped
       ? html`<span class="subtitle"
           >${parts.join(' • ')}${
+            played
+              ? html` <span class="tag"
+                  >${`Played ${this.playcount} ${this.playcount === 1 ? 'time' : 'times'}`}</span
+                >`
+              : nothing
+          }${
             dropped
               ? html` <dropped-label
                   .track=${this.track}

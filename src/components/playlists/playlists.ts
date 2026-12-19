@@ -71,6 +71,8 @@ export class LetterNav extends LitElement {
   currentPlaylistId = '';
   @state()
   playing = false;
+  /** Cancels the playlist being made, while there is one. */
+  private generation?: AbortController;
   private syncedPlaylist: unknown = null;
   private syncedTrackState = '';
   private readonly playback = new ServiceConsumer(
@@ -180,39 +182,65 @@ export class LetterNav extends LitElement {
       this.playlist = this.current;
     }
   };
-  private async _generatePlaylist(createPlaylist: () => Promise<Playlist>) {
+  private _cancelGeneration() {
+    if (!this.generation) return;
+    this.generation.abort();
+    this.generation = undefined;
+    this.loading = false;
+  }
+  /** Makes a playlist and shows it; one still being made is cancelled. */
+  private async _generatePlaylist(
+    createPlaylist: (signal: AbortSignal) => Promise<Playlist>,
+  ) {
+    this._cancelGeneration();
+    const generation = new AbortController();
+    const { signal } = generation;
+    this.generation = generation;
     this.loading = true;
     this.playlist = null;
     this.showStartArtistSelection = false;
     try {
-      this._updatePlaylist(await createPlaylist());
+      const playlist = await createPlaylist(signal);
+      signal.throwIfAborted();
+      this._updatePlaylist(playlist);
     } catch (error) {
+      if (signal.aborted) return;
       console.error('Unable to generate playlist:', error);
       this.loading = false;
+    } finally {
+      if (this.generation === generation) this.generation = undefined;
     }
   }
   _getLovedTracks = () =>
-    this._generatePlaylist(() =>
-      getNewPlaylistForLovedTracks({ username: this.lastFMUserName }),
+    this._generatePlaylist(signal =>
+      getNewPlaylistForLovedTracks({ username: this.lastFMUserName }, signal),
     );
   _generateRandom = () =>
-    this._generatePlaylist(() => getNewPlaylistForRandom({ max: this.max }));
+    this._generatePlaylist(signal =>
+      getNewPlaylistForRandom({ max: this.max }, signal),
+    );
   _generateRadioByPreference = () =>
-    this._generatePlaylist(() =>
-      getNewPlaylistForRadioPref({
-        max: this.max,
-        username: this.lastFMUserName,
-      }),
+    this._generatePlaylist(signal =>
+      getNewPlaylistForRadioPref(
+        {
+          max: this.max,
+          username: this.lastFMUserName,
+        },
+        signal,
+      ),
     );
   _getTopTracks = () =>
-    this._generatePlaylist(() =>
-      getTopTracksForUser({
-        username: this.lastFMUserName,
-        max: this.max,
-      }),
+    this._generatePlaylist(signal =>
+      getTopTracksForUser(
+        {
+          username: this.lastFMUserName,
+          max: this.max,
+        },
+        signal,
+      ),
     );
   _getWeeklyJams = () =>
-    this._generatePlaylist(() => getNewPlaylistForWeeklyJams());
+    this._generatePlaylist(signal => getNewPlaylistForWeeklyJams(signal));
   _updatePlaylist = (playlist: Playlist) => {
     this.playlist = playlist;
     this.loading = false;
@@ -238,8 +266,8 @@ export class LetterNav extends LitElement {
   };
   _generateArtistRadio = (e: Event) => {
     const artist = (e.currentTarget as HTMLSelectElement).value;
-    return this._generatePlaylist(() =>
-      getNewPlaylistForRadio({ max: this.max, artist }),
+    return this._generatePlaylist(signal =>
+      getNewPlaylistForRadio({ max: this.max, artist }, signal),
     );
   };
   _update({ track: current }: PlayerTrackUpdate) {
@@ -278,6 +306,7 @@ export class LetterNav extends LitElement {
     this._doSwitchPlaylist(id);
   }
   _doSwitchPlaylist(switchTo: string) {
+    this._cancelGeneration();
     this.currentPlaylistId = switchTo;
     this.showStartArtistSelection = false;
     switch (switchTo) {
@@ -328,6 +357,10 @@ export class LetterNav extends LitElement {
     this._getPlaylists();
     void this._loadPlaylistSize();
     void this._loadListenBrainzToken();
+  }
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this._cancelGeneration();
   }
   private async _loadPlaylistSize() {
     this.max = await getPlaylistSize();

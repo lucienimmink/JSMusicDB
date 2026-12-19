@@ -129,6 +129,15 @@ describe('<history-nav>', () => {
     expect(text(page, '.change')).toEqual(['+12% on last week']);
   });
 
+  it('shows play counts as tags, in the highlights and the rankings', async () => {
+    const page = await mount();
+    expect(text(page, '.highlights .tag')).toEqual(['10 plays']);
+    expect(text(page, '#ranking-artists + ol .tag')).toEqual([
+      '10 plays',
+      '5 plays',
+    ]);
+  });
+
   it('marks the period of the address', async () => {
     const page = await mount('month');
     expect(text(page, '.toggle-group a[aria-current]')).toEqual(['Month']);

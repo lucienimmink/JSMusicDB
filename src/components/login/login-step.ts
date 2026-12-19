@@ -8,11 +8,11 @@ import { CLOSE_LOGIN_PREVIEW } from '../../utils/login-preview';
 import boxedList from '../../styles/boxed-list';
 import buttons from '../../styles/buttons';
 import container from '../../styles/container';
+import dialog from '../../styles/dialog';
 import forms from '../../styles/forms';
 import login from '../../styles/login';
-import modals from '../../styles/modals';
+import { DIALOG_ID, dialogHeader } from '../dialog/app-dialog';
 import { infoIcon } from '../icons/info';
-import { timesIcon } from '../icons/times';
 
 /** An error whose message is shown to the user as it is. */
 export class LoginError extends Error {}
@@ -73,8 +73,6 @@ export abstract class LoginStep extends LitElement {
   @property({ type: Boolean, attribute: 'hide-banner' })
   hideBanner = false;
   @state()
-  showInfoModal = false;
-  @state()
   error: string | null = null;
   @state()
   checking = false;
@@ -86,7 +84,7 @@ export abstract class LoginStep extends LitElement {
   protected abstract readonly submitLabel: string;
   protected readonly previewText: string = 'Preview: you are still signed in';
 
-  static styles = [container, buttons, forms, modals, boxedList, login];
+  static styles = [container, buttons, forms, dialog, boxedList, login];
 
   /** The fields, and any hint below them. */
   protected abstract renderFields(): TemplateResult;
@@ -94,7 +92,16 @@ export abstract class LoginStep extends LitElement {
   protected abstract renderInfo(): TemplateResult;
   /** The buttons of the "What's this?" dialog. */
   protected renderInfoActions(): TemplateResult {
-    return html`<button class="btn btn-primary" @click=${this._toggleInfo}>
+    return this.renderGotIt('btn-primary');
+  }
+  /** The button that closes the "What's this?" dialog. */
+  protected renderGotIt(style: string): TemplateResult {
+    return html`<button
+      class="btn ${style}"
+      type="button"
+      commandfor=${DIALOG_ID}
+      command="close"
+    >
       Got it
     </button>`;
   }
@@ -150,9 +157,6 @@ export abstract class LoginStep extends LitElement {
       new Event(CLOSE_LOGIN_PREVIEW, { bubbles: true, composed: true }),
     );
   }
-  protected _toggleInfo() {
-    this.showInfoModal = !this.showInfoModal;
-  }
 
   private _renderBanner() {
     if (!this.preview || this.hideBanner) return nothing;
@@ -163,25 +167,18 @@ export abstract class LoginStep extends LitElement {
       </button>
     </div>`;
   }
-  private _renderModal() {
-    return html`<div class="modal-wrapper" ?hidden=${!this.showInfoModal}>
-      <div class="modal-backdrop" @click=${this._toggleInfo}></div>
-      <div
-        class="modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="info-title"
-      >
-        <div class="modal-header">
-          <h2 id="info-title">What's this?</h2>
-          <button aria-label="Close" @click=${this._toggleInfo}>
-            ${timesIcon}
-          </button>
-        </div>
-        <div class="modal-body">${this.renderInfo()}</div>
-        <div class="modal-footer">${this.renderInfoActions()}</div>
-      </div>
-    </div>`;
+  private _renderInfoDialog() {
+    return html`<dialog
+      id=${DIALOG_ID}
+      aria-labelledby="info-title"
+      closedby="any"
+    >
+      ${dialogHeader(
+        html`<h2 class="dialog-title" id="info-title">What's this?</h2>`,
+      )}
+      <div class="dialog-content info-body">${this.renderInfo()}</div>
+      <div class="info-actions">${this.renderInfoActions()}</div>
+    </dialog>`;
   }
   render() {
     return html`
@@ -196,7 +193,8 @@ export abstract class LoginStep extends LitElement {
           <button
             class="btn btn-flat info-button"
             type="button"
-            @click=${this._toggleInfo}
+            commandfor=${DIALOG_ID}
+            command="show-modal"
           >
             ${infoIcon} What's this?
           </button>
@@ -231,7 +229,7 @@ export abstract class LoginStep extends LitElement {
           ${this.renderFooter()}
         </div>
       </div>
-      ${this._renderModal()}
+      ${this._renderInfoDialog()}
     `;
   }
 }

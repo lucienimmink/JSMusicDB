@@ -141,10 +141,13 @@ export const setIsShuffled = (state: boolean) => {
 export const getIsShuffled = () => {
   return get<boolean | undefined>(IS_SHUFFLED);
 };
+/* The generators below stop, and reject, once their `signal` is aborted. */
 export const getNewPlaylistForRandom = async (
   playlist: PlaylistRequest,
+  signal?: AbortSignal,
 ): Promise<Playlist> => {
   const mdb = await musicdb;
+  signal?.throwIfAborted();
   playerService.setPlaylistLength(0);
   const tracks = _shuffle(Object.keys(mdb.tracks))
     .slice(0, playlist.max)
@@ -181,10 +184,17 @@ const MEDIUM_ROTATION_ARTISTS = 25;
 
 export const getNewPlaylistForRadioPref = async (
   playlist: PlaylistRequest,
+  signal?: AbortSignal,
 ): Promise<Playlist> => {
   const mdb = await musicdb;
+  signal?.throwIfAborted();
   playerService.setPlaylistLength(0);
-  const { topartists } = await getTopArtists(playlist.username ?? '', '3month');
+  const { topartists } = await getTopArtists(
+    playlist.username ?? '',
+    '3month',
+    signal,
+  );
+  signal?.throwIfAborted();
   const topArtists = [
     ...new Set(
       (topartists?.artist ?? [])
@@ -206,7 +216,7 @@ export const getNewPlaylistForRadioPref = async (
     username: playlist.username,
   };
 
-  const getPopular = _popularTracksLookup(mdb);
+  const getPopular = _popularTracksLookup(mdb, signal);
   for (let position = 1; position <= (playlist.max ?? 0); position++) {
     const track = await _getRadioTrack(
       rotationForPosition(position),
@@ -229,14 +239,17 @@ const MAX_ARTISTS_PER_SLOT = 10;
  * The Parallax Orchestra"). */
 const albumArtistName = (artist: Artist) => artistName(artist);
 
-const _popularTracksLookup = (mdb: MusicDB) => {
+/** The popular tracks of an artist that are in the collection. Rejects once
+ * `signal` is aborted, which ends the playlist that asks for them. */
+const _popularTracksLookup = (mdb: MusicDB, signal?: AbortSignal) => {
   const cache = new Map<Artist, Promise<Track[] | null>>();
-  return (artist: Artist) => {
+  return async (artist: Artist) => {
+    signal?.throwIfAborted();
     if (!cache.has(artist)) {
       const name = albumArtistName(artist);
       cache.set(
         artist,
-        getArtistTopTracks(name, POPULAR_TRACKS_PER_ARTIST).then(
+        getArtistTopTracks(name, POPULAR_TRACKS_PER_ARTIST, signal).then(
           ({ toptracks }) =>
             toptracks
               ? (toptracks.track ?? [])
@@ -248,7 +261,9 @@ const _popularTracksLookup = (mdb: MusicDB) => {
         ),
       );
     }
-    return cache.get(artist)!;
+    const popular = await cache.get(artist)!;
+    signal?.throwIfAborted();
+    return popular;
   };
 };
 type PopularTracksLookup = ReturnType<typeof _popularTracksLookup>;
@@ -289,8 +304,10 @@ const _getPopularTrack = async (
 };
 export const getNewPlaylistForRadio = async (
   playlist: PlaylistRequest,
+  signal?: AbortSignal,
 ): Promise<Playlist> => {
   const mdb = await musicdb;
+  signal?.throwIfAborted();
   const startArtist = mdb.artists[playlist.artist ?? ''];
   if (!startArtist) {
     throw new Error(`Artist not found: ${playlist.artist}`);
@@ -304,7 +321,7 @@ export const getNewPlaylistForRadio = async (
     max: playlist.max,
     artist: playlist.artist,
   };
-  const getPopular = _popularTracksLookup(mdb);
+  const getPopular = _popularTracksLookup(mdb, signal);
   const firstTrack =
     (await _getPopularTrack(
       [startArtist],
@@ -332,7 +349,7 @@ export const getNewPlaylistForRadio = async (
   const similarCache = new Map<Artist, Promise<Artist[]>>();
   const getSimilar = (artist: Artist) => {
     if (!similarCache.has(artist)) {
-      similarCache.set(artist, _getNextSimilarArtist(artist, mdb));
+      similarCache.set(artist, _getNextSimilarArtist(artist, mdb, signal));
     }
     return similarCache.get(artist)!;
   };
@@ -392,10 +409,13 @@ const _addCollectionTracks = (
 };
 export const getNewPlaylistForLovedTracks = async (
   playlist: PlaylistRequest,
+  signal?: AbortSignal,
 ): Promise<Playlist> => {
   const mdb = await musicdb;
+  signal?.throwIfAborted();
   playerService.setPlaylistLength(0);
-  const { lovedtracks } = await getLovedTracks(playlist.username ?? '');
+  const { lovedtracks } = await getLovedTracks(playlist.username ?? '', signal);
+  signal?.throwIfAborted();
   return {
     name: `${playlist.username} loved tracks on Last.FM`,
     tracks: _addCollectionTracks(
@@ -409,13 +429,18 @@ export const getNewPlaylistForLovedTracks = async (
 };
 export const getTopTracksForUser = async (
   playlist: PlaylistRequest,
+  signal?: AbortSignal,
 ): Promise<Playlist> => {
   const mdb = await musicdb;
+  signal?.throwIfAborted();
   playerService.setPlaylistLength(0);
   const { toptracks } = await getTopTracks(
     playlist.username ?? '',
     playlist.max,
+    undefined,
+    signal,
   );
+  signal?.throwIfAborted();
   const lastFmTracks: {
     name?: string;
     artist?: { name?: string };
@@ -438,12 +463,16 @@ export const getTopTracksForUser = async (
     playcounts,
   };
 };
-export const getNewPlaylistForWeeklyJams = async (): Promise<Playlist> => {
+export const getNewPlaylistForWeeklyJams = async (
+  signal?: AbortSignal,
+): Promise<Playlist> => {
   const mdb = await musicdb;
+  signal?.throwIfAborted();
   playerService.setPlaylistLength(0);
   const token = await getSettingByName('listenbrainzToken');
   if (!token) throw new Error('Weekly Jams need a ListenBrainz token');
-  const { title, tracks } = await getWeeklyJams(token);
+  const { title, tracks } = await getWeeklyJams(token, signal);
+  signal?.throwIfAborted();
   return {
     name: title,
     tracks: _addCollectionTracks(
@@ -506,8 +535,13 @@ const _stripFromName = (name: string, strip: string[]) => {
 const _getNextSimilarArtist = async (
   artist: Artist,
   mdb: MusicDB,
+  signal?: AbortSignal,
 ): Promise<Artist[]> => {
-  const { similarartists } = await getSimilairArtists(albumArtistName(artist));
+  const { similarartists } = await getSimilairArtists(
+    albumArtistName(artist),
+    signal,
+  );
+  signal?.throwIfAborted();
   const foundSimilar = (similarartists?.artist || [])
     .map(({ name }: { name: string }) => mdb.getArtistByName(name))
     .filter(Boolean);

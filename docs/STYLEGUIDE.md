@@ -261,8 +261,9 @@ AdwActionRow, at least 3.5rem high, everything centred in its height:
   pause icon there instead, with "Playing" or "Paused" for screen readers.
   Lists of tracks from many albums have no number; the icon goes before the
   title.
-- **Title** over a dimmed subtitle: the track artist, then the album and how
-  often it was played where the list shows them. Long titles wrap.
+- **Title** over a dimmed subtitle: the track artist, then the album where
+  the list shows it, then any [tags](#tags), such as _Played 12 times_. Long
+  titles wrap.
 - **Suffixes:** the duration, dimmed, with the time played (or the file type)
   below it; then the ⋯ menu button, flat and round, close to the row's end.
 - **The playing row** is tinted `--primary-subtle` in the accent colour, with
@@ -303,6 +304,10 @@ start. It closes on Escape, the close button or a click outside it
 (`closedby="any"`), and gives the focus back to what had it. It is
 `--dialog-width` wide and at most 90% of the window high; on phones (below
 576px) it fills the screen.
+
+Behind every modal dialog the page turns grey and blurred
+([`dialog-backdrop.ts`](../src/styles/dialog-backdrop.ts), which `dialog.ts`
+includes), so the focus is on the dialog.
 
 - **Preferences** (AdwPreferencesDialog): a view switcher for its pages
   takes the title's place in the header bar; on phones it is a bar at the
@@ -365,14 +370,23 @@ shadow, fades in over 0.15 s (not with reduced motion) and never takes
 pointer events. It shows only when a drop can play: signed in, the
 collection loaded, and no dialog open.
 
-### Dropped labels
+### Tags
 
-[`dropped.ts`](../src/styles/dropped.ts): a small neutral pill on
-`--button-bg` says where audio comes from: _Dropped file_ next to the
-playing track, _Not in collection_ or _Dropped file · in collection_ in
-track rows. Never use the accent for it; the accent marks what plays. When
-the label offers a choice it is a button, and opens a popover that
-compares the two copies.
+[`tag.ts`](../src/styles/tag.ts): `.tag` is a small neutral pill on
+`--button-bg`, in bold 0.75rem text, with one short fact about an item. In a
+track row it comes last in the subtitle, after a space rather than a "•".
+Never use the accent for it; the accent marks what plays. Use it for:
+
+- **Play counts:** _Played 12 times_ in the most played tracks playlist, and
+  _12 plays_ on the listening history page: at the end of a ranking's row,
+  and below the names of the top artist, album and track.
+- **Dropped files** ([`dropped.ts`](../src/styles/dropped.ts)), to say where
+  audio comes from: _Dropped file_ next to the playing track, _Not in
+  collection_ or _Dropped file · in collection_ in track rows.
+
+A tag is plain text, unless it offers a choice: then it is a button, as
+_Dropped file · in collection_ is, which opens a popover that compares the
+two copies.
 
 ### Frosted glass
 

@@ -277,8 +277,13 @@ interface JSPFPlaylist {
   };
 }
 
-async function getJSON<T>(path: string, token: string): Promise<T> {
+async function getJSON<T>(
+  path: string,
+  token: string,
+  signal?: AbortSignal,
+): Promise<T> {
   const response = await fetch(`${LISTENBRAINZ_API_ROOT}${path}`, {
+    signal,
     headers: {
       Authorization: `Token ${token}`,
       Accept: 'application/json',
@@ -315,11 +320,13 @@ const isWeeklyJams = (playlist: JSPFPlaylist) =>
 
 export async function getWeeklyJams(
   token: string,
+  signal?: AbortSignal,
 ): Promise<ListenBrainzPlaylist> {
   const user = await getListenBrainzUserName(token);
+  signal?.throwIfAborted();
   const { playlists = [] } = await getJSON<{
     playlists?: { playlist: JSPFPlaylist }[];
-  }>(`/user/${encodeURIComponent(user)}/playlists/createdfor`, token);
+  }>(`/user/${encodeURIComponent(user)}/playlists/createdfor`, token, signal);
 
   const weeklyJams = playlists
     .map(({ playlist }) => playlist)
@@ -334,6 +341,7 @@ export async function getWeeklyJams(
   const { playlist } = await getJSON<{ playlist: JSPFPlaylist }>(
     `/playlist/${mbid}`,
     token,
+    signal,
   );
 
   return {
