@@ -15,6 +15,7 @@ import responsive from '../../styles/responsive';
 import smallMuted from '../../styles/small-muted';
 import statusPage from '../../styles/status-page';
 import tag from '../../styles/tag';
+import toggleGroup from '../../styles/toggle-group';
 import { LOCALE } from '../../utils/date';
 import {
   change,
@@ -123,6 +124,7 @@ export class HistoryNav extends LitElement {
     buttons,
     statusPage,
     tag,
+    toggleGroup,
     history,
   ];
 

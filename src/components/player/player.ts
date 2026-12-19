@@ -63,7 +63,9 @@ import {
   handleMediaSession,
   mediaMetadata,
   showPosition,
+  type MediaSessionActions,
 } from './media-session';
+import { handlePlaybackKeys } from './playback-keys';
 import { renderPlayer } from './player-view';
 import { PositionStore } from './position-store';
 import { sendScrobble, shouldScrobble } from './scrobbling';
@@ -233,13 +235,15 @@ export class Album extends LitElement {
         this._toggleShuffled();
       }
     });
-    handleMediaSession({
-      togglePlayPause: () => this._togglePlayPause(),
-      stop: () => this._stop(),
-      previous: () => void this._previous(),
-      next: () => void this._next(),
-    });
+    handleMediaSession(this.keyActions);
   }
+  /** What the media keys do, and the shortcuts for keyboards without them. */
+  private readonly keyActions: MediaSessionActions = {
+    togglePlayPause: () => this._togglePlayPause(),
+    stop: () => this._stop(),
+    previous: () => void this._previous(),
+    next: () => void this._next(),
+  };
   _shuffleCollection() {
     const playlist = this.playlist;
     if (playlist && !playlist.shuffledIndices) {
@@ -252,6 +256,7 @@ export class Album extends LitElement {
     super.connectedCallback();
     this.listeners = new AbortController();
     const { signal } = this.listeners;
+    handlePlaybackKeys(this.keyActions, signal);
     window.addEventListener('pagehide', this._flushPosition, { signal });
     document.addEventListener('visibilitychange', this._flushPosition, {
       signal,
