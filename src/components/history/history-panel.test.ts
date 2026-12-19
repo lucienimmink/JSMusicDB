@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({
   history: undefined as unknown,
+  error: undefined as Error | undefined,
 }));
 
 vi.mock('../../utils/history', async () => {
@@ -10,7 +11,10 @@ vi.mock('../../utils/history', async () => {
   return {
     ...model,
     getHistorySource: async () => ({ kind: 'lastfm', user: 'me' }),
-    loadHistory: async () => state.history,
+    loadHistory: async () => {
+      if (state.error) throw state.error;
+      return state.history;
+    },
     change: (now?: number, before?: number) =>
       now === undefined || !before
         ? undefined
@@ -60,6 +64,8 @@ const week = {
 };
 
 afterEach(() => {
+  state.error = undefined;
+  vi.restoreAllMocks();
   document.body.innerHTML = '';
 });
 
@@ -85,6 +91,31 @@ describe('<history-panel>', () => {
     const panel = await mount();
     expect(text(panel, '.name')).toEqual(['Sirenia']);
     expect(panel.shadowRoot!.querySelectorAll('.cards > li')).toHaveLength(2);
+  });
+
+  it('holds its place with cards while it loads', async () => {
+    state.history = week;
+    const panel = new HistoryPanel();
+    document.body.append(panel);
+    await panel.updateComplete;
+    expect(text(panel, 'h2')).toEqual(['This week']);
+    const cards = panel.shadowRoot!.querySelector('.cards.loading');
+    expect(cards?.querySelectorAll('li')).toHaveLength(3);
+    expect(cards?.getAttribute('aria-hidden')).toBe('true');
+    expect(cards?.querySelector('[href]')).toBeNull();
+
+    await vi.waitFor(() =>
+      expect(text(panel, '.name')).toEqual(['Sirenia', 'Riddles']),
+    );
+    expect(panel.shadowRoot!.querySelector('.loading')).toBeNull();
+  });
+
+  it('gives its place up when loading fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    state.error = new Error('HTTP 502');
+    const panel = await mount();
+    expect(panel.shadowRoot!.querySelector('h2')).toBeNull();
+    expect(panel.shadowRoot!.querySelector('.cards')).toBeNull();
   });
 
   it('shows nothing, not even its heading, without a week to show', async () => {
