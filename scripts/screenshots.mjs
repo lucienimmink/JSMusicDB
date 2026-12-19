@@ -1,8 +1,13 @@
 import { existsSync } from 'node:fs';
-import { readdir } from 'node:fs/promises';
+import { mkdir, readdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import puppeteer from 'puppeteer-core';
+import {
+  clearCachedListens,
+  installMocks,
+  sinceMockedCall,
+} from './screenshots-mocks.mjs';
 
 const { values: options } = parseArgs({
   options: {
@@ -15,13 +20,15 @@ const { values: options } = parseArgs({
     // the folder whose files are dropped for the drop to play screenshots
     drop: { type: 'string' },
     login: { type: 'boolean', default: false },
+    // where the screenshots go, to compare them with those in public/assets
+    output: { type: 'string', default: 'public/assets' },
     only: { type: 'string' },
     chrome: { type: 'string', default: process.env.CHROME_PATH },
   },
 });
 
 const PROFILE = resolve('.screenshots-profile');
-const OUTPUT = resolve('public/assets');
+const OUTPUT = resolve(options.output);
 
 const VIEWPORTS = {
   wide: { width: 1920, height: 1040, suffix: '' },
@@ -40,6 +47,13 @@ const LAYOUT_DEFAULTS = {
   browseColumns: false,
   letterBar: false,
   historyHomePanel: true,
+};
+// Settings that decide what live data shows: the same for the whole run.
+const DATA_SETTINGS = {
+  feed: '',
+  recentlyListenedLimit: '4',
+  historySource: 'lastfm',
+  historyOnlyOwned: false,
 };
 const BOTH = ['wide', 'narrow'];
 
@@ -80,6 +94,7 @@ const RESTORE_DEFAULTS = {
   theme: 'system',
   balance: 0,
   eq: { enabled: false, activePresetId: 'flat', presets: [] },
+  ...DATA_SETTINGS,
 };
 
 // Every view is taken in each theme. 'album', 'artist' and 'browse' are
@@ -363,6 +378,8 @@ log(`Launching ${executablePath}`);
 const browser = await launch(true);
 const page = await browser.newPage();
 await page.setViewport({ width: 1920, height: 1040 });
+await installMocks(page, { album: options.album });
+await mkdir(OUTPUT, { recursive: true });
 
 const waitForApp = async () => {
   await page.waitForFunction(
@@ -404,13 +421,19 @@ for (const done of ['requestfinished', 'requestfailed']) {
   page.on(done, request => pending.delete(request));
 }
 
-/** Waits until no request has been pending for `idle` ms, or `timeout`. */
+/** Waits until no request, real or mocked, has been pending for `idle` ms, or
+ * `timeout`. */
 const networkIdle = async ({ idle = 500, timeout = 8000 } = {}) => {
   const end = Date.now() + timeout;
   let quietSince = Date.now();
   while (Date.now() < end) {
     if (pending.size) quietSince = Date.now();
-    else if (Date.now() - quietSince >= idle) return true;
+    else if (
+      Date.now() - quietSince >= idle &&
+      (await sinceMockedCall(page)) >= idle
+    ) {
+      return true;
+    }
     await sleep(50);
   }
   return false;
@@ -937,13 +960,81 @@ await assertLoggedIn();
 log('App ready and logged in');
 
 const original = await readSettings();
-const touched = new Set(['theme']);
+const touched = new Set(['theme', ...Object.keys(DATA_SETTINGS)]);
+await clearCachedListens(page);
+for (const [setting, value] of Object.entries(DATA_SETTINGS)) {
+  await setSetting(setting, value);
+}
 
 const total = shots.reduce(
   (sum, shot) => sum + shot.sizes.length * THEMES.length,
   0,
 );
 let count = 0;
+
+// Holds the playing track at one minute, so the progress and the time are the
+// same in every run. At speed 0 the app still shows it as playing.
+const pinPlayback = () =>
+  page.evaluate(async () => {
+    const audio = document
+      .querySelector('lit-musicdb')
+      ?.shadowRoot?.querySelector('lit-player')
+      ?.shadowRoot?.querySelector('audio');
+    if (!audio || audio.paused || !Number.isFinite(audio.duration)) return;
+    const next = type =>
+      new Promise(done => {
+        audio.addEventListener(type, done, { once: true });
+        setTimeout(done, 5000);
+      });
+    audio.playbackRate = 0;
+    const at = Math.min(60, audio.duration / 4);
+    // the app draws the progress once a second: by way of another second, it
+    // draws this one too
+    for (const time of [at / 2, at]) {
+      const seeked = next('seeked');
+      audio.currentTime = time;
+      await seeked;
+      audio.dispatchEvent(new Event('timeupdate'));
+    }
+    audio.dispatchEvent(new Event('progress'));
+    await new Promise(done =>
+      requestAnimationFrame(() => requestAnimationFrame(done)),
+    );
+  });
+
+// Ends transitions, also those that start meanwhile, and stops what keeps
+// moving at its first frame.
+const settleAnimations = () =>
+  page.evaluate(async () => {
+    window.heldAnimations = [];
+    let quietFrames = 0;
+    for (let frame = 0; frame < 60 && quietFrames < 5; frame++) {
+      const running = document
+        .getAnimations()
+        .filter(animation => animation.playState === 'running');
+      quietFrames = running.length ? 0 : quietFrames + 1;
+      for (const animation of running) {
+        if (Number.isFinite(animation.effect?.getComputedTiming().endTime)) {
+          animation.finish();
+        } else {
+          animation.pause();
+          animation.currentTime = 0;
+          window.heldAnimations.push(animation);
+        }
+      }
+      await new Promise(done => requestAnimationFrame(done));
+    }
+  });
+
+const releasePlayback = () =>
+  page.evaluate(() => {
+    const audio = document
+      .querySelector('lit-musicdb')
+      ?.shadowRoot?.querySelector('lit-player')
+      ?.shadowRoot?.querySelector('audio');
+    if (audio) audio.playbackRate = 1;
+    for (const animation of window.heldAnimations ?? []) animation.play();
+  });
 
 const takeShot = async (shot, theme, size, routes = {}) => {
   const viewport = VIEWPORTS[size];
@@ -994,8 +1085,11 @@ const takeShot = async (shot, theme, size, routes = {}) => {
   }
   if (shot.login) await showLogin(shot.login);
   await sleep(shot.settle ?? 1500);
+  await pinPlayback();
+  await settleAnimations();
   const file = resolve(OUTPUT, `${name}.webp`);
   await page.screenshot({ path: file, type: 'webp', quality: 85 });
+  await releasePlayback();
   log(`  saved ${file}`);
   if (shot.openAlbumArt) await page.keyboard.press('Escape');
   if (shot.dragOverlay) await setDragging(false);

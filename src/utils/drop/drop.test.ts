@@ -42,11 +42,12 @@ const setup = () => {
     files: DroppedFile[],
     folders: string[] = [],
     mdb?: ReturnType<typeof collection>,
+    readTags = async (blob: Blob) => tagsOf.get(blob) ?? {},
   ) =>
     playDrop(
       { files, folders },
       {
-        readTags: async blob => tagsOf.get(blob) ?? {},
+        readTags,
         collection: async () => mdb,
         canPlay: () => true,
         player: player as unknown as PlayerService,
@@ -101,6 +102,50 @@ describe('dropping files', () => {
     const playlist = await playing();
     expect(playlist.name).toBe('Opeth • Damnation');
     expect((playlist.tracks[0] as LocalTrack).local.art?.file).toBeDefined();
+  });
+
+  describe('when the last file is read first', () => {
+    const album = [1, 2, 3].map(number =>
+      file(`A/${number}.mp3`, { title: `Track ${number}`, number }),
+    );
+    /** Drops the album; `meanwhile` happens once only track 3 is there. */
+    const drop = async (
+      meanwhile?: (context: ReturnType<typeof setup>) => void,
+    ) => {
+      const context = setup();
+      const rest = Promise.withResolvers<void>();
+      context.player.loadCurrentPlaylist.mockImplementationOnce(() => {
+        void playing().then(playlist => {
+          context.player.currentTrack = playlist.tracks[0];
+          meanwhile?.(context);
+          rest.resolve();
+        });
+      });
+      await context.play(album, ['A'], undefined, async blob => {
+        if (blob !== album[2].file) await rest.promise;
+        return tagsOf.get(blob) ?? {};
+      });
+      expect(await titles()).toEqual(['Track 1', 'Track 2', 'Track 3']);
+      return context;
+    };
+
+    it('starts at the first track', async () => {
+      const { player } = await drop();
+      expect((await playing()).index).toBe(0);
+      // once for the track read first, once for the real first one
+      expect(player.loadCurrentPlaylist).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([
+      ['plays', { isPlaying: true }],
+      ['was paused halfway', { isPlaying: false, position: 5000 }],
+    ])('stays on the track that %s', async (_, state) => {
+      const { player } = await drop(({ player }) => {
+        Object.assign(player.currentTrack!, state);
+      });
+      expect((await playing()).index).toBe(2);
+      expect(player.loadCurrentPlaylist).toHaveBeenCalledOnce();
+    });
   });
 
   it('keeps what plays when nothing in the drop plays, and says so', async () => {

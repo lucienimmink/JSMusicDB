@@ -747,10 +747,22 @@ Options:
 | `--track <title>`     | `Star of Sirrah`                       | Track of that album to start at                                                      |
 | `--only home,playing` | all screenshots                        | Retake only the listed views                                                         |
 | `--drop <folder>`     | none                                   | Folder with an album, for the views of dropped files; without it they are left out   |
+| `--output <folder>`   | `public/assets`                        | Where to save them, to compare with the ones in `public/assets/`                     |
 | `--url <url>`         | `http://localhost:5173`                | Where the app runs                                                                   |
 | `--chrome <path>`     | Chrome or Edge in the default location | Browser to use; `CHROME_PATH` works too                                              |
 
 The list of screenshots, with their route, settings and sizes, is the `SHOTS` array at the top of the script. The sign-in screens are shown with `toggleLogin()`, so they need the dev server, and are filled in with the example account in `DUMMY_LOGIN` instead of your own. They are taken first, before any music plays: the script turns off _Save playlist state_ and reloads the app, so they show the default accent colour. The theme and the settings it changes are put back when it finishes. After each navigation it waits until the network has been quiet for half a second, at most 8 seconds; the audio stream, which stays open while music plays, does not count. If you add or rename screenshots, also update the `screenshots` list of the manifest in `vite.config.js` and the images above.
+
+### The same data every time
+
+A screenshot should only change when the app does, so you can spot a regression by comparing a new run with the committed ones. `scripts/screenshots-mocks.mjs` therefore gives the app fixed data:
+
+- **Last.fm and ListenBrainz** are not asked about your account: recently listened, _This week_, the listening history and loved tracks are made up. Nothing is scrobbled during a run either. Link Last.fm with `--login`, as the listening history uses its data.
+- **The date** is always 19 December 2026, 21:00, in the Amsterdam time zone.
+- **Albums added to your collection after that date** are left out. If you remove or retag older ones, the screenshots do change.
+- **The playing track** is held at one minute, fully loaded, and the spectrum analyzer gets the same sound every time.
+
+Album art still comes from your server and the online sources.
 
 ## Website
 
