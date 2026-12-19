@@ -353,6 +353,26 @@ export default defineConfig(({ mode }) => {
               handler: 'NetworkOnly',
             },
             {
+              // anything else Last.fm says about a user, such as loved tracks:
+              // it changes as they listen, so a kept answer is for offline
+              urlPattern: ({ url }) =>
+                url.hostname === 'ws.audioscrobbler.com' &&
+                (/^user\./i.test(url.searchParams.get('method') ?? '') ||
+                  url.searchParams.has('user') ||
+                  url.searchParams.has('username')),
+              handler: 'NetworkFirst',
+              options: {
+                cacheName: 'lastfm-user',
+                expiration: {
+                  maxEntries: 100,
+                  maxAgeSeconds: 60 * 60 * 24 * 7,
+                },
+                cacheableResponse: {
+                  statuses: [200],
+                },
+              },
+            },
+            {
               urlPattern: /.*\/version.*$|.*\/public-key.*$|.*\/proxy.*$/i,
               handler: 'StaleWhileRevalidate',
               options: {
