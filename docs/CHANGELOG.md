@@ -18,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The style switcher in the main menu is a row of linked buttons with a
   computer, a sun and a moon, as in GNOME apps, instead of round swatches.
+- _Upload to collection_ shows each file as one closed row, with what happens
+  to it in short; open it for its new name, the details that are added and the
+  comparison with the file it replaces.
 - The period and source switches on the listening history page are linked
   buttons too, and the chosen one stands out more in dark mode.
 
