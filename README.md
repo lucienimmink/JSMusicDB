@@ -690,7 +690,7 @@ If you cloned without `--recurse-submodules`, run `git submodule update --init` 
 
 ### API keys
 
-Add the following to your local `.env` file to use Last.fm and fanart.tv. These values are built into the app's JavaScript, so anyone using your build can read them; don't put other secrets in `VITE_` variables.
+Add the following to your local `.env` file to use Last.fm and fanart.tv (artist photos and album covers). All three are optional. These values are built into the app's JavaScript, so anyone using your build can read them; don't put other secrets in `VITE_` variables.
 
 ```ruby
 VITE_LASTFM_APIKEY=[your key]
