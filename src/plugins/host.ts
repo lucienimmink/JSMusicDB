@@ -126,11 +126,14 @@ const findTrack = (mdb: MusicDB, id: string) => {
   }
 };
 
-/** An artist, album or track by name, as a plain copy. */
+/**
+ * An artist, album or track by name, as a plain copy. The collection answers
+ * with an empty album or track, not with nothing, for one it does not have.
+ */
 const findByName = (mdb: MusicDB, { artist, album, track }: LibraryQuery) => {
   if (track !== undefined) {
     const found = mdb.getTrackByArtistAndName(String(artist), String(track));
-    return found ? toPluginTrack(found) : undefined;
+    return found?.title ? toPluginTrack(found) : undefined;
   }
   const owner = mdb.getArtistByName(String(artist));
   if (!owner) return undefined;
@@ -438,7 +441,7 @@ export async function createHost(
         const mdb = await musicdb;
         const artist = mdb.getArtistByName(artistName);
         const album = artist && mdb.getAlbumByArtistAndName(artist, name);
-        return album ? toPluginAlbum(album) : undefined;
+        return album?.name ? toPluginAlbum(album) : undefined;
       },
       async tracks(artistName, albumName) {
         const mdb = await musicdb;

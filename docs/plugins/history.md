@@ -1,18 +1,19 @@
 # Listening history
 
-**Status:** built into the app, at `/history`, without waiting for plugin
-support: see `src/components/history/` and `src/utils/history/`. It differs
-from this design in a few places. The page is at `/history`, not
-`/plugins/history`, and opens from a link next to _Recently listened_, as the
-main menu only opens dialogs. The views are sections of one page, with the
-timeline and the clock side by side on wide screens. The source switch is a
-toggle group on the page. The settings are in Preferences › Accounts. The
-timeline and the clock show their numbers on hover; choosing a bar does not
-open its scrobbles. The home panel shows the top album too. Not built: the
-menu for exact ranges such as a calendar month, and a play button.
-The rest of this page is the plugin design it started from. How to move what
-was built into a plugin after all is in the
-[listening history plugin plan](../HISTORY-PLUGIN-PLAN.md).
+**Status:** built, as the [history
+plugin](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/history)
+for JSMusicDB 4.11 and newer. It is still in the app as well, at `/history`:
+see `src/components/history/` and `src/utils/history/`. The [listening history
+plugin plan](../HISTORY-PLUGIN-PLAN.md) says how it leaves the app. Both look
+the same, and differ from this design in a few places. The page opens from a
+link on the home page, as the main menu only opens dialogs. The views are
+sections of one page, with the timeline and the clock side by side on wide
+screens. The source switch is a toggle group on the page. The plugin's
+settings are in Preferences › Plugins, the app's in Preferences › Accounts.
+The timeline and the clock show their numbers on hover; choosing a bar does
+not open its scrobbles. The home panel shows the top album too. Not built: the
+menu for exact ranges such as a calendar month, and a play button. The rest of
+this page is the design it started from.
 
 A page that shows what you listened to over a period: last week, last month,
 last year and so on. It uses the scrobbles that Last.fm or ListenBrainz

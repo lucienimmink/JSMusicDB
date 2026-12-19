@@ -207,9 +207,9 @@ describe('reading accounts and outside sources', () => {
       getArtistByName: (name: string) =>
         name === 'artist' ? artist : undefined,
       getAlbumByArtistAndName: (_: unknown, name: string) =>
-        name === 'album' ? album : undefined,
+        name === 'album' ? album : {},
       getTrackByArtistAndName: (_: string, title: string) =>
-        title === 'song' ? song : null,
+        title === 'song' ? song : {},
     });
     const host = await demoHost();
     const found = await host.library.match([
@@ -231,6 +231,7 @@ describe('reading accounts and outside sources', () => {
       expect.objectContaining({ id: 't1', title: 'Track t1' }),
       undefined,
     ]);
+    expect(await host.library.album('artist', 'nope')).toBeUndefined();
   });
 });
 
