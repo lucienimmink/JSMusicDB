@@ -1,9 +1,9 @@
 # Biography
 
 **Status:** built as a plugin, in the
-[jsmusicdb-plugins](https://github.com/lucienimmink/jsmusicdb-plugins)
+[jsmusicdb-plugins](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/biography)
 repository, on plugin API 4.7, which added what it needs (see the end of
-this page).
+this page). This page is its design; its README says how it works now.
 
 Adds a button to the artist page and the album page that opens a biography
 in a dialog: who the artist is, where they come from, when the album came
@@ -32,9 +32,8 @@ Both texts are licensed under CC BY-SA. The plugin shows where the text comes
 from, with a link to the full article, under every biography.
 
 Last.fm's text is HTML, with a "Read more on Last.fm" link at the end. The
-plugin keeps the paragraphs and links and removes everything else, using the
-Sanitizer API (`setHTML`) where browsers support it and plain text where
-they do not. Last.fm also returns an empty text with only that link for
+plugin keeps the paragraphs and links and removes everything else, with
+`host.sanitize`. Last.fm also returns an empty text with only that link for
 artists it knows nothing about: the plugin treats that as not found.
 
 ### Facts
@@ -79,7 +78,7 @@ to scan as they are now.
 - The button has the title _Biography_ on the artist page and _About this
   album_ on the album page, as its tooltip and accessible name.
 - It is only there when there is something to show. The lookup starts when
-  the page opens; until it finds text or facts, the page has no button. For
+  the page opens; until it finds text, the page has no button. For
   most artists this costs no extra call: the app already asks Last.fm for
   the same artist or album to find the art, and the plugin uses that answer.
   Wikipedia and MusicBrainz are only asked when Last.fm has nothing, or when
@@ -141,16 +140,18 @@ text, and there is no button for what was never fetched.
   "id": "biography",
   "name": "Biography",
   "version": "1.0.0",
-  "description": "A button on the artist and album pages that opens their biography, from Last.fm and Wikipedia.",
-  "jsmusicdb": "^4.6",
+  "description": "A button on the artist and album pages that opens their story, from Last.fm and Wikipedia, with facts from MusicBrainz.",
+  "author": "Lucien Immink",
+  "homepage": "https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/biography",
+  "jsmusicdb": "^4.7",
   "entry": "index.js",
   "icon": "info.svg",
   "permissions": [
     "library:read",
-    "network:ws.audioscrobbler.com",
-    "network:musicbrainz.org",
-    "network:www.wikidata.org",
-    "network:*.wikipedia.org"
+    "lastfm:read",
+    "musicbrainz:read",
+    "network:wikidata",
+    "network:wikipedia"
   ],
   "contributes": {
     "artistActions": [
@@ -161,50 +162,56 @@ text, and there is no button for what was never fetched.
     ],
     "settings": [
       {
-        "key": "artist",
         "type": "boolean",
+        "key": "artist",
         "title": "Biography button on the artist page",
         "default": true
       },
       {
-        "key": "album",
         "type": "boolean",
+        "key": "album",
         "title": "Biography button on the album page",
         "default": true
       },
       {
-        "key": "language",
         "type": "choice",
+        "key": "language",
         "title": "Language",
+        "subtitle": "When there is a translation; otherwise English",
         "options": [
-          "app",
-          "en",
-          "de",
-          "es",
-          "fr",
-          "it",
-          "ja",
-          "nl",
-          "pl",
-          "pt",
-          "ru",
-          "sv"
+          "The app's language",
+          "English",
+          "Deutsch",
+          "Español",
+          "Français",
+          "Italiano",
+          "日本語",
+          "Nederlands",
+          "Polski",
+          "Português",
+          "Русский",
+          "Svenska"
         ],
-        "default": "app"
+        "default": "The app's language"
       },
       {
-        "key": "source",
         "type": "choice",
+        "key": "source",
         "title": "Where to look first",
-        "options": ["lastfm", "wikipedia", "lastfm-only", "wikipedia-only"],
-        "default": "lastfm"
+        "options": [
+          "Last.fm first",
+          "Wikipedia first",
+          "Only Last.fm",
+          "Only Wikipedia"
+        ],
+        "default": "Last.fm first"
       }
     ]
   }
 }
 ```
 
-## What the host API needs
+## What the host API needed
 
 All added in plugin API 4.7.0.
 
@@ -235,6 +242,4 @@ All added in plugin API 4.7.0.
 - **The app's language**, for the `app` choice, and a `language-change`
   event if the app ever gets one.
 - **A `choice` settings row**, which listening history needs too.
-- **HTML sanitizing**, until the Sanitizer API is in every browser the app
-  supports: either the host offers `host.sanitize(html)`, or the plugin ships
-  its own and shows plain text where it cannot sanitize.
+- **HTML sanitizing**: `host.sanitize(html)`.

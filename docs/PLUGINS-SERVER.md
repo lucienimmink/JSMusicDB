@@ -1,5 +1,7 @@
 # Plugin support: node-mp3stream changes
 
+**Status:** built in node-mp3stream. This page is the design from before that.
+
 What node-mp3stream needs to store, check and serve plugins, built against the
 endpoints in [PLUGINS-API-SPEC.md](PLUGINS-API-SPEC.md). The spec changes
 first; this follows it. Together they are step 1 of the
