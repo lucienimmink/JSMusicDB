@@ -88,6 +88,8 @@ class Drop {
   private readonly albumArt = new Map<unknown, LocalArt>();
   private readonly units: Unit[] = [];
   private playlist: Playlist | undefined;
+  /** The track the player was last told to have ready, by its key. */
+  private readied: string | undefined;
   private mdb: Promise<MusicDB | undefined> | undefined;
   private enriching: Promise<void> = Promise.resolve();
   private stopped = false;
@@ -441,6 +443,25 @@ class Drop {
     return track ? keyOf(track) : undefined;
   }
 
+  /**
+   * Whether the drop still waits as it was readied: nothing played, sought or
+   * chosen yet. The files are read in any order, so until then it starts at
+   * whichever track turns out to be the first.
+   */
+  private isUntouched(playlist: Playlist) {
+    const { currentTrack, isShuffled } = this.deps.player;
+    if (isShuffled || playlist.shuffledIndices) return false;
+    const chosen = playlist.tracks[playlist.index ?? 0];
+    if (!chosen || keyOf(chosen) !== this.readied) return false;
+    // just after readying another track, the player can still name the last one
+    const started =
+      !!currentTrack?.isPlaying || (currentTrack?.position ?? 0) > 0;
+    return !(
+      started &&
+      playlist.tracks.some(track => keyOf(track) === keyOf(currentTrack!))
+    );
+  }
+
   private playlistNameFor(tracks: Track[]) {
     const m3us = this.units.filter(unit => unit.kind === 'm3u');
     if (m3us.length === 1 && this.units.length === 1) {
@@ -464,6 +485,7 @@ class Drop {
         album: sharedAlbum(tracks),
         dropped: {},
       };
+      this.readied = keyOf(tracks[0]);
       await setCurrentPlaylist(this.playlist);
       await setCurrentTime(0);
       // what played stops; the drop waits for Play, on its playlist's page
@@ -482,7 +504,10 @@ class Drop {
     if (!this.isCurrent() || (await getCurrentPlaylist()) !== playlist) {
       return this.stop();
     }
-    const key = this.currentKey();
+    const first = tracks[0] && keyOf(tracks[0]);
+    const untouched = !!first && this.isUntouched(playlist);
+    const key = untouched ? first : this.currentKey();
+    const moved = untouched && first !== this.readied;
     const added = tracks.filter(track => !playlist.tracks.includes(track));
     playlist.tracks = tracks;
     playlist.name = this.playlistNameFor(tracks);
@@ -490,7 +515,9 @@ class Drop {
     const index = tracks.findIndex(track => keyOf(track) === key);
     if (index !== -1 && !playlist.shuffledIndices) playlist.index = index;
     if (added.length) playlist.shuffledIndices = undefined;
+    if (moved) this.readied = first;
     await setCurrentPlaylist(playlist);
+    if (moved) this.deps.player.loadCurrentPlaylist();
     this.deps.player.playlistLoaded();
     this.deps.player.trackDetailsChanged();
     if (added.length) this.enrich(added);
