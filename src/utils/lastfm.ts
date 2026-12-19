@@ -12,7 +12,7 @@ const encryption = new Encryption();
 
 export { getSK, setSk } from './lastfm-session';
 
-export const getSimilairArtists = (artist: any) => {
+export const getSimilairArtists = (artist: any, signal?: AbortSignal) => {
   const params = new URLSearchParams();
   params.set('api_key', LASTFMAPIKEY);
   params.set('format', 'json');
@@ -22,12 +22,17 @@ export const getSimilairArtists = (artist: any) => {
   params.set('artist', artist);
   return fetchWithTimeout(
     `https://ws.audioscrobbler.com/2.0/?${params.toString()}`,
+    { signal },
   )
     .then(response => response.json().catch(e => e))
     .catch(e => e);
 };
 
-export const getArtistTopTracks = (artist: string, limit = 50) => {
+export const getArtistTopTracks = (
+  artist: string,
+  limit = 50,
+  signal?: AbortSignal,
+) => {
   const params = new URLSearchParams();
   params.set('api_key', LASTFMAPIKEY);
   params.set('format', 'json');
@@ -37,12 +42,13 @@ export const getArtistTopTracks = (artist: string, limit = 50) => {
   params.set('artist', artist);
   return fetchWithTimeout(
     `https://ws.audioscrobbler.com/2.0/?${params.toString()}`,
+    { signal },
   )
     .then(response => response.json().catch(e => e))
     .catch(e => e);
 };
 
-export const getLovedTracks = (user: string) => {
+export const getLovedTracks = (user: string, signal?: AbortSignal) => {
   const params = new URLSearchParams();
   params.set('api_key', LASTFMAPIKEY);
   params.set('format', 'json');
@@ -51,7 +57,7 @@ export const getLovedTracks = (user: string) => {
   params.set('user', user);
   return fetchWithTimeout(
     `https://ws.audioscrobbler.com/2.0/?${params.toString()}`,
-    { timeout: 10000 },
+    { timeout: 10000, signal },
   )
     .then(response => response.json().catch(e => e))
     .catch(e => e);
@@ -73,7 +79,11 @@ export const getTrackInfo = (track: any, user: string) => {
     .catch(e => e);
 };
 
-export const getTopArtists = (user: string, period: string) => {
+export const getTopArtists = (
+  user: string,
+  period: string,
+  signal?: AbortSignal,
+) => {
   const params = new URLSearchParams();
   params.set('api_key', LASTFMAPIKEY);
   params.set('format', 'json');
@@ -83,6 +93,7 @@ export const getTopArtists = (user: string, period: string) => {
   params.set('user', user);
   return fetchWithTimeout(
     `https://ws.audioscrobbler.com/2.0/?${params.toString()}`,
+    { signal },
   )
     .then(response => response.json().catch(e => e))
     .catch(e => e);
@@ -101,7 +112,12 @@ export const getRecentlyListened = (user: string, limit = '6') => {
     .then(response => response.json().catch(e => e))
     .catch(e => e);
 };
-export const getTopTracks = (user: string, max = 100, period = '3month') => {
+export const getTopTracks = (
+  user: string,
+  max = 100,
+  period = '3month',
+  signal?: AbortSignal,
+) => {
   const params = new URLSearchParams();
   params.set('api_key', LASTFMAPIKEY);
   params.set('format', 'json');
@@ -111,6 +127,7 @@ export const getTopTracks = (user: string, max = 100, period = '3month') => {
   params.set('user', user);
   return fetchWithTimeout(
     `https://ws.audioscrobbler.com/2.0/?${params.toString()}`,
+    { signal },
   )
     .then(response => response.json().catch(e => e))
     .catch(e => e);

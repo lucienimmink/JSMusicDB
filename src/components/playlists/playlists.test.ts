@@ -1,0 +1,81 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@lit-labs/virtualizer', () => ({}));
+vi.mock('idb-keyval', () => ({ get: vi.fn(), set: vi.fn(), del: vi.fn() }));
+vi.mock('../musicdb', () => ({
+  default: Promise.resolve({ sortedLetters: [] }),
+}));
+const player = vi.hoisted(() => ({
+  getCurrentPlaylist: vi.fn(),
+  getNewPlaylistForRandom: vi.fn(),
+  getTopTracksForUser: vi.fn(),
+}));
+vi.mock('../../utils/player', async original => ({
+  ...(await original<object>()),
+  ...player,
+}));
+
+import type { Playlist } from '../../utils/player';
+import { LetterNav } from './playlists';
+
+const playlist = (name: string): Playlist => ({
+  name,
+  tracks: [],
+  type: 'random',
+});
+
+describe('switching playlists while one is being made', () => {
+  let nav: LetterNav;
+  let random: PromiseWithResolvers<Playlist>;
+  const randomSignal = () =>
+    player.getNewPlaylistForRandom.mock.calls[0][1] as AbortSignal;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    random = Promise.withResolvers<Playlist>();
+    player.getNewPlaylistForRandom.mockReturnValue(random.promise);
+    nav = new LetterNav();
+    nav._doSwitchPlaylist('random');
+  });
+
+  it('cancels the first and keeps the one chosen after it', async () => {
+    const top = Promise.withResolvers<Playlist>();
+    player.getTopTracksForUser.mockReturnValue(top.promise);
+    expect(randomSignal().aborted).toBe(false);
+
+    nav._doSwitchPlaylist('top');
+    expect(randomSignal().aborted).toBe(true);
+
+    // the cancelled one settles first: the page still waits for the other
+    random.resolve(playlist('random'));
+    await random.promise;
+    await Promise.resolve();
+    expect(nav.playlist).toBeNull();
+    expect(nav.loading).toBe(true);
+
+    top.resolve(playlist('top'));
+    await vi.waitFor(() => expect(nav.playlist?.name).toBe('top'));
+    expect(nav.loading).toBe(false);
+  });
+
+  it('stops loading when it shows the current playlist instead', async () => {
+    nav.current = playlist('current');
+
+    nav._doSwitchPlaylist('current');
+
+    expect(randomSignal().aborted).toBe(true);
+    expect(nav.loading).toBe(false);
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    random.reject(randomSignal().reason);
+    await random.promise.catch(() => {});
+    await Promise.resolve();
+    expect(nav.playlist?.name).toBe('current');
+    expect(error).not.toHaveBeenCalled();
+    error.mockRestore();
+  });
+
+  it('cancels when the page goes away', () => {
+    nav.disconnectedCallback();
+    expect(randomSignal().aborted).toBe(true);
+  });
+});

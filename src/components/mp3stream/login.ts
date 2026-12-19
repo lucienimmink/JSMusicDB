@@ -127,9 +127,7 @@ export class Mp3streamLogin extends LoginStep {
       >
         How to get started
       </a>
-      <button class="btn btn-secondary" @click=${this._toggleInfo}>
-        Got it
-      </button>`;
+      ${this.renderGotIt('btn-secondary')}`;
   }
   protected renderFooter() {
     return html`<p class="get-started">

@@ -609,7 +609,6 @@ const showLogin = async kind => {
       const login = document
         .querySelector('lit-musicdb')
         .shadowRoot.querySelector(tag);
-      login.showInfoModal = false;
       for (const [field, value] of Object.entries(data)) {
         if (field in login) login[field] = value;
       }

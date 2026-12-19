@@ -451,7 +451,11 @@ export default css`
   .plays {
     flex: none;
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
+    /* below the names of a highlight: as wide as its text */
+    .text > & {
+      align-self: start;
+      margin-top: 0.25rem;
+    }
   }
 
   /* Show more: a checkbox, so the list opens without script */

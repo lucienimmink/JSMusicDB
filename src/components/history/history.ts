@@ -14,6 +14,7 @@ import pageTitle from '../../styles/page-title';
 import responsive from '../../styles/responsive';
 import smallMuted from '../../styles/small-muted';
 import statusPage from '../../styles/status-page';
+import tag from '../../styles/tag';
 import { LOCALE } from '../../utils/date';
 import {
   change,
@@ -121,6 +122,7 @@ export class HistoryNav extends LitElement {
     pageTitle,
     buttons,
     statusPage,
+    tag,
     history,
   ];
 
@@ -365,7 +367,7 @@ export class HistoryNav extends LitElement {
                 ? html`<span class="small muted">${item.artist}</span>`
                 : nothing
             }
-            <span class="small muted"
+            <span class="tag plays muted"
               >${plural(item.plays, 'play', 'plays')}</span
             >
           </span>`;
@@ -546,7 +548,7 @@ export class HistoryNav extends LitElement {
             : nothing
         }
       </span>
-      <span class="plays small muted"
+      <span class="tag plays muted"
         >${plural(item.plays, 'play', 'plays')}</span
       >`;
     return html`<li

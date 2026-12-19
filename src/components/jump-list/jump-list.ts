@@ -1,5 +1,6 @@
 import { LitElement, css, html } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
+import dialogBackdrop from '../../styles/dialog-backdrop';
 
 export class JumpEvent extends Event {
   static readonly eventName = 'jump';
@@ -33,6 +34,7 @@ export class JumpList extends LitElement {
   private dialog?: HTMLDialogElement;
 
   static styles = css`
+    ${dialogBackdrop}
     :host {
       display: contents;
     }
@@ -49,7 +51,6 @@ export class JumpList extends LitElement {
       background: var(--background3);
       color: var(--text-color);
       box-shadow: var(--dialog-shadow);
-      /* fade in over a blurred, grey page, like the album art overlay */
       opacity: 0;
       transition: opacity 0.2s ease-in-out;
       &[open] {
@@ -58,19 +59,6 @@ export class JumpList extends LitElement {
       @starting-style {
         &[open] {
           opacity: 0;
-        }
-      }
-      &::backdrop {
-        background: transparent;
-        backdrop-filter: blur(0px) grayscale(0);
-        transition: backdrop-filter 0.2s ease-in-out;
-      }
-      &[open]::backdrop {
-        backdrop-filter: blur(5px) grayscale(1);
-      }
-      @starting-style {
-        &[open]::backdrop {
-          backdrop-filter: blur(0px) grayscale(0);
         }
       }
       /* On a phone it is a bottom sheet, like libadwaita's adaptive
@@ -96,10 +84,7 @@ export class JumpList extends LitElement {
         }
       }
       @media (prefers-reduced-motion: reduce) {
-        &,
-        &::backdrop {
-          transition: none;
-        }
+        transition: none;
       }
     }
     ul {

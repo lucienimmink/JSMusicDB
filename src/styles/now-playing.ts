@@ -1,6 +1,8 @@
 import { css } from 'lit';
+import dialogBackdrop from './dialog-backdrop';
 
 export default css`
+  ${dialogBackdrop}
   :host {
     accent-color: var(--primary);
     transition: accent-color 1ms;
@@ -37,9 +39,6 @@ export default css`
     box-shadow: var(--dialog-shadow);
     overflow: hidden;
     padding: 0;
-    &::backdrop {
-      backdrop-filter: blur(5px);
-    }
     album-art {
       margin-inline: 0;
       display: block;

@@ -1,7 +1,9 @@
 import { css } from 'lit';
+import dialogBackdrop from './dialog-backdrop';
 
 /* The album art, large, in a modal dialog with what is playing below it. */
 export default css`
+  ${dialogBackdrop}
   :host {
     display: contents;
   }
@@ -28,18 +30,6 @@ export default css`
     @starting-style {
       &[open] {
         opacity: 0;
-      }
-    }
-    &::backdrop {
-      backdrop-filter: blur(0px) grayscale(0);
-      transition: backdrop-filter 0.2s ease-in-out;
-    }
-    &[open]::backdrop {
-      backdrop-filter: blur(5px) grayscale(1);
-    }
-    @starting-style {
-      &[open]::backdrop {
-        backdrop-filter: blur(0px) grayscale(0);
       }
     }
     /* the close button sits in the corner of the art, not of the dialog */

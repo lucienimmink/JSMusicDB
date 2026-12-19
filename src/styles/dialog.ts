@@ -1,4 +1,5 @@
 import { css } from 'lit';
+import dialogBackdrop from './dialog-backdrop';
 
 /* AdwDialog: a modal <dialog> over the window, with a header bar of its own
    and a round close button at its end. On phones it fills the screen, as an
@@ -6,6 +7,7 @@ import { css } from 'lit';
    The dialog closes on Escape, on its close button and, with
    closedby="any", on a click outside it. */
 export default css`
+  ${dialogBackdrop}
   dialog {
     box-sizing: border-box;
     display: flex;
@@ -39,27 +41,11 @@ export default css`
         scale: 0.95;
       }
     }
-    &::backdrop {
-      background: rgb(0 0 6 / 0%);
-      transition:
-        background-color 0.2s ease-out,
-        overlay 0.2s allow-discrete,
-        display 0.2s allow-discrete;
-    }
-    &[open]::backdrop {
-      background: rgb(0 0 6 / 30%);
-      @starting-style {
-        background: rgb(0 0 6 / 0%);
-      }
-    }
     &:focus {
       outline: none;
     }
     @media (prefers-reduced-motion: reduce) {
-      &,
-      &::backdrop {
-        transition: none;
-      }
+      transition: none;
     }
   }
   /* phones: the whole screen */

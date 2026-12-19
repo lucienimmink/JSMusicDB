@@ -156,7 +156,7 @@ describe('track-in-list row', () => {
     const root = row.shadowRoot!;
     expect(root.querySelector('.num .sr-only')!.textContent).toBe('Playing');
     expect(root.querySelector('.subtitle')!.textContent).toBe(
-      'Artist • Played 3 times',
+      'Artist Played 3 times',
     );
   });
 });

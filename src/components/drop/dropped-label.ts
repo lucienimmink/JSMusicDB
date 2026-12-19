@@ -165,10 +165,10 @@ export class DroppedLabel extends LitElement {
     // uploaded: the two copies are the same now
     if (match && track.local.uploaded) return nothing;
     if (!match) {
-      return html`<span class="dropped-label">Not in collection</span>`;
+      return html`<span class="tag dropped-label">Not in collection</span>`;
     }
     if (currentDroppedPlaylist()?.dropped?.keep) {
-      return html`<span class="dropped-label"
+      return html`<span class="tag dropped-label"
         >Dropped file · in collection</span
       >`;
     }
@@ -177,7 +177,7 @@ export class DroppedLabel extends LitElement {
     const mates = albumMates(currentDroppedPlaylist()?.tracks ?? [], track);
     return html`<button
         type="button"
-        class="dropped-label"
+        class="tag dropped-label"
         popovertarget="choice"
         aria-haspopup="dialog"
         tabindex=${this.inListbox ? -1 : nothing}

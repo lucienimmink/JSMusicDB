@@ -22,9 +22,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Last.fm or ListenBrainz.
 - The number of recently listened tracks on the home page changes at once,
   instead of the next time the home page opens.
+- Keyboard Shortcuts shows its sections in one column again, on wide screens
+  too.
+- The page behind every dialog turns grey and blurred, as it already did
+  behind the letter list and the large album art.
+- How often something was played, in the most played tracks playlist and on
+  the listening history page, is a tag like _Not in collection_.
+- _What's this?_ on the sign-in pages is a dialog like the others: Escape
+  closes it, the keyboard focus stays in it, and on phones it fills the
+  screen.
 
 ### Fixed
 
+- Choosing another playlist while one is still being made cancels the first,
+  so it no longer keeps asking Last.fm for tracks or replaces the playlist
+  you chose after it.
 - _This week on the home page_ keeps its place while it loads, so _Recently
   added_ no longer jumps down when it appears.
 

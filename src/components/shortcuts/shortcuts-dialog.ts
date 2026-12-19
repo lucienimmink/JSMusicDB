@@ -122,37 +122,6 @@ export class ShortcutsDialog extends AppDialog {
         font-size: 0.9375rem;
         font-weight: 700;
       }
-      /* wide screens: the sections in columns, a section never split, and
-         rows a bit tighter, so every shortcut fits without scrolling */
-      @media (min-width: 1024px) {
-        dialog {
-          --dialog-width: 60rem;
-        }
-        .sections {
-          display: block;
-          columns: 2;
-          column-gap: 1.5rem;
-        }
-        section {
-          break-inside: avoid;
-          margin-block-end: 1.25rem;
-        }
-        .row {
-          min-height: 2.75rem;
-          padding-block: 0.25rem;
-        }
-        .keys {
-          flex-wrap: nowrap;
-        }
-      }
-      @media (min-width: 1280px) {
-        dialog {
-          --dialog-width: 76rem;
-        }
-        .sections {
-          columns: 3;
-        }
-      }
       .boxed-list {
         list-style: none;
       }
