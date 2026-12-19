@@ -5,13 +5,17 @@
 :root {
   color-scheme: light dark;
 
-  --accent-bg: #3584e4;
   --accent: light-dark(#1a5fb4, #78aeed);
-  --accent-fg: #ffffff;
+  /* text on the accent: readable (AA) in both themes */
+  --accent-fg: light-dark(#ffffff, rgb(0 0 6 / 88%));
+  --focus-ring: var(--accent);
 
   --background: light-dark(#fafafb, #222226);
   --background2: light-dark(#ebebed, #2e2e32);
   --background3: light-dark(#ffffff, #36363a);
+  --headerbar-bg: light-dark(#ffffff, #2e2e32);
+  --headerbar-shade: light-dark(rgb(0 0 6 / 12%), rgb(0 0 6 / 36%));
+  --headerbar-soft-shade: light-dark(rgb(0 0 6 / 5%), rgb(0 0 6 / 20%));
   --text-color: light-dark(rgb(0 0 6 / 80%), #ffffff);
   --heading-color: light-dark(rgb(0 0 6 / 88%), #ffffff);
   --border-colour: light-dark(rgb(0 0 6 / 15%), rgb(255 255 255 / 15%));
@@ -132,7 +136,7 @@ body {
   transition: var(--colour-transition);
 }
 ::selection {
-  background-color: var(--accent-bg);
+  background-color: var(--accent);
   color: var(--accent-fg);
 }
 img {
@@ -149,9 +153,8 @@ a {
   }
 }
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
-  border-radius: var(--radius-small);
 }
 h1,
 h2,
@@ -207,12 +210,8 @@ section {
   }
 }
 .eyebrow {
-  color: var(--accent);
   font-weight: 700;
-  font-size: 0.875rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  transition: var(--colour-transition);
+  opacity: var(--dim-opacity);
 }
 .icon {
   width: 1rem;
@@ -220,13 +219,14 @@ section {
   flex: none;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.5;
+  /* as the app's icons: 1.8 on their grid of 24 */
+  stroke-width: 1.2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
 /* ---------------------------------------------------------------
-   Buttons (libadwaita: flat, suggested-action, pill)
+   Buttons (libadwaita: flat, suggested-action)
    --------------------------------------------------------------- */
 .btn {
   display: inline-flex;
@@ -263,31 +263,31 @@ section {
   }
 }
 .btn.suggested {
-  background-color: var(--accent-bg);
+  background-color: var(--accent);
   color: var(--accent-fg);
   &:hover {
-    background-color: color-mix(in srgb, var(--accent-bg), white 10%);
+    background-color: color-mix(in srgb, var(--accent), currentColor 10%);
   }
   &:active {
-    background-color: color-mix(in srgb, var(--accent-bg), black 20%);
+    background-color: color-mix(in srgb, var(--accent), black 20%);
   }
 }
-.btn.pill {
-  border-radius: 9999px;
-  padding: 0.625rem 2rem;
-  font-size: 1.0625rem;
+/* the buttons that start or end the page */
+.btn.large {
+  padding: 0.625rem 1.5rem;
 }
 
 /* ---------------------------------------------------------------
-   Header bar (frosted glass, sticky)
+   Header bar (sticky, solid with a shade line)
    --------------------------------------------------------------- */
 .headerbar {
   position: sticky;
   top: 0;
   z-index: 10;
-  background: var(--glass-background);
-  backdrop-filter: var(--glass-filter);
-  box-shadow: 0 1px 0 var(--border-colour);
+  background: var(--headerbar-bg);
+  box-shadow:
+    0 1px var(--headerbar-shade),
+    0 2px 4px var(--headerbar-soft-shade);
   transition: var(--colour-transition);
   .container {
     display: flex;
@@ -328,17 +328,20 @@ section {
   .nav {
     display: none;
   }
-  .theme-switch {
-    margin-inline-start: auto;
-  }
 }
 
-/* Linked toggle buttons for light / dark / system */
+/* The app's toggle group: linked toggle buttons, flush, with a 1px line of
+   the surface between them. The chosen one is filled. */
 .theme-switch {
   display: inline-flex;
+  gap: 1px;
   padding: 0;
   margin: 0;
   border: 0;
+  /* at the end of the bar where the links are hidden */
+  @media (max-width: 860px) {
+    margin-inline-start: auto;
+  }
   label {
     display: grid;
     place-items: center;
@@ -356,8 +359,8 @@ section {
     &:last-of-type {
       border-radius: 0 var(--radius-small) var(--radius-small) 0;
     }
-    & + label {
-      margin-inline-start: 1px;
+    &:active {
+      background-color: var(--button-active-bg);
     }
   }
 }
@@ -379,13 +382,24 @@ section {
 :root:has(#theme-system:focus-visible) label[for='theme-system'],
 :root:has(#theme-light:focus-visible) label[for='theme-light'],
 :root:has(#theme-dark:focus-visible) label[for='theme-dark'] {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+@media (forced-colors: active) {
+  .theme-switch label {
+    border: 1px solid CanvasText;
+  }
+  :root:has(#theme-system:checked) label[for='theme-system'],
+  :root:has(#theme-light:checked) label[for='theme-light'],
+  :root:has(#theme-dark:checked) label[for='theme-dark'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
 }
 
 /* Banner (AdwBanner) */
 .banner {
-  background: color-mix(in srgb, var(--accent-bg) 14%, var(--background));
+  background: color-mix(in srgb, var(--accent) 14%, var(--background));
   transition: var(--colour-transition);
   .container {
     display: flex;
@@ -409,26 +423,6 @@ section {
   position: relative;
   overflow: hidden;
   padding-block: clamp(3.5rem, 8vw, 6rem) 0;
-  isolation: isolate;
-  &::before {
-    content: '';
-    position: absolute;
-    inset: -20% -10% auto;
-    height: 80%;
-    z-index: -1;
-    background:
-      radial-gradient(
-        closest-side at 30% 50%,
-        color-mix(in srgb, var(--accent-bg) 28%, transparent),
-        transparent
-      ),
-      radial-gradient(
-        closest-side at 75% 40%,
-        color-mix(in srgb, #c01c28 16%, transparent),
-        transparent
-      );
-    filter: blur(40px);
-  }
 }
 .hero-copy {
   text-align: center;
@@ -475,7 +469,7 @@ section {
   width: clamp(8rem, 22%, 15rem);
   border-radius: 1.75rem;
   padding: 0.5rem;
-  background: light-dark(#ffffff, #36363a);
+  background: var(--background3);
   box-shadow: var(--dialog-shadow);
   transition: var(--colour-transition);
   img {
@@ -503,7 +497,7 @@ section {
     display: block;
     font-size: 2rem;
     font-weight: 800;
-    color: var(--accent);
+    color: var(--heading-color);
     transition: var(--colour-transition);
   }
 }
@@ -542,8 +536,7 @@ section {
   width: 2.75rem;
   height: 2.75rem;
   border-radius: var(--radius-medium);
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent-bg) 14%, transparent);
+  background: var(--button-bg);
   margin-bottom: 0.25rem;
   transition: var(--colour-transition);
   .icon {
@@ -569,16 +562,15 @@ section {
 .row {
   display: flex;
   align-items: center;
-  gap: 1rem;
-  padding: 0.875rem 1.125rem;
+  gap: 0.75rem;
+  padding: 0.5rem 0.875rem;
   min-height: 3.5rem;
   .title {
-    font-weight: 600;
     color: var(--heading-color);
     transition: var(--colour-transition);
   }
   .subtitle {
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
     opacity: var(--dim-opacity);
   }
   .suffix {
@@ -586,33 +578,27 @@ section {
     flex: none;
   }
 }
+/* The app's tag: a small neutral pill, never in a colour */
 .tag {
-  display: inline-block;
-  padding: 0.125rem 0.625rem;
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.375rem;
+  padding: 0 0.5rem;
   border-radius: 9999px;
-  font-size: 0.8125rem;
+  background: var(--button-bg);
+  font-size: 0.75rem;
   font-weight: 700;
+  line-height: 1;
   white-space: nowrap;
   transition: var(--colour-transition);
-  &.yes {
-    color: light-dark(#1b8553, #8ff0a4);
-    background: light-dark(rgb(46 194 126 / 14%), rgb(46 194 126 / 20%));
-  }
-  &.no {
-    color: light-dark(#c30000, #ff938c);
-    background: light-dark(rgb(224 27 36 / 10%), rgb(224 27 36 / 20%));
+  @media (forced-colors: active) {
+    border: 1px solid CanvasText;
   }
 }
 
-/* Spotlight: what is new, on a soft wash of the accent colour */
+/* Spotlight: what is new, on the recessed surface */
 .spotlight {
-  background:
-    radial-gradient(
-      closest-side at 50% 0%,
-      color-mix(in srgb, var(--accent-bg) 16%, transparent),
-      transparent
-    ),
-    color-mix(in srgb, var(--accent-bg) 5%, var(--background));
+  background: var(--background2);
   transition: var(--colour-transition);
 }
 .spotlight-shot {
@@ -632,7 +618,6 @@ section {
   .icon {
     width: 1.25rem;
     height: 1.25rem;
-    color: var(--accent);
     transition: var(--colour-transition);
   }
   strong {
@@ -664,31 +649,28 @@ section {
   opacity: 0;
   pointer-events: none;
 }
+/* The app's view switcher: flat tabs, the current one neutral */
 .view-switcher {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.25rem;
-  width: fit-content;
-  max-width: 100%;
-  margin: 0 auto 2rem;
-  padding: 0.25rem;
-  border-radius: var(--radius-medium);
-  background: var(--button-bg);
-  transition: var(--colour-transition);
+  gap: 2px;
+  margin-bottom: 2rem;
   label {
     display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
-    padding: 0.375rem 0.875rem;
+    gap: 6px;
+    height: 36px;
+    padding: 0 12px;
     border-radius: var(--radius-small);
     font-weight: 700;
     cursor: pointer;
-    transition:
-      var(--colour-transition),
-      box-shadow 0.25s var(--ease-out);
+    transition: var(--colour-transition);
     &:hover {
       background-color: var(--hover-bg);
+    }
+    &:active {
+      background-color: var(--active-bg);
     }
   }
 }
@@ -707,9 +689,9 @@ section {
 }
 .tour-panel {
   display: none;
-  animation: panel-in 0.4s var(--ease-out) both;
+  animation: panel-in 0.2s var(--ease-out) both;
   figcaption {
-    animation: caption-in 0.4s 0.1s var(--ease-out) both;
+    animation: caption-in 0.2s var(--ease-out) both;
     margin-top: 1.25rem;
     text-align: center;
     max-width: 40rem;
@@ -739,13 +721,23 @@ section {
 .tour:has(#v-playing:checked) label[for='v-playing'],
 .tour:has(#v-up-next:checked) label[for='v-up-next'],
 .tour:has(#v-settings:checked) label[for='v-settings'] {
-  background: var(--background3);
-  color: var(--accent);
-  box-shadow: var(--card-shadow);
+  background: var(--active-bg);
+  @media (forced-colors: active) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
 }
-.tour:has(.tour-radio:focus-visible) .view-switcher {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+.tour:has(#v-home:focus-visible) label[for='v-home'],
+.tour:has(#v-album:focus-visible) label[for='v-album'],
+.tour:has(#v-artists:focus-visible) label[for='v-artists'],
+.tour:has(#v-browse:focus-visible) label[for='v-browse'],
+.tour:has(#v-playlists:focus-visible) label[for='v-playlists'],
+.tour:has(#v-history:focus-visible) label[for='v-history'],
+.tour:has(#v-playing:focus-visible) label[for='v-playing'],
+.tour:has(#v-up-next:focus-visible) label[for='v-up-next'],
+.tour:has(#v-settings:focus-visible) label[for='v-settings'] {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
 }
 
 /* ---------------------------------------------------------------
@@ -765,12 +757,6 @@ section {
   cursor: zoom-in;
   .window {
     display: block;
-    transition: box-shadow 0.25s var(--ease-out);
-  }
-  &:hover .window {
-    box-shadow:
-      var(--dialog-shadow),
-      0 0 0 2px var(--accent);
   }
 }
 .zoom-hint {
@@ -814,16 +800,16 @@ section {
   border: 0;
   border-radius: var(--radius-large);
   overflow: auto;
-  background: var(--background3);
+  background: var(--background);
   color: var(--text-color);
   box-shadow: var(--dialog-shadow);
   opacity: 0;
-  scale: 0.96;
+  scale: 0.95;
   transition:
-    opacity 0.25s var(--ease-out),
-    scale 0.25s var(--ease-out),
-    overlay 0.25s allow-discrete,
-    display 0.25s allow-discrete,
+    opacity 0.2s ease-out,
+    scale 0.2s ease-out,
+    overlay 0.2s allow-discrete,
+    display 0.2s allow-discrete,
     var(--colour-transition);
   &:popover-open {
     display: flex;
@@ -832,24 +818,25 @@ section {
     scale: 1;
     @starting-style {
       opacity: 0;
-      scale: 0.96;
+      scale: 0.95;
     }
   }
+  /* as behind the app's dialogs: the page turns grey and blurred */
   &::backdrop {
-    background-color: rgb(0 0 6 / 0%);
-    backdrop-filter: blur(0);
+    background-color: rgb(0 0 0 / 0%);
+    backdrop-filter: blur(0px) grayscale(0);
     transition:
-      background-color 0.25s linear,
-      backdrop-filter 0.25s linear,
-      overlay 0.25s allow-discrete,
-      display 0.25s allow-discrete;
+      background-color 0.2s ease-in-out,
+      backdrop-filter 0.2s ease-in-out,
+      overlay 0.2s allow-discrete,
+      display 0.2s allow-discrete;
   }
   &:popover-open::backdrop {
-    background-color: rgb(0 0 6 / 50%);
-    backdrop-filter: blur(4px);
+    background-color: rgb(0 0 0 / 10%);
+    backdrop-filter: blur(5px) grayscale(1);
     @starting-style {
-      background-color: rgb(0 0 6 / 0%);
-      backdrop-filter: blur(0);
+      background-color: rgb(0 0 0 / 0%);
+      backdrop-filter: blur(0px) grayscale(0);
     }
   }
 }
@@ -870,12 +857,12 @@ section {
 }
 .viewer-close {
   position: absolute;
-  top: 0.5rem;
-  right: 0.5rem;
+  top: 0.375rem;
+  right: 0.375rem;
   display: grid;
   place-items: center;
-  width: 2rem;
-  height: 2rem;
+  width: 2.25rem;
+  height: 2.25rem;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -899,7 +886,7 @@ section {
     width: auto;
     max-width: 100%;
     /* the bar and caption stay in view */
-    max-height: calc(100dvh - 9.5rem);
+    max-height: calc(100dvh - 10.5rem);
     border-radius: var(--radius-medium);
     box-shadow: var(--card-shadow);
   }
@@ -967,7 +954,7 @@ section {
   figcaption {
     margin-top: 0.75rem;
     text-align: center;
-    font-weight: 600;
+    font-weight: 700;
   }
 }
 
@@ -999,8 +986,8 @@ section {
     width: 2.5rem;
     height: 2.5rem;
     border-radius: 50%;
-    background: var(--accent-bg);
-    color: var(--accent-fg);
+    background: var(--button-bg);
+    color: var(--heading-color);
     font-weight: 800;
     font-size: 1.125rem;
   }
@@ -1061,12 +1048,11 @@ pre {
   align-items: flex-start;
   padding: 0.75rem 1rem;
   border-radius: var(--radius-medium);
-  background: color-mix(in srgb, var(--accent-bg) 10%, transparent);
-  font-size: 0.9375rem;
+  background: var(--button-bg);
+  font-size: 0.875rem;
   transition: var(--colour-transition);
   .icon {
-    margin-top: 0.25rem;
-    color: var(--accent);
+    margin-top: 0.1875rem;
   }
 }
 /* The sign-in screenshots, side by side in phone frames */
@@ -1088,7 +1074,7 @@ pre {
 .phone-frame {
   padding: 0.375rem;
   border-radius: 1.5rem;
-  background: light-dark(#ffffff, #36363a);
+  background: var(--background3);
   box-shadow: var(--card-shadow);
   transition: var(--colour-transition);
   img {
@@ -1108,9 +1094,9 @@ pre {
     overflow-y: clip;
     opacity: 0;
     transition:
-      block-size 0.3s var(--ease-out),
-      opacity 0.3s var(--ease-out),
-      content-visibility 0.3s allow-discrete;
+      block-size 0.2s var(--ease-out),
+      opacity 0.2s var(--ease-out),
+      content-visibility 0.2s allow-discrete;
   }
   &[open]::details-content {
     block-size: auto;
@@ -1124,7 +1110,7 @@ pre {
     }
     .icon {
       transition:
-        transform 0.3s var(--ease-out),
+        transform 0.2s var(--ease-out),
         var(--colour-transition);
     }
   }
@@ -1133,7 +1119,7 @@ pre {
   }
   > :not(summary) {
     transform: translateY(-0.375rem);
-    transition: transform 0.3s var(--ease-out);
+    transition: transform 0.2s var(--ease-out);
   }
   &[open] > :not(summary) {
     transform: none;
@@ -1153,10 +1139,17 @@ pre {
     &:hover {
       background-color: var(--hover-bg);
     }
+    &:active {
+      background-color: var(--active-bg);
+    }
+    /* inside the list, which would cut it off */
+    &:focus-visible {
+      outline-offset: -2px;
+    }
   }
   .answer {
     margin: 0;
-    padding: 0 1.125rem 1.125rem;
+    padding: 0.25rem 0.875rem 0.875rem;
     opacity: var(--dim-opacity);
   }
 }

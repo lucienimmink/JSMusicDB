@@ -5,9 +5,8 @@ The app follows GNOME's [libadwaita](https://gnome.pages.gitlab.gnome.org/libadw
 and its [Human Interface Guidelines](https://developer.gnome.org/hig/): when
 this guide says nothing about something, do what libadwaita does.
 
-The values live in code, not here. Colours and shadows are in
-[`src/styles/themes.ts`](../src/styles/themes.ts), shared tokens in
-[`src/styles/base.css`](../src/styles/base.css), and the shared component
+The values live in code, not here. Colours, shadows and other shared tokens
+are in [`src/styles/base.css`](../src/styles/base.css), and the shared component
 styles in [`src/styles/`](../src/styles/). Use the custom properties; don't
 copy their values into a component.
 
@@ -412,6 +411,20 @@ the player, and the panels over album art on the now playing screen.
 
 When a list has nothing to show, say what to do in one short sentence,
 centred and dimmed, such as "Choose an artist". Don't leave the area blank.
+
+## Website
+
+The website ([`site-src/`](../site-src/)) follows this guide too, with copies
+of the tokens and components in
+[`site.css`](../site-src/site.css): change them there as well when they change
+in the app. As a page to read rather than an app to use, it differs in:
+
+- **Larger type:** headings up to 3.75rem, and more space between sections.
+- **The accent** is always libadwaita blue, as there is no album art to follow.
+  Besides links, suggested buttons and focus rings, it marks one thing: the
+  second line of the page's main heading.
+- **No JavaScript** for the theme or the tour: radio buttons and `:has()` mark
+  the chosen one in the toggle group and the view switcher.
 
 ## Motion
 

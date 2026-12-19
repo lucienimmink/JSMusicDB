@@ -1006,12 +1006,21 @@ const pinPlayback = () =>
 // moving at its first frame.
 const settleAnimations = () =>
   page.evaluate(async () => {
+    // a document's animations leave out those in shadow roots
+    const animationsIn = root => [
+      ...root.getAnimations(),
+      ...[...root.querySelectorAll('*')].flatMap(({ shadowRoot }) =>
+        shadowRoot ? animationsIn(shadowRoot) : [],
+      ),
+    ];
     window.heldAnimations = [];
     let quietFrames = 0;
     for (let frame = 0; frame < 60 && quietFrames < 5; frame++) {
-      const running = document
-        .getAnimations()
-        .filter(animation => animation.playState === 'running');
+      const running = animationsIn(document).filter(
+        // not those that follow the scroll position: they keep still
+        ({ playState, timeline }) =>
+          playState === 'running' && timeline instanceof DocumentTimeline,
+      );
       quietFrames = running.length ? 0 : quietFrames + 1;
       for (const animation of running) {
         if (Number.isFinite(animation.effect?.getComputedTiming().endTime)) {

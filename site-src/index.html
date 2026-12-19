@@ -13,8 +13,8 @@
     <meta name="application-name" content="JSMusicDB" />
     <meta name="darkreader-lock" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#fafafb" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#222226" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#2e2e32" media="(prefers-color-scheme: dark)" />
     <!-- __SITE_URL__ is filled in by scripts/build-site.mjs -->
     <link rel="canonical" href="__SITE_URL__" />
 
@@ -187,15 +187,15 @@
   </head>
   <body>
     <!-- Theme choice (CSS only): the labels live in the header bar -->
-    <input class="theme-radio" type="radio" name="theme" id="theme-system" checked aria-label="System theme" />
-    <input class="theme-radio" type="radio" name="theme" id="theme-light" aria-label="Light theme" />
-    <input class="theme-radio" type="radio" name="theme" id="theme-dark" aria-label="Dark theme" />
+    <input class="theme-radio" type="radio" name="theme" id="theme-system" checked aria-label="Follow system style" />
+    <input class="theme-radio" type="radio" name="theme" id="theme-light" aria-label="Light style" />
+    <input class="theme-radio" type="radio" name="theme" id="theme-dark" aria-label="Dark style" />
 
     <!-- SVG icons (symbolic style) -->
     <svg width="0" height="0" style="position: absolute" aria-hidden="true">
-      <symbol id="i-sun" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3" /><path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3.05 3.05l1.06 1.06M11.89 11.89l1.06 1.06M3.05 12.95l1.06-1.06M11.89 4.11l1.06-1.06" /></symbol>
-      <symbol id="i-moon" viewBox="0 0 16 16"><path d="M13.5 9.5A5.5 5.5 0 0 1 6.5 2.5a5.5 5.5 0 1 0 7 7z" /></symbol>
-      <symbol id="i-auto" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" /><path d="M8 2v12a6 6 0 0 0 0-12z" fill="currentColor" /></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><g stroke-width="1.8"><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" /></g></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><g stroke-width="1.8"><path d="M20.5 14.2A8.7 8.7 0 0 1 9.8 3.5a8.7 8.7 0 1 0 10.7 10.7Z" /></g></symbol>
+      <symbol id="i-computer" viewBox="0 0 24 24"><g stroke-width="1.8"><rect x="3" y="4" width="18" height="12.5" rx="2" /><path d="M12 16.5V20" /><path d="M8 20h8" /></g></symbol>
       <symbol id="i-server" viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="5" rx="1.5" /><rect x="2" y="9" width="12" height="5" rx="1.5" /><path d="M5 4.5h.01M5 11.5h.01" /></symbol>
       <symbol id="i-bolt" viewBox="0 0 16 16"><path d="M9 1.5 3.5 9H8l-1 5.5L12.5 7H8z" /></symbol>
       <symbol id="i-devices" viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="10" height="7" rx="1" /><path d="M4 12.5h5" /><rect x="11" y="6.5" width="3.5" height="7" rx="1" /></symbol>
@@ -247,9 +247,9 @@
         </nav>
         <fieldset class="theme-switch">
           <legend class="visually-hidden">Theme</legend>
-          <label for="theme-system" title="System"><svg class="icon" aria-hidden="true"><use href="#i-auto" /></svg><span class="visually-hidden">System</span></label>
-          <label for="theme-light" title="Light"><svg class="icon" aria-hidden="true"><use href="#i-sun" /></svg><span class="visually-hidden">Light</span></label>
-          <label for="theme-dark" title="Dark"><svg class="icon" aria-hidden="true"><use href="#i-moon" /></svg><span class="visually-hidden">Dark</span></label>
+          <label for="theme-system" title="Follow system style"><svg class="icon" aria-hidden="true"><use href="#i-computer" /></svg><span class="visually-hidden">System</span></label>
+          <label for="theme-light" title="Light style"><svg class="icon" aria-hidden="true"><use href="#i-sun" /></svg><span class="visually-hidden">Light</span></label>
+          <label for="theme-dark" title="Dark style"><svg class="icon" aria-hidden="true"><use href="#i-moon" /></svg><span class="visually-hidden">Dark</span></label>
         </fieldset>
       </div>
     </header>
@@ -274,8 +274,8 @@
               algorithm deciding what you hear: just your albums, in the quality you collected them in.
             </p>
             <div class="button-row">
-              <a class="btn suggested pill" href="#get-started">Get started</a>
-              <a class="btn pill" href="#tour">Take the tour</a>
+              <a class="btn suggested large" href="#get-started">Get started</a>
+              <a class="btn large" href="#tour">Take the tour</a>
             </div>
           </div>
 
@@ -640,19 +640,19 @@
             <div>
               <h3>JSMusicDB</h3>
               <ul class="boxed-list card">
-                <li class="row"><div><div class="title">Your own files</div><div class="subtitle">In the quality you chose</div></div><span class="suffix tag yes">Yes</span></li>
-                <li class="row"><div><div class="title">Monthly cost</div><div class="subtitle">Open source under MIT</div></div><span class="suffix tag yes">None</span></li>
-                <li class="row"><div><div class="title">Albums disappear</div><div class="subtitle">Licenses never expire</div></div><span class="suffix tag yes">Never</span></li>
-                <li class="row"><div><div class="title">Last.fm &amp; ListenBrainz</div><div class="subtitle">Both at the same time</div></div><span class="suffix tag yes">Yes</span></li>
+                <li class="row"><div><div class="title">Your own files</div><div class="subtitle">In the quality you chose</div></div><span class="suffix tag">Yes</span></li>
+                <li class="row"><div><div class="title">Monthly cost</div><div class="subtitle">Open source under MIT</div></div><span class="suffix tag">None</span></li>
+                <li class="row"><div><div class="title">Albums disappear</div><div class="subtitle">Licences never expire</div></div><span class="suffix tag">Never</span></li>
+                <li class="row"><div><div class="title">Last.fm &amp; ListenBrainz</div><div class="subtitle">Both at the same time</div></div><span class="suffix tag">Yes</span></li>
               </ul>
             </div>
             <div>
               <h3>A typical streaming service</h3>
               <ul class="boxed-list card">
-                <li class="row"><div><div class="title">Your own files</div><div class="subtitle">Only what's in the catalogue</div></div><span class="suffix tag no">No</span></li>
-                <li class="row"><div><div class="title">Monthly cost</div><div class="subtitle">A subscription that keeps going up</div></div><span class="suffix tag no">Yes</span></li>
-                <li class="row"><div><div class="title">Albums disappear</div><div class="subtitle">When licenses expire</div></div><span class="suffix tag no">Sometimes</span></li>
-                <li class="row"><div><div class="title">Last.fm &amp; ListenBrainz</div><div class="subtitle">Depends on the service</div></div><span class="suffix tag no">Limited</span></li>
+                <li class="row"><div><div class="title">Your own files</div><div class="subtitle">Only what's in the catalogue</div></div><span class="suffix tag">No</span></li>
+                <li class="row"><div><div class="title">Monthly cost</div><div class="subtitle">A subscription that keeps going up</div></div><span class="suffix tag">Yes</span></li>
+                <li class="row"><div><div class="title">Albums disappear</div><div class="subtitle">When licences expire</div></div><span class="suffix tag">Sometimes</span></li>
+                <li class="row"><div><div class="title">Last.fm &amp; ListenBrainz</div><div class="subtitle">Depends on the service</div></div><span class="suffix tag">Limited</span></li>
               </ul>
             </div>
           </div>
@@ -1103,13 +1103,13 @@ VITE_FANART_APIKEY=<span class="comment">your-key</span></code></pre>
           <h2>Ready to hear your collection?</h2>
           <p class="dim-label">Start node-mp3stream, go to www.jsmusicdb.com and play your first album in minutes.</p>
           <div class="button-row">
-            <a class="btn suggested pill" href="https://www.jsmusicdb.com" aria-label="Open JSMusicDB">
+            <a class="btn suggested large" href="https://www.jsmusicdb.com" aria-label="Open JSMusicDB">
               <svg class="icon" aria-hidden="true"><use href="#i-play" /></svg>Open JSMusicDB
             </a>
-            <a class="btn pill" href="https://github.com/lucienimmink/node-mp3stream" aria-label="node-mp3stream on GitHub">
+            <a class="btn large" href="https://github.com/lucienimmink/node-mp3stream" aria-label="node-mp3stream on GitHub">
               <svg class="icon" aria-hidden="true"><use href="#i-server" /></svg>node-mp3stream
             </a>
-            <a class="btn pill" href="https://github.com/lucienimmink/JSMusicDB" aria-label="View on GitHub: the JSMusicDB source code">
+            <a class="btn large" href="https://github.com/lucienimmink/JSMusicDB" aria-label="View on GitHub: the JSMusicDB source code">
               <svg class="icon" aria-hidden="true"><use href="#i-code" /></svg>View on GitHub
             </a>
           </div>
