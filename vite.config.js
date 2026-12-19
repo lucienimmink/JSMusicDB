@@ -339,6 +339,13 @@ export default defineConfig(({ mode }) => {
               handler: 'NetworkOnly',
             },
             {
+              // a plugin asked for a new answer (host.lastfm.get, fresh)
+              urlPattern: ({ url, request }) =>
+                url.hostname === 'ws.audioscrobbler.com' &&
+                request.cache === 'no-store',
+              handler: 'NetworkOnly',
+            },
+            {
               // listening history: the URL is the same every day for a
               // period, and the app keeps its own hourly cache in IndexedDB
               urlPattern:

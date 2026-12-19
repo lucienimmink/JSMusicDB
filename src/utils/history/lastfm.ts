@@ -1,7 +1,7 @@
 import { get, set } from 'idb-keyval';
 import { LASTFMAPIKEY } from '../lastfm';
 import { clockFromTimes, lastfmBuckets, lastfmSpan } from './buckets';
-import { limitedFetch } from './limit';
+import { limitedFetch } from '../limit';
 import {
   RANKING_SIZE,
   type History,

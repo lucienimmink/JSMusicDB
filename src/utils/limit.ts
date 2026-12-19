@@ -1,4 +1,4 @@
-import { fetchWithTimeout, sleep } from '../fetch';
+import { fetchWithTimeout, sleep } from './fetch';
 
 /**
  * Last.fm and ListenBrainz ask clients to spread their calls out: at most a

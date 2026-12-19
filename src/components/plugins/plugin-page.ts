@@ -5,6 +5,7 @@ import container from '../../styles/container';
 import statusPage from '../../styles/status-page';
 import { navigationContext, pluginContext } from '../../services/contexts';
 import {
+  matchPage,
   parsePluginRoute,
   type PluginService,
 } from '../../services/plugin-service';
@@ -20,6 +21,14 @@ type View =
   | { kind: 'error'; message: string }
   | { kind: 'page'; element: HTMLElement };
 
+/** Gives a page whose path is a pattern the values from the address. */
+const setParams = (
+  element: HTMLElement,
+  params: Record<string, string> | undefined,
+) => {
+  if (params) Object.assign(element, { params });
+};
+
 /**
  * A plugin's page, at /plugins/{id}/…: loads the plugin when it has not
  * been, then its page's module, and shows its element. When any of that
@@ -32,7 +41,10 @@ export class PluginPage extends LitElement {
   route = '';
   @state()
   private view: View = { kind: 'loading' };
-  /** The element per plugin and path, so going back keeps its state. */
+  /**
+   * The element per plugin and page, so going back keeps its state, and
+   * another param of the same page, such as a period, keeps its element.
+   */
   private readonly elements = new Map<string, HTMLElement>();
   private request = 0;
   /** Opened before the server's list of plugins came in. */
@@ -55,7 +67,9 @@ export class PluginPage extends LitElement {
           if (this.waitingForList) {
             void this.show(plugins);
           } else if (this.view.kind === 'page' && entry?.status !== 'active') {
-            if (match) this.elements.delete(`${match.id}${match.path}`);
+            for (const key of this.elements.keys()) {
+              if (key.startsWith(`${match?.id}/`)) this.elements.delete(key);
+            }
             void this.show(plugins);
           } else if (this.view.kind === 'error' && entry?.status === 'active') {
             void this.show(plugins);
@@ -80,9 +94,13 @@ export class PluginPage extends LitElement {
       this.view = { kind: 'error', message: 'There is no such page.' };
       return;
     }
-    const key = `${match.id}${match.path}`;
-    const known = this.elements.get(key);
+    const found = matchPage(
+      plugins.entry(match.id)?.plugin.manifest.contributes?.pages,
+      match.path,
+    );
+    const known = found && this.elements.get(`${match.id}${found.page.path}`);
     if (known && plugins.entry(match.id)?.status === 'active') {
+      setParams(known, found.params);
       this.view = { kind: 'page', element: known };
       return;
     }
@@ -111,7 +129,8 @@ export class PluginPage extends LitElement {
         throw new Error(`<${element}> is not defined`);
       }
       const node = document.createElement(element);
-      this.elements.set(key, node);
+      setParams(node, result.params);
+      this.elements.set(`${match.id}${result.path}`, node);
       this.view = { kind: 'page', element: node };
     } catch (error) {
       if (request !== this.request) return;

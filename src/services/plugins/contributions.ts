@@ -1,4 +1,5 @@
 import type {
+  HomePanelLink,
   PanelRenderer,
   PluginAction,
   PluginAlbum,
@@ -7,16 +8,22 @@ import type {
   PluginPageAction,
   PluginSettingsPage,
 } from '../../plugins/api.js';
-import { parsePluginRoute } from './routes';
+import { matchPage, pageAddress, parsePluginRoute } from './routes';
 import { type Contribution, type PluginEntry } from './types';
 
 /** The extension points on the artist and album pages. */
 export type PageActionPoint = 'artistActions' | 'albumActions';
 
+/** A home panel, as the plugin defined it. */
+export interface HomePanel {
+  render: PanelRenderer;
+  link?: HomePanelLink;
+}
+
 /** What a plugin added while it was active. */
 export interface Registry {
   pages: Map<string, PluginPage>;
-  panels: Map<string, PanelRenderer>;
+  panels: Map<string, HomePanel>;
   actions: Map<string, PluginAction>;
   artistActions: Map<string, PluginPageAction<PluginArtist>>;
   albumActions: Map<string, PluginPageAction<PluginAlbum>>;
@@ -24,8 +31,8 @@ export interface Registry {
   /** The text under a settings page's row. */
   subtitles: Map<string, string>;
   /**
-   * Hidden contributions: an id for home panels and Now playing actions,
-   * `{point}:{id}` for the actions on the artist and album pages, and
+   * Hidden contributions: an id for Now playing actions, `{point}:{id}` for
+   * home panels and the actions on the artist and album pages, and
    * `settings:{key}` for settings rows.
    */
   hidden: Set<string>;
@@ -64,16 +71,25 @@ export interface ContributionSource {
 export class PluginContributions {
   constructor(private readonly source: ContributionSource) {}
 
-  /** The pages in the manifests of plugins that may run. */
-  pages(): Contribution<{ path: string; title: string; icon?: string }>[] {
+  /**
+   * The pages in the manifests of plugins that may run, with the address to
+   * link to. A page that needs a param, such as `/track/:id`, has none and
+   * is left out.
+   */
+  pages(): Contribution<{
+    path: string;
+    title: string;
+    icon?: string;
+    address: string;
+  }>[] {
     return this.source
       .list()
       .filter(entry => this.source.mayRun(entry))
       .flatMap(entry =>
-        (entry.plugin.manifest.contributes?.pages ?? []).map(item => ({
-          entry,
-          item,
-        })),
+        (entry.plugin.manifest.contributes?.pages ?? []).flatMap(item => {
+          const address = pageAddress(item.path);
+          return address ? [{ entry, item: { ...item, address } }] : [];
+        }),
       );
   }
 
@@ -81,11 +97,10 @@ export class PluginContributions {
   pageTitle(route: string): string | undefined {
     const match = parsePluginRoute(route);
     if (!match) return undefined;
-    return this.source
-      .entry(match.id)
-      ?.plugin.manifest.contributes?.pages?.find(
-        page => page.path === match.path,
-      )?.title;
+    return matchPage(
+      this.source.entry(match.id)?.plugin.manifest.contributes?.pages,
+      match.path,
+    )?.page.title;
   }
 
   /** The home panels of running plugins. */
@@ -93,10 +108,13 @@ export class PluginContributions {
     id: string;
     title: string;
     render: PanelRenderer;
+    link?: HomePanelLink;
   }>[] {
-    return this.shown('homePanels', registry => registry.panels).map(
-      ({ entry, item, value }) => ({ entry, item: { ...item, render: value } }),
-    );
+    return this.shown(
+      'homePanels',
+      registry => registry.panels,
+      'homePanels:',
+    ).map(({ entry, item, value }) => ({ entry, item: { ...item, ...value } }));
   }
 
   /** The Now playing buttons of running plugins. */

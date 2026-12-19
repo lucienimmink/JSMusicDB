@@ -1,6 +1,6 @@
 import packageJson from '../../../package.json';
 import { clockFromUTC } from './buckets';
-import { limitedFetch } from './limit';
+import { limitedFetch } from '../limit';
 import {
   RANKING_SIZE,
   type History,

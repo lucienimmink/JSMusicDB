@@ -142,10 +142,24 @@ export interface PluginLibrary {
   album(artist: string, name: string): Promise<PluginAlbum | undefined>;
   tracks(artist: string, album: string): Promise<PluginTrack[]>;
   track(id: string): Promise<PluginTrack | undefined>;
+  /**
+   * Finds many at once, by name as the collection matches names. Each answer
+   * is at the place of its question: a PluginTrack for one with a `track`
+   * (its `album` is not looked at), else a PluginAlbum for one with an
+   * `album`, else a PluginArtist, and undefined for what is not there.
+   */
+  match(
+    queries: readonly LibraryQuery[],
+  ): Promise<(PluginArtist | PluginAlbum | PluginTrack | undefined)[]>;
 }
 
 export interface PluginPage {
-  /** The custom element of the page. Its name starts with `{id}-`. */
+  /**
+   * The custom element of the page. Its name starts with `{id}-`. When the
+   * page's path in the manifest is a pattern, such as `/{:period}?`, the app
+   * sets the element's `params` property, such as `{ period: 'month' }`: first
+   * before the element shows, and again each time the address changes.
+   */
   element: string;
   /** Loads the module that defines the element, the first time it is shown. */
   load?: () => Promise<unknown>;
@@ -159,6 +173,20 @@ export type PanelRenderer = (
   container: HTMLElement,
   signal: AbortSignal,
 ) => void | Promise<void>;
+
+/** A link at the end of a home panel's heading, to more of the same. */
+export interface HomePanelLink {
+  /** A path in the app, such as `/plugins/history`. */
+  path: string;
+  title: string;
+}
+
+/** Looks up an artist, an album (`album`) or a track (`track`) by name. */
+export interface LibraryQuery {
+  artist: string;
+  album?: string;
+  track?: string;
+}
 
 export interface PluginAction {
   /** Called with the playing track when the button is chosen. */
@@ -374,6 +402,14 @@ export interface PluginStyles {
   smallMuted: CSSStyleSheet;
   /** `.section`: content under a heading, inset like the app's cards. */
   layout: CSSStyleSheet;
+  /** `.toggle-group`: a row of linked buttons or links. */
+  toggleGroup: CSSStyleSheet;
+  /** `.tag`: a small pill with a short fact about an item. */
+  tag: CSSStyleSheet;
+  /** `.status-page`: an icon or spinner, a title and a description. */
+  statusPage: CSSStyleSheet;
+  /** `.page-title`: the title of a page, which phones have in the header. */
+  pageTitle: CSSStyleSheet;
 }
 
 export interface PluginHost {
@@ -394,7 +430,15 @@ export interface PluginHost {
   /** The plugin's pages, under `/plugins/{id}`. Only paths in the manifest. */
   pages: { define(path: string, page: PluginPage): void };
   /** Panels on the home page. Only ids in the manifest. */
-  homePanels: { define(id: string, render: PanelRenderer): void };
+  homePanels: {
+    define(
+      id: string,
+      render: PanelRenderer,
+      options?: { link?: HomePanelLink },
+    ): void;
+    /** Hides or shows the panel, heading and all, such as from a setting. */
+    setHidden(id: string, hidden: boolean): void;
+  };
   /** Buttons on Now playing. Only ids in the manifest. */
   nowPlayingActions: {
     define(id: string, action: PluginAction): void;
@@ -414,13 +458,16 @@ export interface PluginHost {
   /**
    * Last.fm reads with the app's API key, which plugins never see.
    * `available` is false in a build without a key; `get` then throws.
-   * Only methods that read (`*.get…` and `*.search`).
+   * Only methods that read (`*.get…` and `*.search`). An answer is kept and
+   * shared until the app reloads, unless `fresh` asks for a new one. Calls
+   * are spread out, a few at a time, with those of other plugins.
    */
   lastfm: {
     readonly available: boolean;
     get(
       method: string,
       params?: Record<string, string>,
+      options?: { fresh?: boolean },
     ): Promise<Record<string, unknown>>;
     /**
      * Signs and sends up to 50 scrobbles to the linked Last.fm account, with
@@ -440,13 +487,30 @@ export interface PluginHost {
   /** ListenBrainz, with the user's token, which plugins never see. */
   listenbrainz: {
     /**
+     * Reads public statistics, such as `/stats/user/{name}/artists`, without
+     * the token. Undefined when ListenBrainz has none for the user yet.
+     * Spread out as Last.fm's calls are.
+     */
+    get(
+      path: string,
+      params?: Record<string, string>,
+    ): Promise<Record<string, unknown> | undefined>;
+    /**
      * Sends up to 1000 listens as an `import`, the kind for listens sent
      * later. Rejects when the call fails or no account is linked.
      */
     submit(listens: ListenBrainzListen[]): Promise<void>;
   };
   /** Which scrobbling accounts are linked, never their keys. */
-  accounts: { readonly lastfm: boolean; readonly listenbrainz: boolean };
+  accounts: {
+    readonly lastfm: boolean;
+    readonly listenbrainz: boolean;
+    /**
+     * The user name of a linked account, or undefined when it is not linked.
+     * Needs the permission `accounts:read` in plugin.json.
+     */
+    user(service: ScrobbleService): Promise<string | undefined>;
+  };
   /** The app's own scrobbles. */
   scrobbling: {
     /**

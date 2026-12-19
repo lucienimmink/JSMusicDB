@@ -47,6 +47,9 @@ the server's owner installs the plugin. See [Migration](#migration).
 
 ## Part 1: the host (app, first release)
 
+**Status:** built, and waiting for release 4.11.0. Only the optional note in
+`api-spec` is left.
+
 | #   | Gap today                                                                                                                               | Change                                                                                                                                                                                                               |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1   | A page's path matches exactly, so `/month` needs a page of its own, and each one would be listed in the Plugins view.                   | A path may be a `URLPattern`, such as `/{:period}?`. The page's element gets `params`, such as `{ period: 'month' }`, and stays the same element when only they change.                                              |

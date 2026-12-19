@@ -51,3 +51,30 @@ describe('MusicBrainz artist lookup retries', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('lastfmRead', () => {
+  it('shares an answer, and asks again only for a fresh one', async () => {
+    vi.stubEnv('VITE_LASTFM_APIKEY', 'key');
+    vi.resetModules();
+    const { lastfmRead } = await import('./metainfo');
+    let answers = 0;
+    const fetchMock = vi.fn<typeof fetch>(async () =>
+      Response.json({ answer: ++answers }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const ask = (options?: { fresh?: boolean; spread?: boolean }) =>
+      lastfmRead('user.getTopArtists', { user: 'someone' }, options);
+
+    expect(await ask()).toEqual({ answer: 1 });
+    expect(await ask({ spread: true })).toEqual({ answer: 1 });
+    expect(await ask({ fresh: true })).toEqual({ answer: 2 });
+    // the fresh answer is not kept
+    expect(await ask()).toEqual({ answer: 1 });
+
+    expect(fetchMock.mock.calls.map(([, init]) => init?.cache)).toEqual([
+      undefined,
+      'no-store',
+    ]);
+    vi.unstubAllEnvs();
+  });
+});

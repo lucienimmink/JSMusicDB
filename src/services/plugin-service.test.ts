@@ -13,8 +13,9 @@ vi.mock('idb-keyval', () => ({
   set: async (key: string, value: unknown) => void db.set(key, value),
 }));
 
-const { PluginService, parsePluginRoute, pluginRoute } =
+const { PluginService, matchPage, parsePluginRoute, pluginRoute } =
   await import('./plugin-service');
+const { pageAddress } = await import('./plugins/routes');
 type Service = InstanceType<typeof PluginService>;
 
 const SERVER = 'https://music.example';
@@ -84,7 +85,7 @@ const setup = (plugins: ServerPlugin[] = []) => {
           define: (id: string, render: unknown) => {
             svc
               .registry(entry.plugin.manifest.id, signal)
-              ?.panels.set(id, render as never);
+              ?.panels.set(id, { render: render as never });
             svc.contributionsChanged();
           },
         },
@@ -122,6 +123,40 @@ describe('parsePluginRoute', () => {
   it('builds the route of a page', () => {
     expect(pluginRoute('lyrics', '/')).toBe('/plugins/lyrics');
     expect(pluginRoute('lyrics', '/big')).toBe('/plugins/lyrics/big');
+  });
+});
+
+describe('matchPage', () => {
+  const pages = [
+    { path: '/{:period}?' },
+    { path: '/saved' },
+    { path: '/track/:id' },
+  ];
+
+  it('reads the params of a pattern', () => {
+    expect(matchPage(pages, '/')).toEqual({ page: pages[0], params: {} });
+    expect(matchPage(pages, '/month')).toEqual({
+      page: pages[0],
+      params: { period: 'month' },
+    });
+    expect(matchPage(pages, '/track/a%20b')?.params).toEqual({ id: 'a b' });
+    expect(matchPage(pages, '/a/b')).toBeUndefined();
+  });
+
+  it('prefers the page with exactly the path, without params', () => {
+    expect(matchPage(pages, '/saved')).toEqual({ page: pages[1] });
+  });
+
+  it('matches nothing with an invalid pattern', () => {
+    expect(matchPage([{ path: '/{broken' }], '/broken')).toBeUndefined();
+  });
+
+  it('links to a page without its params', () => {
+    expect(pageAddress('/')).toBe('/');
+    expect(pageAddress('/saved')).toBe('/saved');
+    expect(pageAddress('/{:period}?')).toBe('/');
+    expect(pageAddress('/plays{/:year}?')).toBe('/plays');
+    expect(pageAddress('/track/:id')).toBeUndefined();
   });
 });
 
@@ -310,6 +345,32 @@ describe('PluginService', () => {
     expect(await service.page('lyrics', '/other')).toEqual({
       error: 'This plugin has no such page.',
     });
+  });
+
+  it('finds a page by its pattern, and lists those it can link to', async () => {
+    const page = { element: 'history-page' };
+    const { service, modules } = setup([
+      plugin('history', {
+        contributes: {
+          pages: [
+            { path: '/{:period}?', title: 'History' },
+            { path: '/day/:date', title: 'A day' },
+          ],
+        },
+      }),
+    ]);
+    modules.set('history', {
+      activate: host => host.pages.define('/{:period}?', page),
+    });
+    await service.refresh();
+
+    expect(await service.page('history', '/month')).toMatchObject({
+      page,
+      path: '/{:period}?',
+      params: { period: 'month' },
+    });
+    expect(service.pageTitle('/plugins/history/year')).toBe('History');
+    expect(service.pages().map(({ item }) => item.address)).toEqual(['/']);
   });
 
   it('lists home panels only of running plugins that defined them', async () => {

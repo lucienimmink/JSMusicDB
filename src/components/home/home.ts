@@ -2,6 +2,7 @@ import { LitElement, html, nothing } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import container from '../../styles/container';
+import headerLink from '../../styles/header-link';
 import headers from '../../styles/headers';
 import home from '../../styles/home';
 import panel from '../../styles/panel';
@@ -50,7 +51,7 @@ export class HomeNav extends LitElement {
 
   private readonly LATEST_ADDITIONS = 12;
 
-  static styles = [container, headers, smallMuted, panel, home];
+  static styles = [container, headers, headerLink, smallMuted, panel, home];
   protected readonly library = new ServiceConsumer(
     this,
     libraryContext,
