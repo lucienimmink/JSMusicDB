@@ -47,6 +47,8 @@
   --sidebar-shade: light-dark(rgb(0 0 6 / 7%), rgb(0 0 6 / 25%));
   --text-color: light-dark(rgb(0 0 6 / 80%), #ffffff);
   --border-colour: light-dark(rgb(0 0 6 / 15%), rgb(255 255 255 / 15%));
+  /* the dashed line where a list has more to scroll to (undershoot.ts) */
+  --undershoot-color: light-dark(rgb(0 0 6 / 40%), rgb(255 255 255 / 40%));
 
   --card-shadow:
     0 0 0 1px light-dark(rgb(0 0 6 / 3%), rgb(0 0 6 / 9%)),

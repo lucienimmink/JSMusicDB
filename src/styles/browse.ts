@@ -78,7 +78,7 @@ export default css`
     /* a title row, and below it the filter: the same height in every
        column, so the shade lines up */
     --column-header-height: 5.875rem;
-    position: relative;
+    --undershoot-top: var(--column-header-height);
     display: flex;
     flex-direction: column;
     min-width: 0;
@@ -100,7 +100,9 @@ export default css`
     grid-template-rows: 3.25rem auto;
     place-items: center;
     box-sizing: border-box;
-    min-height: var(--column-header-height);
+    /* exact, whatever the font makes of the filter: the undershoot's line
+       is right below it */
+    height: var(--column-header-height);
     padding: 0 0.75rem 0.625rem;
     border-bottom: 1px solid var(--sidebar-shade);
     transition: var(--colour-transition);
@@ -166,6 +168,7 @@ export default css`
     padding: var(--column-header-height) 0 0.375rem;
     scroll-padding-top: var(--column-header-height);
     overflow-y: auto;
+    scroll-timeline: --undershoot block;
     list-style: none;
     outline: none;
     overscroll-behavior: contain;
@@ -351,9 +354,13 @@ export default css`
     font-variant-numeric: tabular-nums;
   }
 
-  browse-playlist {
+  .playlist-pane {
     flex: 1;
     min-height: 0;
+  }
+  browse-playlist {
+    height: 100%;
+    scroll-timeline: --undershoot block;
   }
 
   /* Three panes need a wide window: below the app's desktop breakpoint the
@@ -364,7 +371,7 @@ export default css`
   }
   @media (width < 1024px) {
     .columns,
-    browse-playlist {
+    .playlist-pane {
       display: none;
     }
     .too-narrow {

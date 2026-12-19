@@ -102,6 +102,7 @@ export const setSetting = async <K extends SettingName>(
 export const getSettingByName = async <K extends SettingName>(
   prop: K,
 ): Promise<Settings[K]> => (await getSettings())[prop];
+export const RECENTLY_LISTENED_LIMIT = { min: 1, max: 10 } as const;
 export const PLAYLIST_SIZE = {
   default: DEFAULT_SETTINGS.playlistSize,
   min: 10,

@@ -41,8 +41,6 @@ export class Mp3streamLogin extends LoginStep {
   protected readonly submitLabel = 'Sign in';
   constructor() {
     super();
-    // the first sign-in starts by explaining what node-mp3stream is
-    this.showInfoModal = true;
     getServer().then(server => {
       if (server) this.server = server;
     });

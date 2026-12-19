@@ -246,6 +246,11 @@ from it:
 
 Track lists use the same card from [`track-list.ts`](../src/styles/track-list.ts).
 
+A list that scrolls in a pane of its own shows a dashed line along its top or
+bottom edge while there is more to scroll to on that side, like GTK's
+undershoot: see [`undershoot.ts`](../src/styles/undershoot.ts). Lists that
+scroll with the page don't: the header bar's shade is their edge.
+
 ### Track rows
 
 [`track-nav.ts`](../src/styles/track-nav.ts): a track row is an activatable

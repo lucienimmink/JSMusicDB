@@ -79,12 +79,16 @@ export default css`
     position: absolute;
     inset-inline: 0;
     top: 50px;
-    height: calc(var(--np-height) - 79px);
-    overflow-y: auto;
+    /* what .top leaves free once it has slid up */
+    height: calc(var(--np-height) - 85px);
     transform: translateY(calc(var(--np-height) - 50px));
-    /* .bottom scrolls, so it clips what sticks out of its content: the
+    /* .playlist scrolls, so it clips what sticks out of its content: the
        padding gives the card's shadow room and the list some air */
     .playlist {
+      box-sizing: border-box;
+      height: 100%;
+      overflow-y: auto;
+      scroll-timeline: --undershoot block;
       padding-block: 1.5rem;
       track-in-list {
         width: 100%;

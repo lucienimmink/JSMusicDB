@@ -6,7 +6,7 @@ import { css } from 'lit';
    beside it is centred in the room that is left, at most --content-width
    wide.
 
-   Markup: .split-view holding nav.sidebar with a .navigation-list of
+   Markup: .split-view.undershoot holding nav.sidebar with a .navigation-list of
    app-links, and the content as the sidebar's sibling. Narrow screens are
    left to each page. */
 export default css`
@@ -27,9 +27,20 @@ export default css`
       box-sizing: border-box;
       padding: 1.5rem 0.75rem 6rem;
       overflow-y: auto;
+      scroll-timeline: --undershoot block;
       background: var(--secondary-sidebar-bg);
       border-inline-end: 1px solid var(--sidebar-shade);
       transition: var(--colour-transition);
+    }
+    /* the undershoot's lines, over the edges of the sidebar */
+    .split-view::before,
+    .split-view::after {
+      position: fixed;
+      inset-inline: 0 auto;
+      width: var(--pane-width);
+    }
+    .split-view::before {
+      top: var(--app-top, 50px);
     }
     .sidebar ~ * {
       margin-inline-start: var(--pane-width);

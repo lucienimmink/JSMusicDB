@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const state = vi.hoisted(() => ({
   feed: 'https://feed.example/rss',
   listenbrainzToken: '',
+  listens: 1,
   cache: new Map<string, unknown>(),
   responses: [] as Array<{
     resolve: (xml: string) => void;
@@ -13,6 +14,7 @@ const state = vi.hoisted(() => ({
 
 vi.mock('../../utils/settings', () => ({
   DEFAULT_SETTINGS: { recentlyListenedLimit: 7 },
+  RECENTLY_LISTENED_LIMIT: { min: 1, max: 10 },
   getSettingByName: async (name: string) =>
     name === 'feed'
       ? state.feed
@@ -35,16 +37,15 @@ vi.mock('../../utils/lastfm', () => ({
   getRecentlyListened: async () => ({ recenttracks: { track: [] } }),
 }));
 vi.mock('../../utils/listenbrainz', () => ({
-  getRecentListens: async () => [
-    {
-      listened_at: Math.floor(Date.now() / 1000) - 600,
+  getRecentListens: async (_token: string, count: number) =>
+    Array.from({ length: Math.min(state.listens, count) }, (_, i) => ({
+      listened_at: Math.floor(Date.now() / 1000) - 600 * (i + 1),
       track_metadata: {
         artist_name: 'Sirenia',
-        track_name: 'Addiction No. 1',
+        track_name: `Addiction No. ${i + 1}`,
         release_name: 'Riddles, Ruins & Revelations',
       },
-    },
-  ],
+    })),
 }));
 vi.mock('idb-keyval', () => ({
   get: async (key: string) => state.cache.get(key),
@@ -61,6 +62,9 @@ vi.mock('../album/album-in-grid', () => ({}));
 vi.mock('../album-art/album-art', () => ({}));
 
 const { HomeNav } = await import('./home');
+const { ContextProvider } = await import('@lit/context');
+const { settingsContext } = await import('../../services/contexts');
+const { SettingsService } = await import('../../services/settings-service');
 
 const rss = (...titles: string[]) =>
   `<rss><channel>${titles
@@ -149,6 +153,7 @@ describe('<home-nav> recently listened', () => {
   afterEach(() => {
     document.body.innerHTML = '';
     state.listenbrainzToken = '';
+    state.listens = 1;
   });
 
   const rows = (home: InstanceType<typeof HomeNav>) =>
@@ -171,5 +176,24 @@ describe('<home-nav> recently listened', () => {
     expect(rows(home)).toEqual([
       'Sirenia • Addiction No. 1 Riddles, Ruins & Revelations',
     ]);
+  });
+
+  it('shows more or fewer tracks as soon as the setting changes', async () => {
+    state.listenbrainzToken = 'lb-token';
+    state.listens = 20;
+    const settings = new SettingsService();
+    new ContextProvider(document.body, {
+      context: settingsContext,
+      initialValue: settings,
+    });
+    const home = await mount();
+    await flush();
+    await home.updateComplete;
+    expect(rows(home)).toHaveLength(4);
+    for (const value of ['10', '2']) {
+      settings.notifyChange({ setting: 'recentlyListenedLimit', value });
+      await home.updateComplete;
+      expect(rows(home)).toHaveLength(Number(value));
+    }
   });
 });
