@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Keyboard shortcuts for playback, for keyboards without media keys:
+  Ctrl+Space plays or pauses, Ctrl+→ and Ctrl+← go to the next and previous
+  track, and Ctrl+. stops. On a Mac the last three use ⌘. In a text field,
+  Ctrl with an arrow still moves the cursor.
+
+### Changed
+
+- The style switcher in the main menu is a row of linked buttons with a
+  computer, a sun and a moon, as in GNOME apps, instead of round swatches.
+- The period and source switches on the listening history page are linked
+  buttons too, and the chosen one stands out more in dark mode.
+
 ## [4.10.2] - 2026-12-19
 
 ### Added

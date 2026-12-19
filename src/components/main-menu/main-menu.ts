@@ -12,6 +12,9 @@ import { ServiceConsumer } from '../../services/service-consumer';
 import mainMenu from '../../styles/main-menu';
 import updateBadge from '../../styles/update-badge';
 import { barsIcon } from '../icons/bars';
+import { computerIcon } from '../icons/computer';
+import { moonIcon } from '../icons/moon';
+import { sunIcon } from '../icons/sun';
 import { readFileList } from '../../utils/drop/files';
 import { getSettingByName, type Theme } from '../../utils/settings';
 import { ToastEvent } from '../toast/toast-event';
@@ -48,17 +51,17 @@ const PREFERENCES = [
 
 const MAC = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform ?? '');
 
-/** The style switcher's choices, as in GNOME Text Editor's main menu. */
 /** Refresh is not a menu item people know, so it says what it does. */
 const REFRESH_HINT =
   'Load the collection from the server again, to see music it found since ' +
   'JSMusicDB opened. To have the ' +
   'server look for new files, use Rescan in Preferences › Library.';
 
-const STYLES: { theme: Theme; label: string }[] = [
-  { theme: 'system', label: 'Follow system style' },
-  { theme: 'light', label: 'Light style' },
-  { theme: 'dark', label: 'Dark style' },
+/** The style switcher's choices. */
+const STYLES: { theme: Theme; label: string; icon: unknown }[] = [
+  { theme: 'system', label: 'Follow system style', icon: computerIcon },
+  { theme: 'light', label: 'Light style', icon: sunIcon },
+  { theme: 'dark', label: 'Dark style', icon: moonIcon },
 ];
 
 /**
@@ -194,21 +197,22 @@ export class MainMenu extends PopoverMenu {
     );
   }
 
-  /* The style switcher: a round button per style, the chosen one ringed.
-     It leaves the menu open, so the change shows behind it. */
+  /* The style switcher: a toggle per style, with an icon. It leaves
+     the menu open, so the change shows behind it. */
   private _renderStyles() {
-    return html`<div class="style-switcher" role="group" aria-label="Style">
+    return html`<div class="toggle-group" role="group" aria-label="Style">
       ${STYLES.map(
-        ({ theme, label }) =>
+        ({ theme, label, icon }) =>
           html`<button
             role="menuitemradio"
             tabindex="-1"
-            class="style ${theme}"
             aria-checked=${this.theme === theme ? 'true' : 'false'}
             aria-label=${label}
             title=${label}
             @click=${() => this._setTheme(theme)}
-          ></button>`,
+          >
+            ${icon}
+          </button>`,
       )}
     </div>`;
   }

@@ -8,6 +8,8 @@ type Shortcut = { title: string; subtitle?: string; keys: string[][] };
 
 const MAC = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform ?? '');
 const CTRL = MAC ? '⌘' : 'Ctrl';
+/* not ⌘ on a Mac: ⌘Space is Spotlight */
+const PLAY = MAC ? '⌃' : 'Ctrl';
 const ALT = MAC ? '⌥' : 'Alt';
 
 /* Each shortcut is one or more key combinations, each a list of keys. */
@@ -33,10 +35,10 @@ const SECTIONS: { title: string; shortcuts: Shortcut[] }[] = [
   {
     title: 'Playback',
     shortcuts: [
-      { title: 'Play or pause', keys: [['Play/Pause']] },
-      { title: 'Next track', keys: [['Next Track']] },
-      { title: 'Previous track', keys: [['Previous Track']] },
-      { title: 'Stop', keys: [['Stop']] },
+      { title: 'Play or pause', keys: [[PLAY, 'Space'], ['Play/Pause']] },
+      { title: 'Next track', keys: [[CTRL, '→'], ['Next Track']] },
+      { title: 'Previous track', keys: [[CTRL, '←'], ['Previous Track']] },
+      { title: 'Stop', keys: [[CTRL, '.'], ['Stop']] },
     ],
   },
   {
@@ -92,7 +94,8 @@ const SECTIONS: { title: string; shortcuts: Shortcut[] }[] = [
 
 /**
  * AdwShortcutsDialog: the keyboard shortcuts, in sections, each a title and
- * its keys. The playback keys are the media keys of a keyboard or headset;
+ * its keys. The playback keys work anywhere (playback-keys.ts), as do the
+ * media keys of a keyboard or headset;
  * the seek bar and column browser keys work where they have the focus.
  */
 @customElement('shortcuts-dialog')

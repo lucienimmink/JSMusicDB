@@ -23,58 +23,6 @@ export default css`
     margin: 1rem 0.75rem 0;
   }
 
-  /* AdwToggleGroup: a recessed pill of flat toggles, the current one
-     raised. Links for the period (in the address), buttons for the
-     source. */
-  .toggle-group {
-    display: flex;
-    gap: 3px;
-    padding: 3px;
-    border-radius: var(--radius-medium);
-    background: var(--background2);
-    transition: var(--colour-transition);
-    > a,
-    > button {
-      flex: 1 1 0;
-      padding: 0.25rem 0.875rem;
-      border: 0;
-      border-radius: var(--radius-small);
-      background: transparent;
-      color: var(--text-color);
-      font: inherit;
-      font-weight: 700;
-      text-align: center;
-      text-decoration: none;
-      white-space: nowrap;
-      cursor: pointer;
-      transition: var(--colour-transition);
-      &:hover {
-        background: var(--hover-bg);
-      }
-      &:active {
-        background: var(--active-bg);
-      }
-      &:is([aria-current], [aria-pressed='true']) {
-        background: var(--background3);
-        box-shadow: var(--card-shadow);
-      }
-      &:focus-visible {
-        outline: 2px solid var(--focus-ring);
-        outline-offset: -2px;
-      }
-      @media (forced-colors: active) {
-        &:is([aria-current], [aria-pressed='true']) {
-          outline: 2px solid Highlight;
-          outline-offset: -2px;
-        }
-      }
-    }
-    &.small > button {
-      padding-inline: 0.625rem;
-      font-size: 0.875rem;
-    }
-  }
-
   .range,
   .note {
     display: flex;

@@ -158,8 +158,10 @@ describes.
   Escape or the close button closes the search and goes back to where it
   started.
 - **The main menu** (`open-menu-symbolic`, "Main menu") holds the app-wide
-  items only, in sections: "Restart to update" while an update waits, the
-  Preferences pages (Accounts, Playback, Appearance, Library) under a
+  items only, in sections: the style switcher (a
+  [toggle group](#toggle-groups) with a computer, a sun and a moon: follow
+  the system, light and dark), "Restart to update" while an update waits,
+  the Preferences pages (Accounts, Playback, Appearance, Library) under a
   section label, then Keyboard Shortcuts and About JSMusicDB. Each opens a
   dialog, never a page; it is not for moving between views. An update
   waiting is marked on its button. Shortcuts show dimmed at the end of
@@ -287,6 +289,18 @@ From [`buttons.ts`](../src/styles/buttons.ts):
 
 Buttons are bold, with `--radius-small` corners. Icon-only buttons are at
 least 36 × 36 pixels and have a `title` and an `aria-label`.
+
+### Toggle groups
+
+[`toggle-group.ts`](../src/styles/toggle-group.ts): linked toggle buttons, to
+choose one of a few options that all fit side by side. They sit flush on
+`--button-bg`, with a 1px line of the surface between them, and only the outer
+corners of the row are rounded, with `--radius-small`. The chosen one is
+filled with `--button-active-bg`: no shadow, and never the accent. The toggles
+are words (the period and source of the listening history) or icons with a
+`title` and an `aria-label` (the style switcher). Mark the chosen one with
+`aria-current` on a link, `aria-pressed` on a button or `aria-checked` on a
+menu item.
 
 ### Icons
 
