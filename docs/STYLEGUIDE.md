@@ -294,6 +294,11 @@ From [`buttons.ts`](../src/styles/buttons.ts):
 Buttons are bold, with `--radius-small` corners. Icon-only buttons are at
 least 36 × 36 pixels and have a `title` and an `aria-label`.
 
+Buttons in a row, such as Play, Queue and what plugins add on the album page,
+are 0.5rem apart with a flex `gap`, never with margins or the space between
+tags. An icon-only button there is a square as high as the others. A row that
+does not fit goes on on the next line.
+
 ### Player buttons that stay on
 
 Love, shuffle and a plugin's overlay, such as lyrics, stay on until chosen
