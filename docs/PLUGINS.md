@@ -1,7 +1,7 @@
 # Writing a plugin
 
-A plugin adds pages, a panel on the home page, buttons and overlays on Now
-playing or behaviour without UI to JSMusicDB. It is a zip that the owner of a
+A plugin adds pages, a panel on the home page, buttons, overlays and
+visualizers on Now playing or behaviour without UI to JSMusicDB. It is a zip that the owner of a
 node-mp3stream server uploads in Preferences › Plugins. Everyone who signs in
 to that server can then use it.
 
@@ -19,6 +19,8 @@ Working plugins, and the tools to validate, test and build them, are in the
   to a URL from its settings.
 - **loudness**: the equalizer, switched from a Now playing button.
 - **lyrics**: an overlay on Now playing that follows the music.
+- **spectrum-analyser** and **vu-meters**: visualizers on Now playing, the
+  first on a canvas, the second with SVG and CSS.
 - **biography** and **manual-scrobbling**: complete plugins, with tests.
 
 ## A plugin
@@ -316,6 +318,84 @@ host.nowPlayingOverlays.setHidden('lyrics', true); // and false
 - To scroll in it, use `scrollTo()` on your own element. `scrollIntoView()`
   also moves the page around it.
 - Its shadow root has `host.styles` `buttons`, `boxedList` and `smallMuted`.
+
+### Visualizers: `host.nowPlayingVisualizers`
+
+Since API 4.15. What moves with the music behind the art on Now playing:
+
+```json
+"contributes": {
+  "nowPlayingVisualizers": [{ "id": "pulse", "title": "Pulse" }]
+}
+```
+
+```js
+host.nowPlayingVisualizers.define('pulse', (container, visualizer) => {
+  const { html, render } = host.lit;
+  render(
+    html`<style>
+        .pulse {
+          width: calc(100cqw * var(--level, 0));
+          height: 2px;
+          background: var(--primary);
+        }
+      </style>
+      <div class="pulse"></div>`,
+    container,
+  );
+  const { style } = container.querySelector('.pulse');
+  const analyser = visualizer.analyser();
+  visualizer.animate({
+    draw() {
+      const loudest = Math.max(...analyser.samples().map(Math.abs));
+      style.setProperty('--level', loudest);
+      return loudest > 0; // still moving?
+    },
+  });
+});
+```
+
+The app shows one visualizer at a time, when _Visualisation_ is on in
+Preferences › Appearance and the window is at least 768px wide. As soon as
+there is more than one, of one plugin or of several, _Visualizer_ in
+Preferences chooses between them by their `title`. A plugin can contribute
+several, as variants of its look.
+
+- `render` is called each time the visualizer shows, and again when the audio
+  comes from another source, as for a track at another sample rate. It may be
+  async: `import()` what draws in there, so that it only loads when it is the
+  chosen one, and stop when `visualizer.signal` aborted meanwhile.
+- `visualizer.signal` aborts when another one is chosen, when the user leaves
+  Now playing, and when the plugin stops. Analysers and frames stop by
+  themselves; the rest is up to you.
+- `visualizer.analyser(options)` reads the music. `fftSize` (2048) is a power of
+  two from 32 to 32768, `smoothing` (0.8) goes from 0 to 1, and `channel` is
+  `'mix'` (the default), `'left'` or `'right'`.
+  - `frequencies()` gives `fftSize / 2` levels in dB, from 0 Hz to half of
+    `visualizer.sampleRate`.
+  - `samples()` gives the last `fftSize` samples, from -1 to 1.
+
+  Both fill the same array each time, so copy what you want to keep. Before
+  anything played they are silent: `-Infinity` and `0`. They get the music as it
+  is in the file, before ReplayGain, the equalizer and the balance.
+
+- `visualizer.animate({ style, draw })` runs your frames, at most 60 a second.
+  `draw(now)` draws one, and returns whether something still moves. While the
+  music is paused the app stops asking for frames once it returns `false`, so
+  that a drawing at rest costs nothing. Do not run a
+  `requestAnimationFrame` loop of your own.
+- `style()` is optional. It is called before the first frame, and before the next
+  one whenever the size or the app's colours changed. Read there what a canvas
+  needs, with `getComputedStyle`: its size in pixels and its colours. What is
+  drawn with elements and CSS needs none of this.
+- `container` covers all of the page behind the art and the controls. It is a
+  size container: `100cqw` and `100cqh` are its width and height. It is hidden
+  from screen readers, and clicks go through it.
+- To stay clear of what lies over it, use `--visualizer-art`, the width of the
+  art in the middle (`0px` with smaller album art), and `--visualizer-bottom`,
+  the height of what is at the bottom.
+- Its shadow root has no `host.styles`. For styles that only your visualizer
+  gets, use `container.attachShadow()`.
 
 ### Artist and album page buttons: `host.artistActions`, `host.albumActions`
 

@@ -319,6 +319,7 @@ export async function createHost(
       | 'homePanels'
       | 'nowPlayingActions'
       | 'nowPlayingOverlays'
+      | 'nowPlayingVisualizers'
       | 'settingsPages'
       | PageActionPoint,
     item: string,
@@ -537,6 +538,12 @@ export async function createHost(
         register(registry =>
           hidden ? registry.hidden.add(key) : registry.hidden.delete(key),
         );
+      },
+    },
+    nowPlayingVisualizers: {
+      define(visualizer, render) {
+        declared('nowPlayingVisualizers', visualizer);
+        register(registry => registry.visualizers.set(visualizer, render));
       },
     },
     artistActions: pageActions<PluginArtist>('artistActions'),

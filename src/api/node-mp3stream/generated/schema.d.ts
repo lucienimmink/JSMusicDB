@@ -1298,6 +1298,7 @@ export interface components {
             homePanels?: components["schemas"]["PluginItemContribution"][];
             nowPlayingActions?: components["schemas"]["PluginItemContribution"][];
             nowPlayingOverlays?: components["schemas"]["PluginItemContribution"][];
+            nowPlayingVisualizers?: components["schemas"]["PluginItemContribution"][];
             artistActions?: components["schemas"]["PluginItemContribution"][];
             albumActions?: components["schemas"]["PluginItemContribution"][];
             trackActions?: components["schemas"]["PluginItemContribution"][];

@@ -29,6 +29,7 @@ import {
   setLinkedListenBrainzUser,
 } from '../../utils/listenbrainz-session';
 import { getServer, resetServer } from '../../utils/node-mp3stream';
+import type { PluginService } from '../../services/plugin-service';
 import {
   DEFAULT_SETTINGS,
   getSettings,
@@ -36,7 +37,6 @@ import {
   RECENTLY_LISTENED_LIMIT,
   type SettingName,
   type Settings,
-  type VisualStyle,
 } from '../../utils/settings';
 import { albumsIcon } from '../icons/albums';
 import { chevronLeftIcon } from '../icons/chevron-left';
@@ -55,16 +55,23 @@ import {
   switchRow,
 } from './rows';
 
+/** The visualizers by key, with their plugin's name when a title is not
+ * theirs alone. */
+const visualizerNames = (
+  visualizers: ReturnType<PluginService['nowPlayingVisualizers']>,
+) =>
+  Object.fromEntries(
+    visualizers.map(({ entry, item: { key, title } }) => {
+      const shared =
+        visualizers.filter(({ item }) => item.title === title).length > 1;
+      const { name } = entry.plugin.manifest;
+      return [key, shared ? `${title} (${name})` : title];
+    }),
+  );
+
 type SwitchSetting = {
   [K in SettingName]: Settings[K] extends boolean ? K : never;
 }[SettingName];
-
-const VISUAL_STYLES: Record<VisualStyle, string> = {
-  spectrum: 'Spectrum',
-  led: 'Classic LEDs',
-  vu: 'Modern VU meters',
-  'vu-classic': 'Classic VU meters',
-};
 
 const PAGES = [
   { id: 'accounts', title: 'Accounts', icon: peopleIcon },
@@ -457,9 +464,14 @@ export class PreferencesDialog extends AppDialog {
     );
   }
   private _renderNowPlaying() {
-    const visual = Boolean(this.settings?.visual);
+    const visualizers = this.plugins.value?.nowPlayingVisualizers() ?? [];
+    const some = visualizers.length > 0;
+    const visual = some && Boolean(this.settings?.visual);
     const wide = this.wide.nowPlaying;
-    const note = (text: string) => (wide ? text : `${text}. ${NEEDS_WIDER}`);
+    const note = (text: string) => {
+      if (!some) return `${text}. Needs a visualizer plugin`;
+      return wide ? text : `${text}. ${NEEDS_WIDER}`;
+    };
     return group(
       'now-playing',
       'Now playing',
@@ -473,17 +485,23 @@ export class PreferencesDialog extends AppDialog {
           'visual',
           'Visualisation',
           note('Show a visualisation during playback'),
-          !wide,
+          !wide || !some,
         )}
-        ${choiceRow({
-          name: 'visualStyle',
-          title: 'Visualisation style',
-          subtitle: note('What the visualisation looks like'),
-          value: this.settings.visualStyle,
-          choices: VISUAL_STYLES,
-          disabled: !wide || !visual,
-          onChange: style => void this._save('visualStyle', style),
-        })}
+        ${
+          visualizers.length > 1
+            ? choiceRow({
+                name: 'visualizer',
+                title: 'Visualizer',
+                subtitle: note('What the visualisation looks like'),
+                value:
+                  this.plugins.value?.visualizer(this.settings.visualizer)?.item
+                    .key ?? '',
+                choices: visualizerNames(visualizers),
+                disabled: !wide || !visual,
+                onChange: key => void this._save('visualizer', key),
+              })
+            : nothing
+        }
         ${this._switchRow(
           'smallArt',
           'Smaller album art',

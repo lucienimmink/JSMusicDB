@@ -6,14 +6,12 @@ const SETTINGS = 'settings';
 
 export type Theme = 'light' | 'dark' | 'system';
 
-/** The spectrum, as bars or classic LEDs, or modern or classic VU meters. */
-export type VisualStyle = 'spectrum' | 'led' | 'vu' | 'vu-classic';
-
 export interface Settings {
   theme: Theme;
   dynamicTheme: boolean;
   visual: boolean;
-  visualStyle: VisualStyle;
+  /** The chosen visualizer, as `{plugin}/{id}`; the first when empty. */
+  visualizer: string;
   smallArt: boolean;
   playliststate: boolean;
   continues: boolean;
@@ -43,7 +41,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   theme: 'system',
   dynamicTheme: true,
   visual: true,
-  visualStyle: 'spectrum',
+  visualizer: '',
   smallArt: true,
   playliststate: true,
   continues: true,
@@ -61,12 +59,12 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   balance: 0,
 };
 
-/** Before there were VU meters, the LEDs were a switch: `classicVis`. */
-const migrateVisualStyle = (
+/** The LEDs were a switch, `classicVis`, before visualizers were plugins. */
+const migrateVisualizer = (
   settings: Partial<Settings> & { classicVis?: boolean },
 ): Partial<Settings> => {
   const { classicVis, ...rest } = settings;
-  return classicVis ? { visualStyle: 'led', ...rest } : rest;
+  return classicVis ? { visualizer: 'spectrum-analyser/leds', ...rest } : rest;
 };
 
 /**
@@ -76,7 +74,7 @@ const migrateVisualStyle = (
 let stored: Promise<Partial<Settings>> | undefined;
 const getStoredSettings = () =>
   (stored ??= get<Partial<Settings>>(SETTINGS).then(
-    settings => migrateVisualStyle(settings ?? {}),
+    settings => migrateVisualizer(settings ?? {}),
     error => {
       // try the database again next time
       stored = undefined;

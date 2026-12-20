@@ -68,9 +68,6 @@ export default css`
     flex-direction: column;
     height: var(--np-height);
     position: relative;
-    &.classic-vis {
-      background: rgba(0, 0, 0, 0.85);
-    }
   }
   .bottom {
     z-index: 1;
@@ -174,14 +171,17 @@ export default css`
     flex-grow: 0;
     padding: 0 10px;
     background: linear-gradient(to bottom, transparent, var(--background));
-    &.classic-vis {
-      background: var(--background);
-    }
   }
   .container {
     display: block;
   }
-  .visualisation {
+  /* The whole of .top, behind the art and the controls. A visualizer that
+     wants to stay clear of those reads, as part of the plugin API:
+     --visualizer-art, how wide the art in the middle is, and
+     --visualizer-bottom, how much is taken at the bottom. */
+  plugin-visualizer {
+    --visualizer-bottom: 133px;
+    --visualizer-art: min(100vw, var(--np-height) - var(--visualizer-bottom));
     display: none;
     position: absolute;
     z-index: -1;
@@ -189,18 +189,6 @@ export default css`
     /* as tall as .top, under the 50px header bar: any taller and it hangs
        over the playlist when that is slid up */
     height: var(--np-height);
-  }
-  /* One on either side of the art; with small art, next to each other above
-     its panel. --vu-bottom is what the controls take of the page. */
-  vu-meters.visualisation {
-    --vu-bottom: 133px;
-    --vu-height: calc(var(--np-height) - var(--vu-bottom));
-    --vu-art: min(100vw, var(--vu-height));
-    --vu-width: min((100vw - var(--vu-art)) / 2 - 3rem, 30rem);
-    height: var(--vu-height);
-    grid-template-columns: 1fr 1fr;
-    place-content: center stretch;
-    column-gap: var(--vu-art);
   }
   .time-controls {
     --time-padding-block: 0px;
@@ -383,11 +371,8 @@ export default css`
     justify-content: center;
   }
   @media (min-width: 768px) {
-    .visualisation {
+    plugin-visualizer {
       display: block;
-    }
-    vu-meters.visualisation {
-      display: grid;
     }
   }
   @media (min-width: 576px) {
@@ -544,19 +529,12 @@ export default css`
           border-radius: inherit;
         }
       }
-      vu-meters.visualisation {
-        --vu-bottom: calc(
+      plugin-visualizer {
+        --visualizer-art: 0px;
+        --visualizer-bottom: calc(
           var(--small-art-size) + 2 * var(--small-art-padding) +
             var(--toggle-space)
         );
-        --vu-width: min(
-          (100vw - 6rem) / 2,
-          (var(--vu-height) - 4rem) * 5 / 3,
-          40rem
-        );
-        grid-template-columns: auto auto;
-        place-content: center;
-        column-gap: 2rem;
       }
       .floating-text-details {
         display: flex;

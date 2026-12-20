@@ -127,6 +127,14 @@ export class PluginService extends TypedEventTarget<PluginServiceEvents> {
   get supported() {
     return this._supported;
   }
+  /** Whether it is known which plugins there are. */
+  get listed() {
+    return (
+      this._supported !== undefined ||
+      this._listError !== undefined ||
+      this.entries.size > 0
+    );
+  }
   /** Why the list of plugins could not be read, when it could not. */
   get listError() {
     return this._listError;
@@ -466,6 +474,14 @@ export class PluginService extends TypedEventTarget<PluginServiceEvents> {
     const saved = this.device.setOverlay(key);
     this.emit('change', {});
     return saved;
+  }
+  nowPlayingVisualizers() {
+    return this.contributions.nowPlayingVisualizers();
+  }
+  /** The visualizer to show: the chosen one, by its key, or else the first. */
+  visualizer(choice: string) {
+    const all = this.nowPlayingVisualizers();
+    return all.find(({ item }) => item.key === choice) ?? all[0];
   }
   pageActions<P extends PageActionPoint>(point: P) {
     return this.contributions.pageActions(point);
