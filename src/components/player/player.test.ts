@@ -122,3 +122,81 @@ describe('lit-player opened for files dropped', () => {
     expect(service.active).toBe(true);
   });
 });
+
+describe('lit-player without a pause between tracks', () => {
+  /** A player in the page, with its two elements, playing `a` from one. */
+  const decks = async () => {
+    const player = document.createElement('lit-player') as any;
+    document.body.append(player);
+    await player.updateComplete;
+    const service = new PlayerService();
+    Object.defineProperty(player, 'playback', { value: { value: service } });
+    const [first, second] = player.renderRoot.querySelectorAll('audio');
+    for (const audio of [first, second]) {
+      audio.play = vi.fn(async () => {});
+      audio.pause = vi.fn();
+      audio.load = vi.fn();
+    }
+    const tracks = ['a', 'b', 'c'].map(id => ({
+      id,
+      title: id,
+      trackArtist: 'Artist',
+      album: { name: 'Album', artist: { name: 'Artist' } },
+      duration: 200_000,
+      position: 0,
+      buffered: {},
+      source: { url: `/${id}.flac` },
+    }));
+    player.playlist = { type: 'album', index: 1, tracks };
+    player.track = tracks[0];
+    first.src = '/stream/a';
+    return { player, first, second, tracks };
+  };
+
+  it('plays the next track from the element that loaded it', async () => {
+    const { player, first, second, tracks } = await decks();
+    second.src = '/stream/b';
+    const start = vi
+      .spyOn(player, '_handlePlaybackStart')
+      .mockResolvedValue(undefined);
+    player._switchTo(second, tracks[1]);
+    expect(player.audioElement).toBe(second);
+    expect(player.spareElement).toBe(first);
+    expect(player.track).toBe(tracks[1]);
+    expect(second.play).toHaveBeenCalled();
+    expect(first.pause).toHaveBeenCalled();
+    expect(first.getAttribute('src')).toBeNull();
+    await vi.waitFor(() => expect(start).toHaveBeenCalledWith(second, 0));
+    expect(second.getAttribute('src')).toBe('/stream/b');
+  });
+
+  it('heeds the events of the element that plays only', async () => {
+    const { player, first, second } = await decks();
+    const ended = vi.spyOn(player, '_onended').mockImplementation(() => {});
+    second.dispatchEvent(new Event('ended'));
+    expect(ended).not.toHaveBeenCalled();
+    first.dispatchEvent(new Event('ended'));
+    expect(ended).toHaveBeenCalledOnce();
+  });
+
+  it('loads the track after this one, not a dropped file or the same file', async () => {
+    const { player, tracks } = await decks();
+    player.playlist.index = 0;
+    expect(player._upcoming()).toBe(tracks[1]);
+    player.playlist.index = 2;
+    expect(player._upcoming()).toBeUndefined();
+    player.playlist.index = 0;
+    Object.assign(tracks[1], { local: { key: 'b', path: 'b.flac' } });
+    expect(player._upcoming()).toBeUndefined();
+  });
+
+  it('plays as usual when the loaded element cannot play', async () => {
+    const { player, second, tracks } = await decks();
+    second.play = vi.fn(async () => {
+      throw new Error('NotAllowedError');
+    });
+    const play = vi.spyOn(player, '_play').mockResolvedValue(undefined);
+    player._switchTo(second, tracks[1]);
+    await vi.waitFor(() => expect(play).toHaveBeenCalledWith(0, tracks[1]));
+  });
+});

@@ -41,6 +41,7 @@ import type { AlbumArt } from '../album-art/album-art';
 import { startViewTransition } from '../../utils/view-transitions';
 import { renderNowPlaying } from './now-playing-view';
 import type { Track } from '../musicdb';
+import type { AudioTap } from '../../utils/audio-tap';
 
 @customElement('now-playing')
 export class NowPlaying extends LitElement {
@@ -74,7 +75,7 @@ export class NowPlaying extends LitElement {
   @state()
   private canVisualize = true;
   @state()
-  private audioSource: MediaElementAudioSourceNode | undefined;
+  private audioSource: AudioTap | undefined;
   @state()
   isBottomShown = false;
   @state()

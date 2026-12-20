@@ -34,6 +34,7 @@ import {
   type SlideDirection,
 } from '../../utils/animations';
 import { artistName } from '../../utils/album-info';
+import type { AudioTap } from '../../utils/audio-tap';
 
 interface NowPlayingViewModel {
   titleKey: number;
@@ -49,7 +50,7 @@ interface NowPlayingViewModel {
   smallArt: boolean;
   /** The chosen visualizer's key. */
   visualizer: string;
-  audioSource: MediaElementAudioSourceNode | undefined;
+  audioSource: AudioTap | undefined;
   isBottomShown: boolean;
   hasError: boolean;
   playlist: Playlist | null;

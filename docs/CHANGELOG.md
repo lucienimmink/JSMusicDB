@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The next track starts the moment the one before it ends, without a pause: it
+  loads during the last 30 seconds of the track that plays. That should also keep
+  Android from ending the browser between tracks while the screen is off.
+
 ## [4.15.0] - 2026-12-20
 
 ### Added

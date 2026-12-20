@@ -2,6 +2,7 @@
 import { ContextProvider } from '@lit/context';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PluginHost, PluginVisualizer } from '../../plugins/api.js';
+import type { AudioTap } from '../../utils/audio-tap';
 
 vi.mock('idb-keyval', () => ({
   createStore: () => async () => {},
@@ -89,23 +90,23 @@ const frame = () => {
 
 /** An <audio> that the app plays, as far as a visualizer sees it. */
 const fakeSource = () => {
-  const mediaElement = Object.assign(new EventTarget(), { paused: true });
+  const media = Object.assign(new EventTarget(), { paused: true });
   const context = { sampleRate: 96000, state: 'running' };
   const connected = new Set<unknown>();
   return {
-    mediaElement,
+    media,
     context,
     connected,
     play() {
-      mediaElement.paused = false;
-      mediaElement.dispatchEvent(new Event('play'));
+      media.paused = false;
+      media.dispatchEvent(new Event('play'));
     },
     connect: (node: unknown) => void connected.add(node),
     disconnect: (node: unknown) => void connected.delete(node),
   };
 };
 const asSource = (source: ReturnType<typeof fakeSource>) =>
-  source as unknown as MediaElementAudioSourceNode;
+  source as unknown as AudioTap;
 
 beforeEach(() => {
   frames = [];
@@ -288,7 +289,7 @@ describe('what a visualizer draws with', () => {
     expect(draw).toHaveBeenCalledTimes(3);
     expect(style).toHaveBeenCalledTimes(1);
 
-    source.mediaElement.paused = true;
+    source.media.paused = true;
     moving = true;
     frame();
     expect(frames).toHaveLength(1);
