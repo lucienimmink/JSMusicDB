@@ -155,6 +155,9 @@ export class LitMusicdb extends LitElement {
   /** The view to mark in the view switcher. */
   @state()
   private view: ViewId | '' = '';
+  /** The column browser's address, when a link to an artist or album led
+   * there rather than its tab. */
+  browseLink = '';
   /** The last page of each view, to go back to from its tab. */
   @state()
   private viewRoutes: Partial<Record<ViewId, string>> = {};
@@ -493,10 +496,12 @@ export class LitMusicdb extends LitElement {
   protected _changeUrl(url = '/') {
     const rewrite = this._rewrite(url);
     if (rewrite) {
+      this.browseLink = isBrowse(rewrite) ? rewrite : '';
       // a navigation of its own, in place of this one
       this.navigation.navigate(rewrite, { replace: true });
       return;
     }
+    if (url !== this.browseLink) this.browseLink = '';
     const own = topLevelView(url);
     if (own) this.viewRoutes = { ...this.viewRoutes, [own]: url };
     this.view = viewFor(url, this.view || undefined);

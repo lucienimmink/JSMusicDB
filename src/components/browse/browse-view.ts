@@ -93,6 +93,10 @@ export class BrowseView extends LitElement {
   /** The selected album's `escapedName`, from the route. */
   @property()
   album = '';
+  /** A link to the selected artist or album opened the page: that stays
+   * selected, whatever plays, until something else starts playing. */
+  @property({ type: Boolean })
+  linked = false;
   /** The keyboard position in each column, as an item index. */
   @state()
   private active: Record<Column, number> = {
@@ -127,6 +131,7 @@ export class BrowseView extends LitElement {
   private readonly split = new PaneSplit(this, () => this.columns);
   protected readonly follow = new FollowTrack(this, {
     selection: () => this.selection,
+    linked: () => this.linked,
     select: ({ artist, album }) => this._go(browseUrl(artist, album), true),
     reveal: (trackId, behavior) => this._revealTrack(trackId, behavior),
   });
@@ -302,9 +307,10 @@ export class BrowseView extends LitElement {
   /**
    * While an album plays, the browser selects it: when the page opens and
    * whenever the playing album changes. Browsing elsewhere in between is
-   * left alone.
+   * left alone, and so is what a link opened the page at.
    */
-  private _selectPlayingAlbum({ album }: PlayingAlbumEvent) {
+  private _selectPlayingAlbum({ album, opening }: PlayingAlbumEvent) {
+    if (opening && this.linked) return;
     const artist = album.artist?.escapedName;
     if (!artist) return;
     if (artist === this.artist && album.escapedName === this.album) return;

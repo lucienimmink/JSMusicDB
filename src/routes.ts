@@ -126,6 +126,7 @@ export default (controller: LitMusicdb) =>
             exportparts="album-art"
             .artist=${props.artist ?? ''}
             .album=${props.album ?? ''}
+            .linked=${!!controller.browseLink}
           ></browse-view>`,
           BROWSE,
           controller,

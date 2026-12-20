@@ -28,6 +28,10 @@ export interface PlayerEvents {
   'shuffle-change': { isShuffled: boolean };
   'error-change': { hasError: boolean };
   'active-change': { active: boolean };
+  /** The audio plays from another source, for the visualisations. */
+  'audio-source-change': {
+    source: MediaElementAudioSourceNode | undefined;
+  };
   'playlist-loading': Record<string, never>;
   'playlist-loaded': Record<string, never>;
   'playlist-length-change': { length: number };
@@ -172,6 +176,7 @@ export class PlayerService extends TypedEventTarget<PlayerEvents> {
   }
   setAudioSource(source: MediaElementAudioSourceNode | undefined) {
     this._audioSource = source;
+    this.emit('audio-source-change', { source });
   }
   setShuffled(isShuffled: boolean) {
     this._isShuffled = isShuffled;

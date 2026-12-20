@@ -1,5 +1,5 @@
 import dropped from '../../styles/dropped';
-import { LitElement } from 'lit';
+import { LitElement, type PropertyValues } from 'lit';
 import {
   customElement,
   property,
@@ -30,13 +30,18 @@ import {
   setCurrentPlaylist,
   type Playlist,
 } from '../../utils/player';
-import { getSettingByName } from '../../utils/settings';
+import { getSettingByName, type VisualStyle } from '../../utils/settings';
 import { isFling, SwipeRecognizer, type SwipeEnd } from '../../utils/swipe';
 import type { AlbumArt } from '../album-art/album-art';
 import { startViewTransition } from '../../utils/view-transitions';
 import { renderNowPlaying } from './now-playing-view';
-import { Visualizer } from './visualizer';
 import type { Track } from '../musicdb';
+
+/** Loads the element that shows the visualisation in this style. */
+const loadVisualisation = (style: VisualStyle) =>
+  style === 'vu' || style === 'vu-classic'
+    ? import('../visualisation/vu-meters')
+    : import('../visualisation/spectrum-analyser');
 
 @customElement('now-playing')
 export class NowPlaying extends LitElement {
@@ -45,8 +50,6 @@ export class NowPlaying extends LitElement {
   private titleDirection: SlideDirection = 'up';
   @state()
   private artFadeKey = 0;
-  @query('#visualisation canvas')
-  private visualisationCanvas!: HTMLCanvasElement | null;
   @queryAll('.previous-album-art')
   private previousArtElements!: NodeListOf<HTMLElement>;
   @queryAll('.current-album-art')
@@ -68,7 +71,9 @@ export class NowPlaying extends LitElement {
   @state()
   smallArt = false;
   @state()
-  classicVis = false;
+  visualStyle: VisualStyle = 'spectrum';
+  @state()
+  private audioSource: MediaElementAudioSourceNode | undefined;
   @state()
   isBottomShown = false;
   @state()
@@ -84,8 +89,6 @@ export class NowPlaying extends LitElement {
   private leftTrackTimer: number | undefined;
   @state()
   playlist: Playlist | null = null;
-  visualizer: Visualizer | undefined;
-  private visualizeTimer: number | undefined;
   private readonly playback = new ServiceConsumer(
     this,
     playerContext,
@@ -93,6 +96,12 @@ export class NowPlaying extends LitElement {
       this.track = playback.currentTrack ?? this.track;
       this.isShuffled = playback.isShuffled;
       this.hasError = playback.hasError;
+      this.audioSource = playback.audioSource;
+      playback.on(
+        'audio-source-change',
+        ({ source }) => (this.audioSource = source),
+        { signal },
+      );
       playback.on(
         'shuffle-change',
         ({ isShuffled }) => (this.isShuffled = isShuffled),
@@ -138,80 +147,40 @@ export class NowPlaying extends LitElement {
     super();
     Promise.all([
       getSettingByName('visual'),
-      getSettingByName('classicVis'),
+      getSettingByName('visualStyle'),
       getSettingByName('smallArt'),
-    ]).then(([hasVisual, classicVis, smallArt]) => {
+    ]).then(([hasVisual, visualStyle, smallArt]) => {
       this.hasCanvas = !!hasVisual;
-      this.classicVis = !!classicVis;
+      this.visualStyle = visualStyle;
       this.smallArt = !!smallArt;
-      void this._visualizeWhenReady();
     });
     this._updatePlaylist();
   }
   connectedCallback() {
     super.connectedCallback();
-    this.addEventListener('transitionend', this._onAccentChange);
-    void this._visualizeWhenReady();
   }
   disconnectedCallback() {
     super.disconnectedCallback();
-    this.removeEventListener('transitionend', this._onAccentChange);
     this._resetArt();
     this._clearLeftTrack();
-    if (this.visualizeTimer !== undefined) {
-      window.clearTimeout(this.visualizeTimer);
-      this.visualizeTimer = undefined;
-    }
-    this.visualizer?.destroy();
-    this.visualizer = undefined;
   }
-  private _onAccentChange = (event: TransitionEvent) => {
-    if (event.target !== this || event.propertyName !== 'accent-color') return;
-    this.visualizer?.refreshStyle();
-  };
+  protected willUpdate(changed: PropertyValues) {
+    const styled = changed.has('hasCanvas') || changed.has('visualStyle');
+    if (!styled || !this.hasCanvas) return;
+    loadVisualisation(this.visualStyle).catch(error => {
+      console.error('Unable to load the visualisation:', error);
+    });
+  }
   _doToggleSetting(setting: SettingChange) {
     if (setting.setting === 'smallArt') {
       this.smallArt = setting.value;
     }
     if (setting.setting === 'visual') {
       this.hasCanvas = setting.value;
-      void this._visualizeWhenReady();
     }
-    if (setting.setting === 'classicVis') {
-      this.classicVis = setting.value;
-      void this._visualizeWhenReady();
+    if (setting.setting === 'visualStyle') {
+      this.visualStyle = setting.value;
     }
-  }
-  _visualize() {
-    this.visualizer?.destroy();
-    this.visualizer = undefined;
-    const canvas = this.visualisationCanvas;
-    const source = this.playback.value?.audioSource;
-    if (!this.hasCanvas || !canvas || !source) return;
-    this.visualizer = new Visualizer(
-      canvas,
-      source,
-      this.classicVis ? 'led' : 'spectrum',
-    );
-  }
-  private async _visualizeWhenReady() {
-    await this.updateComplete;
-    if (!this.isConnected) return;
-
-    if (this.visualizeTimer !== undefined) {
-      window.clearTimeout(this.visualizeTimer);
-      this.visualizeTimer = undefined;
-    }
-    if (!this.hasCanvas) {
-      this.visualizer?.destroy();
-      this.visualizer = undefined;
-      return;
-    }
-
-    this.visualizeTimer = window.setTimeout(() => {
-      this.visualizeTimer = undefined;
-      if (this.isConnected) this._visualize();
-    }, 100);
   }
   async _updatePlaylist() {
     const playlist = (await getCurrentPlaylist()) ?? null;
@@ -250,9 +219,6 @@ export class NowPlaying extends LitElement {
       await this._updatePlaylist();
     }
     this.requestUpdate();
-    if (type === PLAY_PLAYER_START) {
-      void this._visualizeWhenReady();
-    }
   }
   _resetTrack(track: Track) {
     const tmp = track;
@@ -481,7 +447,8 @@ export class NowPlaying extends LitElement {
       artSettling: this.artSettling,
       hasCanvas: this.hasCanvas,
       smallArt: this.smallArt,
-      classicVis: this.classicVis,
+      visualStyle: this.visualStyle,
+      audioSource: this.audioSource,
       isBottomShown: this.isBottomShown,
       hasError: this.hasError,
       playlist: this.playlist,

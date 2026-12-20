@@ -5,7 +5,6 @@ export default css`
   ${dialogBackdrop}
   :host {
     accent-color: var(--primary);
-    transition: accent-color 1ms;
   }
   .wrapper {
     color: var(--text-color);
@@ -182,41 +181,26 @@ export default css`
   .container {
     display: block;
   }
-  #visualisation {
-    height: 100%;
+  .visualisation {
     display: none;
-  }
-  canvas {
-    z-index: -1;
     position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    display: none;
-    /* the colour of the bars */
-    color: var(--primary);
+    z-index: -1;
+    inset: 0 0 auto;
+    /* as tall as .top, under the 50px header bar: any taller and it hangs
+       over the playlist when that is slid up */
+    height: var(--np-height);
   }
-  /* LEDs, coloured by their height: the visualizer draws whole bars up to a
-     multiple of --led-size + --led-gap (in px), and the mask cuts them up */
-  .classic-vis #visualisation canvas {
-    --led-low: lime;
-    --led-mid: yellow;
-    --led-high: red;
-    --led-unlit: rgb(127 127 127 / 0.13);
-    --led-size: 8px;
-    --led-gap: 4px;
-    --band: calc(100% / var(--bands, 40));
-    --bar: calc(var(--band) * var(--bar-width, 1));
-    background: repeating-linear-gradient(
-      to right,
-      var(--led-unlit) 0 var(--bar),
-      transparent var(--bar) var(--band)
-    );
-    mask: repeating-linear-gradient(
-      to top,
-      black 0 var(--led-size),
-      transparent var(--led-size) calc(var(--led-size) + var(--led-gap))
-    );
+  /* One on either side of the art; with small art, next to each other above
+     its panel. --vu-bottom is what the controls take of the page. */
+  vu-meters.visualisation {
+    --vu-bottom: 133px;
+    --vu-height: calc(var(--np-height) - var(--vu-bottom));
+    --vu-art: min(100vw, var(--vu-height));
+    --vu-width: min((100vw - var(--vu-art)) / 2 - 3rem, 30rem);
+    height: var(--vu-height);
+    grid-template-columns: 1fr 1fr;
+    place-content: center stretch;
+    column-gap: var(--vu-art);
   }
   .time-controls {
     --time-padding-block: 0px;
@@ -399,16 +383,11 @@ export default css`
     justify-content: center;
   }
   @media (min-width: 768px) {
-    #visualisation.active {
+    .visualisation {
       display: block;
-      width: 100vw;
-      /* as tall as .top, under the 50px header bar: any taller and it
-         hangs over the playlist when that is slid up */
-      height: var(--np-height);
-      position: absolute;
-      canvas {
-        display: block;
-      }
+    }
+    vu-meters.visualisation {
+      display: grid;
     }
   }
   @media (min-width: 576px) {
@@ -565,8 +544,19 @@ export default css`
           border-radius: inherit;
         }
       }
-      canvas {
-        height: var(--np-height);
+      vu-meters.visualisation {
+        --vu-bottom: calc(
+          var(--small-art-size) + 2 * var(--small-art-padding) +
+            var(--toggle-space)
+        );
+        --vu-width: min(
+          (100vw - 6rem) / 2,
+          (var(--vu-height) - 4rem) * 5 / 3,
+          40rem
+        );
+        grid-template-columns: auto auto;
+        place-content: center;
+        column-gap: 2rem;
       }
       .floating-text-details {
         display: flex;

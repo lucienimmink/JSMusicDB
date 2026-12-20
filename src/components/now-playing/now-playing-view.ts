@@ -23,6 +23,7 @@ import '../plugins/plugin-overlay';
 import '../plugins/plugin-overlay-buttons';
 import '../drop/upload-action';
 import type { Track } from '../musicdb';
+import type { VisualStyle } from '../../utils/settings';
 import { localArtUrl } from '../../utils/drop/art';
 import type { Playlist } from '../../utils/player';
 import { renderDroppedChip, renderTrackLinks } from '../player/player-view';
@@ -47,7 +48,8 @@ interface NowPlayingViewModel {
   artSettling: boolean;
   hasCanvas: boolean;
   smallArt: boolean;
-  classicVis: boolean;
+  visualStyle: VisualStyle;
+  audioSource: MediaElementAudioSourceNode | undefined;
   isBottomShown: boolean;
   hasError: boolean;
   playlist: Playlist | null;
@@ -248,8 +250,31 @@ const renderMetaControls = (player: PlayingViewModel) => html`
   </div>
 `;
 
+/** The page loads the element of the style (loadVisualisation): until then
+ * it is empty. */
+const renderVisualisation = ({
+  visualStyle,
+  audioSource,
+}: PlayingViewModel) => {
+  switch (visualStyle) {
+    case 'vu':
+    case 'vu-classic':
+      return html`<vu-meters
+        class="visualisation"
+        look=${visualStyle === 'vu' ? 'modern' : 'classic'}
+        .source=${audioSource}
+      ></vu-meters>`;
+    default:
+      return html`<spectrum-analyser
+        class="visualisation"
+        look=${visualStyle === 'led' ? 'led' : 'bars'}
+        .source=${audioSource}
+      ></spectrum-analyser>`;
+  }
+};
+
 const renderTop = (player: PlayingViewModel) => html`
-  <div class="top ${player.classicVis ? 'classic-vis' : ''}">
+  <div class="top ${player.visualStyle === 'led' ? 'classic-vis' : ''}">
     <div
       class="image-wrapper ${
         player.artOffset === undefined
@@ -265,9 +290,7 @@ const renderTop = (player: PlayingViewModel) => html`
       )}
       ${swipe(player.artSwipe)}
     >
-      <div id="visualisation" class="${player.hasCanvas ? 'active' : ''}">
-        <canvas></canvas>
-      </div>
+      ${player.hasCanvas ? renderVisualisation(player) : nothing}
       ${renderArtStrip(player)} ${renderFloatingText(player, player.track)}
       <plugin-overlay data-swipe-ignore></plugin-overlay>
     </div>
@@ -275,7 +298,7 @@ const renderTop = (player: PlayingViewModel) => html`
       player.hasError
         ? html`<div class="error">Error loading music data</div>`
         : html`<div
-            class="controls-wrapper ${player.classicVis ? 'classic-vis' : ''}"
+            class="controls-wrapper ${player.visualStyle === 'led' ? 'classic-vis' : ''}"
             ${swipe(player.controlsSwipe)}
           >
             ${renderTimeControls(player)}

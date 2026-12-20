@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { bandLevel, bandRanges, peakHeight } from './visualizer';
+import { peakHeight } from './peak';
+import { bandLevel, bandRanges } from './spectrum-bars';
 
 describe('bandRanges', () => {
   it('divides ten octaves from 20 Hz without holes', () => {
