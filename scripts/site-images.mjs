@@ -37,7 +37,8 @@ if (!executablePath) {
 const ASSETS = resolve('public/assets');
 const OUTPUT = resolve('site-src/images');
 
-// Smaller copies: [source in public/assets, width]. The name gets -<width>.
+// Smaller copies: [source, width], the source in public/assets or, for those
+// only the website uses, in site-src/images. The name gets -<width>.
 const RESIZE = [
   ['screenshot-playing-small-art-light.webp', 960],
   ['screenshot-playing-small-art-dark.webp', 960],
@@ -51,6 +52,8 @@ const RESIZE = [
   ['screenshot-dropped-dark.webp', 960],
   ['screenshot-upload-light.webp', 960],
   ['screenshot-upload-dark.webp', 960],
+  ['screenshot-plugin-history-light.webp', 960],
+  ['screenshot-plugin-history-dark.webp', 960],
   ['screenshot-album-light-xs.webp', 325],
   ['screenshot-album-dark-xs.webp', 325],
 ];
@@ -109,7 +112,8 @@ try {
   // Scaled down in a canvas. The image goes in as a data: URL, because a
   // file:// image would make the canvas unreadable.
   for (const [name, width] of RESIZE) {
-    const source = `data:image/webp;base64,${(await readFile(join(ASSETS, name))).toString('base64')}`;
+    const folder = existsSync(join(ASSETS, name)) ? ASSETS : OUTPUT;
+    const source = `data:image/webp;base64,${(await readFile(join(folder, name))).toString('base64')}`;
     const dataUrl = await page.evaluate(
       async (source, width) => {
         const image = new Image();

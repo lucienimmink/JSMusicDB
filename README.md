@@ -770,6 +770,8 @@ The website's own images are in `site-src/images/`, made from the screenshots by
 - `social-card.jpg` (1200×630): the preview shown when someone shares the site,
 - smaller copies of the hero screenshots (`-960`, `-325`), so phones and the small phone mock-up don't download the full-size ones.
 
+The `screenshot-plugin-*` images there are copies of those in `docs/screenshots/` in the [jsmusicdb-plugins](https://github.com/lucienimmink/jsmusicdb-plugins) repository; copy them again when those change.
+
 They are kept out of `public/` so they don't end up in the app. To work on the page, open `site-src/index.html` in a browser. After retaking screenshots, run `pnpm site:images` and rebuild the site.
 
 The web server should also send `Strict-Transport-Security: max-age=31536000` (HSTS), which tells browsers to always use HTTPS. That is a response header, so it can't be set from the page itself.
