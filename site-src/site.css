@@ -324,7 +324,7 @@ section {
   gap: 0.25rem;
   margin-inline-start: auto;
 }
-@media (max-width: 860px) {
+@media (max-width: 900px) {
   .nav {
     display: none;
   }
@@ -339,7 +339,7 @@ section {
   margin: 0;
   border: 0;
   /* at the end of the bar where the links are hidden */
-  @media (max-width: 860px) {
+  @media (max-width: 900px) {
     margin-inline-start: auto;
   }
   label {
@@ -480,6 +480,20 @@ section {
 @media (max-width: 640px) {
   .phone {
     display: none;
+  }
+}
+/* The plugins' screenshots: as the hero's, but the phone shows something of
+   its own, so on a narrow screen it goes below the window */
+.plugin-shots {
+  margin-block: 0 1.5rem;
+  @media (max-width: 640px) {
+    padding-bottom: 0.5rem;
+    .phone {
+      display: block;
+      position: static;
+      width: min(15rem, 100%);
+      margin: 1.5rem auto 0;
+    }
   }
 }
 
@@ -623,12 +637,15 @@ section {
   strong {
     color: var(--heading-color);
   }
+  + .button-row {
+    margin-top: 1.5rem;
+  }
 }
 
 /* Comparison */
 .compare {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
   gap: 1.5rem;
   max-width: 60rem;
   margin-inline: auto;

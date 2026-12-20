@@ -90,6 +90,7 @@
               "FLAC and ReplayGain per album",
               "A layout after GNOME's libadwaita: tabs in the header bar, search from anywhere and a floating player",
               "Light and dark themes with an accent colour from the album art",
+              "Plugins for lyrics, listening history, biographies and more",
               "Updates in the background without interrupting the music"
             ],
             "author": { "@id": "__SITE_URL__#author" },
@@ -228,6 +229,8 @@
       <symbol id="i-eq" viewBox="0 0 16 16"><path d="M4 2.5v11M8 2.5v11M12 2.5v11" /><path d="M2.5 10h3M6.5 5h3M10.5 8h3" /></symbol>
       <symbol id="i-curve" viewBox="0 0 16 16"><path d="M1.5 13.5h13" /><path d="M1.5 9c2 0 2.5-5 4.5-5s2.5 7 4.5 7 2-3 4-3" /></symbol>
       <symbol id="i-speaker" viewBox="0 0 16 16"><path d="M2.5 6h2.5l3.5-3v10L5 10H2.5z" /><path d="M11 5.5a3.5 3.5 0 0 1 0 5M13 3.5a6.5 6.5 0 0 1 0 9" /></symbol>
+      <symbol id="i-lyrics" viewBox="0 0 16 16"><path d="M10 5.5 3.2 11.6a1 1 0 0 0 0 1.2 1 1 0 0 0 1.2 0L10.5 6" /><circle cx="11" cy="5" r="2.8" /><path d="M9 14h5M11.5 11.5H14" /></symbol>
+      <symbol id="i-chart" viewBox="0 0 16 16"><path d="M2.5 13.5h11M4.5 11V8M8 11V3.5M11.5 11V6" /></symbol>
       <symbol id="i-lock" viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="7" rx="1.5" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" /></symbol>
     </svg>
 
@@ -240,6 +243,7 @@
         <nav class="nav" aria-label="Main menu">
           <a class="btn flat" href="#replaygain">What's new</a>
           <a class="btn flat" href="#features">Features</a>
+          <a class="btn flat" href="#plugins">Plugins</a>
           <a class="btn flat" href="#tour">Tour</a>
           <a class="btn flat" href="#get-started">Get started</a>
           <a class="btn flat" href="#faq">FAQ</a>
@@ -628,8 +632,74 @@
         </div>
       </section>
 
+      <!-- PLUGINS -->
+      <section id="plugins">
+        <div class="container">
+          <div class="section-head">
+            <span class="eyebrow">Plugins</span>
+            <h2>Add what you miss, leave out what you don't need</h2>
+            <p class="dim-label">Plugins add pages, buttons and panels to JSMusicDB, in the same style as the rest of the app. Add one to your server, and everyone who signs in to it can use it.</p>
+          </div>
+
+          <div class="hero-shots plugin-shots">
+            <div class="window">
+              <img class="light-only" src="./images/screenshot-plugin-history-light.webp" srcset="./images/screenshot-plugin-history-light-960.webp 960w, ./images/screenshot-plugin-history-light.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="The Listening history plugin showing a month: the number of scrobbles, the top artist, album and track, a timeline and a listening clock, in light mode" />
+              <img class="dark-only" src="./images/screenshot-plugin-history-dark.webp" srcset="./images/screenshot-plugin-history-dark-960.webp 960w, ./images/screenshot-plugin-history-dark.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="The Listening history plugin showing a month: the number of scrobbles, the top artist, album and track, a timeline and a listening clock, in dark mode" />
+            </div>
+            <div class="phone">
+              <img class="light-only" src="./images/screenshot-plugin-lyrics-light-xs.webp" width="540" height="789" loading="lazy" decoding="async" alt="The Lyrics plugin on a phone: the words of a made-up song over its blurred album art, with the line being sung marked, in light mode" />
+              <img class="dark-only" src="./images/screenshot-plugin-lyrics-dark-xs.webp" width="540" height="789" loading="lazy" decoding="async" alt="The Lyrics plugin on a phone: the words of a made-up song over its blurred album art, with the line being sung marked, in dark mode" />
+            </div>
+          </div>
+
+          <div class="features">
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-lyrics" /></svg></span>
+              <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/lyrics">Lyrics</a></h3>
+              <p>The words of the playing track over the album art. When they are timed, they follow the music line by line; choose a line to go there. From LRCLIB, and only looked up while they show.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-chart" /></svg></span>
+              <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/history">Listening history</a></h3>
+              <p>Your top artists, albums and tracks, a timeline and a listening clock, over a week, a month, a year or all time. From Last.fm or ListenBrainz.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-info" /></svg></span>
+              <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/biography">Biography</a></h3>
+              <p>The story behind an artist or an album, from Last.fm and Wikipedia, in a choice of languages, with facts from MusicBrainz.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-speaker" /></svg></span>
+              <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/loudness">Loudness</a></h3>
+              <p>More bass and treble for listening quietly, like the loudness button on an amplifier. One button on the now playing screen turns it on and off.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-scrobble" /></svg></span>
+              <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/manual-scrobbling">Manual scrobbling</a></h3>
+              <p>Keeps your scrobbles on the device until you send them: for listening without a connection, or to check them first.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-code" /></svg></span>
+              <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/webhook-scrobbler">Webhook scrobbler</a></h3>
+              <p>Sends every scrobble to a web address of your own as JSON, for home automation or a log of your own.</p>
+            </article>
+          </div>
+
+          <p class="spotlight-how dim-label"><svg class="icon" aria-hidden="true"><use href="#i-settings" /></svg><span>The owner of the server adds a plugin in <strong>Preferences › Plugins</strong> and turns it on; after that, anyone can turn it off on their own device. A plugin can do anything the app can, so only add ones you trust. It needs an up-to-date node&#8209;mp3stream.</span></p>
+
+          <div class="button-row">
+            <a class="btn" href="https://github.com/lucienimmink/jsmusicdb-plugins">
+              <svg class="icon" aria-hidden="true"><use href="#i-folder" /></svg>Get the plugins
+            </a>
+            <a class="btn" href="https://github.com/lucienimmink/JSMusicDB/blob/main/docs/PLUGINS.md">
+              <svg class="icon" aria-hidden="true"><use href="#i-code" /></svg>Write your own
+            </a>
+          </div>
+        </div>
+      </section>
+
       <!-- COMPARISON -->
-      <section>
+      <section class="alt">
         <div class="container">
           <div class="section-head">
             <span class="eyebrow">A fair comparison</span>
@@ -659,7 +729,7 @@
       </section>
 
       <!-- TOUR -->
-      <section id="tour" class="alt">
+      <section id="tour">
         <div class="container tour">
           <div class="section-head">
             <span class="eyebrow">Tour</span>
@@ -882,7 +952,7 @@
       </section>
 
       <!-- THEMES -->
-      <section>
+      <section class="alt">
         <div class="container">
           <div class="section-head">
             <span class="eyebrow">Light and dark</span>
@@ -903,7 +973,7 @@
       </section>
 
       <!-- GUIDE -->
-      <section id="get-started" class="alt">
+      <section id="get-started">
         <div class="container">
           <div class="section-head">
             <span class="eyebrow">Guide</span>
@@ -1026,7 +1096,7 @@ VITE_FANART_APIKEY=<span class="comment">your-key</span></code></pre>
       </section>
 
       <!-- FAQ -->
-      <section id="faq">
+      <section id="faq" class="alt">
         <div class="container">
           <div class="section-head">
             <span class="eyebrow">Frequently asked questions</span>
@@ -1070,7 +1140,7 @@ VITE_FANART_APIKEY=<span class="comment">your-key</span></code></pre>
       </section>
 
       <!-- CTA -->
-      <section class="alt">
+      <section>
         <div class="container status-page">
           <span class="app-icon"><img src="../public/assets/android-chrome-192x192.png" width="192" height="192" loading="lazy" decoding="async" alt="" /></span>
           <h2>Ready to hear your collection?</h2>
@@ -1095,6 +1165,7 @@ VITE_FANART_APIKEY=<span class="comment">your-key</span></code></pre>
         <span class="dim-label">JSMusicDB · open source under the MIT license</span>
         <nav aria-label="Footer">
           <a href="#features">Features</a>
+          <a href="#plugins">Plugins</a>
           <a href="#get-started">Get started</a>
           <a href="https://github.com/lucienimmink/JSMusicDB">GitHub</a>
         </nav>
