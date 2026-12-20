@@ -1,6 +1,12 @@
 import { css } from 'lit';
+import pluginIcon from './plugin-icon';
 
 export default css`
+  /* a plugin's buttons among the page's own */
+  plugin-overlay-buttons {
+    display: contents;
+  }
+  ${pluginIcon}
   .controls {
     display: flex;
     flex-direction: row;

@@ -294,6 +294,13 @@ From [`buttons.ts`](../src/styles/buttons.ts):
 Buttons are bold, with `--radius-small` corners. Icon-only buttons are at
 least 36 × 36 pixels and have a `title` and an `aria-label`.
 
+### Player buttons that stay on
+
+Love, shuffle and a plugin's overlay, such as lyrics, stay on until chosen
+again. While on they have the class `active`: the accent colour on
+`--active-bg`. One that shows and hides something also has `aria-pressed`, and
+keeps the same name in both states.
+
 ### Toggle groups
 
 [`toggle-group.ts`](../src/styles/toggle-group.ts): linked toggle buttons, to
@@ -365,6 +372,15 @@ radio", "Go to artist", "Properties".
   album (left out where the list is that album) and Go to artist; then
   Properties. Love and Unlove show once Last.fm says which applies, and not
   at all without Last.fm.
+
+- **The Now playing menu** (view-more-symbolic, "Now playing menu"), on Now
+  playing and on the player bar, on every screen narrower than 768px. Beside
+  it stay only play/pause and the playlist's button, or on the bar the close
+  button. The menu has Previous and Next track; then Love or Unlove track,
+  Shuffle and Upload to collection; then what plugins add. Each item has the
+  icon of the button it replaces before its label. What can be on has
+  `role="menuitemcheckbox"` and a check mark at its end; a plugin's overlay
+  has none on the bar, where it opens Now playing.
 
 ### Toasts
 

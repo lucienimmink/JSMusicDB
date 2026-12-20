@@ -11,15 +11,19 @@ import type { Track } from '../musicdb';
 import { hasCollectionAlbum, isLocalTrack } from '../musicdb/local';
 import { localArtUrl } from '../../utils/drop/art';
 import { renderDisc } from '../track/disc-view';
+import '../now-playing/now-playing-menu';
+import '../plugins/plugin-overlay-buttons';
 import { renderSeekBar } from './seek-bar';
 import { slideInClass, type SlideDirection } from '../../utils/animations';
 import { artistName } from '../../utils/album-info';
+import type { Playlist } from '../../utils/player';
 
 interface PlayerViewModel {
   titleKey: number;
   titleDirection: SlideDirection;
   audioGeneration: number;
   track: Track | null;
+  playlist: Playlist | undefined;
   isPlaying: boolean;
   isLoved: boolean;
   isShuffled: boolean;
@@ -33,8 +37,9 @@ interface PlayerViewModel {
   onError: () => void;
   onCanPlay: () => void;
   onPlaying: () => void;
-  /** The audio seeked or changed its rate: a segment's end moves. */
+  /** The audio changed its rate: a segment's end moves. */
   onClockChange: () => void;
+  onSeeked: () => void;
   onLoadStart: () => void;
   onSeek: (seconds: number) => void;
   onPrevious: () => void;
@@ -49,7 +54,7 @@ interface PlayerViewModel {
 const renderControls = (player: PlayerViewModel) => html`
   <div class="controls">
     <button
-      class="btn"
+      class="btn lg-up"
       @click=${player.onPrevious}
       aria-label="previous track"
       title="previous track"
@@ -65,7 +70,7 @@ const renderControls = (player: PlayerViewModel) => html`
       ${player.isPlaying ? pauseIcon : playIcon}
     </button>
     <button
-      class="btn"
+      class="btn lg-up"
       @click=${player.onNext}
       aria-label="next track"
       title="next track"
@@ -88,6 +93,17 @@ const renderControls = (player: PlayerViewModel) => html`
     >
       ${randomIcon}
     </button>
+    <plugin-overlay-buttons player></plugin-overlay-buttons>
+    <now-playing-menu
+      player
+      .loved=${player.isLoved}
+      .shuffled=${player.isShuffled}
+      .playlist=${player.playlist}
+      .onPrevious=${player.onPrevious}
+      .onNext=${player.onNext}
+      .onToggleLoved=${player.onToggleLoved}
+      .onToggleShuffle=${player.onToggleShuffled}
+    ></now-playing-menu>
   </div>
 `;
 
@@ -187,7 +203,7 @@ const renderAudioTag = (player: PlayerViewModel) =>
       @error=${player.onError}
       @canplay=${player.onCanPlay}
       @playing=${player.onPlaying}
-      @seeked=${player.onClockChange}
+      @seeked=${player.onSeeked}
       @ratechange=${player.onClockChange}
       @loadstart=${player.onLoadStart}
     ></audio>`,

@@ -1,7 +1,7 @@
 # Writing a plugin
 
-A plugin adds pages, a panel on the home page, buttons on Now playing or
-behaviour without UI to JSMusicDB. It is a zip that the owner of a
+A plugin adds pages, a panel on the home page, buttons and overlays on Now
+playing or behaviour without UI to JSMusicDB. It is a zip that the owner of a
 node-mp3stream server uploads in Preferences › Plugins. Everyone who signs in
 to that server can then use it.
 
@@ -18,6 +18,7 @@ Working plugins, and the tools to validate, test and build them, are in the
 - **webhook-scrobbler**: no UI at all; it listens to scrobbles and posts them
   to a URL from its settings.
 - **loudness**: the equalizer, switched from a Now playing button.
+- **lyrics**: an overlay on Now playing that follows the music.
 - **biography** and **manual-scrobbling**: complete plugins, with tests.
 
 ## A plugin
@@ -140,17 +141,23 @@ app.
 
 Events, with `host.player.on(…)`:
 
-| Event             | Payload                                            |
-| ----------------- | -------------------------------------------------- |
-| `track-change`    | `{ track }`, once per new track                    |
-| `playback-state`  | `{ state }`: `playing`, `paused` or `stopped`      |
-| `progress`        | `{ position, duration }` in seconds, once a second |
-| `playlist-loaded` | `{}`                                               |
-| `scrobble`        | `{ track, loved, listenedAt }`                     |
+| Event             | Payload                                                            |
+| ----------------- | ------------------------------------------------------------------ |
+| `track-change`    | `{ track }`, once per new track                                    |
+| `playback-state`  | `{ state }`: `playing`, `paused` or `stopped`                      |
+| `progress`        | `{ position, duration }` in seconds, once a second                 |
+| `seek`            | `{ position }` in seconds, once the audio is there. Since API 4.12 |
+| `playlist-loaded` | `{}`                                                               |
+| `scrobble`        | `{ track, loved, listenedAt }`                                     |
 
 Commands: `play()`, `pause()`, `togglePlayPause()`, `previous()`, `next()`,
 `seek(seconds)`, `playTracks(ids, { start, name })`, `queueTracks(ids)`.
 State: `state`, `currentTrack()`, `currentTime()`.
+
+Since API 4.12, `currentTime()` is where the audio is at that moment. Before, it
+was the position of the last `progress`, up to a second old. To follow the music
+closely, set a timer for the next thing to happen, and read `currentTime()`
+again when it goes off and on `seek` and `playback-state`.
 
 A track:
 
@@ -268,6 +275,41 @@ host.nowPlayingActions.setHidden('remember', true); // and false
 
 The button sits next to love and shuffle, with the `icon` from the manifest,
 drawn in the text colour like the app's own icons: use a single-colour SVG.
+
+### Now playing overlays: `host.nowPlayingOverlays`
+
+Since API 4.12. Something over the art on Now playing, such as lyrics:
+
+```json
+"contributes": {
+  "nowPlayingOverlays": [{ "id": "lyrics", "title": "Lyrics" }]
+}
+```
+
+```js
+host.nowPlayingOverlays.define('lyrics', (container, signal) => {
+  host.lit.render(host.lit.html`<p>…</p>`, container);
+});
+host.nowPlayingOverlays.setHidden('lyrics', true); // and false
+```
+
+- The app draws the button, with the `title` and `icon` from the manifest. On
+  Now playing it shows and hides the overlay. On the player bar, on wide
+  screens, it opens Now playing with the overlay.
+- On screens narrower than 768px the button is an item in a ⋯ menu, with its
+  `title` and `icon`, on Now playing and on the player bar. The buttons of
+  `nowPlayingActions` are in that menu too.
+- `render` is called each time the overlay opens. `signal` aborts when it
+  closes, when the user leaves Now playing and when the plugin stops. Do work
+  such as a lookup only then, not while nobody sees it.
+- One overlay is open at a time. The app remembers which on the device, so it
+  is still open for the next track and the next visit. Escape closes it.
+- `container` covers the art, not the controls, and scrolls when its content
+  is higher. It has no background: draw one if your text needs it. Swipes and
+  clicks on it do not change the track or open the large art.
+- To scroll in it, use `scrollTo()` on your own element. `scrollIntoView()`
+  also moves the page around it.
+- Its shadow root has `host.styles` `buttons`, `boxedList` and `smallMuted`.
 
 ### Artist and album page buttons: `host.artistActions`, `host.albumActions`
 

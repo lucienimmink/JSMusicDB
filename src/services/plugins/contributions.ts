@@ -25,6 +25,7 @@ export interface Registry {
   pages: Map<string, PluginPage>;
   panels: Map<string, HomePanel>;
   actions: Map<string, PluginAction>;
+  overlays: Map<string, PanelRenderer>;
   artistActions: Map<string, PluginPageAction<PluginArtist>>;
   albumActions: Map<string, PluginPageAction<PluginAlbum>>;
   settingsPages: Map<string, PluginSettingsPage>;
@@ -32,8 +33,8 @@ export interface Registry {
   subtitles: Map<string, string>;
   /**
    * Hidden contributions: an id for Now playing actions, `{point}:{id}` for
-   * home panels and the actions on the artist and album pages, and
-   * `settings:{key}` for settings rows.
+   * home panels, Now playing overlays and the actions on the artist and
+   * album pages, and `settings:{key}` for settings rows.
    */
   hidden: Set<string>;
 }
@@ -42,6 +43,7 @@ export const emptyRegistry = (): Registry => ({
   pages: new Map(),
   panels: new Map(),
   actions: new Map(),
+  overlays: new Map(),
   artistActions: new Map(),
   albumActions: new Map(),
   settingsPages: new Map(),
@@ -129,6 +131,28 @@ export class PluginContributions {
     );
   }
 
+  /** The overlays on Now playing of running plugins, with a key for each. */
+  nowPlayingOverlays(): Contribution<{
+    key: string;
+    id: string;
+    title: string;
+    icon?: string;
+    render: PanelRenderer;
+  }>[] {
+    return this.shown(
+      'nowPlayingOverlays',
+      registry => registry.overlays,
+      'nowPlayingOverlays:',
+    ).map(({ entry, item, value }) => ({
+      entry,
+      item: {
+        ...item,
+        key: `${entry.plugin.manifest.id}/${item.id}`,
+        render: value,
+      },
+    }));
+  }
+
   /** The buttons of running plugins on the artist or album page. */
   pageActions<P extends PageActionPoint>(
     point: P,
@@ -178,7 +202,11 @@ export class PluginContributions {
    * plugin registered, without those it hid (by `{hiddenPrefix}{id}`).
    */
   private shown<T>(
-    point: 'homePanels' | 'nowPlayingActions' | PageActionPoint,
+    point:
+      | 'homePanels'
+      | 'nowPlayingActions'
+      | 'nowPlayingOverlays'
+      | PageActionPoint,
     registered: (registry: Registry) => Map<string, T>,
     hiddenPrefix = '',
   ) {

@@ -13,7 +13,19 @@ repositories: this one ("the app") and
 [jsmusicdb-plugins](https://github.com/lucienimmink/jsmusicdb-plugins).
 node-mp3stream only has to change for part 3, which is optional.
 
-**Status:** planned. Nothing is built.
+**Status:** parts 1 and 2 are built, and tried in Chromium against a server with
+made-up music and lyrics. Left to do: try it in Firefox and Safari, release the
+app as 4.12.0, and then publish the plugin as 1.0.0. Part 3 is not started.
+
+Built a little differently than planned:
+
+- The button on the player bar has no on or off state. It always opens Now
+  playing with the lyrics, as they cannot show on the bar itself.
+- The plugin scrolls with `scrollTo()`. `scrollIntoView()` would also scroll
+  the page around the overlay.
+- On screens narrower than 768px, Now playing and the player bar have one ⋯
+  menu for all buttons but play/pause and the playlist's, or the bar's close
+  button. Lyrics is in that menu.
 
 ## Decisions
 

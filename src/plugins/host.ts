@@ -277,6 +277,14 @@ export async function createHost(
     options,
   );
   playerService.on(
+    'seek',
+    detail => {
+      position = detail.position;
+      emit(playback, 'seek', { position });
+    },
+    options,
+  );
+  playerService.on(
     'active-change',
     ({ active }) => !active && setState('stopped'),
     options,
@@ -307,7 +315,11 @@ export async function createHost(
   // what a plugin adds, only as listed in its manifest
   const declared = (
     point:
-      'homePanels' | 'nowPlayingActions' | 'settingsPages' | PageActionPoint,
+      | 'homePanels'
+      | 'nowPlayingActions'
+      | 'nowPlayingOverlays'
+      | 'settingsPages'
+      | PageActionPoint,
     item: string,
   ) => {
     if (!contributes[point]?.some(contribution => contribution.id === item)) {
@@ -375,7 +387,7 @@ export async function createHost(
         playerService.currentTrack
           ? toPluginTrack(playerService.currentTrack)
           : undefined,
-      currentTime: () => position,
+      currentTime: () => playerService.currentTime ?? position,
       play: () => state === 'paused' && playerService.togglePlayPause(),
       pause: () => state === 'playing' && playerService.togglePlayPause(),
       togglePlayPause: () => playerService.togglePlayPause(),
@@ -510,6 +522,19 @@ export async function createHost(
         declared('nowPlayingActions', action);
         register(registry =>
           hidden ? registry.hidden.add(action) : registry.hidden.delete(action),
+        );
+      },
+    },
+    nowPlayingOverlays: {
+      define(overlay, render) {
+        declared('nowPlayingOverlays', overlay);
+        register(registry => registry.overlays.set(overlay, render));
+      },
+      setHidden(overlay, hidden) {
+        declared('nowPlayingOverlays', overlay);
+        const key = `nowPlayingOverlays:${overlay}`;
+        register(registry =>
+          hidden ? registry.hidden.add(key) : registry.hidden.delete(key),
         );
       },
     },

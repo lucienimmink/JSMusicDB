@@ -275,6 +275,35 @@ describe('createHost', () => {
     expect(states).toEqual(['playing', 'paused']);
   });
 
+  it('gives the time of the audio, and passes a seek on', async () => {
+    const controller = new AbortController();
+    const host = await createHost(service(), entry, controller.signal);
+    const player = new AbortController();
+    const seeks: number[] = [];
+    host.player.on('seek', ({ position }) => seeks.push(position));
+    playerService.publishTrackUpdate({
+      track: track('t1', { position: 2000 }),
+    });
+    expect(host.player.currentTime()).toBe(2);
+
+    let time: number | undefined = 2.7;
+    playerService.attachController(
+      { currentTime: () => time } as never,
+      player.signal,
+    );
+    expect(host.player.currentTime()).toBe(2.7);
+    // no audio yet: the last position there was
+    time = undefined;
+    playerService.publishSeek(40);
+    expect(seeks).toEqual([40]);
+    expect(host.player.currentTime()).toBe(40);
+
+    player.abort();
+    controller.abort();
+    playerService.publishSeek(50);
+    expect(seeks).toEqual([40]);
+  });
+
   it('keeps each plugin in its own storage', async () => {
     const signal = new AbortController().signal;
     const demo = await createHost(service(), entry, signal);

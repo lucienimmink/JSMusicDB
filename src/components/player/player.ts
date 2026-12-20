@@ -177,6 +177,7 @@ export class Album extends LitElement {
           next: () => void this._next(),
           setPosition: seconds => void this._play(seconds),
           toggleShuffle: () => this._toggleShuffled(),
+          currentTime: () => this._currentTime(),
           refreshTrack: () => this._refreshTrack(),
           replaceTrack: (track, replacement) =>
             void this._replaceTrack(track, replacement),
@@ -808,6 +809,18 @@ export class Album extends LitElement {
     await setCurrentTime(0);
   }
   /** The end of a segment, timed again whenever the audio's clock moves. */
+  /** Where the audio is in the track; undefined when it has none yet. */
+  private _currentTime() {
+    const player = this.audioElement;
+    return this.track && player?.src
+      ? trackTime(this.track, player.currentTime)
+      : undefined;
+  }
+  _onseeked() {
+    this._rescheduleSegment();
+    const position = this._currentTime();
+    if (position !== undefined) this.playback.value?.publishSeek(position);
+  }
   private _rescheduleSegment() {
     const player = this.audioElement;
     if (player) this.segmentClock.schedule(player, this.track);
@@ -882,6 +895,7 @@ export class Album extends LitElement {
       titleDirection: this.titleDirection,
       audioGeneration: this.audioGeneration,
       track: this.track,
+      playlist: this.playlist,
       isPlaying: this.isPlaying,
       isLoved: this.isLoved,
       isShuffled: this.isShuffled,
@@ -903,6 +917,7 @@ export class Album extends LitElement {
         this._rescheduleSegment();
       },
       onClockChange: () => this._rescheduleSegment(),
+      onSeeked: () => this._onseeked(),
       onLoadStart: () => this._onloadstart(),
       onSeek: seconds => void this._play(seconds),
       onPrevious: () => this._previous(),
