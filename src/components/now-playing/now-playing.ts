@@ -7,7 +7,6 @@ import {
   queryAll,
   state,
 } from 'lit/decorators.js';
-import type AudioMotionAnalyzer from 'audiomotion-analyzer';
 import buttons from '../../styles/buttons';
 import container from '../../styles/container';
 import controls from '../../styles/controls';
@@ -36,6 +35,7 @@ import { isFling, SwipeRecognizer, type SwipeEnd } from '../../utils/swipe';
 import type { AlbumArt } from '../album-art/album-art';
 import { startViewTransition } from '../../utils/view-transitions';
 import { renderNowPlaying } from './now-playing-view';
+import { Visualizer } from './visualizer';
 import type { Track } from '../musicdb';
 
 @customElement('now-playing')
@@ -45,7 +45,7 @@ export class NowPlaying extends LitElement {
   private titleDirection: SlideDirection = 'up';
   @state()
   private artFadeKey = 0;
-  @query('#visualisation')
+  @query('#visualisation canvas')
   private visualisationCanvas!: HTMLCanvasElement | null;
   @queryAll('.previous-album-art')
   private previousArtElements!: NodeListOf<HTMLElement>;
@@ -84,9 +84,8 @@ export class NowPlaying extends LitElement {
   private leftTrackTimer: number | undefined;
   @state()
   playlist: Playlist | null = null;
-  visualizer: AudioMotionAnalyzer | undefined;
+  visualizer: Visualizer | undefined;
   private visualizeTimer: number | undefined;
-  private visualizeGeneration = 0;
   private readonly playback = new ServiceConsumer(
     this,
     playerContext,
@@ -163,26 +162,13 @@ export class NowPlaying extends LitElement {
       window.clearTimeout(this.visualizeTimer);
       this.visualizeTimer = undefined;
     }
-    this.visualizeGeneration++;
     this.visualizer?.destroy();
     this.visualizer = undefined;
   }
   private _onAccentChange = (event: TransitionEvent) => {
     if (event.target !== this || event.propertyName !== 'accent-color') return;
-    this._doApplyAccentColorToVisualizer();
+    this.visualizer?.refreshStyle();
   };
-  _doApplyAccentColorToVisualizer() {
-    if (this.classicVis) return;
-    const color = getComputedStyle(this).accentColor;
-    this.visualizer?.registerGradient('accentColor', {
-      bgColor: 'transparent',
-      dir: 'h',
-      colorStops: [color],
-    });
-    this.visualizer?.setOptions({
-      gradient: 'accentColor',
-    });
-  }
   _doToggleSetting(setting: SettingChange) {
     if (setting.setting === 'smallArt') {
       this.smallArt = setting.value;
@@ -196,39 +182,17 @@ export class NowPlaying extends LitElement {
       void this._visualizeWhenReady();
     }
   }
-  async _visualize() {
-    const generation = ++this.visualizeGeneration;
+  _visualize() {
     this.visualizer?.destroy();
     this.visualizer = undefined;
-    if (!this.hasCanvas) return;
     const canvas = this.visualisationCanvas;
-    if (!canvas) return;
     const source = this.playback.value?.audioSource;
-    if (!source) return;
-
-    await this._createVisualizer(canvas, source, generation);
-  }
-  private async _createVisualizer(
-    canvas: HTMLCanvasElement,
-    source: MediaElementAudioSourceNode,
-    generation: number,
-  ) {
-    const { default: AudioMotionAnalyzer } =
-      await import('audiomotion-analyzer');
-    if (
-      generation !== this.visualizeGeneration ||
-      !this.isConnected ||
-      !this.hasCanvas ||
-      canvas !== this.visualisationCanvas
-    ) {
-      return;
-    }
-
-    this.visualizer = new AudioMotionAnalyzer(canvas, {
+    if (!this.hasCanvas || !canvas || !source) return;
+    this.visualizer = new Visualizer(
+      canvas,
       source,
-      ...this._getVisualizerOptions(),
-    });
-    if (!this.classicVis) this._doApplyAccentColorToVisualizer();
+      this.classicVis ? 'led' : 'spectrum',
+    );
   }
   private async _visualizeWhenReady() {
     await this.updateComplete;
@@ -239,7 +203,6 @@ export class NowPlaying extends LitElement {
       this.visualizeTimer = undefined;
     }
     if (!this.hasCanvas) {
-      this.visualizeGeneration++;
       this.visualizer?.destroy();
       this.visualizer = undefined;
       return;
@@ -247,32 +210,8 @@ export class NowPlaying extends LitElement {
 
     this.visualizeTimer = window.setTimeout(() => {
       this.visualizeTimer = undefined;
-      if (this.isConnected) {
-        this._visualize().catch(error => {
-          console.error('Unable to initialize audio visualizer:', error);
-        });
-      }
+      if (this.isConnected) this._visualize();
     }, 100);
-  }
-  private _getVisualizerOptions() {
-    return {
-      alphaBars: !this.classicVis,
-      bgAlpha: 0,
-      channelLayout: 'single' as const,
-      colorMode: this.classicVis ? 'gradient' : 'bar-level',
-      gradient: this.classicVis ? 'classic' : 'steelblue',
-      ledBars: this.classicVis,
-      mode: this.classicVis ? 5 : 4,
-      smoothing: 0.7,
-      overlay: true,
-      connectSpeakers: false,
-      showPeaks: true,
-      showScaleX: false,
-      showScaleY: false,
-      reflexRatio: this.classicVis ? 0.035 : 0,
-      maxFPS: 60,
-      maxDecibels: -20.5,
-    } as const;
   }
   async _updatePlaylist() {
     const playlist = (await getCurrentPlaylist()) ?? null;

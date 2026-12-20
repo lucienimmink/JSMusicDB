@@ -265,7 +265,9 @@ const renderTop = (player: PlayingViewModel) => html`
       )}
       ${swipe(player.artSwipe)}
     >
-      <div id="visualisation" class="${player.hasCanvas ? 'active' : ''}"></div>
+      <div id="visualisation" class="${player.hasCanvas ? 'active' : ''}">
+        <canvas></canvas>
+      </div>
       ${renderArtStrip(player)} ${renderFloatingText(player, player.track)}
       <plugin-overlay data-swipe-ignore></plugin-overlay>
     </div>
