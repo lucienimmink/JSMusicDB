@@ -14,8 +14,9 @@ repositories: this one ("the app") and
 node-mp3stream only has to change for part 3, which is optional.
 
 **Status:** parts 1 and 2 are built, and tried in Chromium against a server with
-made-up music and lyrics. Left to do: try it in Firefox and Safari, release the
-app as 4.12.0, and then publish the plugin as 1.0.0. Part 3 is not started.
+made-up music and lyrics. Part 1 is released in JSMusicDB 4.12.0. Left to do:
+try it in Firefox and Safari, and publish the plugin as 1.0.0. Part 3 is not
+started.
 
 Built a little differently than planned:
 
@@ -128,7 +129,7 @@ Tests, next to what they cover:
 - `currentTime()` between two updates, and for a track of a cue sheet
 - `seek` after a seek, and not while playing on
 
-This part is added to the pending 4.12.0, so the plugin asks for `^4.12`.
+This part is in 4.12.0, so the plugin asks for `^4.12`.
 
 ## Part 2: the plugin (jsmusicdb-plugins)
 

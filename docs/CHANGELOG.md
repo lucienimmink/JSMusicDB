@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.12.0] - 2026-12-20
+
 ### Added
 
 - For plugins, so that there can be one for lyrics
@@ -1367,7 +1369,9 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v4.10.3...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v4.12.0...HEAD
+[4.12.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.11.0...v4.12.0
+[4.11.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.10.3...v4.11.0
 [4.10.3]: https://github.com/lucienimmink/JSMusicDB/compare/v4.10.2...v4.10.3
 [4.10.2]: https://github.com/lucienimmink/JSMusicDB/compare/v4.10.1...v4.10.2
 [4.10.1]: https://github.com/lucienimmink/JSMusicDB/compare/v4.10.0...v4.10.1
