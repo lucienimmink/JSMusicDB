@@ -74,6 +74,16 @@ const keyOf = (track: Track) =>
   isLocalTrack(track) ? track.local.key : track.id;
 
 /**
+ * Whether both are the same track of this drop: the lists copy tracks, but
+ * not their files. The key alone is also that of an earlier drop of the same
+ * folder, whose track may still be the one that played last.
+ */
+const isSame = (a: Track, b: Track) =>
+  isLocalTrack(a) && isLocalTrack(b)
+    ? a.local === b.local
+    : keyOf(a) === keyOf(b);
+
+/**
  * A drop, from the files to the playlist that plays them: it orders the
  * files, reads their tags, shows the playlist (ready, not playing) once the first track is
  * ready, and adds the rest as they are read. Then it matches the tracks to
@@ -433,10 +443,7 @@ class Drop {
     const playing = this.deps.player.currentTrack;
     const playlist = this.playlist;
     if (!playlist) return undefined;
-    if (
-      playing &&
-      playlist.tracks.some(track => keyOf(track) === keyOf(playing))
-    ) {
+    if (playing && playlist.tracks.some(track => isSame(track, playing))) {
       return keyOf(playing);
     }
     const track = playlist.tracks[playlist.index ?? 0];
@@ -457,8 +464,7 @@ class Drop {
     const started =
       !!currentTrack?.isPlaying || (currentTrack?.position ?? 0) > 0;
     return !(
-      started &&
-      playlist.tracks.some(track => keyOf(track) === keyOf(currentTrack!))
+      started && playlist.tracks.some(track => isSame(track, currentTrack!))
     );
   }
 

@@ -73,10 +73,10 @@ export class PlayerService extends TypedEventTarget<PlayerEvents> {
     return this._audioSource;
   }
 
+  /** The player is there: it takes what waits for it with takePending(). */
   attachController(controller: PlayerController, signal: AbortSignal) {
     if (signal.aborted) return;
     this.controller = controller;
-    this.pending = undefined;
     signal.addEventListener(
       'abort',
       () => {
