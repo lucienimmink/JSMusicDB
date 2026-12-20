@@ -50,3 +50,15 @@ test('reads the database once, and keeps changes', async () => {
   expect(await getSettings()).toMatchObject({ theme: 'dark', visual: false });
   expect(store.get('settings')).toEqual({ theme: 'dark', visual: false });
 });
+
+test('the classic LED switch of before becomes the LED style', async () => {
+  store.set('settings', { theme: 'dark', classicVis: true });
+  expect(await getSettingByName('visualStyle')).toBe('led');
+  await setSetting('visualStyle', 'vu');
+  expect(store.get('settings')).toEqual({ theme: 'dark', visualStyle: 'vu' });
+});
+
+test('the classic LED switch that was off leaves the default', async () => {
+  store.set('settings', { classicVis: false });
+  expect(await getSettings()).toEqual(DEFAULT_SETTINGS);
+});

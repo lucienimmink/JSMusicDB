@@ -14,6 +14,8 @@ import type { Selection } from './pending-focus';
 export interface FollowTrackOptions {
   /** The selection the host shows. */
   selection: () => Selection;
+  /** Whether a link opened the page at its selection, which then stays. */
+  linked: () => boolean;
   /** Selects an album, without a history entry of its own. */
   select: (selection: Selection) => void;
   /**
@@ -56,7 +58,9 @@ export class FollowTrack implements ReactiveController {
   hostConnected() {
     void getSettingByName('followTrack').then(followTrack => {
       this.enabled = !!followTrack;
-      if (this.enabled) void this.follow(this.playback.value?.currentTrack);
+      if (!this.enabled) return;
+      const track = this.playback.value?.currentTrack;
+      void this.follow(track, { opening: true });
     });
   }
 
@@ -70,10 +74,13 @@ export class FollowTrack implements ReactiveController {
 
   private trackChanged = ({ track }: PlayerTrackUpdate) => {
     if (!this.enabled || !track?.id || track.id === this.followedId) return;
-    void this.follow(track, this.followedId !== undefined);
+    void this.follow(track, { smooth: this.followedId !== undefined });
   };
 
-  private async follow(track: Track | undefined, smooth = false) {
+  private async follow(
+    track: Track | undefined,
+    { smooth = false, opening = false } = {},
+  ) {
     if (!track?.id) return;
     this.followedId = track.id;
     // the player's track is a copy: the library's knows its album artist
@@ -81,9 +88,12 @@ export class FollowTrack implements ReactiveController {
     const artist = album?.artist?.escapedName;
     if (!album || !artist) return;
     const target = { artist, album: album.escapedName };
-    this.pending = { ...target, id: track.id, smooth };
     const shown = this.options.selection();
-    if (shown.artist === target.artist && shown.album === target.album) {
+    const isShown =
+      shown.artist === target.artist && shown.album === target.album;
+    if (!isShown && opening && this.options.linked()) return;
+    this.pending = { ...target, id: track.id, smooth };
+    if (isShown) {
       this.host.requestUpdate();
     } else {
       this.options.select(target);

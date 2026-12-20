@@ -57,6 +57,33 @@ export const switchRow = (options: {
     />
   </label>`;
 
+/** AdwComboRow: one of a few choices. */
+export const choiceRow = <T extends string>(options: {
+  name: string;
+  title: string;
+  subtitle?: unknown;
+  value: T;
+  choices: Record<T, string>;
+  disabled?: boolean;
+  onChange: (value: T) => void;
+}) =>
+  html`<label class="row">
+    ${rowText(options.title, options.subtitle)}
+    <select
+      name=${options.name}
+      ?disabled=${options.disabled ?? false}
+      @change=${(e: Event) =>
+        options.onChange((e.target as HTMLSelectElement).value as T)}
+    >
+      ${(Object.entries(options.choices) as [T, string][]).map(
+        ([value, title]) =>
+          html`<option value=${value} .selected=${value === options.value}>
+            ${title}
+          </option>`,
+      )}
+    </select>
+  </label>`;
+
 /** AdwSpinRow: a number, between `min` and `max`. */
 export const numberRow = (options: {
   name: string;

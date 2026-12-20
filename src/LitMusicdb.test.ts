@@ -98,6 +98,12 @@ describe('<lit-musicdb>', () => {
     await app._changeUrl('/letter/C/artist/CURE/album/DISINTEGRATION');
     expect(location.pathname).toBe('/browse/CURE/DISINTEGRATION');
     expect(app.route).toBe('/browse/CURE/DISINTEGRATION');
+    expect(app.browseLink).toBe('/browse/CURE/DISINTEGRATION');
+
+    // its tab goes back to the same address, but is not a link to the album
+    await app._changeUrl('/');
+    await app._changeUrl('/browse/CURE/DISINTEGRATION');
+    expect(app.browseLink).toBe('');
 
     // a window too narrow for the columns keeps the pages
     const matchMedia = vi

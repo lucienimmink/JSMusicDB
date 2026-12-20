@@ -36,6 +36,7 @@ import {
   RECENTLY_LISTENED_LIMIT,
   type SettingName,
   type Settings,
+  type VisualStyle,
 } from '../../utils/settings';
 import { albumsIcon } from '../icons/albums';
 import { chevronLeftIcon } from '../icons/chevron-left';
@@ -45,11 +46,25 @@ import { playIcon } from '../icons/play';
 import { pluginIcon } from '../icons/plugin';
 import { AppDialog, DIALOG_ID, dialogHeader } from '../dialog/app-dialog';
 import '../alerts/update-alert';
-import { actionRow, entryRow, group, numberRow, switchRow } from './rows';
+import {
+  actionRow,
+  choiceRow,
+  entryRow,
+  group,
+  numberRow,
+  switchRow,
+} from './rows';
 
 type SwitchSetting = {
   [K in SettingName]: Settings[K] extends boolean ? K : never;
 }[SettingName];
+
+const VISUAL_STYLES: Record<VisualStyle, string> = {
+  spectrum: 'Spectrum',
+  led: 'Classic LEDs',
+  vu: 'Modern VU meters',
+  'vu-classic': 'Classic VU meters',
+};
 
 const PAGES = [
   { id: 'accounts', title: 'Accounts', icon: peopleIcon },
@@ -460,12 +475,15 @@ export class PreferencesDialog extends AppDialog {
           note('Show a visualisation during playback'),
           !wide,
         )}
-        ${this._switchRow(
-          'classicVis',
-          'Classic LED style',
-          note('Use the classic LED bars for the visualisation'),
-          !wide || !visual,
-        )}
+        ${choiceRow({
+          name: 'visualStyle',
+          title: 'Visualisation style',
+          subtitle: note('What the visualisation looks like'),
+          value: this.settings.visualStyle,
+          choices: VISUAL_STYLES,
+          disabled: !wide || !visual,
+          onChange: style => void this._save('visualStyle', style),
+        })}
         ${this._switchRow(
           'smallArt',
           'Smaller album art',

@@ -145,7 +145,12 @@ let navigation: InstanceType<typeof NavigationService>;
 let player: InstanceType<typeof PlayerService>;
 let fake: ReturnType<typeof stubNavigation>;
 
-const mount = async (artist = '', album = '', playing = true) => {
+const mount = async (
+  artist = '',
+  album = '',
+  playing = true,
+  { linked = false, track }: { linked?: boolean; track?: any } = {},
+) => {
   const root = new TestRoot();
   fake = stubNavigation();
   navigation = new NavigationService(() => document.documentElement);
@@ -155,11 +160,13 @@ const mount = async (artist = '', album = '', playing = true) => {
   });
   player = new PlayerService();
   if (playing) player.startCurrentPlaylist();
+  if (track) player.publishTrackChange({ track });
   new ContextProvider(root, { context: playerContext, initialValue: player });
   document.body.append(root);
   const view = document.createElement('browse-view') as BrowseView;
   view.artist = artist;
   view.album = album;
+  view.linked = linked;
   root.attachShadow({ mode: 'open' }).append(view);
   await vi.waitFor(() =>
     expect(
@@ -685,6 +692,54 @@ describe('<browse-view>', () => {
     } finally {
       current.playlist = before;
     }
+  });
+
+  describe('opened by a link while another album plays', () => {
+    const before = current.playlist;
+    const track = { ...arrival.tracks[0] };
+    beforeEach(() => {
+      current.playlist = {
+        name: 'ABBA • Arrival',
+        type: 'album',
+        tracks: arrival.tracks.map((track: any) => ({ ...track })),
+      };
+    });
+    afterEach(() => {
+      current.playlist = before;
+    });
+    const open = async (linked: boolean) => {
+      const view = await mount('VARIOUS%20ARTISTS', 'HITS', true, {
+        linked,
+        track,
+      });
+      const playlist = view.shadowRoot!.querySelector('browse-playlist')!;
+      await vi.waitFor(() => expect(playlist.playlist).toBe(current.playlist));
+      // what follows the playing track reads a setting and the library first
+      await new Promise(resolve => setTimeout(resolve));
+      return view;
+    };
+
+    it('stays at the album of the link', async () => {
+      await open(true);
+      expect(fake.urls).toEqual([]);
+      // the same track again, as after a pause, changes nothing
+      player.publishTrackChange({ track });
+      await new Promise(resolve => setTimeout(resolve));
+      expect(fake.urls).toEqual([]);
+    });
+
+    it('follows what plays after that', async () => {
+      await open(true);
+      player.publishTrackChange({ track: { ...voulezVous.tracks[0] } });
+      await vi.waitFor(() =>
+        expect(fake.urls).toEqual(['/browse/ABBA/VOULEZ-VOUS']),
+      );
+    });
+
+    it('goes to the playing album when its tab opened it', async () => {
+      await open(false);
+      expect(fake.urls).toContain('/browse/ABBA/ARRIVAL');
+    });
   });
 
   it('leaves the selection alone for a playlist that is not an album', async () => {

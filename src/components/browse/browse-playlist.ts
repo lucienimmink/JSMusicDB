@@ -47,7 +47,11 @@ const signature = (playlist: Playlist | null) =>
 /** An album playlist started playing, or moved on to another album. */
 export class PlayingAlbumEvent extends Event {
   static readonly eventName = 'playing-album';
-  constructor(readonly album: Album) {
+  constructor(
+    readonly album: Album,
+    /** It played already when the page opened. */
+    readonly opening: boolean,
+  ) {
     super(PlayingAlbumEvent.eventName);
   }
 }
@@ -77,6 +81,8 @@ export class BrowsePlaylist extends LitElement {
   private replayGain = false;
   private shown = '';
   private currentId: string | undefined;
+  /** Until the first playlist is shown, or there turned out to be none. */
+  private opening = true;
   /** Counts refreshes: only the latest one is shown. */
   private refreshes = 0;
   private latestRefresh: Promise<void> = Promise.resolve();
@@ -253,14 +259,21 @@ export class BrowsePlaylist extends LitElement {
       const playlist = playing ? ((await getCurrentPlaylist()) ?? null) : null;
       if (run !== this.refreshes) return;
       const next = signature(playlist);
-      if (next === this.shown) return;
+      if (next === this.shown) {
+        this.opening = false;
+        return;
+      }
       const album = await albumOf(playlist);
       if (run !== this.refreshes) return;
+      const { opening } = this;
+      this.opening = false;
       const changed = album !== this.album;
       this.shown = next;
       this.album = album;
       this.playlist = playlist;
-      if (changed && album) this.dispatchEvent(new PlayingAlbumEvent(album));
+      if (changed && album) {
+        this.dispatchEvent(new PlayingAlbumEvent(album, opening));
+      }
     } catch (error) {
       console.error('Unable to show the current playlist:', error);
     }

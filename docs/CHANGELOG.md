@@ -7,12 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- VU meters as a visualisation on Now playing, one for the left and one for the
+  right channel: modern ones in the accent colour, or classic analogue ones
+  with a needle. They are on either side of the album art, or next to each
+  other with small album art. Preferences → Appearance → Visualisation style
+  chooses between these, the spectrum and the classic LEDs, in place of the
+  Classic LED style switch. Who had that on keeps the LEDs.
+
 ### Changed
 
 - The visualisation on Now playing is the app's own, in place of
   audiomotion-analyzer. The classic LEDs are green, yellow or red by their
   height, without shades in between, and those that are off show dimly; the
   reflection under them is gone. It stops drawing while the music is paused.
+
+### Fixed
+
+- With Browse with columns on, an album or artist you click on Home, or
+  anywhere outside Browse, opens at that album or artist. While music played,
+  it went to the playing album instead. The Browse tab still does.
 
 ## [4.14.0] - 2026-12-20
 
