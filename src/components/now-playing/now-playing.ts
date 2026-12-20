@@ -1,5 +1,5 @@
 import dropped from '../../styles/dropped';
-import { LitElement, type PropertyValues } from 'lit';
+import { LitElement } from 'lit';
 import {
   customElement,
   property,
@@ -18,8 +18,13 @@ import smallMuted from '../../styles/small-muted';
 import trackList from '../../styles/track-list';
 import undershoot from '../../styles/undershoot';
 import motion from '../../styles/motion';
-import { playerContext, settingsContext } from '../../services/contexts';
+import {
+  playerContext,
+  pluginContext,
+  settingsContext,
+} from '../../services/contexts';
 import type { PlayerTrackUpdate } from '../../services/player-service';
+import type { PluginService } from '../../services/plugin-service';
 import { ServiceConsumer } from '../../services/service-consumer';
 import type { SettingChange } from '../../services/settings-service';
 import { type SlideDirection } from '../../utils/animations';
@@ -30,18 +35,12 @@ import {
   setCurrentPlaylist,
   type Playlist,
 } from '../../utils/player';
-import { getSettingByName, type VisualStyle } from '../../utils/settings';
+import { getSettingByName } from '../../utils/settings';
 import { isFling, SwipeRecognizer, type SwipeEnd } from '../../utils/swipe';
 import type { AlbumArt } from '../album-art/album-art';
 import { startViewTransition } from '../../utils/view-transitions';
 import { renderNowPlaying } from './now-playing-view';
 import type { Track } from '../musicdb';
-
-/** Loads the element that shows the visualisation in this style. */
-const loadVisualisation = (style: VisualStyle) =>
-  style === 'vu' || style === 'vu-classic'
-    ? import('../visualisation/vu-meters')
-    : import('../visualisation/spectrum-analyser');
 
 @customElement('now-playing')
 export class NowPlaying extends LitElement {
@@ -71,7 +70,9 @@ export class NowPlaying extends LitElement {
   @state()
   smallArt = false;
   @state()
-  visualStyle: VisualStyle = 'spectrum';
+  visualizer = '';
+  @state()
+  private canVisualize = true;
   @state()
   private audioSource: MediaElementAudioSourceNode | undefined;
   @state()
@@ -119,6 +120,14 @@ export class NowPlaying extends LitElement {
       });
     },
   );
+  protected readonly plugins = new ServiceConsumer(
+    this,
+    pluginContext,
+    (plugins, signal) => {
+      this._syncVisualizers(plugins);
+      plugins.on('change', () => this._syncVisualizers(plugins), { signal });
+    },
+  );
   protected readonly settingsService = new ServiceConsumer(
     this,
     settingsContext,
@@ -147,29 +156,35 @@ export class NowPlaying extends LitElement {
     super();
     Promise.all([
       getSettingByName('visual'),
-      getSettingByName('visualStyle'),
+      getSettingByName('visualizer'),
       getSettingByName('smallArt'),
-    ]).then(([hasVisual, visualStyle, smallArt]) => {
+    ]).then(([hasVisual, visualizer, smallArt]) => {
       this.hasCanvas = !!hasVisual;
-      this.visualStyle = visualStyle;
+      this.visualizer = visualizer;
       this.smallArt = !!smallArt;
     });
     this._updatePlaylist();
-  }
-  connectedCallback() {
-    super.connectedCallback();
   }
   disconnectedCallback() {
     super.disconnectedCallback();
     this._resetArt();
     this._clearLeftTrack();
   }
-  protected willUpdate(changed: PropertyValues) {
-    const styled = changed.has('hasCanvas') || changed.has('visualStyle');
-    if (!styled || !this.hasCanvas) return;
-    loadVisualisation(this.visualStyle).catch(error => {
+  protected willUpdate() {
+    if (!this.hasVisualizer) return;
+    import('../plugins/plugin-visualizer').catch(error => {
       console.error('Unable to load the visualisation:', error);
     });
+  }
+  private _syncVisualizers(plugins: PluginService) {
+    // until the plugins are known, the page is as it is with a visualizer
+    this.canVisualize =
+      !plugins.listed || plugins.nowPlayingVisualizers().length > 0;
+  }
+  /** Whether a visualizer shows; without one there is no small art either,
+   * as that makes room for it. */
+  private get hasVisualizer() {
+    return this.hasCanvas && this.canVisualize;
   }
   _doToggleSetting(setting: SettingChange) {
     if (setting.setting === 'smallArt') {
@@ -178,8 +193,8 @@ export class NowPlaying extends LitElement {
     if (setting.setting === 'visual') {
       this.hasCanvas = setting.value;
     }
-    if (setting.setting === 'visualStyle') {
-      this.visualStyle = setting.value;
+    if (setting.setting === 'visualizer') {
+      this.visualizer = setting.value;
     }
   }
   async _updatePlaylist() {
@@ -445,9 +460,9 @@ export class NowPlaying extends LitElement {
       playlistProgress: this.playlistProgress,
       artOffset: this.artOffset,
       artSettling: this.artSettling,
-      hasCanvas: this.hasCanvas,
-      smallArt: this.smallArt,
-      visualStyle: this.visualStyle,
+      hasVisualizer: this.hasVisualizer,
+      smallArt: this.smallArt && this.hasVisualizer,
+      visualizer: this.visualizer,
       audioSource: this.audioSource,
       isBottomShown: this.isBottomShown,
       hasError: this.hasError,

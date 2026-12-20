@@ -179,6 +179,62 @@ export type PanelRenderer = (
   signal: AbortSignal,
 ) => void | Promise<void>;
 
+/** How to look at the audio (PluginVisualizer.analyser). */
+export interface PluginAnalyserOptions {
+  /** How many samples to look at: a power of 2, 32 to 32768; default 2048. */
+  fftSize?: number;
+  /** How much frequencies() keeps of the last time, 0 to 1; default 0.8. */
+  smoothing?: number;
+  /** One channel, or both together; default `mix`. A mono track is in both. */
+  channel?: 'mix' | 'left' | 'right';
+}
+
+/**
+ * Reads the audio that plays, before ReplayGain, the equalizer and the
+ * balance. Both give the same array each time, with new values.
+ */
+export interface PluginAnalyser {
+  readonly fftSize: number;
+  /**
+   * The level of each of fftSize / 2 frequencies, in dB; -Infinity for
+   * silence. The nth is at n × sampleRate / fftSize Hz.
+   */
+  frequencies(): Float32Array;
+  /** The last fftSize samples, from -1 to 1. */
+  samples(): Float32Array;
+}
+
+export interface VisualizerAnimation {
+  /**
+   * Called before the first frame, and again when the size or the app's
+   * colours changed: the place to read them, as for a canvas.
+   */
+  style?(): void;
+  /**
+   * Draws a frame, at most 60 times a second. `now` is in ms. Returns whether
+   * anything still moves: once the music is paused and this is false, it is
+   * not called until the music plays again.
+   */
+  draw(now: number): boolean;
+}
+
+/** What a visualizer draws with. */
+export interface PluginVisualizer {
+  /** Aborts when the visualizer is taken off the page. */
+  readonly signal: AbortSignal;
+  /** Of the playing track, in Hz. Another one renders the visualizer anew. */
+  readonly sampleRate: number;
+  analyser(options?: PluginAnalyserOptions): PluginAnalyser;
+  /** Starts drawing, in place of an animation from before. */
+  animate(animation: VisualizerAnimation): void;
+}
+
+/** Renders a visualizer on Now playing into `container`. */
+export type VisualizerRenderer = (
+  container: HTMLElement,
+  visualizer: PluginVisualizer,
+) => void | Promise<void>;
+
 /** A link at the end of a home panel's heading, to more of the same. */
 export interface HomePanelLink {
   /** A path in the app, such as `/plugins/history`. */
@@ -462,6 +518,15 @@ export interface PluginHost {
     define(id: string, render: PanelRenderer): void;
     /** Hides or shows the overlay with its buttons. */
     setHidden(id: string, hidden: boolean): void;
+  };
+  /**
+   * Visualizers: what moves to the music behind the art on Now playing, on
+   * wide screens. One shows at a time; the user chooses in Preferences when
+   * there are more. Only ids in the manifest.
+   */
+  nowPlayingVisualizers: {
+    /** `render` is called each time the visualizer shows. */
+    define(id: string, render: VisualizerRenderer): void;
   };
   /** Buttons on the artist page. Only ids in the manifest. */
   artistActions: PluginPageActions<PluginArtist>;

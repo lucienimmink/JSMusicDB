@@ -9,19 +9,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- VU meters as a visualisation on Now playing, one for the left and one for the
-  right channel: modern ones in the accent colour, or classic analogue ones
-  with a needle. They are on either side of the album art, or next to each
-  other with small album art. Preferences → Appearance → Visualisation style
-  chooses between these, the spectrum and the classic LEDs, in place of the
-  Classic LED style switch. Who had that on keeps the LEDs.
+- Visualizers on Now playing are plugins, so you can build your own. With more
+  than one to choose from, Preferences → Appearance → Visualizer picks the one
+  that shows.
+- For plugins: `host.nowPlayingVisualizers` draws a visualizer, with analysers of
+  what plays and frames to draw in that stop by themselves. See
+  [PLUGINS.md](PLUGINS.md#visualizers-hostnowplayingvisualizers).
+- VU meters as a visualizer, in the new VU meters plugin: one for the left and
+  one for the right channel, modern in the accent colour or classic with a
+  needle.
 
 ### Changed
 
-- The visualisation on Now playing is the app's own, in place of
-  audiomotion-analyzer. The classic LEDs are green, yellow or red by their
-  height, without shades in between, and those that are off show dimly; the
-  reflection under them is gone. It stops drawing while the music is paused.
+- The spectrum and the classic LEDs moved to the new Spectrum analyser plugin.
+  Now playing shows no visualisation until that or another visualizer plugin is
+  installed. Who had Classic LED style on gets the LEDs back with the plugin.
+- The spectrum analyser is our own, in place of audiomotion-analyzer. The
+  classic LEDs are green, yellow or red by their height, without shades in
+  between, and those that are off show dimly; the reflection under them is gone.
+  It stops drawing while the music is paused.
 
 ### Fixed
 

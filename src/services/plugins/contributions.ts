@@ -7,6 +7,7 @@ import type {
   PluginPage,
   PluginPageAction,
   PluginSettingsPage,
+  VisualizerRenderer,
 } from '../../plugins/api.js';
 import { matchPage, pageAddress, parsePluginRoute } from './routes';
 import { type Contribution, type PluginEntry } from './types';
@@ -26,6 +27,7 @@ export interface Registry {
   panels: Map<string, HomePanel>;
   actions: Map<string, PluginAction>;
   overlays: Map<string, PanelRenderer>;
+  visualizers: Map<string, VisualizerRenderer>;
   artistActions: Map<string, PluginPageAction<PluginArtist>>;
   albumActions: Map<string, PluginPageAction<PluginAlbum>>;
   settingsPages: Map<string, PluginSettingsPage>;
@@ -44,6 +46,7 @@ export const emptyRegistry = (): Registry => ({
   panels: new Map(),
   actions: new Map(),
   overlays: new Map(),
+  visualizers: new Map(),
   artistActions: new Map(),
   albumActions: new Map(),
   settingsPages: new Map(),
@@ -151,6 +154,35 @@ export class PluginContributions {
         render: value,
       },
     }));
+  }
+
+  /**
+   * The visualizers for Now playing, with a key for each. Those of a plugin
+   * that is still loading are there too, without `render`, so that the chosen
+   * one is known from the start.
+   */
+  nowPlayingVisualizers(): Contribution<{
+    key: string;
+    id: string;
+    title: string;
+    render?: VisualizerRenderer;
+  }>[] {
+    return this.source
+      .list()
+      .filter(entry => this.source.mayRun(entry) && entry.status !== 'failed')
+      .flatMap(entry => {
+        const { id, contributes } = entry.plugin.manifest;
+        const active = entry.status === 'active';
+        return (contributes?.nowPlayingVisualizers ?? []).flatMap(item => {
+          const render = active
+            ? this.source.registryOf(id)?.visualizers.get(item.id)
+            : undefined;
+          if (active && !render) return [];
+          return [
+            { entry, item: { ...item, key: `${id}/${item.id}`, render } },
+          ];
+        });
+      });
   }
 
   /** The buttons of running plugins on the artist or album page. */

@@ -11,7 +11,7 @@
 - **Your music, your server.** Stream your own files in full quality, FLAC included, with ReplayGain (measured for you where an album has none) and automatic recovery when a stream stalls. Your sign-in stays with your own server; JSMusicDB never stores it.
 - **Made for browsing.** Tabs for Home, Artists, Albums and Playlists, with the page using the full width of the window and the player floating above it. Group albums by name or year, browse in columns with artists, albums and tracks side by side, or search with Ctrl+F. Albums get large artwork from MusicBrainz, fanart.tv, Deezer and more, and the accent colour follows the album that is playing.
 - **Sound the way you like it.** A parametric equalizer with presets, imported from AutoEQ or Equalizer APO, and a balance control. Plugins can add presets of their own.
-- **A now playing screen to leave open.** A spectrum analyzer or classic LEDs, with large or compact album art, in light, dark or system theme.
+- **A now playing screen to leave open.** Large or compact album art, in light, dark or system theme, with a spectrum analyser, classic LEDs or VU meters behind it from [plugins](docs/plugins/README.md), or a visualizer you build yourself.
 - **Playlists that write themselves.** Radio by preference, artist radio, random tracks, your loved and most played tracks from Last.fm and your ListenBrainz _Weekly Jams_. Or paste a list of tracks. Start an artist radio, or love a track, from any track's menu.
 - **Your listening history, where you want it.** Scrobble to Last.fm, ListenBrainz or both, and see what you played recently on the home page, next to recently added albums and new releases from an RSS feed. Look back further with the [Listening history plugin](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/history): your scrobbles over a week, a month, a year or all time, with a timeline, a listening clock and your top artists, albums and tracks.
 - **Feels like a native app.** Install it on desktop or mobile, control it with media keys, the lock screen and app shortcuts, and let it update itself without cutting off the song you are listening to.
@@ -717,7 +717,8 @@ The screenshots in `public/assets/` are taken with `scripts/screenshots.mjs`. It
 
 1. Start the dev server with `pnpm start` and keep it running.
 2. Log in once: `pnpm screenshots --login` opens a Chrome window. Log in to your music server, Last.fm and ListenBrainz (or skip Last.fm and ListenBrainz); the window closes by itself once all three are saved. The session is kept in `.screenshots-profile/` (ignored by git), separate from your normal browser profile.
-3. Take the screenshots: `pnpm screenshots`. It runs headless with the sound muted and logs each step; a full run takes about three minutes.
+3. Install the Spectrum analyser plugin on your music server: Now playing shows it.
+4. Take the screenshots: `pnpm screenshots`. It runs headless with the sound muted and logs each step; a full run takes about three minutes.
 
 Options:
 

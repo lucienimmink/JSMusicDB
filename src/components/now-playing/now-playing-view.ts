@@ -23,7 +23,6 @@ import '../plugins/plugin-overlay';
 import '../plugins/plugin-overlay-buttons';
 import '../drop/upload-action';
 import type { Track } from '../musicdb';
-import type { VisualStyle } from '../../utils/settings';
 import { localArtUrl } from '../../utils/drop/art';
 import type { Playlist } from '../../utils/player';
 import { renderDroppedChip, renderTrackLinks } from '../player/player-view';
@@ -46,9 +45,10 @@ interface NowPlayingViewModel {
   playlistProgress: number | undefined;
   artOffset: number | undefined;
   artSettling: boolean;
-  hasCanvas: boolean;
+  hasVisualizer: boolean;
   smallArt: boolean;
-  visualStyle: VisualStyle;
+  /** The chosen visualizer's key. */
+  visualizer: string;
   audioSource: MediaElementAudioSourceNode | undefined;
   isBottomShown: boolean;
   hasError: boolean;
@@ -250,31 +250,8 @@ const renderMetaControls = (player: PlayingViewModel) => html`
   </div>
 `;
 
-/** The page loads the element of the style (loadVisualisation): until then
- * it is empty. */
-const renderVisualisation = ({
-  visualStyle,
-  audioSource,
-}: PlayingViewModel) => {
-  switch (visualStyle) {
-    case 'vu':
-    case 'vu-classic':
-      return html`<vu-meters
-        class="visualisation"
-        look=${visualStyle === 'vu' ? 'modern' : 'classic'}
-        .source=${audioSource}
-      ></vu-meters>`;
-    default:
-      return html`<spectrum-analyser
-        class="visualisation"
-        look=${visualStyle === 'led' ? 'led' : 'bars'}
-        .source=${audioSource}
-      ></spectrum-analyser>`;
-  }
-};
-
 const renderTop = (player: PlayingViewModel) => html`
-  <div class="top ${player.visualStyle === 'led' ? 'classic-vis' : ''}">
+  <div class="top">
     <div
       class="image-wrapper ${
         player.artOffset === undefined
@@ -290,17 +267,21 @@ const renderTop = (player: PlayingViewModel) => html`
       )}
       ${swipe(player.artSwipe)}
     >
-      ${player.hasCanvas ? renderVisualisation(player) : nothing}
+      ${
+        player.hasVisualizer
+          ? html`<plugin-visualizer
+              .choice=${player.visualizer}
+              .source=${player.audioSource}
+            ></plugin-visualizer>`
+          : nothing
+      }
       ${renderArtStrip(player)} ${renderFloatingText(player, player.track)}
       <plugin-overlay data-swipe-ignore></plugin-overlay>
     </div>
     ${
       player.hasError
         ? html`<div class="error">Error loading music data</div>`
-        : html`<div
-            class="controls-wrapper ${player.visualStyle === 'led' ? 'classic-vis' : ''}"
-            ${swipe(player.controlsSwipe)}
-          >
+        : html`<div class="controls-wrapper" ${swipe(player.controlsSwipe)}>
             ${renderTimeControls(player)}
             <div class="details-wrapper">
               ${renderTextDetails(player, player.track)}
