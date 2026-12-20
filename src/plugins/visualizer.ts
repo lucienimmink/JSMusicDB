@@ -4,12 +4,13 @@ import type {
   PluginVisualizer,
   VisualizerAnimation,
 } from './api.js';
+import type { AudioTap } from '../utils/audio-tap';
 
 /** Analysers smooth per read, so faster screens must not read more often. */
 const FRAME_MS = 1000 / 60;
 
 /** What plays, as far as it plays yet. */
-type Source = MediaElementAudioSourceNode | undefined;
+type Source = AudioTap | undefined;
 
 export interface VisualizerView extends PluginVisualizer {
   /** The app's colours changed: take them over, and draw again. */
@@ -99,7 +100,7 @@ export const createVisualizerView = (
     styled = true;
     const moving = animation?.draw(now);
     // a context that does not run keeps giving the last sound
-    return source?.mediaElement.paused === false
+    return source?.media.paused === false
       ? true
       : moving && source?.context.state === 'running';
   };
@@ -125,7 +126,7 @@ export const createVisualizerView = (
     start();
   };
 
-  source?.mediaElement.addEventListener('play', start, { signal });
+  source?.media.addEventListener('play', start, { signal });
   // also reports the size there is now, which starts the drawing
   const resizing = new ResizeObserver(() => {
     visible = element.clientWidth > 0 && element.clientHeight > 0;

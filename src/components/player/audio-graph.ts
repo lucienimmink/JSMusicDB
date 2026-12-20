@@ -10,6 +10,7 @@ import type { Band, EqPreset } from '../../utils/eq/model';
 import { autoPreamp } from '../../utils/eq/response';
 import type { Playlist } from '../../utils/player';
 import type { Track } from '../musicdb';
+import { Players, type AudioTap } from '../../utils/audio-tap';
 
 /** The gain for a track without ReplayGain tags, in dB. */
 const UNTAGGED_GAIN = -11;
@@ -39,7 +40,7 @@ export const replayGain = (
 export interface AudioGraphHost {
   audio(): HTMLAudioElement | null;
   /** The source that the visualisers listen to changed. */
-  sourceChanged(source: MediaElementAudioSourceNode | undefined): void;
+  sourceChanged(source: AudioTap | undefined): void;
   /**
    * Puts a new audio element in place of the old one, and resolves once it
    * is: an element stays tied to the context it was first connected to.
@@ -86,10 +87,12 @@ const chainKey = (bands: readonly Band[], balanced: boolean) =>
   ].join('|');
 
 /**
- * The audio element through a gain node, the equalizer's bands and the
+ * The audio elements through a gain node, the equalizer's bands and the
  * balance to the speakers, in an AudioContext at the track's sample rate: a
- * track at another rate gets a new context, and with it a new audio element.
- * The visualisers listen to the source, before all of it.
+ * track at another rate gets a new context, and with it new audio elements.
+ * A track that follows another without a pause plays in the context there is.
+ * The visualisers listen to the input that the elements play into, before
+ * all of it.
  *
  * The gain is ReplayGain and the equalizer's preamp together. An equalizer
  * that is off and a balance in the centre are not in the graph at all.
@@ -99,7 +102,10 @@ const chainKey = (bands: readonly Band[], balanced: boolean) =>
 export class AudioGraph {
   private context?: AudioContext;
   private gainNode?: GainNode;
-  private source?: MediaElementAudioSourceNode;
+  /** What the elements play into. */
+  private input?: AudioTap;
+  /** The elements tied to this context: an element is tied for good. */
+  private players = new Players();
   /** The gain, in dB. */
   private gain = 0;
   /** The equalizer's preset, or null when it is off. */
@@ -110,9 +116,9 @@ export class AudioGraph {
 
   constructor(private readonly host: AudioGraphHost) {}
 
-  /** The source the audio plays from, for the visualisers. */
-  get audioSource() {
-    return this.source;
+  /** What the audio plays from, for the visualisers. */
+  get audioSource(): AudioTap | undefined {
+    return this.input;
   }
 
   /** Readies the graph for a track at this sample rate, in Hz. */
@@ -121,14 +127,21 @@ export class AudioGraph {
       Number.isFinite(sampleRate) && sampleRate > 0 ? sampleRate : undefined;
     if (!this.context || (requested && this.context.sampleRate !== requested)) {
       const previous = this.context;
-      this.context = requested
+      const context = requested
         ? new AudioContext({ sampleRate: requested })
         : new AudioContext();
-      this.gainNode = undefined;
+      this.context = context;
       this.chain = undefined;
       clearTimeout(this.swapping);
       this.swapping = undefined;
-      this.setSource(undefined);
+      this.gainNode = context.createGain();
+      this.players = new Players();
+      const input = Object.assign(context.createGain(), {
+        media: this.players,
+      });
+      input.connect(this.gainNode);
+      this.build();
+      this.setSource(input);
       if (previous)
         await Promise.all([previous.close(), this.host.renewAudio()]);
     }
@@ -136,14 +149,17 @@ export class AudioGraph {
     if (!player || !this.context) {
       throw new Error('Unable to initialize audio playback');
     }
-    if (!this.source) {
-      const source = this.context.createMediaElementSource(player);
-      this.gainNode = this.context.createGain();
-      source.connect(this.gainNode);
-      this.build();
-      this.setSource(source);
-    }
+    this.connect(player);
     await this.context.resume();
+  }
+
+  /** Ties an element to the graph, once: it plays into it from then on. */
+  connect(audio: HTMLMediaElement) {
+    const { context, input } = this;
+    if (!context || !input) throw new Error('No audio graph yet');
+    if (this.players.has(audio)) return;
+    context.createMediaElementSource(audio).connect(input);
+    this.players.add(audio);
   }
 
   /** Sets the gain, in dB. */
@@ -309,8 +325,8 @@ export class AudioGraph {
     ];
   }
 
-  private setSource(source: MediaElementAudioSourceNode | undefined) {
-    this.source = source;
-    this.host.sourceChanged(source);
+  private setSource(input: AudioTap) {
+    this.input = input;
+    this.host.sourceChanged(input);
   }
 }

@@ -28,19 +28,20 @@ interface PlayerViewModel {
   isLoved: boolean;
   isShuffled: boolean;
   hasErrorWhilePlaying: boolean;
-  onEnded: () => void;
-  onTimeUpdate: () => void;
-  onPlay: () => void;
-  onPause: () => void;
-  onProgress: () => void;
-  onWaiting: () => void;
-  onError: () => void;
-  onCanPlay: () => void;
-  onPlaying: () => void;
+  /* events of the audio: the player tells its elements apart */
+  onEnded: (event: Event) => void;
+  onTimeUpdate: (event: Event) => void;
+  onPlay: (event: Event) => void;
+  onPause: (event: Event) => void;
+  onProgress: (event: Event) => void;
+  onWaiting: (event: Event) => void;
+  onError: (event: Event) => void;
+  onCanPlay: (event: Event) => void;
+  onPlaying: (event: Event) => void;
   /** The audio changed its rate: a segment's end moves. */
-  onClockChange: () => void;
-  onSeeked: () => void;
-  onLoadStart: () => void;
+  onClockChange: (event: Event) => void;
+  onSeeked: (event: Event) => void;
+  onLoadStart: (event: Event) => void;
   onSeek: (seconds: number) => void;
   onPrevious: () => void;
   onTogglePlayPause: () => void;
@@ -189,28 +190,36 @@ const renderArt = (player: PlayerViewModel, track: Track) => html`
 const renderProgressBar = (player: PlayerViewModel, track: Track) =>
   renderSeekBar({ track, onSeek: player.onSeek });
 
-const renderAudioTag = (player: PlayerViewModel) =>
+/**
+ * Two audio elements: one plays, and the other loads the next track, to
+ * follow without a pause. Both are new in a new audio graph.
+ */
+const renderAudioTags = (player: PlayerViewModel) =>
   keyed(
     player.audioGeneration,
-    html`<audio
-      @ended=${player.onEnded}
-      @timeupdate=${player.onTimeUpdate}
-      @play=${player.onPlay}
-      @pause=${player.onPause}
-      @progress=${player.onProgress}
-      @waiting=${player.onWaiting}
-      @stalled=${player.onWaiting}
-      @error=${player.onError}
-      @canplay=${player.onCanPlay}
-      @playing=${player.onPlaying}
-      @seeked=${player.onSeeked}
-      @ratechange=${player.onClockChange}
-      @loadstart=${player.onLoadStart}
-    ></audio>`,
+    html`${[0, 1].map(deck => renderAudioTag(player, deck))}`,
   );
 
+const renderAudioTag = (player: PlayerViewModel, deck: number) =>
+  html`<audio
+    data-deck=${deck}
+    @ended=${player.onEnded}
+    @timeupdate=${player.onTimeUpdate}
+    @play=${player.onPlay}
+    @pause=${player.onPause}
+    @progress=${player.onProgress}
+    @waiting=${player.onWaiting}
+    @stalled=${player.onWaiting}
+    @error=${player.onError}
+    @canplay=${player.onCanPlay}
+    @playing=${player.onPlaying}
+    @seeked=${player.onSeeked}
+    @ratechange=${player.onClockChange}
+    @loadstart=${player.onLoadStart}
+  ></audio>`;
+
 export const renderPlayer = (player: PlayerViewModel): TemplateResult => html`
-  ${renderAudioTag(player)}
+  ${renderAudioTags(player)}
   ${
     player.track
       ? html`

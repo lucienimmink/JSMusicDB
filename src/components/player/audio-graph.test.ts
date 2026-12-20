@@ -68,8 +68,11 @@ class FakeContext {
   get sampleRate() {
     return this.options.sampleRate ?? 48_000;
   }
+  sources: Node[] = [];
   createMediaElementSource() {
-    return new Node('source');
+    const source = new Node('source');
+    this.sources.push(source);
+    return source;
   }
   createGain() {
     const gain = new Gain();
@@ -124,8 +127,15 @@ const preset = (bands: Band[], preamp?: number): EqPreset => ({
   bands,
 });
 
+/** An <audio>, as far as the graph sees it. */
+const element = () =>
+  Object.assign(new EventTarget(), { paused: true }) as HTMLAudioElement & {
+    paused: boolean;
+  };
+
 describe('AudioGraph', () => {
   let graph: AudioGraph;
+  let audio: ReturnType<typeof element>;
   const prepare = async (rate = 48_000) => {
     await graph.prepare(rate);
     return contexts.at(-1)!;
@@ -135,8 +145,9 @@ describe('AudioGraph', () => {
     vi.useFakeTimers();
     vi.stubGlobal('AudioContext', FakeContext);
     contexts.length = 0;
+    audio = element();
     graph = new AudioGraph({
-      audio: () => ({}) as HTMLAudioElement,
+      audio: () => audio,
       sourceChanged: () => {},
       renewAudio: async () => {},
     });
@@ -266,5 +277,43 @@ describe('AudioGraph', () => {
     ]);
     // the shelf's coefficients follow the rate
     expect((nth(second, 1) as Iir).b).not.toEqual(firstShelf.b);
+  });
+
+  it('plays a second element into the same input, tied once', async () => {
+    const context = await prepare();
+    const tap = graph.audioSource!;
+    const spare = element();
+    graph.connect(spare);
+    graph.connect(spare);
+    await prepare();
+    expect(context.sources).toHaveLength(2);
+    for (const source of context.sources) expect(source.outputs).toEqual([tap]);
+    expect((tap as unknown as Node).outputs).toEqual([context.gains[0]]);
+  });
+
+  it('plays while one of its elements plays, and tells when one starts', async () => {
+    await prepare();
+    const spare = element();
+    graph.connect(spare);
+    const media = graph.audioSource!.media;
+    const started = vi.fn();
+    media.addEventListener('play', started);
+    expect(media.paused).toBe(true);
+    spare.paused = false;
+    spare.dispatchEvent(new Event('play'));
+    expect(media.paused).toBe(false);
+    expect(started).toHaveBeenCalledOnce();
+    spare.paused = true;
+    audio.paused = false;
+    expect(media.paused).toBe(false);
+  });
+
+  it('has a new input, without the elements, in a new context', async () => {
+    await prepare(44_100);
+    const first = graph.audioSource;
+    audio.paused = false;
+    await prepare(96_000);
+    expect(graph.audioSource).not.toBe(first);
+    expect(contexts.at(-1)!.sources).toHaveLength(1);
   });
 });

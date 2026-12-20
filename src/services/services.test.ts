@@ -10,6 +10,7 @@ import {
 } from './player-service';
 import { SettingsService } from './settings-service';
 import { FakeNavigation } from '../test/fake-navigation';
+import type { AudioTap } from '../utils/audio-tap';
 
 const settingsStore = vi.hoisted(() => new Map<string, unknown>());
 vi.mock('../utils/settings', () => ({
@@ -138,7 +139,7 @@ describe('PlayerService', () => {
   it('remembers the current track and audio source for late consumers', () => {
     const player = new PlayerService();
     const track = fakeTrack({ id: 't2' });
-    const source = {} as MediaElementAudioSourceNode;
+    const source = {} as AudioTap;
 
     player.publishTrackChange({ track });
     player.setAudioSource(source);

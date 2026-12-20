@@ -1,6 +1,7 @@
 import type { Track } from '../components/musicdb';
 import type { SlideDirection } from '../utils/animations';
 import { TypedEventTarget } from './typed-event-target';
+import type { AudioTap } from '../utils/audio-tap';
 
 export const PLAY_PLAYER = 'play-player';
 export const PLAY_PLAYER_START = 'play-player-start';
@@ -30,7 +31,7 @@ export interface PlayerEvents {
   'active-change': { active: boolean };
   /** The audio plays from another source, for the visualisations. */
   'audio-source-change': {
-    source: MediaElementAudioSourceNode | undefined;
+    source: AudioTap | undefined;
   };
   'playlist-loading': Record<string, never>;
   'playlist-loaded': Record<string, never>;
@@ -63,7 +64,7 @@ export class PlayerService extends TypedEventTarget<PlayerEvents> {
   private _isShuffled = false;
   private _hasError = false;
   private _currentTrack: PlayerTrack | undefined;
-  private _audioSource: MediaElementAudioSourceNode | undefined;
+  private _audioSource: AudioTap | undefined;
 
   get active() {
     return this._active;
@@ -174,7 +175,7 @@ export class PlayerService extends TypedEventTarget<PlayerEvents> {
   publishSeek(position: number) {
     this.emit('seek', { position });
   }
-  setAudioSource(source: MediaElementAudioSourceNode | undefined) {
+  setAudioSource(source: AudioTap | undefined) {
     this._audioSource = source;
     this.emit('audio-source-change', { source });
   }

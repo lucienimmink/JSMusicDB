@@ -8,10 +8,11 @@ import {
 import { pluginContext } from '../../services/contexts';
 import { ServiceConsumer } from '../../services/service-consumer';
 import { telemetry } from '../../services/telemetry';
+import type { AudioTap } from '../../utils/audio-tap';
 
 interface Shown {
   render: VisualizerRenderer;
-  source: MediaElementAudioSourceNode | undefined;
+  source: AudioTap | undefined;
   container: HTMLElement;
   controller: AbortController;
   view: VisualizerView;
@@ -30,7 +31,7 @@ export class PluginVisualizerElement extends LitElement {
   @property()
   choice = '';
   @property({ attribute: false })
-  source: MediaElementAudioSourceNode | undefined;
+  source: AudioTap | undefined;
   @state()
   private shown: Shown | undefined;
 
