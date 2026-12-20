@@ -90,3 +90,15 @@ it('shows the tracks added to a dropped playlist, which stays one object', async
   await nav._loadedPlaylist();
   expect(update).toHaveBeenCalled();
 });
+
+describe("a plugin's playlist source", () => {
+  it('is chosen by its key, without a playlist of its own', () => {
+    const nav = new LetterNav();
+    nav.playlist = playlist('random');
+    nav._doSwitchPlaylist('paster.paste');
+    expect(nav.source).toBe('paster.paste');
+    expect(nav.playlist).toBeNull();
+    nav._doSwitchPlaylist('current');
+    expect(nav.source).toBe('');
+  });
+});

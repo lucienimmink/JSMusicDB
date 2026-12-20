@@ -398,6 +398,55 @@ several, as variants of its look.
 - Its shadow root has no `host.styles`. For styles that only your visualizer
   gets, use `container.attachShadow()`.
 
+### Playlist sources: `host.playlistSources`
+
+Since API 4.16. An entry in the sidebar of the playlists page, after the app's
+own playlists, for a way to make a playlist:
+
+```json
+"contributes": {
+  "playlistSources": [{ "id": "mine", "title": "My playlist" }]
+}
+```
+
+```js
+host.playlistSources.define('mine', async (container, source) => {
+  const { html, render } = host.lit;
+  const ids = await myTrackIds();
+  render(
+    html`<div class="boxed-list">
+      <div class="row">
+        <span class="row-text">
+          <span class="row-title">${ids.length} tracks</span>
+        </span>
+      </div>
+    </div>`,
+    container,
+  );
+  await source.show({ name: 'My playlist', tracks: ids });
+});
+```
+
+The app draws the entry and, on the page, the `title` as a heading. Under the
+heading is the `container`, for what the source needs, such as a form. Under
+that is the playlist it shows: the same list as the app's own playlists, where
+a click on a track plays the playlist from there. On a phone, the entry is in
+the playlist menu.
+
+- `render` is called each time the user chooses the entry. It may be async.
+- `source.signal` aborts when the user chooses another playlist, leaves the
+  page, or when the plugin stops.
+- `source.show({ name, tracks })` shows these track ids, in order, as the
+  playlist under the container, in place of the one shown before. Unknown ids
+  are left out. It resolves with how many are in the collection; with none, no
+  playlist shows. Find ids with `host.library`.
+- The container has the app's buttons, forms and boxed lists, with room
+  between its blocks: draw with their classes, as on a page.
+- The entry's address is `/playlists/{plugin}.{id}`, such as
+  `/playlists/paste-playlist.paste`.
+- `setHidden(id, true)` hides the entry, such as when an account it needs is
+  not linked.
+
 ### Artist and album page buttons: `host.artistActions`, `host.albumActions`
 
 Since API 4.7. An icon button on the artist page, under its title, or on

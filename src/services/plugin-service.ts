@@ -478,6 +478,9 @@ export class PluginService extends TypedEventTarget<PluginServiceEvents> {
   nowPlayingVisualizers() {
     return this.contributions.nowPlayingVisualizers();
   }
+  playlistSources() {
+    return this.contributions.playlistSources();
+  }
   /** The visualizer to show: the chosen one, by its key, or else the first. */
   visualizer(choice: string) {
     const all = this.nowPlayingVisualizers();

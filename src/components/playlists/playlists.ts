@@ -15,6 +15,7 @@ import undershoot from '../../styles/undershoot';
 import {
   navigationContext,
   playerContext,
+  pluginContext,
   sessionContext,
   settingsContext,
 } from '../../services/contexts';
@@ -40,6 +41,8 @@ import musicdb from '../musicdb';
 import '../loading-indicator/loading-indicator';
 import './../track/track.js';
 import forms from '../../styles/forms';
+import '../plugins/plugin-playlist-source';
+import type { PlaylistSourceItem } from '../plugins/plugin-playlist-source';
 import { renderPlaylists } from './playlists-view';
 import type { Artist, Letter, Track } from '../musicdb';
 import type { Playlist } from '../../utils/player';
@@ -71,6 +74,12 @@ export class LetterNav extends LitElement {
   currentPlaylistId = '';
   @state()
   playing = false;
+  /** The playlist sources of plugins, for the sidebar. */
+  @state()
+  sources: PlaylistSourceItem[] = [];
+  /** The key of the plugin's playlist source the user chose. */
+  @state()
+  source = '';
   /** Cancels the playlist being made, while there is one. */
   private generation?: AbortController;
   private syncedPlaylist: unknown = null;
@@ -93,6 +102,17 @@ export class LetterNav extends LitElement {
     },
   );
   private readonly navigation = new ServiceConsumer(this, navigationContext);
+  protected readonly plugins = new ServiceConsumer(
+    this,
+    pluginContext,
+    (plugins, signal) => {
+      const sync = () => {
+        this.sources = plugins.playlistSources().map(({ item }) => item);
+      };
+      sync();
+      plugins.on('change', sync, { signal });
+    },
+  );
   protected readonly session = new ServiceConsumer(
     this,
     sessionContext,
@@ -309,6 +329,14 @@ export class LetterNav extends LitElement {
     this._cancelGeneration();
     this.currentPlaylistId = switchTo;
     this.showStartArtistSelection = false;
+    this.source = '';
+    // a plugin's: `{plugin}.{source}`
+    if (switchTo.includes('.')) {
+      this.source = switchTo;
+      this.playlist = null;
+      this.loading = false;
+      return;
+    }
     switch (switchTo) {
       case 'current':
         this._setActivePlaylist('current');
@@ -374,6 +402,14 @@ export class LetterNav extends LitElement {
   private async _loadListenBrainzToken() {
     this.hasListenBrainzToken = !!(await getSettingByName('listenbrainzToken'));
   }
+  /** Whether the chosen source's plugin may still show it. */
+  private _sourcePending() {
+    const plugins = this.plugins.value;
+    if (!this.source || !plugins) return !!this.source;
+    if (!plugins.listed) return true;
+    const status = plugins.entry(this.source.split('.')[0])?.status;
+    return status === 'idle' || status === 'loading';
+  }
   render() {
     return renderPlaylists({
       current: this.current,
@@ -385,6 +421,14 @@ export class LetterNav extends LitElement {
       playing: this.playing,
       playlist: this.playlist,
       showStartArtistSelection: this.showStartArtistSelection,
+      sources: this.sources,
+      source: this.sources.find(({ key }) => key === this.source),
+      choseSource: !!this.source,
+      sourcePending: this._sourcePending(),
+      onShowSourcePlaylist: playlist => {
+        if (playlist) this._updatePlaylist(playlist);
+        else this.playlist = null;
+      },
       artists: this.artists,
       loading: this.loading,
       newPlaylistLength: this.newPlaylistLength,

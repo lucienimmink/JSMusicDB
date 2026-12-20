@@ -7,6 +7,7 @@ import { numbersTracks, renderTrackInList } from '../track/track-in-list-view';
 import '../drop/upload-action';
 import type { Artist, Track } from '../musicdb';
 import type { Playlist } from '../../utils/player';
+import type { PlaylistSourceItem } from '../plugins/plugin-playlist-source';
 import { artistName } from '../../utils/album-info';
 
 type PlaylistOption = {
@@ -26,6 +27,14 @@ interface PlaylistsViewModel {
   playing: boolean;
   playlist: Playlist | null;
   showStartArtistSelection: boolean;
+  /** The playlist sources of plugins, after the app's own playlists. */
+  sources: PlaylistSourceItem[];
+  /** The source the user chose, once its plugin runs. */
+  source: PlaylistSourceItem | undefined;
+  /** The user chose a plugin's source, which may still be loading. */
+  choseSource: boolean;
+  /** Its plugin is still to load. */
+  sourcePending: boolean;
   artists: Artist[];
   loading: boolean;
   newPlaylistLength: number;
@@ -33,6 +42,7 @@ interface PlaylistsViewModel {
   onReloadPlaylist: (id: string) => void;
   onSetPlaylist: (track: Track) => void;
   onGenerateArtistRadio: (event: Event) => void;
+  onShowSourcePlaylist: (playlist: Playlist | null) => void;
 }
 
 const getPlaylistOptions = (view: PlaylistsViewModel): PlaylistOption[] => {
@@ -75,6 +85,9 @@ const getPlaylistOptions = (view: PlaylistsViewModel): PlaylistOption[] => {
   }
 
   options.push({ id: 'radio', label: 'Artist radio' });
+  for (const { key, title } of view.sources) {
+    options.push({ id: key, label: title });
+  }
   return options;
 };
 
@@ -172,6 +185,18 @@ const renderArtistSelector = (view: PlaylistsViewModel) =>
       </label>
     </div>`,
   );
+
+/* A plugin's playlist source, under its title; what it shows comes after */
+const renderSource = ({ source, onShowSourcePlaylist }: PlaylistsViewModel) =>
+  source
+    ? renderGroup(
+        source.title,
+        html`<plugin-playlist-source
+          .source=${source}
+          .onShow=${onShowSourcePlaylist}
+        ></plugin-playlist-source>`,
+      )
+    : nothing;
 
 /** Dropped files that were not saved, as a browser without handles does. */
 const renderUnresumable = (playlist: Playlist) =>
@@ -274,8 +299,22 @@ const renderStatus = (view: PlaylistsViewModel) => {
       </div>`,
     );
   }
-  if (view.playlist || view.showStartArtistSelection) {
+  if (view.playlist || view.showStartArtistSelection || view.source) {
     return nothing;
+  }
+  if (view.choseSource && view.sourcePending) {
+    return renderStatusPage(
+      html`<loading-indicator label="Loading"></loading-indicator>`,
+      'Loading',
+      'Waiting for its plugin',
+    );
+  }
+  if (view.choseSource) {
+    return renderStatusPage(
+      playlistsIcon,
+      'Not available',
+      'The plugin for this playlist is off or not installed',
+    );
   }
   return renderStatusPage(
     playlistsIcon,
@@ -291,6 +330,7 @@ export const renderPlaylists = (view: PlaylistsViewModel): TemplateResult => {
     <div class="split-view undershoot">
       ${renderPlaylistSelector(view, options)}
       <section class="page">
+        ${renderSource(view)}
         ${view.playlist ? renderPlaylist(view, view.playlist, option) : nothing}
         ${view.showStartArtistSelection ? renderArtistSelector(view) : nothing}
         ${renderStatus(view)}
