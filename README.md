@@ -4,14 +4,14 @@
 
 [Open www.jsmusicdb.com](https://www.jsmusicdb.com) · [What's new](docs/CHANGELOG.md) · [Getting started](#getting-started)
 
-> **New in 4.10: calculate ReplayGain.** An album or a track without ReplayGain gets it measured in the browser, and after you confirm, it is applied at once and saved on your server, which keeps the files as they were for 30 days. Find _Calculate ReplayGain_ on the album page, in the browse view and in the track menu while ReplayGain is on. 4.9 added a parametric equalizer and balance: see the [screenshots](#equalizer) and the [changelog](docs/CHANGELOG.md).
+> **New in 4.15: visualizers are plugins.** Choose what moves with the music on Now playing: a spectrum, classic LEDs, a stereo spectrogram, or modern or classic VU meters, or [build your own](docs/PLUGINS.md#visualizers-hostnowplayingvisualizers). The spectrum and the LEDs moved out of the app, so **Now playing shows no visualisation until the owner of the server adds** the [Spectrum analyser](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/spectrum-analyser) or [VU meters](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/vu-meters) plugin in Preferences › Plugins and turns it on. See the [screenshots](#now-playing-with-vu-meters) and the [changelog](docs/CHANGELOG.md).
 
 ## Why JSMusicDB
 
 - **Your music, your server.** Stream your own files in full quality, FLAC included, with ReplayGain (measured for you where an album has none) and automatic recovery when a stream stalls. Your sign-in stays with your own server; JSMusicDB never stores it.
 - **Made for browsing.** Tabs for Home, Artists, Albums and Playlists, with the page using the full width of the window and the player floating above it. Group albums by name or year, browse in columns with artists, albums and tracks side by side, or search with Ctrl+F. Albums get large artwork from MusicBrainz, fanart.tv, Deezer and more, and the accent colour follows the album that is playing.
 - **Sound the way you like it.** A parametric equalizer with presets, imported from AutoEQ or Equalizer APO, and a balance control. Plugins can add presets of their own.
-- **A now playing screen to leave open.** Large or compact album art, in light, dark or system theme, with a spectrum analyser, classic LEDs or VU meters behind it from [plugins](docs/plugins/README.md), or a visualizer you build yourself.
+- **A now playing screen to leave open.** Large or compact album art, in light, dark or system theme, with a spectrum analyser, classic LEDs, a spectrogram or VU meters behind it from [plugins](docs/plugins/README.md), or a visualizer you build yourself.
 - **Playlists that write themselves.** Radio by preference, artist radio, random tracks, your loved and most played tracks from Last.fm and your ListenBrainz _Weekly Jams_. Or paste a list of tracks. Start an artist radio, or love a track, from any track's menu.
 - **Your listening history, where you want it.** Scrobble to Last.fm, ListenBrainz or both, and see what you played recently on the home page, next to recently added albums and new releases from an RSS feed. Look back further with the [Listening history plugin](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/history): your scrobbles over a week, a month, a year or all time, with a timeline, a listening clock and your top artists, albums and tracks.
 - **Feels like a native app.** Install it on desktop or mobile, control it with media keys, the lock screen and app shortcuts, and let it update itself without cutting off the song you are listening to.
@@ -21,7 +21,7 @@
 JSMusicDB is a small, modern codebase that is pleasant to work on:
 
 - **The web platform first.** Built with [Lit](https://lit.dev) web components and TypeScript, for current browsers only: URLPattern, view transitions, the Media Session API and native events instead of polyfills or a large framework.
-- **Fast by design.** The code needed to start the app is about 57 KB gzipped; every other view is loaded when it is needed, or while the browser is idle.
+- **Fast by design.** The code needed to start the app is about 64 KB gzipped; every other view is loaded when it is needed, or while the browser is idle.
 - **Fully type-safe**, without `any` or `@ts-ignore`, including a node-mp3stream client generated from its [OpenAPI spec](https://github.com/lucienimmink/node-mp3stream-openapi-spec).
 - **Simple state.** Shared services through `@lit/context` and typed native events, documented in [EVENTS.md](docs/EVENTS.md).
 - **A shared vocabulary.** [DOMAIN.md](docs/DOMAIN.md) explains the terms the app and its code use, from album artist to scrobble.
@@ -417,6 +417,41 @@ Every track row ends in a ⋯ button. Its menu starts an artist radio, loves or 
   </tr>
 </table>
 
+### Now playing with a stereo spectrogram
+
+<table>
+  <tr>
+    <th></th>
+    <th>Light</th>
+    <th>Dark</th>
+  </tr>
+  <tr>
+    <th>Desktop</th>
+    <td align="center"><img src="public/assets/screenshot-playing-spectrogram-light.webp" width="480" alt="The now playing screen with the last seconds of the left and the right channel streaming out from the album art, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-playing-spectrogram-dark.webp" width="480" alt="The now playing screen with the last seconds of the left and the right channel streaming out from the album art, in dark mode" /></td>
+  </tr>
+</table>
+
+### Now playing with VU meters
+
+<table>
+  <tr>
+    <th></th>
+    <th>Light</th>
+    <th>Dark</th>
+  </tr>
+  <tr>
+    <th>Modern</th>
+    <td align="center"><img src="public/assets/screenshot-playing-vu-light.webp" width="480" alt="The now playing screen with a modern VU meter on either side of the album art, for the left and the right channel, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-playing-vu-dark.webp" width="480" alt="The now playing screen with a modern VU meter on either side of the album art, for the left and the right channel, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th>Classic</th>
+    <td align="center"><img src="public/assets/screenshot-playing-vu-classic-light.webp" width="480" alt="The now playing screen with an analogue VU meter with a needle on either side of the album art, for the left and the right channel, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-playing-vu-classic-dark.webp" width="480" alt="The now playing screen with an analogue VU meter with a needle on either side of the album art, for the left and the right channel, in dark mode" /></td>
+  </tr>
+</table>
+
 ### Main menu
 
 <table>
@@ -717,7 +752,7 @@ The screenshots in `public/assets/` are taken with `scripts/screenshots.mjs`. It
 
 1. Start the dev server with `pnpm start` and keep it running.
 2. Log in once: `pnpm screenshots --login` opens a Chrome window. Log in to your music server, Last.fm and ListenBrainz (or skip Last.fm and ListenBrainz); the window closes by itself once all three are saved. The session is kept in `.screenshots-profile/` (ignored by git), separate from your normal browser profile.
-3. Install the Spectrum analyser plugin on your music server: Now playing shows it.
+3. Install the Spectrum analyser and VU meters plugins on your music server: Now playing shows them.
 4. Take the screenshots: `pnpm screenshots`. It runs headless with the sound muted and logs each step; a full run takes about three minutes.
 
 Options:
@@ -742,7 +777,7 @@ A screenshot should only change when the app does, so you can spot a regression 
 - **Last.fm and ListenBrainz** are not asked about your account: recently listened and loved tracks are made up, as are the numbers for the history plugin. Nothing is scrobbled during a run either. Link Last.fm with `--login`, as the home page uses its data.
 - **The date** is always 19 December 2026, 21:00, in the Amsterdam time zone.
 - **Albums added to your collection after that date** are left out. If you remove or retag older ones, the screenshots do change.
-- **The playing track** is held at one minute, fully loaded, and the spectrum analyzer gets the same sound every time.
+- **The playing track** is held at one minute, fully loaded, and the visualizers get the same sound every time. Only the stereo spectrogram needs one that changes, so its screenshots differ a little from run to run.
 
 Album art still comes from your server and the online sources.
 

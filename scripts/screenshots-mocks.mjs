@@ -125,10 +125,41 @@ const mockPage = ({ now, data, album }) => {
       return { length, start: () => 0, end: () => duration };
     },
   });
+  // what the stereo spectrogram draws, which needs a sound that changes: a
+  // drum twice a second, and notes that differ per channel. It makes the left
+  // analyser first.
+  const sides = new WeakMap();
+  let channels = 0;
+  const hearMusic = (node, bins, width) => {
+    if (!sides.has(node)) sides.set(node, channels++ % 2);
+    const side = sides.get(node);
+    const time = performance.now() / 1000;
+    const drum = Math.exp(-7 * (time % 0.5));
+    const cymbal = Math.exp(-16 * ((time + 0.25 * side) % 0.25));
+    const note = [0, 3, 7, 10, 7, 3][Math.floor(time * (side ? 2 : 3)) % 6];
+    const fade = Math.exp(-2 * ((time * (side ? 2 : 3)) % 1));
+    for (let i = 0; i < bins.length; i++) {
+      const octave = Math.log2(Math.max(i * width, 20) / 20);
+      // the overtones of a note around 220 Hz, each quieter than the last
+      const overtone = (i * width) / (220 * 2 ** (note / 12));
+      const nearest = Math.max(Math.round(overtone), 1);
+      const off = Math.abs(Math.log2(overtone / nearest)) * 24;
+      bins[i] = Math.max(
+        -72 - 2 * octave,
+        -24 - 60 * (1 - drum) - 14 * Math.abs(octave - 1.8),
+        -44 - 45 * (1 - cymbal) - 9 * Math.abs(octave - 8.6),
+        -26 - 16 * (1 - fade) - 3.5 * nearest - 10 * off ** 2,
+      );
+    }
+  };
   // what the spectrum analyzer draws: the same sound all the time, in dB,
   // louder in the bass and with a peak here and there
   AnalyserNode.prototype.getFloatFrequencyData = function (bins) {
     const width = this.context.sampleRate / this.fftSize;
+    if (this.fftSize === 4096) {
+      hearMusic(this, bins, width);
+      return;
+    }
     for (let i = 0; i < bins.length; i++) {
       const octave = Math.log2(Math.max(i * width, 20) / 20);
       bins[i] =
@@ -136,6 +167,20 @@ const mockPage = ({ now, data, album }) => {
         4 * octave +
         7 * Math.sin(octave * 5) +
         4 * Math.sin(octave * 17 + 1);
+    }
+  };
+  // what the VU meters read: a tone of the same loudness all the time, -2 VU
+  // on the left and +1 VU on the right. They make the left analyser first.
+  const amplitudes = new WeakMap();
+  let meters = 0;
+  AnalyserNode.prototype.getFloatTimeDomainData = function (samples) {
+    if (!amplitudes.has(this)) {
+      const db = meters++ % 2 ? -9 : -12;
+      amplitudes.set(this, Math.SQRT2 * 10 ** (db / 20));
+    }
+    const amplitude = amplitudes.get(this);
+    for (let i = 0; i < samples.length; i++) {
+      samples[i] = amplitude * Math.sin((2 * Math.PI * i) / 64);
     }
   };
 

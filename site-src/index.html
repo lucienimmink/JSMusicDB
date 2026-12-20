@@ -90,7 +90,7 @@
               "FLAC and ReplayGain per album",
               "A layout after GNOME's libadwaita: tabs in the header bar, search from anywhere and a floating player",
               "Light and dark themes with an accent colour from the album art",
-              "Plugins for lyrics, listening history, biographies and more",
+              "Plugins for lyrics, visualizers, listening history, biographies and more",
               "Updates in the background without interrupting the music"
             ],
             "author": { "@id": "__SITE_URL__#author" },
@@ -241,7 +241,7 @@
           JSMusicDB
         </a>
         <nav class="nav" aria-label="Main menu">
-          <a class="btn flat" href="#replaygain">What's new</a>
+          <a class="btn flat" href="#visualizers">What's new</a>
           <a class="btn flat" href="#features">Features</a>
           <a class="btn flat" href="#plugins">Plugins</a>
           <a class="btn flat" href="#tour">Tour</a>
@@ -259,8 +259,8 @@
 
     <div class="banner" role="note">
       <div class="container">
-        <span><strong>New in 4.10:</strong> calculate ReplayGain. Albums and tracks without it are measured, applied at once and saved on your server.</span>
-        <a class="btn" href="#replaygain">See what's new</a>
+        <span><strong>New in 4.15:</strong> visualizers are plugins. Pick a spectrum, LEDs, a spectrogram or VU meters, or build your own.</span>
+        <a class="btn" href="#visualizers">See what's new</a>
       </div>
     </div>
 
@@ -294,11 +294,57 @@
           </div>
 
           <div class="stats">
-            <div class="stat card"><span class="value">57 KB</span><span class="dim-label">to start up (gzipped)</span></div>
+            <div class="stat card"><span class="value">64 KB</span><span class="dim-label">to start up (gzipped)</span></div>
             <div class="stat card"><span class="value">$0</span><span class="dim-label">per month, forever</span></div>
             <div class="stat card"><span class="value">2</span><span class="dim-label">scrobbling services: Last.fm and ListenBrainz</span></div>
             <div class="stat card"><span class="value">MIT</span><span class="dim-label">open source license</span></div>
           </div>
+        </div>
+      </section>
+
+      <!-- NEW: VISUALIZERS -->
+      <section id="visualizers">
+        <div class="container">
+          <div class="section-head">
+            <span class="eyebrow">New in 4.15</span>
+            <h2>Watch your music, your way</h2>
+            <p class="dim-label">What moves with the music on the now playing screen is now a plugin. Pick a spectrum, LEDs, a spectrogram or VU meters, or build a visualizer of your own.</p>
+          </div>
+
+          <div class="spotlight-shot window">
+            <img class="light-only" src="../public/assets/screenshot-playing-vu-classic-light.webp" srcset="./images/screenshot-playing-vu-classic-light-960.webp 960w, ../public/assets/screenshot-playing-vu-classic-light.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="The now playing screen with a classic VU meter with a needle on either side of the album art, one for the left and one for the right channel, in light mode" />
+            <img class="dark-only" src="../public/assets/screenshot-playing-vu-classic-dark.webp" srcset="./images/screenshot-playing-vu-classic-dark-960.webp 960w, ../public/assets/screenshot-playing-vu-classic-dark.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="The now playing screen with a classic VU meter with a needle on either side of the album art, one for the left and one for the right channel, in dark mode" />
+          </div>
+
+          <div class="features spotlight-features">
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-speaker" /></svg></span>
+              <h3>VU meters</h3>
+              <p>One for the left and one for the right channel: modern in the accent colour, or classic with a needle, as on an old amplifier.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-chart" /></svg></span>
+              <h3>Spectrum and LEDs</h3>
+              <p>From the deepest bass to the highest treble, as bars in the accent colour or as the green, yellow and red LEDs of an eighties hi-fi set.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-wave" /></svg></span>
+              <h3>Stereo spectrogram</h3>
+              <p>The last seconds of the music, streaming out from the album art: the left channel to the left, the right channel to the right.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-list" /></svg></span>
+              <h3>Pick one</h3>
+              <p>With more than one to choose from, Preferences has a list. The choice is yours: it counts only on your own device.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-code" /></svg></span>
+              <h3>Build your own</h3>
+              <p>A plugin gets the sound and the frames to draw in, and the rest is up to you. It rests when the music does. <a href="https://github.com/lucienimmink/JSMusicDB/blob/main/docs/PLUGINS.md#visualizers-hostnowplayingvisualizers">See how</a>.</p>
+            </article>
+          </div>
+
+          <p class="spotlight-how dim-label"><svg class="icon" aria-hidden="true"><use href="#i-settings" /></svg><span>The owner of the server adds the <a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/spectrum-analyser">Spectrum analyser</a> or <a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/vu-meters">VU meters</a> plugin in Preferences › Plugins and turns it on. Then choose it in <strong>Preferences › Appearance</strong>. It needs an up-to-date node&#8209;mp3stream and a window at least 768 pixels wide.</span></p>
         </div>
       </section>
 
@@ -591,7 +637,7 @@
             <article class="feature card">
               <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-bolt" /></svg></span>
               <h3>Fast and lightweight</h3>
-              <p>About 57 KB to start; everything else loads only when you need it. Long lists scroll endlessly and smoothly.</p>
+              <p>About 64 KB to start; everything else loads only when you need it. Long lists scroll endlessly and smoothly.</p>
             </article>
             <article class="feature card">
               <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-devices" /></svg></span>
@@ -638,7 +684,7 @@
           <div class="section-head">
             <span class="eyebrow">Plugins</span>
             <h2>Add what you miss, leave out what you don't need</h2>
-            <p class="dim-label">Plugins add pages, buttons and panels to JSMusicDB, in the same style as the rest of the app. Add one to your server, and everyone who signs in to it can use it.</p>
+            <p class="dim-label">Plugins add pages, buttons, panels and visualizers to JSMusicDB, in the same style as the rest of the app. Add one to your server, and everyone who signs in to it can use it.</p>
           </div>
 
           <div class="hero-shots plugin-shots">
@@ -677,6 +723,16 @@
               <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-scrobble" /></svg></span>
               <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/manual-scrobbling">Manual scrobbling</a></h3>
               <p>Keeps your scrobbles on the device until you send them: for listening without a connection, or to check them first.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-chart" /></svg></span>
+              <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/spectrum-analyser">Spectrum analyser</a></h3>
+              <p>The spectrum of the music on the now playing screen, as bars in the accent colour, as classic LEDs or as a stereo spectrogram.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-speaker" /></svg></span>
+              <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/vu-meters">VU meters</a></h3>
+              <p>Modern or classic VU meters on the now playing screen, for the left and the right channel.</p>
             </article>
             <article class="feature card">
               <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-code" /></svg></span>
@@ -885,7 +941,7 @@
               </span>
               <span class="zoom-hint" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-expand" /></svg></span>
             </button>
-            <figcaption><strong>Now playing.</strong> <span class="dim-label">Large or compact album art, with a spectrum analyzer, classic LEDs or VU meters from plugins. All controls share one glass panel.</span></figcaption>
+            <figcaption><strong>Now playing.</strong> <span class="dim-label">Large or compact album art, with a spectrum analyzer, classic LEDs, a spectrogram or VU meters from plugins. All controls share one glass panel.</span></figcaption>
           </figure>
           <div class="viewer" id="viewer-playing" popover role="dialog" aria-label="Now playing screenshot">
             <div class="viewer-bar">
@@ -898,7 +954,7 @@
               <button class="viewer-nav viewer-prev" type="button" popovertarget="viewer-playlists" data-viewer-go="viewer-prev" aria-label="Previous: Playlists"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
               <button class="viewer-nav viewer-next" type="button" popovertarget="viewer-up-next" data-viewer-go="viewer-next" aria-label="Next: Up next"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
             </div>
-            <p class="viewer-caption dim-label">Large or compact album art, with a spectrum analyzer, classic LEDs or VU meters from plugins. All controls share one glass panel.</p>
+            <p class="viewer-caption dim-label">Large or compact album art, with a spectrum analyzer, classic LEDs, a spectrogram or VU meters from plugins. All controls share one glass panel.</p>
           </div>
 
           <figure class="tour-panel" data-view="up-next">
