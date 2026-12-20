@@ -73,8 +73,10 @@ both.
 {
   "id": "manual-scrobbling",
   "name": "Manual scrobbling",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Save Last.fm scrobbles and ListenBrainz listens on this device and send them when you choose.",
+  "author": "Lucien Immink",
+  "homepage": "https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/manual-scrobbling",
   "jsmusicdb": "^4.7",
   "entry": "index.js",
   "permissions": ["playback:read", "lastfm:scrobble", "listenbrainz:submit"],
