@@ -81,3 +81,16 @@ describe('lit-player position updates', () => {
     expect(positions).toEqual([0, 30_000]);
   });
 });
+
+describe('lit-player opened for files dropped', () => {
+  it('has the playlist ready, without playing it or closing again', async () => {
+    const player = document.createElement('lit-player') as any;
+    const service = new PlayerService();
+    service.loadCurrentPlaylist();
+    Object.defineProperty(player, 'playback', { value: { value: service } });
+    const play = vi.spyOn(player, '_play').mockResolvedValue(undefined);
+    await player._restore('load');
+    expect(play).toHaveBeenCalledExactlyOnceWith(0, null, { paused: true });
+    expect(service.active).toBe(true);
+  });
+});

@@ -136,6 +136,20 @@ describe('dropping files', () => {
       expect(player.loadCurrentPlaylist).toHaveBeenCalledTimes(2);
     });
 
+    it('starts at the first track when the folder was dropped before', async () => {
+      // the track that played then has the same path, and a position
+      const { player } = await drop(({ player }) => {
+        const before = player.currentTrack as LocalTrack;
+        player.currentTrack = {
+          ...before,
+          local: { ...before.local },
+          position: 5000,
+        } as never;
+      });
+      expect((await playing()).index).toBe(0);
+      expect(player.loadCurrentPlaylist).toHaveBeenCalledTimes(2);
+    });
+
     it.each([
       ['plays', { isPlaying: true }],
       ['was paused halfway', { isPlaying: false, position: 5000 }],

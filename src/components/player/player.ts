@@ -38,6 +38,7 @@ import {
   PAUSE_PLAYER,
   PLAY_PLAYER,
   PLAY_PLAYER_START,
+  currentDroppedPlaylist,
   getCurrentPlaylist,
   getCurrentTime,
   getIsShuffled,
@@ -293,7 +294,7 @@ export class Album extends LitElement {
    */
   private async _restore(pending: 'start' | 'load' | undefined) {
     if (pending === 'start') return this._startCurrentPlaylist();
-    if (pending === 'load') return this._loadCurrentPlaylist();
+    if (pending === 'load') return this._readyCurrentPlaylist();
     this.playlist = await this._restored(await getCurrentPlaylist());
     if (!this.playlist?.tracks.length) return;
     const time = await getCurrentTime();
@@ -308,10 +309,12 @@ export class Album extends LitElement {
   /** Stops what plays, and readies the current playlist's track without playing it. */
   _loadCurrentPlaylist() {
     this._stop();
-    getCurrentPlaylist().then(playlist => {
-      this.playlist = playlist;
-      void this._play(0, null, { paused: true });
-    });
+    void this._readyCurrentPlaylist();
+  }
+  /** Without stopping first: that closes a player that just opened. */
+  private async _readyCurrentPlaylist() {
+    this.playlist = await getCurrentPlaylist();
+    await this._play(0, null, { paused: true });
   }
   /** Plays a track; `paused` readies it, and Play starts it. */
   async _play(
@@ -438,6 +441,9 @@ export class Album extends LitElement {
     this.lastKnownPlaybackPosition = startPosition;
     this.segmentClock.schedule(player, track);
     this.position.save(startPosition, true);
+    // files dropped just as this started are the current playlist by now
+    const dropped = currentDroppedPlaylist();
+    if (dropped && dropped !== playlist) return;
     await setCurrentPlaylist(playlist);
 
     const username = await getLastFMUserName();

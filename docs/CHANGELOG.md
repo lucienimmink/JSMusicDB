@@ -23,6 +23,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Dropped files wait for Play, also when the player was not open yet. Then
+  they started by themselves, at whichever file was read first.
+- A dropped folder shows all its tracks. The playlist could keep showing only
+  the first one while the rest were there.
+- Dropping a folder again starts at its first track, not at the track that
+  played the last time.
 - What Last.fm says about you, such as your loved tracks and whether the
   playing track is one, is asked again each time. It could be up to a week
   old; a kept answer is now only used offline.

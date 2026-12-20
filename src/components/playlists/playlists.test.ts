@@ -79,3 +79,14 @@ describe('switching playlists while one is being made', () => {
     expect(randomSignal().aborted).toBe(true);
   });
 });
+
+it('shows the tracks added to a dropped playlist, which stays one object', async () => {
+  const nav = new LetterNav();
+  const dropped = playlist('dropped');
+  player.getCurrentPlaylist.mockResolvedValue(dropped);
+  await nav._loadedPlaylist();
+  const update = vi.spyOn(nav, 'requestUpdate');
+
+  await nav._loadedPlaylist();
+  expect(update).toHaveBeenCalled();
+});

@@ -99,6 +99,13 @@ describe('PlayerService', () => {
     player.startCurrentPlaylist();
     expect(player.takePending()).toBe('start');
 
+    // the player attaches before it takes what waits for it
+    player.loadCurrentPlaylist();
+    const opened = new AbortController();
+    player.attachController(createController(), opened.signal);
+    expect(player.takePending()).toBe('load');
+    opened.abort();
+
     // with a player, it goes to it, and nothing waits
     const controller = {
       ...createController(),

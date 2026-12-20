@@ -350,7 +350,13 @@ export class LetterNav extends LitElement {
     if (target) {
       target.value = 'current';
     }
-    this.playlist = (await getCurrentPlaylist()) ?? null;
+    const playlist = (await getCurrentPlaylist()) ?? null;
+    // a dropped playlist is one object, which grows while its files are read
+    if (playlist && playlist === this.playlist) {
+      this._markCurrentTrack(this.playback.value?.currentTrack);
+      this.requestUpdate();
+    }
+    this.playlist = playlist;
   }
   connectedCallback() {
     super.connectedCallback();
