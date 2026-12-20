@@ -88,6 +88,7 @@ const SOUND = { eq: DEMO_EQ, balance: -0.25 };
 // What a setting goes back to when it was not stored before the shots.
 const RESTORE_DEFAULTS = {
   theme: 'system',
+  visualizer: '',
   balance: 0,
   eq: { enabled: false, activePresetId: 'flat', presets: [] },
   ...DATA_SETTINGS,
@@ -159,6 +160,17 @@ const SHOTS = [
     route: '/playing',
     settings: { smallArt: false, visualizer: 'spectrum-analyser/leds' },
     settle: 3000,
+    sizes: ['wide'],
+  },
+  {
+    name: 'playing-spectrogram',
+    route: '/playing',
+    settings: {
+      smallArt: false,
+      visualizer: 'spectrum-analyser/spectrogram',
+    },
+    // it shows the last eight seconds
+    settle: 9000,
     sizes: ['wide'],
   },
   {
