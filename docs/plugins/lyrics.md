@@ -1,14 +1,13 @@
 # Lyrics
 
-**Status:** an idea, never built into the app.
+**Status:** planned, not built. The [plan](../LYRICS-PLUGIN-PLAN.md) says what
+the plugin host needs and in what order to build it, and where it differs from
+this design.
 
 Shows the lyrics of the playing track over Now playing and the album art
 overlay. When the lyrics carry timings, it shows them karaoke style: the line
 being sung is highlighted and the text scrolls along with the music. Without
 timings it shows the plain text to scroll through yourself.
-
-It is the _Lyrics_ example in the [plugin plan](../PLUGINS-PLAN.md), worked
-out in more detail.
 
 ## Where the lyrics come from
 
