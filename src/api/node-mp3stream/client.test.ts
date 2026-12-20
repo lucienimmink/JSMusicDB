@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createNodeMp3StreamClient } from './client';
 import { createMediaResource, proxyImage, startLibraryScan } from './index';
 import { onSessionExpired } from './token-refresh';
+import { telemetry } from '../../services/telemetry';
+import { telemetryTransport } from './telemetry-transport';
 
 const authState = vi.hoisted(() => ({
   jwt: 'expired-access-token' as string | undefined,
@@ -181,5 +183,77 @@ describe('node-mp3stream token refresh', () => {
     await expect(
       startLibraryScan('https://music.example'),
     ).resolves.toBeUndefined();
+  });
+});
+
+describe('node-mp3stream telemetry', () => {
+  const server = 'https://music.example';
+  const stub = (status: number, body: unknown) => {
+    const requests: Request[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        requests.push(new Request(input, init));
+        return Response.json(body, { status });
+      }),
+    );
+    return requests;
+  };
+
+  beforeEach(() => {
+    authState.jwt = 'access-token';
+  });
+
+  it('has one trace for a request and its second try', async () => {
+    const call = {
+      traceId: 'a'.repeat(32),
+      spanId: 'b'.repeat(16),
+      method: 'POST',
+      route: '/rescan',
+      startedAt: Date.now(),
+      started: performance.now(),
+      traceparent: `00-${'a'.repeat(32)}-${'b'.repeat(16)}-01`,
+    };
+    const start = vi.spyOn(telemetry, 'startCall').mockReturnValueOnce(call);
+    const end = vi.spyOn(telemetry, 'endCall').mockReturnValue();
+    authState.jwt = 'expired-access-token';
+    authState.refreshToken = 'refresh-token-1';
+    const headers: (string | null)[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const request = new Request(input, init);
+        if (request.url.endsWith('/refresh-token')) {
+          return Response.json({ jwt: 'new', refreshToken: 'newer' });
+        }
+        headers.push(request.headers.get('traceparent'));
+        const fresh = request.headers.get('Authorization') === 'Bearer new';
+        return new Response(null, { status: fresh ? 202 : 401 });
+      }),
+    );
+    await startLibraryScan(server);
+    expect(headers).toEqual([call.traceparent, call.traceparent]);
+    expect(end).toHaveBeenCalledTimes(1);
+    expect(end.mock.calls[0]![1]!.status).toBe(202);
+    start.mockRestore();
+    end.mockRestore();
+  });
+
+  it('takes a server without the endpoint as one without telemetry', async () => {
+    const requests = stub(404, {});
+    expect(await telemetryTransport.enabled(server)).toBe(false);
+    expect(requests[0]!.headers.has('traceparent')).toBe(false);
+    stub(503, {});
+    expect(await telemetryTransport.enabled(server)).toBeUndefined();
+    stub(200, { enabled: true });
+    expect(await telemetryTransport.enabled(server)).toBe(true);
+  });
+
+  it('has the code of the error the server answered', async () => {
+    stub(404, { error: { code: 'MEDIA_NOT_FOUND', message: 'Not found' } });
+    await expect(createMediaResource(server, 'a.mp3')).rejects.toMatchObject({
+      status: 404,
+      code: 'MEDIA_NOT_FOUND',
+    });
   });
 });

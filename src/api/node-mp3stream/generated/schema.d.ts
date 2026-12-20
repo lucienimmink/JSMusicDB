@@ -869,6 +869,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/telemetry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ask whether the server collects telemetry
+         * @description Only when `enabled` is true may a client send a `traceparent` header
+         *     (W3C Trace Context) with its other requests, and reports to
+         *     `POST /api/telemetry`. Servers without this operation answer `404`,
+         *     which means the same as `enabled: false`; they also reject the header
+         *     in a CORS preflight.
+         */
+        get: operations["getTelemetryStatus"];
+        put?: never;
+        /**
+         * Report problems and request timings of a client
+         * @description The server passes the report on to its telemetry collector, under the
+         *     account of the Bearer token. Times are corrected with the difference
+         *     between `sentAt` and the server's clock.
+         *
+         *     A report must not contain tokens, media URLs, query strings or the
+         *     contents of requests and responses. The server removes what it
+         *     recognises as such. A report is at most 64 KB, and an account may send
+         *     10 a minute.
+         */
+        post: operations["createTelemetryReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/version": {
         parameters: {
             query?: never;
@@ -1587,6 +1622,78 @@ export interface components {
                     problems: string[];
                 };
             };
+        };
+        TelemetryStatus: {
+            enabled: boolean;
+        };
+        /** @description W3C trace id. */
+        TraceId: string;
+        /** @description W3C span id. */
+        SpanId: string;
+        TelemetryReport: {
+            /** @description Random, and new on every page load. */
+            sessionId: string;
+            appVersion: string;
+            /**
+             * Format: date-time
+             * @description The client's clock when it sent the report.
+             */
+            sentAt: string;
+            problems: components["schemas"]["TelemetryProblem"][];
+            spans: components["schemas"]["TelemetrySpan"][];
+        };
+        TelemetryProblem: {
+            /**
+             * @description `error`: uncaught. `api`: a failed or slow request to the server.
+             *     `playback`, `events`, `plugin`, `worker`: that part of the client.
+             * @enum {string}
+             */
+            kind: "error" | "api" | "playback" | "events" | "plugin" | "worker";
+            /** @enum {string} */
+            level: "error" | "warn" | "info";
+            /** Format: date-time */
+            at: string;
+            message: string;
+            stack?: string;
+            /** @description How often it happened in a row. */
+            count?: number;
+            traceId?: components["schemas"]["TraceId"];
+            spanId?: components["schemas"]["SpanId"];
+            details?: components["schemas"]["TelemetryProblemDetails"];
+        };
+        TelemetryProblemDetails: {
+            method?: string;
+            /** @description The path of this document, such as `/api/media/{token}`. */
+            route?: string;
+            /** @description HTTP status; 0 when there was no answer. */
+            status?: number;
+            /** @description The server's error code. */
+            code?: string;
+            durationMs?: number;
+            mediaId?: string;
+            /** @description Code of the audio element's MediaError. */
+            mediaError?: number;
+            networkState?: number;
+            readyState?: number;
+            /** @description Seconds into the track. */
+            position?: number;
+            attempt?: number;
+            pluginId?: string;
+            pluginVersion?: string;
+        };
+        /** @description One request to the server, as the client saw it. */
+        TelemetrySpan: {
+            traceId: components["schemas"]["TraceId"];
+            spanId: components["schemas"]["SpanId"];
+            /** @enum {string} */
+            method: "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE";
+            /** @description The path of this document, such as `/api/media/{token}`. */
+            route: string;
+            /** Format: date-time */
+            startedAt: string;
+            durationMs: number;
+            /** @description HTTP status; 0 when there was no answer. */
+            status: number;
         };
     };
     responses: {
@@ -3346,6 +3453,104 @@ export interface operations {
             401: components["responses"]["ApiUnauthorized"];
             403: components["responses"]["UploadForbidden"];
             500: components["responses"]["ApiInternalError"];
+        };
+    };
+    getTelemetryStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Whether telemetry is on. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TelemetryStatus"];
+                };
+            };
+            401: components["responses"]["ApiUnauthorized"];
+        };
+    };
+    createTelemetryReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TelemetryReport"];
+            };
+        };
+        responses: {
+            /** @description The report was accepted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ApiBadRequest"];
+            401: components["responses"]["ApiUnauthorized"];
+            /** @description Telemetry is off. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "TELEMETRY_DISABLED",
+                     *         "message": "Telemetry is off"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The report is larger than 64 KB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "REPORT_TOO_LARGE",
+                     *         "message": "The report is too large"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The account sent too many reports. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the next report. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "TOO_MANY_REPORTS",
+                     *         "message": "Too many reports"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getVersion: {

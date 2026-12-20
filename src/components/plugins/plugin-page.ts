@@ -12,6 +12,7 @@ import {
 import { ServiceConsumer } from '../../services/service-consumer';
 import { pluginIcon } from '../icons/plugin';
 import '../loading-indicator/loading-indicator';
+import { telemetry } from '../../services/telemetry';
 
 /** A valid custom element name, as the plugin's page element must be. */
 const ELEMENT_NAME = /^[a-z][a-z0-9-]*-[a-z0-9-]*$/;
@@ -135,6 +136,7 @@ export class PluginPage extends LitElement {
     } catch (error) {
       if (request !== this.request) return;
       console.error(`Plugin page ${this.route} failed to load:`, error);
+      telemetry.plugin('Plugin page failed to load', error, { id: match.id });
       this.view = {
         kind: 'error',
         message: 'This page of the plugin failed to load.',

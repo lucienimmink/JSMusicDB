@@ -1,5 +1,6 @@
 import type { PlayerService } from '../services/player-service';
 import type { UpdateService } from '../services/update-service';
+import { telemetry } from '../services/telemetry';
 
 /** How often a running app asks the server for a new service worker. */
 export const UPDATE_CHECK_INTERVAL = 60 * 60 * 1000;
@@ -193,7 +194,13 @@ export async function initPwaUpdates(
         }
       });
     },
-    onRegisterError: error =>
-      console.error('Service worker registration failed', error),
+    onRegisterError: error => {
+      console.error('Service worker registration failed', error);
+      telemetry.problem({
+        kind: 'worker',
+        message: `Service worker registration failed: ${error}`,
+        error,
+      });
+    },
   });
 }

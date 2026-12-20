@@ -1,6 +1,7 @@
 import { createNodeMp3StreamClient } from './client';
 import type { components } from './generated/schema.js';
 import { normalizeApiError, NodeMp3StreamNetworkError } from './errors';
+import { telemetry } from '../../services/telemetry';
 
 export type RsaPublicKey = components['schemas']['RsaPublicKey'];
 export type CreateMediaRequest = components['schemas']['CreateMediaRequest'];
@@ -133,6 +134,7 @@ export const createMediaResource = async (
   if (data.url.includes(`?${'jwt'}=`) || data.url.includes(`&${'jwt'}=`)) {
     throw new Error('node-mp3stream returned a JWT in the media URL');
   }
+  telemetry.mediaCreated(data, response);
   return data;
 };
 

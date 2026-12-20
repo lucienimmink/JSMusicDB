@@ -75,6 +75,7 @@ import * as lit from './lit-exports.js';
 import { toPluginAlbum, toPluginArtist, toPluginTrack } from './convert.js';
 import { sanitize } from './sanitize.js';
 import { createEqualizer } from './equalizer.js';
+import { telemetry } from '../services/telemetry';
 
 const storage = () => createStore('jsmusicdb-plugin-storage', 'storage');
 const PROGRESS_INTERVAL = 1000;
@@ -574,6 +575,7 @@ export async function createHost(
           } catch (error) {
             if (controller.signal.aborted) return;
             console.error(`${manifest.name}: the dialog failed`, error);
+            telemetry.plugin('Plugin dialog failed', error, manifest);
             element.content.textContent = 'This could not be shown.';
           }
         })();

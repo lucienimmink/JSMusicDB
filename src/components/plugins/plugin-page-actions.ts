@@ -8,6 +8,7 @@ import { ServiceConsumer } from '../../services/service-consumer';
 import type { PluginAlbum, PluginArtist } from '../../plugins/api.js';
 import { pluginIcon } from '../icons/plugin';
 import { ToastEvent } from '../toast/toast-event';
+import { telemetry } from '../../services/telemetry';
 
 type Subject = PluginArtist | PluginAlbum;
 
@@ -149,6 +150,7 @@ export class PluginPageActions extends LitElement {
         } catch (error) {
           if (!controller.signal.aborted) {
             console.error(`${item.title} failed:`, error);
+            telemetry.plugin(`${item.title} failed`, error);
           }
           show = false;
         }
@@ -171,6 +173,7 @@ export class PluginPageActions extends LitElement {
       await run();
     } catch (error) {
       console.error(`${title} failed:`, error);
+      telemetry.plugin(`${title} failed`, error);
       this.dispatchEvent(new ToastEvent(`${title} failed`));
     }
   }

@@ -2,6 +2,7 @@ import createClient, { type Middleware } from 'openapi-typesafe-fetch';
 import type { paths } from './generated/schema.js';
 import { getJwt } from './auth';
 import { refreshAccessToken } from './token-refresh';
+import { telemetry, type ApiCall } from '../../services/telemetry';
 
 export interface NodeMp3StreamClientOptions {
   baseUrl: string;
@@ -47,6 +48,27 @@ export const createNodeMp3StreamClient = ({
     },
   };
 
-  client.use(authMiddleware);
+  const calls = new WeakMap<Request, ApiCall>();
+  const telemetryMiddleware: Middleware = {
+    onRequest({ request, schemaPath }) {
+      const call = telemetry.startCall(baseUrl, request.method, schemaPath);
+      if (!call) return;
+      calls.set(request, call);
+      if (call.traceparent)
+        request.headers.set('traceparent', call.traceparent);
+      return request;
+    },
+    onResponse({ request, response }) {
+      const call = calls.get(request);
+      if (call) telemetry.endCall(call, response);
+    },
+    onError({ request, error }) {
+      const call = calls.get(request);
+      if (call) telemetry.endCall(call, undefined, error);
+    },
+  };
+
+  // The first one sees a response last: after a refreshed token's second try.
+  client.use(telemetryMiddleware, authMiddleware);
   return client;
 };

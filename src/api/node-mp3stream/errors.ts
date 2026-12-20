@@ -43,12 +43,14 @@ export const normalizeApiError = async (
     }
   }
 
-  const code =
-    typeof details === 'object' &&
-    details !== null &&
-    'code' in details &&
-    typeof details.code === 'string'
-      ? details.code
-      : undefined;
-  return new NodeMp3StreamApiError(fallback, response.status, code, details);
+  // The server answers `{ error: { code, message } }`.
+  const body = details as
+    { code?: unknown; error?: { code?: unknown } } | null | undefined;
+  const code = body?.error?.code ?? body?.code;
+  return new NodeMp3StreamApiError(
+    fallback,
+    response.status,
+    typeof code === 'string' ? code : undefined,
+    details,
+  );
 };

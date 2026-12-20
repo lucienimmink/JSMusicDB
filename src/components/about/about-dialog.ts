@@ -3,6 +3,7 @@ import { customElement, state } from 'lit/decorators.js';
 import boxedList from '../../styles/boxed-list';
 import dialog from '../../styles/dialog';
 import dialogRows from '../../styles/dialog-rows';
+import { telemetry } from '../../services/telemetry';
 import { getServer, getVersion } from '../../utils/node-mp3stream';
 import { chevronLeftIcon } from '../icons/chevron-left';
 import { chevronRightIcon } from '../icons/chevron-right';
@@ -38,6 +39,8 @@ export class AboutDialog extends AppDialog {
   private server: string | null = null;
   @state()
   private serverVersion: string | undefined;
+  @state()
+  private reportsProblems = false;
 
   static styles = [
     boxedList,
@@ -131,6 +134,9 @@ export class AboutDialog extends AppDialog {
     this.page = null;
     await this.showModal();
     void this._loadServer();
+    void telemetry
+      .check()
+      .then(() => (this.reportsProblems = telemetry.isEnabled));
   }
   private async _loadServer() {
     this.server = (await getServer()) || null;
@@ -247,6 +253,10 @@ export class AboutDialog extends AppDialog {
               this.server ? this.serverVersion : 'Not connected',
             )}
             ${this._property('Server', this.server || 'Not connected')}
+            ${this._property(
+              'Problem reports',
+              this.reportsProblems ? 'Sent to this server' : 'Off',
+            )}
           </dl>
         </section>`;
     }
