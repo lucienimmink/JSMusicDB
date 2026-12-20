@@ -1,5 +1,6 @@
 import { getJwt } from './auth';
 import { refreshAccessToken } from './token-refresh';
+import { telemetry } from '../../services/telemetry';
 import type { components } from './generated/schema.js';
 
 const RECONNECT_DELAY_MS = 3000;
@@ -86,6 +87,7 @@ export class NodeMp3StreamEventSource {
 
   private abortController = new AbortController();
   private closed = false;
+  private lostAt?: number;
 
   constructor(private readonly server: string) {
     void this.open();
@@ -124,16 +126,24 @@ export class NodeMp3StreamEventSource {
           }
         }
         if (!response.ok || !response.body) {
+          telemetry.problem({
+            kind: 'events',
+            message: `Event stream refused: ${response.status}`,
+            details: { status: response.status },
+          });
           this.onerror?.(new Event('error'));
           return;
         }
 
+        this.reportBack();
         this.onopen?.(new Event('open'));
         await this.consume(response.body);
         if (this.closed) return;
+        this.reportLost('closed by the server');
         this.onerror?.(new Event('error'));
-      } catch {
+      } catch (error) {
         if (this.closed) return;
+        this.reportLost(error instanceof Error ? error.message : String(error));
         this.onerror?.(new Event('error'));
       }
 
@@ -141,6 +151,28 @@ export class NodeMp3StreamEventSource {
         await new Promise(resolve => setTimeout(resolve, RECONNECT_DELAY_MS));
       }
     }
+  }
+
+  /** Once: not for every time it fails to come back. */
+  private reportLost(reason: string) {
+    if (this.lostAt !== undefined) return;
+    this.lostAt = Date.now();
+    telemetry.problem({
+      kind: 'events',
+      level: 'warn',
+      message: `Event stream lost: ${reason}`,
+    });
+  }
+
+  private reportBack() {
+    if (this.lostAt === undefined) return;
+    telemetry.problem({
+      kind: 'events',
+      level: 'info',
+      message: 'Event stream is back',
+      details: { durationMs: Date.now() - this.lostAt },
+    });
+    this.lostAt = undefined;
   }
 
   private async consume(body: ReadableStream<Uint8Array>) {

@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Problems in the app can be followed in Grafana, together with what the server
+  did ([plan](OBSERVABILITY-PLAN.md)). When node-mp3stream sends its telemetry to
+  a collector, the app reports uncaught errors, failed and slow requests, playback
+  that stalls or fails, lost event streams, and plugins that break. Each is linked
+  to the request it is about. The reports go to your own server only, without
+  tokens, media addresses or usage statistics, though an error can name a track
+  or file. About → Troubleshooting says whether it is on. Without such a server,
+  nothing is sent.
+
 ### Changed
 
 - What a plugin shows over the art on Now playing, such as lyrics, is in a
@@ -19,6 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   plugins too. On phones they go on on the next line; the last ones were cut
   off. Plugins' buttons have the same corners as the app's, and on the artist
   page and in Browse they sit closer together.
+- Errors from the server carry its error code; it was looked for in the wrong
+  place.
 
 ## [4.12.0] - 2026-12-20
 

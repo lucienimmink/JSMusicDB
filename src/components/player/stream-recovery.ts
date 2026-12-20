@@ -1,3 +1,4 @@
+import { telemetry } from '../../services/telemetry';
 import { getServer } from '../../utils/node-mp3stream';
 import type { Track } from '../musicdb';
 import { isLocalTrack } from '../musicdb/local';
@@ -125,6 +126,14 @@ export class StreamRecovery {
     this.recoveries++;
     this.recovering = true;
     const position = Math.max(player.currentTime, host.lastPosition());
+    const details = { attempt: this.recoveries, position };
+    telemetry.playback(
+      player.error
+        ? 'Audio failed; loading it again'
+        : 'Audio stalled; loading it again',
+      player,
+      { level: 'warn', ...details },
+    );
     try {
       const server = await getServer();
       if (!server) throw new Error('No node-mp3stream server configured');
@@ -143,6 +152,10 @@ export class StreamRecovery {
       if (generation !== host.generation()) return;
       player.currentTime = position;
       if (host.shouldResume()) await player.play();
+      telemetry.playback('Audio plays again', player, {
+        level: 'info',
+        ...details,
+      });
     } catch (error) {
       if (generation === host.generation()) host.fail(error);
     } finally {

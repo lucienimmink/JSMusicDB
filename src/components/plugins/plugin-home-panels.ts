@@ -13,6 +13,7 @@ import type { HomePanelLink } from '../../plugins/api.js';
 import type { PluginService } from '../../services/plugin-service';
 import { ServiceConsumer } from '../../services/service-consumer';
 import { PanelRoom } from './panel-room';
+import { telemetry } from '../../services/telemetry';
 
 interface Panel {
   key: string;
@@ -135,6 +136,7 @@ export class PluginHomePanels extends LitElement {
         await render(panel.container, panel.controller.signal);
       } catch (error) {
         console.error(`Home panel ${key} failed:`, error);
+        telemetry.plugin(`Home panel ${key} failed`, error);
         panel.container.replaceChildren();
       }
       panel.pending = false;

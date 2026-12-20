@@ -31,6 +31,7 @@ import { PluginDeviceState, saveList, savedList } from './plugins/device-state';
 import { ScrobbleHold } from './plugins/scrobble-hold';
 import { message, type PluginEntry, type PluginStatus } from './plugins/types';
 import { TypedEventTarget } from './typed-event-target';
+import { telemetry } from './telemetry';
 
 export type { PageActionPoint } from './plugins/contributions';
 export { matchPage, parsePluginRoute, pluginRoute } from './plugins/routes';
@@ -329,6 +330,10 @@ export class PluginService extends TypedEventTarget<PluginServiceEvents> {
       running.events.dispatchEvent(new CustomEvent('ready', { detail: {} }));
     } catch (error) {
       console.error(`Plugin ${id} failed to load:`, error);
+      telemetry.plugin('Plugin failed to load', error, {
+        id,
+        version: entry.plugin.manifest.version,
+      });
       if (this.running.get(id) === running) {
         await this.deactivate(id);
         entry.status = 'failed';
@@ -358,6 +363,7 @@ export class PluginService extends TypedEventTarget<PluginServiceEvents> {
       await running.module?.deactivate?.();
     } catch (error) {
       console.error(`Plugin ${id} failed to deactivate:`, error);
+      telemetry.plugin('Plugin failed to deactivate', error, { id });
     }
     const entry = this.entries.get(id);
     if (entry && (entry.status === 'active' || entry.status === 'loading')) {

@@ -1,3 +1,4 @@
+import './services/catch-errors';
 import { LitElement, html, nothing } from 'lit';
 import { customElement, query, state } from 'lit/decorators.js';
 import { provide } from '@lit/context';
@@ -77,6 +78,8 @@ import {
   type SettingChange,
 } from './services/settings-service';
 import { UpdateService, updateService } from './services/update-service';
+import { telemetry } from './services/telemetry';
+import { telemetryTransport } from './api/node-mp3stream/telemetry-transport';
 import type { Routes } from '@lit-labs/router';
 import type { NowPlaying } from './components/now-playing/now-playing';
 
@@ -409,6 +412,7 @@ export class LitMusicdb extends LitElement {
   private async _init() {
     this._initServiceWorkerRefresh();
     void initPwaUpdates(this.player, this.updates);
+    void telemetry.start(telemetryTransport);
     void this._getTheme();
     await Promise.all([
       this._initLastFM(),
@@ -589,6 +593,7 @@ export class LitMusicdb extends LitElement {
   private async _accountChanged(account: Account) {
     switch (account) {
       case 'mp3stream':
+        void telemetry.accountChanged();
         await this._initToken();
         if (this.hasToken) await this._loadCollection();
         // another server, or none: its own plugins

@@ -71,6 +71,7 @@ import { renderPlayer } from './player-view';
 import { PositionStore } from './position-store';
 import { sendScrobble, shouldScrobble } from './scrobbling';
 import { StreamRecovery } from './stream-recovery';
+import { telemetry } from '../../services/telemetry';
 import {
   continuesInto,
   pastEnd,
@@ -454,6 +455,7 @@ export class Album extends LitElement {
   }
   private _handlePlaybackError(error: unknown) {
     console.error(error);
+    telemetry.playback('Playback failed', this.audioElement, { error });
     this.shouldResumePlayback = false;
     this.hasErrorWhilePlaying = true;
     this.playback.value?.setError(true);

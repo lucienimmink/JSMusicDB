@@ -7,6 +7,7 @@ import boxedList from '../../styles/boxed-list';
 import buttons from '../../styles/buttons';
 import smallMuted from '../../styles/small-muted';
 import type { PanelRenderer } from '../../plugins/api.js';
+import { telemetry } from '../../services/telemetry';
 
 interface Shown {
   key: string;
@@ -150,6 +151,7 @@ export class PluginOverlay extends LitElement {
       } catch (error) {
         if (controller.signal.aborted) return;
         console.error(`Overlay ${key} failed:`, error);
+        telemetry.plugin(`Overlay ${key} failed`, error);
         this.failed = true;
       }
     })();
