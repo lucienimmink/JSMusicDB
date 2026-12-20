@@ -76,7 +76,7 @@ does the same for any plugin folder, into `dist-plugins/`. Allowed files are `.j
   routes (`/plugins/{id}/…`), its custom element names and its storage.
 - `version`: a semantic version. Upload a new version to update a plugin.
 - `jsmusicdb`: the versions of JSMusicDB the plugin works with, such as
-  `^4.7`. The plugin API's version is always the app's own version (`4.15.1`
+  `^4.7`. The plugin API's version is always the app's own version (`4.16.0`
   now), so name the release that added what the plugin uses. The app skips a
   plugin whose range does not include its version and says so in
   Preferences.

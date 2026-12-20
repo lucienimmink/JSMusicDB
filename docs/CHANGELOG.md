@@ -7,12 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.16.0] - 2026-12-20
+
 ### Added
 
 - Paste a playlist is back, as a plugin: an entry on the playlists page that
   makes a playlist of pasted text. One track per line, as a website, a text
-  file or an M3U or PLS playlist has them, such as `Artist - Title` or `Title
-by Artist`. It shows which lines are not in your collection.
+  file or an M3U or PLS playlist has them, such as `Artist - Title` or
+  `Title by Artist`. It shows which lines are not in your collection.
 - For plugins: `host.playlistSources` adds an entry to the sidebar of the
   playlists page, with a form of its own and the playlist it makes under it.
   See [PLUGINS.md](PLUGINS.md#playlist-sources-hostplaylistsources).
@@ -1450,7 +1452,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v4.15.1...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v4.16.0...HEAD
+[4.16.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.15.1...v4.16.0
 [4.15.1]: https://github.com/lucienimmink/JSMusicDB/compare/v4.15.0...v4.15.1
 [4.15.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.14.0...v4.15.0
 [4.14.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.13.0...v4.14.0
