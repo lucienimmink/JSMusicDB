@@ -304,9 +304,15 @@ host.nowPlayingOverlays.setHidden('lyrics', true); // and false
   such as a lookup only then, not while nobody sees it.
 - One overlay is open at a time. The app remembers which on the device, so it
   is still open for the next track and the next visit. Escape closes it.
-- `container` covers the art, not the controls, and scrolls when its content
-  is higher. It has no background: draw one if your text needs it. Swipes and
-  clicks on it do not change the track or open the large art.
+- `container` covers the art, not the controls, and scrolls when its content is
+  higher. Swipes and clicks on it do not change the track or open the large art.
+- Since API 4.13 the app draws the panel around it: the margin, the rounded
+  corners and frosted glass that text reads on over any cover. Draw no
+  background of your own.
+- Only a message, such as _No lyrics for this track_? Put the attribute
+  `data-message` on the element you draw in `container`: the panel is then as
+  small as the message, and the art stays in sight. `data-message="loading"`
+  waits a moment before it shows, for an answer that is mostly there at once.
 - To scroll in it, use `scrollTo()` on your own element. `scrollIntoView()`
   also moves the page around it.
 - Its shadow root has `host.styles` `buttons`, `boxedList` and `smallMuted`.

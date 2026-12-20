@@ -24,7 +24,9 @@ const OWN_ESCAPE = 'dialog[open], [popover], input, textarea, select';
  * on Now playing. Its plugin renders into it once each time it opens; its
  * signal aborts when it closes, the page goes or the plugin stops. Escape
  * closes it. Swipes and clicks on it are its own: they neither change the
- * track nor open the large art.
+ * track nor open the large art. The app draws the panel around what the
+ * plugin draws; with `data-message` on that, the panel is only as large as a
+ * message, and the art stays in sight.
  */
 @customElement('plugin-overlay')
 export class PluginOverlay extends LitElement {
@@ -42,21 +44,55 @@ export class PluginOverlay extends LitElement {
       :host {
         display: none;
       }
+      /* the margin of the panel, as that of the controls below it */
       :host([open]) {
         display: block;
+        box-sizing: border-box;
+        padding: 0.5rem;
+      }
+      /* a panel of frosted glass, as the controls. The layer under the glass
+         dims the art, so text reads on any cover */
+      .plugin-overlay,
+      .failed {
+        box-sizing: border-box;
+        border-radius: var(--radius-large);
+        color: var(--text-color);
+        background:
+          var(--panel-info-background),
+          color-mix(in srgb, var(--background) 60%, transparent);
+        backdrop-filter: blur(24px) saturate(1.5);
+        box-shadow: 0 2px 8px rgb(0 0 0 / 0.2);
       }
       .plugin-overlay {
-        box-sizing: border-box;
         height: 100%;
         overflow-y: auto;
         overscroll-behavior: contain;
+        /* nothing drawn yet */
+        &:empty {
+          display: none;
+        }
       }
+      /* only a message: at the bottom, with the art in sight */
+      .plugin-overlay:has(> [data-message]),
       .failed {
-        display: grid;
-        place-items: center;
-        margin: 0;
-        height: 100%;
-        background: var(--background-seethrough);
+        position: absolute;
+        inset-inline: 1rem;
+        bottom: 1rem;
+        width: fit-content;
+        height: auto;
+        max-height: calc(100% - 2rem);
+        margin: 0 auto;
+        padding: 0.5rem 1rem;
+        text-align: center;
+      }
+      /* an answer is mostly there before this would show */
+      .plugin-overlay:has(> [data-message='loading']) {
+        animation: appear 0.2s 0.6s both;
+      }
+      @keyframes appear {
+        from {
+          opacity: 0;
+        }
       }
     `,
   ];

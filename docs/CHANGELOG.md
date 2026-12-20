@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- What a plugin shows over the art on Now playing, such as lyrics, is in a
+  panel of the app's own: rounded, with a margin, in frosted glass. Plugins no
+  longer draw a background; see [PLUGINS.md](PLUGINS.md).
+
 ### Fixed
 
 - The buttons on the album page are evenly spaced and equally high, those of

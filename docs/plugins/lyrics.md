@@ -2,7 +2,7 @@
 
 **Status:** built as a plugin, in the
 [jsmusicdb-plugins](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/lyrics)
-repository, for JSMusicDB 4.12 and newer. This page is the design it started
+repository, for JSMusicDB 4.13 and newer. This page is the design it started
 from; the [plan](../LYRICS-PLUGIN-PLAN.md) says where it differs, and its README
 how it works now. Not built: lyrics from the server, word timings, and lyrics
 in the album art overlay.
