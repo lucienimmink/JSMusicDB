@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The visualisation on Now playing is the app's own, in place of
+  audiomotion-analyzer. The classic LEDs are green, yellow or red by their
+  height, without shades in between, and those that are off show dimly; the
+  reflection under them is gone. It stops drawing while the music is paused.
+
 ## [4.14.0] - 2026-12-20
 
 ### Added
