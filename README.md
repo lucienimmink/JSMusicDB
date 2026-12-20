@@ -8,7 +8,7 @@
 
 ## Why JSMusicDB
 
-- **Your music, your server.** Stream your own files in full quality, FLAC included, with ReplayGain (measured for you where an album has none) and automatic recovery when a stream stalls. Your sign-in stays with your own server; JSMusicDB never stores it.
+- **Your music, your server.** Stream your own files in full quality, FLAC included, with ReplayGain (measured for you where an album has none), no pause between tracks and automatic recovery when a stream stalls. Your sign-in stays with your own server; JSMusicDB never stores it.
 - **Made for browsing.** Tabs for Home, Artists, Albums and Playlists, with the page using the full width of the window and the player floating above it. Group albums by name or year, browse in columns with artists, albums and tracks side by side, or search with Ctrl+F. Albums get large artwork from MusicBrainz, fanart.tv, Deezer and more, and the accent colour follows the album that is playing.
 - **Sound the way you like it.** A parametric equalizer with presets, imported from AutoEQ or Equalizer APO, and a balance control. Plugins can add presets of their own.
 - **A now playing screen to leave open.** Large or compact album art, in light, dark or system theme, with a spectrum analyser, classic LEDs, a spectrogram or VU meters behind it from [plugins](docs/plugins/README.md), or a visualizer you build yourself.

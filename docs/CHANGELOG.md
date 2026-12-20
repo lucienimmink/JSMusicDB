@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.15.1] - 2026-12-20
+
 ### Changed
 
 - The next track starts the moment the one before it ends, without a pause: it
@@ -1438,7 +1440,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v4.15.0...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v4.15.1...HEAD
+[4.15.1]: https://github.com/lucienimmink/JSMusicDB/compare/v4.15.0...v4.15.1
 [4.15.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.14.0...v4.15.0
 [4.14.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.13.0...v4.14.0
 [4.13.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.12.0...v4.13.0
