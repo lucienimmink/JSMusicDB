@@ -12,7 +12,7 @@ import { ToastEvent } from '../toast/toast-event';
 type Subject = PluginArtist | PluginAlbum;
 
 /**
- * The `artistActions` and `albumActions` extension points: a round button
+ * The `artistActions` and `albumActions` extension points: an icon button
  * per action of a running plugin, for the artist or album the page shows.
  * A button only shows once its plugin says it has something for this
  * subject (`available`), and fades in then, so nothing shifts while the
@@ -56,12 +56,16 @@ export class PluginPageActions extends LitElement {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 36px;
-        height: 36px;
+        box-sizing: border-box;
+        /* as high as a button with text: a line, its padding and border */
+        height: calc(2.25rem + 2px);
+        aspect-ratio: 1;
         padding: 0;
-        border-radius: 999px;
-        vertical-align: middle;
         animation: fade-in 0.2s ease-out;
+        /* the page around it sets the gap */
+        & + .btn {
+          margin: 0;
+        }
       }
       .plugin-icon,
       svg {

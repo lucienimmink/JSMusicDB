@@ -313,7 +313,7 @@ host.nowPlayingOverlays.setHidden('lyrics', true); // and false
 
 ### Artist and album page buttons: `host.artistActions`, `host.albumActions`
 
-Since API 4.7. A round button on the artist page, under its title, or on
+Since API 4.7. An icon button on the artist page, under its title, or on
 the album page, next to _Queue album_. In Browse, the same buttons sit next
 to the artist's name above the albums and next to the album's name above
 the tracks:

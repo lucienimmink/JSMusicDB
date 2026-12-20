@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The buttons on the album page are evenly spaced and equally high, those of
+  plugins too. On phones they go on on the next line; the last ones were cut
+  off. Plugins' buttons have the same corners as the app's, and on the artist
+  page and in Browse they sit closer together.
+
 ## [4.12.0] - 2026-12-20
 
 ### Added

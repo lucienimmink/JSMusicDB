@@ -134,7 +134,7 @@ export class AlbumDetails extends LitElement {
     this.dispatchEvent(new AlbumArtEvent(isDefault ? null : e.detail.art));
   }
   private _renderButtons() {
-    return html`<h4>
+    return html`<div class="actions">
       <button
         class="btn btn-primary"
         data-testid="play-album"
@@ -157,7 +157,7 @@ export class AlbumDetails extends LitElement {
         point="albumActions"
         .subject=${this.pluginSubject}
       ></plugin-page-actions>
-    </h4>`;
+    </div>`;
   }
   private _renderDetails() {
     return html`<div class="details">

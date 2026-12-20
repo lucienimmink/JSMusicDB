@@ -99,8 +99,20 @@ export default css`
   h4 {
     font-size: 1rem;
     text-overflow: unset;
-    & + h4 {
-      margin-top: 0.3rem;
+    span {
+      display: none;
+    }
+  }
+  /* play, queue and what plugins add: one gap between all of them, on a
+     next line where they do not fit */
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+    .btn {
+      margin: 0;
     }
     span {
       display: none;
@@ -182,8 +194,12 @@ export default css`
       span {
         display: inline;
       }
-      & + h4 {
-        height: 2.5rem;
+    }
+    .actions {
+      animation: h4-text;
+      height: 2.5rem;
+      span {
+        display: inline;
       }
     }
     :host * {
