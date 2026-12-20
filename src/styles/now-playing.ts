@@ -310,15 +310,31 @@ export default css`
   plugin-actions {
     display: contents;
   }
-  .plugin-icon {
-    display: inline-block;
-    width: 24px;
-    aspect-ratio: 1;
-    background: currentColor;
-    mask: var(--plugin-icon) center / contain no-repeat;
+  /* a plugin's overlay, such as lyrics: over the art, above the controls */
+  plugin-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
   }
   .controls-meta .plugin-icon {
     width: 16px;
+  }
+  /* on narrow screens all but play and the playlist's button are in a menu */
+  now-playing-menu {
+    display: none;
+  }
+  @media (max-width: 767.98px) {
+    .btn:not(.play, .btn-toggle),
+    upload-action {
+      display: none;
+    }
+    /* play in the middle */
+    .controls {
+      padding-inline-end: 0;
+    }
+    now-playing-menu {
+      display: inline-flex;
+    }
   }
   .controls-meta {
     justify-content: flex-end;
@@ -500,6 +516,13 @@ export default css`
         position: absolute;
         inset-block: 0;
         right: 0;
+      }
+      /* above the glass panel with the art and the title */
+      plugin-overlay {
+        bottom: calc(
+          var(--small-art-size) + 2 * var(--small-art-padding) +
+            var(--small-art-panel-bottom)
+        );
       }
       .current-album-art {
         height: var(--small-art-size);

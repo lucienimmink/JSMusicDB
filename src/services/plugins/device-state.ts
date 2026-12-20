@@ -5,12 +5,14 @@ import { HISTORY_PLUGIN, migrateHistory } from './migrate-history';
 
 /**
  * What this device keeps about plugins, apart from the server: which are
- * turned off here, their settings, and the list it saw last.
+ * turned off here, their settings, the overlay that is open on Now playing,
+ * and the list it saw last.
  */
 const store = () => createStore('jsmusicdb-plugins', 'state');
 const DEVICE_OFF = 'device-off';
 const SETTINGS = 'settings';
 const LIST = 'list';
+const OVERLAY = 'overlay';
 /** Set once listening history's settings have moved to its plugin. */
 const HISTORY_MOVED = 'history-moved';
 
@@ -41,18 +43,22 @@ export const savedList = async () => {
 export class PluginDeviceState {
   private off = new Set<string>();
   private values: Values = {};
+  /** The key of the overlay that is open on Now playing. */
+  overlay: string | undefined;
   private loaded: Promise<void> | undefined;
 
   /** Reads the state once; later calls wait for that same read. */
   load() {
     return (this.loaded ??= (async () => {
       try {
-        const [off, values] = await Promise.all([
+        const [off, values, overlay] = await Promise.all([
           get<string[]>(DEVICE_OFF, store()),
           get<Values>(SETTINGS, store()),
+          get<string>(OVERLAY, store()),
         ]);
         this.off = new Set(off ?? []);
         this.values = values ?? {};
+        this.overlay = overlay;
       } catch (error) {
         console.error('Unable to read plugin state:', error);
         return;
@@ -88,6 +94,16 @@ export class PluginDeviceState {
     if (on) this.off.delete(id);
     else this.off.add(id);
     await set(DEVICE_OFF, [...this.off], store());
+  }
+
+  /** Takes effect at once; that it cannot be kept only shows next time. */
+  async setOverlay(key: string | undefined) {
+    this.overlay = key;
+    try {
+      await set(OVERLAY, key, store());
+    } catch (error) {
+      console.warn('Unable to remember the open overlay:', error);
+    }
   }
 
   /** The value set here for a setting, if any. */

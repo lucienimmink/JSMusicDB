@@ -23,6 +23,8 @@ export interface PlayerEvents {
   'track-change': PlayerTrackUpdate;
   /** The player scrobbled the track to Last.fm and/or ListenBrainz. */
   scrobble: { track: PlayerTrack; loved: boolean; listenedAt: number };
+  /** The audio went to another position in the track, in seconds. */
+  seek: { position: number };
   'shuffle-change': { isShuffled: boolean };
   'error-change': { hasError: boolean };
   'active-change': { active: boolean };
@@ -41,6 +43,8 @@ export interface PlayerController {
   next(): void;
   setPosition(seconds: number): void;
   toggleShuffle(): void;
+  /** Where the audio is in the track, in seconds, when it has any. */
+  currentTime?(): number | undefined;
   /** The current track's details changed: show them, and its art. */
   refreshTrack?(): void;
   /** Plays `replacement` in place of `track`, from the same position. */
@@ -68,6 +72,14 @@ export class PlayerService extends TypedEventTarget<PlayerEvents> {
   }
   get currentTrack() {
     return this._currentTrack;
+  }
+  /**
+   * Where the audio is in the track at this moment, in seconds. The track's
+   * own `position` is updated with the audio's events, a few times a second,
+   * and published once a second.
+   */
+  get currentTime() {
+    return this.controller?.currentTime?.();
   }
   get audioSource() {
     return this._audioSource;
@@ -154,6 +166,9 @@ export class PlayerService extends TypedEventTarget<PlayerEvents> {
     listenedAt = Math.floor(Date.now() / 1000),
   ) {
     this.emit('scrobble', { track, loved, listenedAt });
+  }
+  publishSeek(position: number) {
+    this.emit('seek', { position });
   }
   setAudioSource(source: MediaElementAudioSourceNode | undefined) {
     this._audioSource = source;

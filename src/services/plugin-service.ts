@@ -442,6 +442,25 @@ export class PluginService extends TypedEventTarget<PluginServiceEvents> {
   nowPlayingActions() {
     return this.contributions.nowPlayingActions();
   }
+  nowPlayingOverlays() {
+    return this.contributions.nowPlayingOverlays();
+  }
+  /**
+   * The overlay that shows on Now playing. The one that was open stays the
+   * choice while its plugin is loading, hides it or is turned off.
+   */
+  openOverlay() {
+    const key = this.device.overlay;
+    return key === undefined
+      ? undefined
+      : this.nowPlayingOverlays().find(({ item }) => item.key === key);
+  }
+  /** Shows an overlay, by its key, in place of any other; or none. */
+  setOverlay(key: string | undefined) {
+    const saved = this.device.setOverlay(key);
+    this.emit('change', {});
+    return saved;
+  }
   pageActions<P extends PageActionPoint>(point: P) {
     return this.contributions.pageActions(point);
   }

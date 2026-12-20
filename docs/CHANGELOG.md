@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- For plugins, so that there can be one for lyrics
+  ([plan](LYRICS-PLUGIN-PLAN.md)). All of it is described in
+  [PLUGINS.md](PLUGINS.md):
+  - Overlays over the art on Now playing, with a button there and on the
+    player bar that shows and hides them.
+  - `host.player.currentTime()` is exact. It could be a second behind.
+  - A `seek` event.
+
 ### Removed
 
 - Listening history, with its page, _This week_ on the home page and its
@@ -19,6 +29,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- On narrow screens, Now playing and the player bar have a ⋯ menu with the
+  previous and next track, love, shuffle and what plugins add. Play/pause
+  stays a button, and so do the playlist's button on Now playing and the close
+  button on the bar. Love and shuffle were missing from the bar there.
 - The address of a plugin that is not there says why, and who can add it.
 
 ### Fixed

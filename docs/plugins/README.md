@@ -14,7 +14,7 @@ in [PLUGINS.md](../PLUGINS.md).
 | [Webhook scrobbler](webhook-scrobbler.md) | Sends every scrobble to a URL of your own as JSON.                                             | [Built](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/webhook-scrobbler)                                   |
 | [Starter](starter.md)                     | A page, a home panel, a button, settings and storage, to copy from.                            | [Built](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/starter); example                                    |
 | [Hello world](hello-world.md)             | The smallest plugin, to start your own from.                                                   | [Built](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/hello-world); example                                |
-| [Lyrics](lyrics.md)                       | The lyrics of the playing track over the album art, karaoke style when timed.                  | Planned ([plan](../LYRICS-PLUGIN-PLAN.md))                                                                                       |
+| [Lyrics](lyrics.md)                       | The lyrics of the playing track over the album art, karaoke style when timed.                  | [Built](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/lyrics) for 4.12 ([plan](../LYRICS-PLUGIN-PLAN.md))  |
 
 The built plugins are in the [jsmusicdb-plugins](https://github.com/lucienimmink/jsmusicdb-plugins)
 repository.

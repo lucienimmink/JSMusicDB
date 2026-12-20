@@ -135,17 +135,25 @@ export default css`
     padding-inline-end: 0;
     .btn {
       width: 40px;
-      svg {
+      svg,
+      .plugin-icon {
         width: 20px;
       }
       &.play {
         width: 48px;
       }
+      /* on narrow screens these are in the menu */
       &.lg-up {
         display: none;
         @media (min-width: 768px) {
           display: flex;
         }
+      }
+    }
+    now-playing-menu {
+      --menu-button-size: 40px;
+      @media (min-width: 768px) {
+        display: none;
       }
     }
   }
@@ -158,12 +166,16 @@ export default css`
       gap: 8px;
       .btn {
         width: 44px;
-        svg {
+        svg,
+        .plugin-icon {
           width: 22px;
         }
         &.play {
           width: 52px;
         }
+      }
+      now-playing-menu {
+        --menu-button-size: 44px;
       }
     }
   }

@@ -19,6 +19,11 @@ export const uploadable = (playlist: Playlist | null | undefined) =>
       )
     : [];
 
+export const showUpload = async (playlist: Playlist | null | undefined) => {
+  const { showUploadDialog } = await import('./upload-dialog');
+  showUploadDialog(playlist?.tracks ?? []);
+};
+
 /**
  * _Upload to collection_ for a dropped playlist: shown only to an account
  * that may upload, while some of its tracks were not uploaded.
@@ -58,14 +63,12 @@ export class UploadAction extends LitElement {
     super.disconnectedCallback();
   }
 
-  private async _upload() {
-    const { showUploadDialog } = await import('./upload-dialog');
-    showUploadDialog(this.playlist?.tracks ?? []);
-  }
+  private readonly _upload = () => showUpload(this.playlist);
 
   render() {
-    if (!uploadService.canUpload || !uploadable(this.playlist).length)
+    if (!uploadService.canUpload || !uploadable(this.playlist).length) {
       return nothing;
+    }
     return this.compact
       ? html`<button
           class="btn"

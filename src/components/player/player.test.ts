@@ -82,6 +82,34 @@ describe('lit-player position updates', () => {
   });
 });
 
+describe('lit-player current time', () => {
+  it('is where the audio is now, from the start of the track', () => {
+    const { player, at } = playing();
+    expect(player._currentTime()).toBeUndefined();
+    player.audioElement.src = 'https://music.example/a.flac';
+    at(3);
+    player.audioElement.currentTime = 3.6;
+    expect(player._currentTime()).toBe(3.6);
+    player.track = { ...player.track, segment: { start: 2, end: 10 } };
+    expect(player._currentTime()).toBeCloseTo(1.6);
+  });
+
+  it('tells of a seek, not of playing on', () => {
+    const { player, at } = playing();
+    const seeks: number[] = [];
+    player.playback.value.on('seek', ({ position }: { position: number }) =>
+      seeks.push(position),
+    );
+    Object.assign(player.audioElement, { src: 'a.flac', paused: true });
+    at(1);
+    at(2);
+    expect(seeks).toEqual([]);
+    player.audioElement.currentTime = 90;
+    player._onseeked();
+    expect(seeks).toEqual([90]);
+  });
+});
+
 describe('lit-player opened for files dropped', () => {
   it('has the playlist ready, without playing it or closing again', async () => {
     const player = document.createElement('lit-player') as any;

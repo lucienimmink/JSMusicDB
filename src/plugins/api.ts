@@ -99,6 +99,8 @@ export interface PlayerEvents {
   scrobble: { track: PluginTrack; loved: boolean; listenedAt: number };
   /** The playback position, at most once a second. In seconds. */
   progress: { position: number; duration: number };
+  /** The playing track went to another position, in seconds. */
+  seek: { position: number };
 }
 
 /** Listening, as on the app's own services. Returns a function to stop. */
@@ -112,7 +114,10 @@ export interface PluginPlayer {
   on: On<PlayerEvents>;
   readonly state: PlaybackState;
   currentTrack(): PluginTrack | undefined;
-  /** The position of the playing track, in seconds. */
+  /**
+   * The position of the playing track, in seconds: where the audio is now,
+   * not where the last `progress` was.
+   */
   currentTime(): number;
   play(): void;
   pause(): void;
@@ -166,8 +171,8 @@ export interface PluginPage {
 }
 
 /**
- * Renders a home panel into `container`. `signal` aborts when the panel is
- * taken off the page; render again the next time.
+ * Renders a home panel, or an overlay on Now playing, into `container`.
+ * `signal` aborts when it is taken off the page; render again the next time.
  */
 export type PanelRenderer = (
   container: HTMLElement,
@@ -443,6 +448,17 @@ export interface PluginHost {
   nowPlayingActions: {
     define(id: string, action: PluginAction): void;
     /** Hides or shows the button, such as when there is nothing to show. */
+    setHidden(id: string, hidden: boolean): void;
+  };
+  /**
+   * Overlays over the art on Now playing, such as lyrics. The app draws the
+   * button that shows and hides each, on Now playing and on the player bar,
+   * and remembers which one is open. Only ids in the manifest.
+   */
+  nowPlayingOverlays: {
+    /** `render` is called each time the overlay opens. */
+    define(id: string, render: PanelRenderer): void;
+    /** Hides or shows the overlay with its buttons. */
     setHidden(id: string, hidden: boolean): void;
   };
   /** Buttons on the artist page. Only ids in the manifest. */

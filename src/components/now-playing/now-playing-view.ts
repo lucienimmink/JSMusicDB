@@ -17,7 +17,10 @@ import { randomIcon } from '../icons/random';
 import { renderSeekBar } from '../player/seek-bar';
 import { numbersTracks, renderTrackInList } from '../track/track-in-list-view';
 import './../track/track.js';
+import './now-playing-menu';
 import '../plugins/plugin-actions';
+import '../plugins/plugin-overlay';
+import '../plugins/plugin-overlay-buttons';
 import '../drop/upload-action';
 import type { Track } from '../musicdb';
 import { localArtUrl } from '../../utils/drop/art';
@@ -230,7 +233,18 @@ const renderMetaControls = (player: PlayingViewModel) => html`
           ></upload-action>`
         : nothing
     }
+    <plugin-overlay-buttons></plugin-overlay-buttons>
     <plugin-actions></plugin-actions>
+    <now-playing-menu
+      data-swipe-ignore
+      .loved=${!!player.track.isLoved}
+      .shuffled=${player.isShuffled}
+      .playlist=${player.playlist}
+      .onPrevious=${player.onPrevious}
+      .onNext=${player.onNext}
+      .onToggleLoved=${player.onToggleLoved}
+      .onToggleShuffle=${player.onToggleShuffle}
+    ></now-playing-menu>
   </div>
 `;
 
@@ -253,6 +267,7 @@ const renderTop = (player: PlayingViewModel) => html`
     >
       <div id="visualisation" class="${player.hasCanvas ? 'active' : ''}"></div>
       ${renderArtStrip(player)} ${renderFloatingText(player, player.track)}
+      <plugin-overlay data-swipe-ignore></plugin-overlay>
     </div>
     ${
       player.hasError
