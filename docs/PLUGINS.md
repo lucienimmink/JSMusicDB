@@ -391,9 +391,10 @@ several, as variants of its look.
 - `container` covers all of the page behind the art and the controls. It is a
   size container: `100cqw` and `100cqh` are its width and height. It is hidden
   from screen readers, and clicks go through it.
-- To stay clear of what lies over it, use `--visualizer-art`, the width of the
-  art in the middle (`0px` with smaller album art), and `--visualizer-bottom`,
-  the height of what is at the bottom.
+- Fill all of it: the controls are on frosted glass, and what you draw shines
+  through. Only keep what has to be read, such as a scale, clear of what lies over
+  it: `--visualizer-art` is the width of the art in the middle (`0px` with smaller
+  album art), and `--visualizer-bottom` the height of what is at the bottom.
 - Its shadow root has no `host.styles`. For styles that only your visualizer
   gets, use `container.attachShadow()`.
 
