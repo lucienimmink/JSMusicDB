@@ -235,6 +235,35 @@ export type VisualizerRenderer = (
   visualizer: PluginVisualizer,
 ) => void | Promise<void>;
 
+/** A playlist that a playlist source shows (PluginPlaylistSource.show). */
+export interface PluginPlaylist {
+  name: string;
+  /** Track ids, in order. Unknown ids are left out. */
+  tracks: readonly string[];
+}
+
+/** What a playlist source draws with, on the playlists page. */
+export interface PluginPlaylistSource {
+  /** Aborts when the user goes to another playlist, or the plugin stops. */
+  readonly signal: AbortSignal;
+  /**
+   * Shows these tracks under what the source drew, as the page shows its
+   * own playlists: a click on one plays the playlist from there. Without any
+   * that are in the collection, it shows none. Resolves with how many of the
+   * tracks are in the collection.
+   */
+  show(playlist: PluginPlaylist): Promise<number>;
+}
+
+/**
+ * Renders a playlist source into `container`, each time the user chooses
+ * it on the playlists page.
+ */
+export type PlaylistSourceRenderer = (
+  container: HTMLElement,
+  source: PluginPlaylistSource,
+) => void | Promise<void>;
+
 /** A link at the end of a home panel's heading, to more of the same. */
 export interface HomePanelLink {
   /** A path in the app, such as `/plugins/history`. */
@@ -527,6 +556,17 @@ export interface PluginHost {
   nowPlayingVisualizers: {
     /** `render` is called each time the visualizer shows. */
     define(id: string, render: VisualizerRenderer): void;
+  };
+  /**
+   * Entries in the sidebar of the playlists page, such as a way to make a
+   * playlist. The app draws the entry and the heading; the source draws
+   * the rest and shows the playlist it made. Only ids in the manifest.
+   */
+  playlistSources: {
+    /** `render` is called each time the user chooses the entry. */
+    define(id: string, render: PlaylistSourceRenderer): void;
+    /** Hides or shows the entry. */
+    setHidden(id: string, hidden: boolean): void;
   };
   /** Buttons on the artist page. Only ids in the manifest. */
   artistActions: PluginPageActions<PluginArtist>;

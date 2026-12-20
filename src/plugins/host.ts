@@ -320,6 +320,7 @@ export async function createHost(
       | 'nowPlayingActions'
       | 'nowPlayingOverlays'
       | 'nowPlayingVisualizers'
+      | 'playlistSources'
       | 'settingsPages'
       | PageActionPoint,
     item: string,
@@ -544,6 +545,19 @@ export async function createHost(
       define(visualizer, render) {
         declared('nowPlayingVisualizers', visualizer);
         register(registry => registry.visualizers.set(visualizer, render));
+      },
+    },
+    playlistSources: {
+      define(source, render) {
+        declared('playlistSources', source);
+        register(registry => registry.playlistSources.set(source, render));
+      },
+      setHidden(source, hidden) {
+        declared('playlistSources', source);
+        const key = `playlistSources:${source}`;
+        register(registry =>
+          hidden ? registry.hidden.add(key) : registry.hidden.delete(key),
+        );
       },
     },
     artistActions: pageActions<PluginArtist>('artistActions'),

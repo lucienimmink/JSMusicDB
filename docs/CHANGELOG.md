@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Paste a playlist is back, as a plugin: an entry on the playlists page that
+  makes a playlist of pasted text. One track per line, as a website, a text
+  file or an M3U or PLS playlist has them, such as `Artist - Title` or `Title
+by Artist`. It shows which lines are not in your collection.
+- For plugins: `host.playlistSources` adds an entry to the sidebar of the
+  playlists page, with a form of its own and the playlist it makes under it.
+  See [PLUGINS.md](PLUGINS.md#playlist-sources-hostplaylistsources).
+
 ## [4.15.1] - 2026-12-20
 
 ### Changed
