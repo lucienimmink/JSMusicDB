@@ -435,6 +435,12 @@ two copies.
 with the page blurred behind it. Use it only where the content behind matters:
 the player, and the panels over album art on the now playing screen.
 
+The panel of a plugin's overlay on Now playing is the app's, in
+[`plugin-overlay.ts`](../src/components/plugins/plugin-overlay.ts): 0.5rem clear
+of the edges and of the controls, with a layer under the glass that dims the
+art, so that its text reads on any cover. With only a message it is as small as
+that, at the bottom of the art.
+
 ### Empty states
 
 When a list has nothing to show, say what to do in one short sentence,

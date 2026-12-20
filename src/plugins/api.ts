@@ -453,7 +453,9 @@ export interface PluginHost {
   /**
    * Overlays over the art on Now playing, such as lyrics. The app draws the
    * button that shows and hides each, on Now playing and on the player bar,
-   * and remembers which one is open. Only ids in the manifest.
+   * and remembers which one is open. It also draws the panel around it:
+   * `data-message` on the element you draw makes that as small as a message.
+   * Only ids in the manifest.
    */
   nowPlayingOverlays: {
     /** `render` is called each time the overlay opens. */
