@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.14.0] - 2026-12-20
+
 ### Added
 
 - Problems in the app can be followed in Grafana, together with what the server
@@ -16,7 +18,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to the request it is about. The reports go to your own server only, without
   tokens, media addresses or usage statistics, though an error can name a track
   or file. About → Troubleshooting says whether it is on. Without such a server,
-  nothing is sent.
+  nothing is sent. This needs node-mp3stream 6.3.0.
+
+### Fixed
+
+- Errors from the server carry its error code; it was looked for in the wrong
+  place.
+
+## [4.13.0] - 2026-12-20
 
 ### Changed
 
@@ -30,8 +39,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   plugins too. On phones they go on on the next line; the last ones were cut
   off. Plugins' buttons have the same corners as the app's, and on the artist
   page and in Browse they sit closer together.
-- Errors from the server carry its error code; it was looked for in the wrong
-  place.
 
 ## [4.12.0] - 2026-12-20
 
@@ -1395,7 +1402,9 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v4.12.0...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v4.14.0...HEAD
+[4.14.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.13.0...v4.14.0
+[4.13.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.12.0...v4.13.0
 [4.12.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.11.0...v4.12.0
 [4.11.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.10.3...v4.11.0
 [4.10.3]: https://github.com/lucienimmink/JSMusicDB/compare/v4.10.2...v4.10.3

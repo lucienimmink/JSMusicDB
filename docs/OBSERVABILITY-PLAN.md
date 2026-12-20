@@ -1,6 +1,6 @@
 # Plan: end-to-end observability
 
-Status: all three parts are built, not released yet.
+Status: done, in JSMusicDB 4.14.0 and node-mp3stream 6.3.0.
 
 ## Goal
 
