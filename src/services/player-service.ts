@@ -112,6 +112,14 @@ export class PlayerService extends TypedEventTarget<PlayerEvents> {
     else this.pending = 'start';
     this._setActive(true);
   }
+  /**
+   * Shows the player, which resumes the current playlist where it was, at
+   * the stored position: as the app starts. A start or load asked for
+   * already goes first.
+   */
+  resumeCurrentPlaylist() {
+    this._setActive(true);
+  }
   /** As startCurrentPlaylist, but it waits for Play. */
   loadCurrentPlaylist() {
     if (this.controller) this.controller.loadCurrentPlaylist?.();

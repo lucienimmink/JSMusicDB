@@ -118,6 +118,17 @@ describe('PlayerService', () => {
     expect(player.takePending()).toBeUndefined();
   });
 
+  it('resumes by showing the player, which then plays where it was', () => {
+    const player = new PlayerService();
+    const controller = createController();
+    player.attachController(controller, new AbortController().signal);
+    player.resumeCurrentPlaylist();
+    expect(player.active).toBe(true);
+    // the player resumes by itself: no start from the beginning
+    expect(controller.startCurrentPlaylist).not.toHaveBeenCalled();
+    expect(player.takePending()).toBeUndefined();
+  });
+
   it('publishes typed state notifications and keeps the latest state', () => {
     const player = new PlayerService();
     const updates: unknown[] = [];
