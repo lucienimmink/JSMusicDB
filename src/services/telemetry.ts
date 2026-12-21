@@ -1,3 +1,4 @@
+import { whenIdle } from '../utils/idle-preload';
 import type {
   ApiCall,
   AudioState,
@@ -24,13 +25,6 @@ export const isAbort = (error: unknown) =>
 
 export const describe = (error: unknown) =>
   error instanceof Error ? `${error.name}: ${error.message}` : String(error);
-
-const whenIdle = () =>
-  new Promise<void>(resolve =>
-    'requestIdleCallback' in window
-      ? requestIdleCallback(() => resolve(), { timeout: IDLE_TIMEOUT })
-      : setTimeout(resolve, 1000),
-  );
 
 /**
  * What goes wrong in the app, for the server's telemetry: see
@@ -79,7 +73,7 @@ export class TelemetryFront {
 
   /** Starts sending, once the app has started, if the server wants it. */
   async start(transport: TelemetryTransport, signal?: AbortSignal) {
-    await whenIdle();
+    await whenIdle(IDLE_TIMEOUT);
     await (await this.load())?.start(transport, signal);
   }
 

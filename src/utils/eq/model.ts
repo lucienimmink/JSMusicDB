@@ -4,6 +4,7 @@
  * means for each are those of Equalizer APO (shelves: midpoint frequency and
  * Q, as APO's LSC/HSC that AutoEQ writes).
  */
+import { FLAT_PRESET_ID, flatPreset } from './defaults';
 
 export const BAND_TYPES = [
   'peak',
@@ -54,15 +55,7 @@ export const EQ_LIMITS = {
 /** The range a new band is placed in, and the graph shows. */
 export const AUDIBLE = { min: 20, max: 20_000 } as const;
 
-export const FLAT_PRESET_ID = 'flat';
-
-export const flatPreset = (): EqPreset => ({
-  id: FLAT_PRESET_ID,
-  name: 'Flat',
-  autoPreamp: true,
-  preamp: 0,
-  bands: [],
-});
+export { DEFAULT_EQ_SETTINGS, FLAT_PRESET_ID, flatPreset } from './defaults';
 
 const GAIN_TYPES: ReadonlySet<BandType> = new Set([
   'peak',
@@ -146,12 +139,6 @@ export interface EqSettings {
   activePresetId: string;
   presets: EqPreset[];
 }
-
-export const DEFAULT_EQ_SETTINGS: Readonly<EqSettings> = {
-  enabled: false,
-  activePresetId: FLAT_PRESET_ID,
-  presets: [flatPreset()],
-};
 
 /** A preset from anything, or undefined when it has no id or name. */
 export const sanitizePreset = (input: unknown): EqPreset | undefined => {

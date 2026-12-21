@@ -1,5 +1,4 @@
 import { playerService } from '../services/player-service';
-import { readHandles } from './drop/files';
 
 /**
  * What the app was opened with, as an installed app: a shortcut of its
@@ -14,8 +13,9 @@ export const launchQueue = () => {
   window.launchQueue.setConsumer(launchParams => {
     if (launchParams.files?.length) {
       const handles = [...launchParams.files];
-      void Promise.all([readHandles(handles), import('./drop/drop')]).then(
-        ([source, drop]) => drop.playDrop(source),
+      void Promise.all([import('./drop/files'), import('./drop/drop')]).then(
+        async ([files, drop]) =>
+          drop.playDrop(await files.readHandles(handles)),
       );
     }
     if (launchParams.targetURL) {

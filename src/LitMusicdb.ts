@@ -39,8 +39,7 @@ import {
   viewFor,
   type ViewId,
 } from './utils/views';
-import { preloadWhenIdle } from './utils/idle-preload';
-import { initPwaUpdates } from './utils/pwa-update';
+import { preloadWhenIdle, whenIdle } from './utils/idle-preload';
 import { AlbumArtEvent } from './components/album/album-art-event';
 import {
   clearAccentArt,
@@ -86,6 +85,9 @@ import type { NowPlaying } from './components/now-playing/now-playing';
 const systemDarkMode = window.matchMedia('(prefers-color-scheme: dark)');
 
 const isSearch = (route = '') => route.startsWith('/search/');
+
+/** How long the app may keep looking for updates waiting, at most, in ms. */
+const PWA_UPDATES_AFTER = 5000;
 
 /** The sign-in steps, in the order the set-up shows them. */
 const SETUP_STEPS = {
@@ -413,7 +415,10 @@ export class LitMusicdb extends LitElement {
   }
   private async _init() {
     this._initServiceWorkerRefresh();
-    void initPwaUpdates(this.player, this.updates);
+    // updates are looked for once the app has started
+    void whenIdle(PWA_UPDATES_AFTER)
+      .then(() => import('./utils/pwa-update'))
+      .then(({ initPwaUpdates }) => initPwaUpdates(this.player, this.updates));
     void telemetry.start(telemetryTransport);
     void this._getTheme();
     await Promise.all([

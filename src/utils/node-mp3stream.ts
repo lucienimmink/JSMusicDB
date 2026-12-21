@@ -15,7 +15,6 @@ import {
   resetServer,
   onSessionExpired,
 } from '../api/node-mp3stream';
-import { NodeMp3StreamEventSource } from '../api/node-mp3stream/events';
 import { sessionService } from '../services/session-service';
 
 export const MINIMALSTREAMVERSION = '6.0.0';
@@ -72,8 +71,11 @@ export const getRescan = async (server: string, jwt: string) => {
   await startLibraryScan(server);
 };
 
+/** The server's live updates; their code loads once they are asked for. */
 export const setupStream = async (server: string, jwt: string) => {
   void jwt;
+  const { NodeMp3StreamEventSource } =
+    await import('../api/node-mp3stream/events');
   return new NodeMp3StreamEventSource(server);
 };
 

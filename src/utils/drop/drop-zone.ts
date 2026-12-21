@@ -1,5 +1,5 @@
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
-import { carriesFiles, takeDrop } from './files';
+import { carriesFiles, takeDrop } from './take-drop';
 
 /** Whether a modal dialog is open, in the page or any shadow root in it. */
 const modalOpen = (root: Document | ShadowRoot): boolean => {

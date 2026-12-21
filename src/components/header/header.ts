@@ -22,17 +22,20 @@ import { searchIcon } from '../icons/search';
 import '../main-menu/albums-menu';
 import '../main-menu/main-menu';
 import '../view-switcher/view-switcher';
-import '../scan-progress/scan-progress';
 import { initScanPreview, type ScanPreview } from '../../utils/scan-preview';
 import musicdb from '../musicdb';
-import {
-  NodeMp3StreamEventSource,
-  parseLibraryScanProgressEvent,
-  parsePluginsChangedEvent,
-} from '../../api/node-mp3stream/events';
+import type { NodeMp3StreamEventSource } from '../../api/node-mp3stream/events';
 import './../app-link/app-link';
 import type { Album, Artist } from '../musicdb';
 import { artistName } from '../../utils/album-info';
+
+/**
+ * <scan-progress> shows only while the server scans or an upload runs: it is
+ * defined the first time it is needed. Lit sets its properties once it is.
+ */
+let scanProgressLoading: Promise<unknown> | undefined;
+const loadScanProgress = () =>
+  (scanProgressLoading ??= import('../scan-progress/scan-progress'));
 
 type ProgressConnection = {
   server: string;
@@ -227,7 +230,13 @@ export class Header extends LitElement {
     this.progressStream = undefined;
   }
   private async _sse({ server, jwt, generation }: ProgressConnection) {
-    const stream = await setupStream(server, jwt);
+    const [
+      stream,
+      { parseLibraryScanProgressEvent, parsePluginsChangedEvent },
+    ] = await Promise.all([
+      setupStream(server, jwt),
+      import('../../api/node-mp3stream/events'),
+    ]);
     if (!this._isCurrentProgressConnection(generation)) {
       stream.close();
       return;
@@ -314,6 +323,7 @@ export class Header extends LitElement {
      details, as GNOME Files shows a running operation. */
   private _renderReloading() {
     if (!this.isReloading) return nothing;
+    void loadScanProgress();
     const known = this.progress.endsWith('%');
     return html`<scan-progress
       .progress=${known ? this.progressInt : undefined}
@@ -324,6 +334,7 @@ export class Header extends LitElement {
     const upload = this.upload;
     // once saved, the scan's own ring takes over
     if (!upload || this.isReloading) return nothing;
+    void loadScanProgress();
     const percent = upload.total
       ? Math.min(100, Math.round((upload.done / upload.total) * 100))
       : undefined;
