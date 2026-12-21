@@ -109,9 +109,6 @@ export const dropName = (source: DropSource) =>
    Reading what was dropped
    --------------------------------------------------------------------- */
 
-/** What a drop holds, taken while the drop event lasts. */
-export type PendingDrop = Promise<DropSource>;
-
 const readEntryFile = (entry: FileSystemFileEntry) =>
   new Promise<File>((resolve, reject) => entry.file(resolve, reject));
 
@@ -177,32 +174,24 @@ export const readHandles = async (
 };
 
 /**
- * Takes what a drop holds. It must be called in the drop handler itself:
- * the browser empties the items once the handler returns. The reading
- * happens after, from the handles (Chromium, which can be saved and
- * restored) or else from the entries.
+ * Reads entries, as a drop gives them where there are no handles; or else
+ * the loose files, without their folders.
  */
-export const takeDrop = (transfer: DataTransfer): PendingDrop => {
-  const items = [...transfer.items].filter(item => item.kind === 'file');
-  if (items.length && items.every(item => item.getAsFileSystemHandle)) {
-    const handles = items.map(item => item.getAsFileSystemHandle!());
-    return Promise.all(handles).then(readHandles);
+export const readEntries = async (
+  entries: readonly (FileSystemEntry | null)[],
+  loose: readonly File[],
+): Promise<DropSource> => {
+  const files: DroppedFile[] = [];
+  const folders: string[] = [];
+  if (!entries.some(Boolean)) {
+    return { files: loose.map(file => ({ file, path: file.name })), folders };
   }
-  const entries = items.map(item => item.webkitGetAsEntry());
-  const loose = [...transfer.files];
-  return (async () => {
-    const files: DroppedFile[] = [];
-    const folders: string[] = [];
-    if (!entries.some(Boolean)) {
-      return { files: loose.map(file => ({ file, path: file.name })), folders };
-    }
-    for (const entry of entries) {
-      if (!entry) continue;
-      if (entry.isDirectory) folders.push(entry.name);
-      await walkEntry(entry, entry.name, files);
-    }
-    return { files, folders };
-  })();
+  for (const entry of entries) {
+    if (!entry) continue;
+    if (entry.isDirectory) folders.push(entry.name);
+    await walkEntry(entry, entry.name, files);
+  }
+  return { files, folders };
 };
 
 /** The files an <input type="file">, with or without webkitdirectory, gave. */
@@ -220,7 +209,3 @@ export const readFileList = (list: FileList | readonly File[]): DropSource => {
   ];
   return { files, folders };
 };
-
-/** Whether a drag carries files: text or links are left to the browser. */
-export const carriesFiles = (transfer: DataTransfer | null) =>
-  !!transfer && [...transfer.types].includes('Files');

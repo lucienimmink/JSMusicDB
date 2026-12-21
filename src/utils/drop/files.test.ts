@@ -1,15 +1,14 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
 import {
-  carriesFiles,
   classify,
   dropName,
   folderOf,
   naturalCompare,
   readFileList,
   readHandles,
-  takeDrop,
 } from './files';
+import { carriesFiles, takeDrop } from './take-drop';
 
 const file = (name: string, type = '', size = 1) =>
   new File([new Uint8Array(size)], name, { type });

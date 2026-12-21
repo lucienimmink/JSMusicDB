@@ -3,8 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const played = vi.hoisted(() => vi.fn());
 vi.mock('./drop', () => ({ playDrop: played }));
-vi.mock('./files', async importOriginal => ({
-  ...(await importOriginal<typeof import('./files')>()),
+vi.mock('./take-drop', async importOriginal => ({
+  ...(await importOriginal<typeof import('./take-drop')>()),
   takeDrop: async () => ({ files: [], folders: [] }),
 }));
 

@@ -1,5 +1,6 @@
 import { get, set } from 'idb-keyval';
-import { DEFAULT_EQ_SETTINGS, type EqSettings } from './eq/model';
+import { DEFAULT_EQ_SETTINGS } from './eq/defaults';
+import type { EqSettings } from './eq/model';
 
 const LAST_PARSED = 'last-parsed';
 const SETTINGS = 'settings';

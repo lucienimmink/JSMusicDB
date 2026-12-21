@@ -85,6 +85,17 @@ describe('<main-header>', () => {
       'scan-progress',
     ]);
     expect(root.querySelector('.end scan-progress')).toBeNull();
+    // defined once it is needed, with what was set before
+    await vi.waitFor(() =>
+      expect(customElements.get('scan-progress')).toBeDefined(),
+    );
+    const ring = root.querySelector('scan-progress') as HTMLElement & {
+      progress?: number;
+      updateComplete: Promise<boolean>;
+    };
+    await ring.updateComplete;
+    expect(ring.progress).toBe(42);
+    expect(ring.shadowRoot).not.toBeNull();
   });
 
   it('has a search button that toggles the search bar and shows its state', async () => {

@@ -1,7 +1,17 @@
 type Loader = () => unknown;
 
-const whenIdle = () =>
-  new Promise<void>(resolve => requestIdleCallback(() => resolve()));
+/**
+ * Resolves once the browser is idle, or after `timeout` ms at most. Without
+ * requestIdleCallback (Safari), after a second.
+ */
+export const whenIdle = (timeout?: number) =>
+  new Promise<void>(resolve => {
+    if ('requestIdleCallback' in globalThis) {
+      requestIdleCallback(() => resolve(), timeout ? { timeout } : undefined);
+    } else {
+      setTimeout(resolve, 1000);
+    }
+  });
 
 const prefersSavingData = () =>
   (navigator as Navigator & { connection?: { saveData?: boolean } }).connection

@@ -15,7 +15,6 @@ import { barsIcon } from '../icons/bars';
 import { computerIcon } from '../icons/computer';
 import { moonIcon } from '../icons/moon';
 import { sunIcon } from '../icons/sun';
-import { readFileList } from '../../utils/drop/files';
 import { getSettingByName, type Theme } from '../../utils/settings';
 import { ToastEvent } from '../toast/toast-event';
 import { PopoverMenu } from './popover-menu';
@@ -152,8 +151,10 @@ export class MainMenu extends PopoverMenu {
     const files = [...(input.files ?? [])];
     input.value = '';
     if (!files.length) return;
-    const source = readFileList(files);
-    void import('../../utils/drop/drop').then(drop => drop.playDrop(source));
+    void Promise.all([
+      import('../../utils/drop/files'),
+      import('../../utils/drop/drop'),
+    ]).then(([read, drop]) => drop.playDrop(read.readFileList(files)));
     this.button?.focus();
   }
 
