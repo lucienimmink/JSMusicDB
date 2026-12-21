@@ -104,6 +104,13 @@ const renderArtStrip = (player: PlayingViewModel) => {
   );
 };
 
+/** Enter and Space activate art that acts as a button, as they do a button. */
+const onActivate = (run: () => void) => (event: KeyboardEvent) => {
+  if (event.key !== 'Enter' && event.key !== ' ') return;
+  event.preventDefault();
+  run();
+};
+
 const renderArt = (
   player: PlayingViewModel,
   track: Track,
@@ -123,7 +130,12 @@ const renderArt = (
       .mbid=${track.album.mbid}
       .src=${localArtUrl(track)}
       part=${position === 'current' ? 'np-art' : nothing}
+      role=${position === 'current' ? 'button' : nothing}
+      tabindex=${position === 'current' ? '0' : nothing}
+      aria-label=${position === 'current' ? 'Show large album art' : nothing}
+      title=${position === 'current' ? 'Show large album art' : nothing}
       @click=${player.onOpenModal}
+      @keydown=${onActivate(player.onOpenModal)}
     ></album-art>
     ${
       position === 'current'
@@ -136,7 +148,12 @@ const renderArt = (
               .src=${localArtUrl(player.track)}
               dimension="${player.modalDimension}"
               visible="true"
+              role="button"
+              tabindex="0"
+              aria-label="Close large album art"
+              title="Close large album art"
               @click=${player.onCloseModal}
+              @keydown=${onActivate(player.onCloseModal)}
             ></album-art>
           </dialog>`
         : nothing
@@ -189,23 +206,36 @@ const renderTextDetails = (
 
 const renderMainControls = (player: PlayingViewModel) => html`
   <div class="controls">
-    <button class="btn" @click=${player.onPrevious} aria-label="previous track">
+    <button
+      class="btn"
+      @click=${player.onPrevious}
+      aria-label="Previous track"
+      title="Previous track"
+    >
       ${previousIcon}
     </button>
     <button
       class="btn play"
       @click=${player.onTogglePlayPause}
-      aria-label="play or pause"
+      aria-label=${player.track.isPlaying ? 'Pause' : 'Play'}
+      title=${player.track.isPlaying ? 'Pause' : 'Play'}
     >
       ${player.track.isPlaying ? pauseIcon : playIcon}
     </button>
-    <button class="btn" @click=${player.onNext} aria-label="next track">
+    <button
+      class="btn"
+      @click=${player.onNext}
+      aria-label="Next track"
+      title="Next track"
+    >
       ${nextIcon}
     </button>
     <button
       class="btn btn-toggle"
       @click=${player.onToggleView}
-      aria-label="show or hide playlist"
+      aria-label="Playlist"
+      aria-pressed=${String(player.isBottomShown)}
+      title="Playlist"
     >
       ${player.isBottomShown ? chevronDownIcon : chevronUpIcon}
     </button>
@@ -217,14 +247,17 @@ const renderMetaControls = (player: PlayingViewModel) => html`
     <button
       class="btn ${player.track.isLoved ? 'active' : ''}"
       @click=${player.onToggleLoved}
-      aria-label="love or unlove track"
+      aria-label=${player.track.isLoved ? 'Unlove track' : 'Love track'}
+      title=${player.track.isLoved ? 'Unlove track' : 'Love track'}
     >
       ${player.track.isLoved ? lovedHeartIcon : heartIcon}
     </button>
     <button
       class="btn ${player.isShuffled ? 'active' : ''}"
       @click=${player.onToggleShuffle}
-      aria-label="shuffle or unshuffle playlist"
+      aria-label="Shuffle"
+      aria-pressed=${String(player.isShuffled)}
+      title="Shuffle"
     >
       ${randomIcon}
     </button>

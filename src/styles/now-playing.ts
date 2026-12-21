@@ -32,6 +32,11 @@ export default css`
   .current-album-art:has(dialog[open]) > album-art {
     view-transition-name: none !important;
   }
+  /* the art acts as a button: inside, where an edge around it may be cut off */
+  album-art[role='button']:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -2px;
+  }
   dialog {
     border: 0;
     border-radius: var(--radius-large);

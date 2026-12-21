@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - With _Remember playlist_ on, the app resumes the track where it was again,
   instead of from its start. This broke in 4.1.0.
+- The buttons on the now playing page have tooltips, and the player's and the
+  now playing page's buttons have the same names, in sentence case: _Play_ or
+  _Pause_, _Love track_ or _Unlove track_, and _Shuffle_ and _Playlist_,
+  which screen readers announce as on or off.
+- The album art on the now playing page can be opened large, and closed
+  again, with the keyboard.
 
 ## [4.16.0] - 2026-12-20
 

@@ -57,40 +57,41 @@ const renderControls = (player: PlayerViewModel) => html`
     <button
       class="btn lg-up"
       @click=${player.onPrevious}
-      aria-label="previous track"
-      title="previous track"
+      aria-label="Previous track"
+      title="Previous track"
     >
       ${previousIcon}
     </button>
     <button
       class="btn play"
       @click=${player.onTogglePlayPause}
-      aria-label="${player.isPlaying ? 'pause' : 'play'} track"
-      title="${player.isPlaying ? 'pause' : 'play'} track"
+      aria-label=${player.isPlaying ? 'Pause' : 'Play'}
+      title=${player.isPlaying ? 'Pause' : 'Play'}
     >
       ${player.isPlaying ? pauseIcon : playIcon}
     </button>
     <button
       class="btn lg-up"
       @click=${player.onNext}
-      aria-label="next track"
-      title="next track"
+      aria-label="Next track"
+      title="Next track"
     >
       ${nextIcon}
     </button>
     <button
       class="btn lg-up ${player.isLoved ? 'active' : ''}"
       @click=${player.onToggleLoved}
-      aria-label="${player.isLoved ? 'un' : ''}love track"
-      title="${player.isLoved ? 'un' : ''}love track"
+      aria-label=${player.isLoved ? 'Unlove track' : 'Love track'}
+      title=${player.isLoved ? 'Unlove track' : 'Love track'}
     >
       ${player.isLoved ? lovedHeartIcon : heartIcon}
     </button>
     <button
       class="btn lg-up ${player.isShuffled ? 'active' : ''}"
       @click=${player.onToggleShuffled}
-      aria-label="${player.isShuffled ? 'un' : ''}shuffle playlist"
-      title="${player.isShuffled ? 'un' : ''}shuffle playlist"
+      aria-label="Shuffle"
+      aria-pressed=${String(player.isShuffled)}
+      title="Shuffle"
     >
       ${randomIcon}
     </button>
@@ -114,8 +115,8 @@ const renderClose = (player: PlayerViewModel) => html`
     <button
       class="btn"
       @click=${player.onClose}
-      aria-label="stop and close the player"
-      title="stop and close the player"
+      aria-label="Stop and close player"
+      title="Stop and close player"
     >
       ${timesIcon}
     </button>
