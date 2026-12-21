@@ -320,12 +320,13 @@ export default css`
   .controls-meta .plugin-icon {
     width: 16px;
   }
-  /* on narrow screens all but play and the playlist's button are in a menu */
+  /* on narrow screens all but play, previous, next and the playlist's button
+     are in a menu */
   now-playing-menu {
     display: none;
   }
   @media (max-width: 767.98px) {
-    .btn:not(.play, .btn-toggle),
+    .btn:not(.play, .step, .btn-toggle),
     upload-action {
       display: none;
     }

@@ -13,6 +13,7 @@ import { refreshUploadCapabilities } from '../../utils/drop/upload-capabilities'
 import type { Playlist } from '../../utils/player';
 import { showUpload, uploadable } from '../drop/upload-action';
 import { checkIcon } from '../icons/check';
+import { timesIcon } from '../icons/times';
 import { cloudUploadIcon } from '../icons/cloudUpload';
 import { heartIcon, lovedHeartIcon } from '../icons/heart';
 import { nextIcon } from '../icons/next';
@@ -27,8 +28,9 @@ import { runPluginAction } from '../plugins/run-action';
  * The menu of what plays now (view-more-symbolic), on Now playing and on the
  * player bar: everything but play/pause and the buttons of the place itself.
  * The styles around it show it on narrow screens, in place of the buttons.
- * With `player`, on the player bar, there is no room for a plugin's overlay:
- * its item opens Now playing with it.
+ * Now playing keeps its previous and next buttons there. With `player`, on
+ * the player bar, the menu has previous and next, and closing the player;
+ * there is no room for a plugin's overlay: its item opens Now playing with it.
  */
 @customElement('now-playing-menu')
 export class NowPlayingMenu extends PopoverMenu {
@@ -48,6 +50,9 @@ export class NowPlayingMenu extends PopoverMenu {
   onToggleLoved?: () => void;
   @property({ attribute: false })
   onToggleShuffle?: () => void;
+  /** On the player bar: stops playing and puts the player away. */
+  @property({ attribute: false })
+  onClose?: () => void;
 
   private readonly playback = new ServiceConsumer(this, playerContext);
   private readonly navigation = new ServiceConsumer(this, navigationContext);
@@ -179,9 +184,13 @@ export class NowPlayingMenu extends PopoverMenu {
         @toggle=${this._onToggle}
         @keydown=${this._onKeydown}
       >
-        ${this._item(previousIcon, 'Previous track', this.onPrevious)}
-        ${this._item(nextIcon, 'Next track', this.onNext)}
-        <div role="separator"></div>
+        ${
+          this.player
+            ? html`${this._item(previousIcon, 'Previous track', this.onPrevious)}
+                ${this._item(nextIcon, 'Next track', this.onNext)}
+                <div role="separator"></div>`
+            : nothing
+        }
         ${this._item(this.loved ? lovedHeartIcon : heartIcon, this.loved ? 'Unlove track' : 'Love track', this.onToggleLoved)}
         ${this._item(randomIcon, 'Shuffle', this.onToggleShuffle, this.shuffled)}
         ${
@@ -209,6 +218,12 @@ export class NowPlayingMenu extends PopoverMenu {
             runPluginAction(title, action, this.playback.value),
           ),
         )}
+        ${
+          this.player && this.onClose
+            ? html`<div role="separator"></div>
+                ${this._item(timesIcon, 'Stop and close player', this.onClose)}`
+            : nothing
+        }
       </div>
     `;
   }

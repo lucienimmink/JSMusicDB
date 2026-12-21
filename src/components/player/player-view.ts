@@ -105,11 +105,15 @@ const renderControls = (player: PlayerViewModel) => html`
       .onNext=${player.onNext}
       .onToggleLoved=${player.onToggleLoved}
       .onToggleShuffle=${player.onToggleShuffled}
+      .onClose=${player.onClose}
     ></now-playing-menu>
   </div>
 `;
 
-/** Stops playing and puts the player away; shown even after an error. */
+/**
+ * Stops playing and puts the player away. On narrow screens it is in the
+ * menu, but shown after an error, which has no menu.
+ */
 const renderClose = (player: PlayerViewModel) => html`
   <div class="controls close">
     <button
