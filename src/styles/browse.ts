@@ -360,7 +360,6 @@ export default css`
   }
   browse-playlist {
     height: 100%;
-    scroll-timeline: --undershoot block;
   }
 
   /* Three panes need a wide window: below the app's desktop breakpoint the
