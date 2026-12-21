@@ -781,6 +781,10 @@ A screenshot should only change when the app does, so you can spot a regression 
 
 Album art still comes from your server and the online sources.
 
+## App icon
+
+The app icon is drawn in `scripts/icons/`, in the style of GNOME's app icons, with the G clef of [Noto Music](https://fonts.google.com/noto/specimen/Noto+Music) (SIL Open Font License 1.1): `icon.svg` for the app, `icon-small.svg` for the 16 and 32 pixel favicons, with a fuller tile and an outlined clef, and `icon-maskable.svg` for the maskable icon, blue to its edges. After changing one, run `scripts/icons/render.sh` to render every icon in `public/assets/` from them, with their names and sizes as the app manifest and `index.html` expect. It needs Chromium and ImageMagick.
+
 ## Website
 
 The promotional website for JSMusicDB lives in `site-src/`: `index.html` and `site.css`, with the screenshots and icons taken straight from `public/assets/`. Everything works without JavaScript; a small inline script only adds previous/next navigation (buttons and arrow keys) to the screenshot viewer.

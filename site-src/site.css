@@ -312,11 +312,10 @@ section {
   place-items: center;
   width: 2rem;
   aspect-ratio: 1;
-  border-radius: 22%;
-  background: linear-gradient(160deg, #62a0ea, #1a5fb4);
-  box-shadow: var(--card-shadow);
+  /* the icon brings its own tile */
   img {
-    width: 85%;
+    width: 100%;
+    height: auto;
   }
 }
 .nav {
@@ -1211,7 +1210,6 @@ pre {
   gap: 1.25rem;
   .app-icon {
     width: 8rem;
-    border-radius: 28%;
     margin-bottom: 0.5rem;
   }
   p {
