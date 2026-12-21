@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   reading dropped files, checking for updates, the server's live updates and
   the scan progress. A waiting update is announced a few seconds after the app
   starts.
+- A new app icon in the style of GNOME's: the white treble clef on a blue
+  rounded square. A simpler version of it is the favicon.
 
 ### Fixed
 
