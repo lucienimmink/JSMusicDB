@@ -1,6 +1,7 @@
 import { update } from 'idb-keyval';
 import type { components } from '../api/node-mp3stream/generated/schema.js';
 import { redact } from '../utils/redact';
+import { describe, isAbort } from './telemetry';
 
 export type TelemetryReport = components['schemas']['TelemetryReport'];
 type Problem = components['schemas']['TelemetryProblem'];
@@ -63,14 +64,22 @@ export interface ApiCall extends TraceRef {
   traceparent?: string;
 }
 
-interface ProblemInput {
+export interface ProblemInput {
   kind: Problem['kind'];
   level?: Problem['level'];
   message: string;
   error?: unknown;
   trace?: TraceRef;
   details?: Details;
+  /** When it happened, if not now. */
+  at?: string;
 }
+
+/** What a problem with playback tells of the audio element. */
+export type AudioState = Pick<
+  HTMLAudioElement,
+  'currentSrc' | 'currentTime' | 'networkState' | 'readyState' | 'error'
+>;
 
 interface StoredSession {
   appVersion: string;
@@ -90,18 +99,14 @@ const byteLength = (value: unknown) =>
 const clean = (text: string, length: number) =>
   redact(text.slice(0, 2 * length)).slice(0, length);
 
-const isAbort = (error: unknown) =>
-  error instanceof Error && error.name === 'AbortError';
-
-const describe = (error: unknown) =>
-  error instanceof Error ? `${error.name}: ${error.message}` : String(error);
-
 const tokenOf = (url: string) => url.split(/[?#]/)[0]!.split('/').at(-1) ?? '';
 
 /**
  * Remembers what goes wrong in the app, and sends it to the server the user is
  * signed in to, if that server has a telemetry collector. Until that is known
  * problems wait here; when it has none they are dropped, and nothing is sent.
+ * It loads after the app: the rest of the app uses `telemetry` (telemetry.ts),
+ * which passes on what happens before.
  */
 export class Telemetry {
   private readonly sessionId = randomHex(16);
@@ -125,35 +130,6 @@ export class Telemetry {
 
   get isEnabled() {
     return this.enabled === true;
-  }
-
-  /** Records what nothing else catches. Call it before anything can fail. */
-  listen(signal?: AbortSignal) {
-    window.addEventListener(
-      'error',
-      event => {
-        // a layout notice of the browser, not a failure
-        if (event.message?.startsWith('ResizeObserver loop')) return;
-        this.problem({
-          kind: 'error',
-          message: event.error ? describe(event.error) : event.message,
-          error: event.error,
-        });
-      },
-      { signal },
-    );
-    window.addEventListener(
-      'unhandledrejection',
-      ({ reason }) => {
-        if (isAbort(reason)) return;
-        this.problem({
-          kind: 'error',
-          message: `Unhandled rejection: ${describe(reason)}`,
-          error: reason,
-        });
-      },
-      { signal },
-    );
   }
 
   /** Starts sending, if the server wants to have it. */
@@ -216,13 +192,14 @@ export class Telemetry {
     error,
     trace,
     details,
+    at = new Date().toISOString(),
   }: ProblemInput) {
     if (this.enabled === false) return;
     const stack = error instanceof Error ? error.stack : undefined;
     const problem: Problem = {
       kind,
       level,
-      at: new Date().toISOString(),
+      at,
       message: clean(message || 'Unknown error', 500),
       ...(stack && { stack: clean(stack, 4000) }),
       ...(trace && { traceId: trace.traceId, spanId: trace.spanId }),
@@ -268,11 +245,20 @@ export class Telemetry {
     return call;
   }
 
-  /** `response` is undefined when there was no answer. */
-  endCall(call: ApiCall, response?: Response, error?: unknown) {
+  /**
+   * `response` is undefined when there was no answer. `body` is a copy of it
+   * to read, for when it may have been read by now.
+   */
+  endCall(
+    call: ApiCall,
+    response?: Response,
+    error?: unknown,
+    ended = performance.now(),
+    body = response,
+  ) {
     if (isAbort(error)) return;
     const { method, route, traceparent, traceId, spanId } = call;
-    const durationMs = Math.round(performance.now() - call.started);
+    const durationMs = Math.round(ended - call.started);
     const status = response?.status ?? 0;
     const trace = traceparent ? { traceId, spanId } : undefined;
     if (trace) {
@@ -309,7 +295,7 @@ export class Telemetry {
       status >= 500 ||
       (status >= 400 && this.isUnexpected(call, status))
     ) {
-      void errorCode(response).then(code =>
+      void errorCode(body ?? response).then(code =>
         report(
           status >= 500 ? 'error' : 'warn',
           `failed: ${status}${code ? ` ${code}` : ''}`,
@@ -341,12 +327,13 @@ export class Telemetry {
 
   playback(
     message: string,
-    audio: HTMLAudioElement | null,
+    audio: AudioState | null,
     {
       level,
       error,
       ...details
     }: { level?: Problem['level']; error?: unknown } & Details = {},
+    at?: string,
   ) {
     if (isAbort(error)) return;
     const media = audio?.currentSrc
@@ -357,6 +344,7 @@ export class Telemetry {
       level,
       message: error === undefined ? message : `${message}: ${describe(error)}`,
       error,
+      at,
       trace: media,
       details: {
         ...(media && { mediaId: media.mediaId }),
@@ -375,9 +363,11 @@ export class Telemetry {
     message: string,
     error: unknown,
     plugin: { id?: string; version?: string } = {},
+    at?: string,
   ) {
     this.problem({
       kind: 'plugin',
+      at,
       message: `${message}: ${describe(error)}`,
       error,
       details: {
@@ -545,5 +535,3 @@ const errorCode = async (response: Response): Promise<string | undefined> => {
     return undefined;
   }
 };
-
-export const telemetry = new Telemetry();

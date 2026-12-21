@@ -5,7 +5,7 @@ import {
   Telemetry,
   type SendResult,
   type TelemetryReport,
-} from './telemetry';
+} from './telemetry-core';
 
 const storage = vi.hoisted(() => new Map<string, unknown>());
 vi.mock('idb-keyval', () => ({
@@ -37,7 +37,6 @@ describe('telemetry', () => {
     };
     const controller = new AbortController();
     controllers.push(controller);
-    telemetry.listen(controller.signal);
     await telemetry.start(transport, controller.signal);
     return { telemetry, transport, reports };
   };
@@ -250,25 +249,5 @@ describe('telemetry', () => {
       problems: [{ message: 'before the crash' }],
     });
     expect(storage.get('problem-reports')).toEqual({});
-  });
-
-  it('catches what nothing else does', async () => {
-    const { telemetry, reports } = await setUp();
-    const error = new TypeError('x is not a function');
-    window.dispatchEvent(new ErrorEvent('error', { error }));
-    window.dispatchEvent(
-      new ErrorEvent('error', { message: 'ResizeObserver loop limit' }),
-    );
-    const rejected = (reason: unknown) =>
-      window.dispatchEvent(
-        Object.assign(new Event('unhandledrejection'), { reason }),
-      );
-    rejected(new DOMException('stop', 'AbortError'));
-    rejected(new Error('nobody listened'));
-    await telemetry.flush();
-    expect(reports[0]!.problems.map(({ message }) => message)).toEqual([
-      'TypeError: x is not a function',
-      'Unhandled rejection: Error: nobody listened',
-    ]);
   });
 });

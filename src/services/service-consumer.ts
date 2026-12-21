@@ -10,7 +10,10 @@ export class ServiceConsumer<T> implements ReactiveController {
   constructor(
     host: Host,
     context: Context<unknown, T>,
-    private readonly setup?: (service: T, signal: AbortSignal) => void,
+    private readonly setup?: (
+      service: NonNullable<T>,
+      signal: AbortSignal,
+    ) => void,
   ) {
     host.addController(this);
     this.consumer = new ContextConsumer(host, {
@@ -31,7 +34,9 @@ export class ServiceConsumer<T> implements ReactiveController {
 
   private connect(service: T) {
     this.abortController?.abort();
+    // a service the app loads later: there once it is provided
+    if (service === undefined) return;
     this.abortController = new AbortController();
-    this.setup?.(service, this.abortController.signal);
+    this.setup?.(service as NonNullable<T>, this.abortController.signal);
   }
 }
