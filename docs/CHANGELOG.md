@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.17.0] - 2026-12-21
+
 ### Changed
 
 - The app starts with less to download: about 36 kB less, 12 kB after
@@ -1476,7 +1478,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v4.16.0...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v4.17.0...HEAD
+[4.17.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.16.0...v4.17.0
 [4.16.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.15.1...v4.16.0
 [4.15.1]: https://github.com/lucienimmink/JSMusicDB/compare/v4.15.0...v4.15.1
 [4.15.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.14.0...v4.15.0
