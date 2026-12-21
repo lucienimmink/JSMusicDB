@@ -791,7 +791,7 @@ The icons are in `public/assets/icons/<version>/`, which is served as immutable 
 
 The promotional website for JSMusicDB lives in `site-src/`: `index.html` and `site.css`, with the screenshots and icons taken straight from `public/assets/`. Everything works without JavaScript; a small inline script only adds previous/next navigation (buttons and arrow keys) to the screenshot viewer.
 
-Run `pnpm site:build` to build it into `site/` (ignored by git). Copy that folder to the web server as-is. The build, done by `scripts/build-site.mjs` with Vite:
+Run `pnpm site:build` to build it into `site/` (ignored by git). Copy that folder to the web server as-is, or deploy it with `pnpm site:deploy`, which builds it and copies it to the root of the web share on the NAS, `smb://diskstation/web`: `W:\` on Windows, `/Volumes/web` on macOS, and on Linux the share as GNOME mounts it, which the script mounts with `gio` when it is not yet. `DEPLOY_ROOT` points it somewhere else. Other sites share that root, so `scripts/deploy-site.mjs` replaces only what `site/` has: first the new files in `css/`, `icons/` and `images/`, then `index.html`, `robots.txt` and `sitemap.xml`, and last the files in those folders that the site no longer uses. The page that is online keeps working until the new one is in place. The build, done by `scripts/build-site.mjs` with Vite:
 
 - copies only the images and icons the page uses, into `site/images/` and `site/icons/`,
 - minifies the stylesheet into `site/css/`,
