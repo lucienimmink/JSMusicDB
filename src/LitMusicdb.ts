@@ -395,7 +395,7 @@ export class LitMusicdb extends LitElement {
   }
   private async _resumePlaylist() {
     if (await getSettingByName('playliststate')) {
-      this.player.startCurrentPlaylist();
+      this.player.resumeCurrentPlaylist();
     }
   }
   private async _initLastFM() {

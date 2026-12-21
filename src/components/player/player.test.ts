@@ -110,6 +110,23 @@ describe('lit-player current time', () => {
   });
 });
 
+describe('lit-player as the app starts', () => {
+  it('resumes the track where it was', async () => {
+    const player = document.createElement('lit-player') as any;
+    const keyval = await import('idb-keyval');
+    vi.spyOn(keyval, 'get').mockImplementation(async (key: unknown) =>
+      key === 'current-time'
+        ? 83.5
+        : key === 'current-playlist'
+          ? { type: 'album', index: 0, tracks: [{ id: 'a' }] }
+          : undefined,
+    );
+    const play = vi.spyOn(player, '_play').mockResolvedValue(undefined);
+    await player._restore(undefined);
+    expect(play).toHaveBeenCalledExactlyOnceWith(83.5);
+  });
+});
+
 describe('lit-player opened for files dropped', () => {
   it('has the playlist ready, without playing it or closing again', async () => {
     const player = document.createElement('lit-player') as any;

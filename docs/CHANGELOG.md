@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- With _Remember playlist_ on, the app resumes the track where it was again,
+  instead of from its start. This broke in 4.1.0.
+
 ## [4.16.0] - 2026-12-20
 
 ### Added
