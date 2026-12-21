@@ -66,7 +66,7 @@ import {
   navigationService,
 } from './services/navigation-service';
 import { PlayerService, playerService } from './services/player-service';
-import { PluginService, pluginService } from './services/plugin-service';
+import type { PluginService } from './services/plugin-service';
 import {
   type Account,
   SessionService,
@@ -141,8 +141,10 @@ export class LitMusicdb extends LitElement {
   session: SessionService = sessionService;
   @provide({ context: updateContext })
   updates: UpdateService = updateService;
+  /** Undefined until the app is usable: see _loadPlugins(). */
   @provide({ context: pluginContext })
-  plugins: PluginService = pluginService;
+  plugins?: PluginService;
+  private pluginsLoading?: Promise<PluginService>;
 
   @state()
   showPlayer = false;
@@ -233,7 +235,8 @@ export class LitMusicdb extends LitElement {
       // loadPlugin('http://localhost:5174/') loads a plugin from its own
       // dev server, without uploading it
       Object.assign(window, {
-        loadPlugin: (url: string) => this.plugins.loadDev(url),
+        loadPlugin: async (url: string) =>
+          (await this._loadPlugins()).loadDev(url),
       });
     }
     this._init();
@@ -258,10 +261,6 @@ export class LitMusicdb extends LitElement {
       signal,
     });
     window.addEventListener('keydown', this._handleKeydown, { signal });
-    const syncPluginPages = () =>
-      (this.pluginPages = this.plugins.pages().length > 0);
-    syncPluginPages();
-    this.plugins.on('change', syncPluginPages, { signal });
     this.addEventListener(OpenTrackInfoEvent.eventName, this._openTrackInfo, {
       signal,
     });
@@ -431,7 +430,9 @@ export class LitMusicdb extends LitElement {
     this._changeUrl(window.location.pathname);
     this.loading = false;
     // plugins load once the app is usable, never before it
-    if (this.hasToken) void this.plugins.refresh();
+    void this._loadPlugins().then(plugins => {
+      if (this.hasToken) void plugins.refresh();
+    });
     void preloadWhenIdle([
       ...this.appRouter.routes.map(
         ({ enter }) =>
@@ -594,6 +595,23 @@ export class LitMusicdb extends LitElement {
       void this._updateAccent();
     }
   }
+  /**
+   * The plugin service, which is not in the app's first download: it loads
+   * once the app is usable, or when something needs it before then.
+   */
+  private _loadPlugins() {
+    this.pluginsLoading ??= import('./services/plugin-service').then(
+      ({ pluginService }) => {
+        const syncPluginPages = () =>
+          (this.pluginPages = pluginService.pages().length > 0);
+        syncPluginPages();
+        pluginService.on('change', syncPluginPages);
+        this.plugins = pluginService;
+        return pluginService;
+      },
+    );
+    return this.pluginsLoading;
+  }
   /** Follows a sign-in, skip, unlink or sign-out without reloading. */
   private async _accountChanged(account: Account) {
     switch (account) {
@@ -602,7 +620,7 @@ export class LitMusicdb extends LitElement {
         await this._initToken();
         if (this.hasToken) await this._loadCollection();
         // another server, or none: its own plugins
-        void this.plugins.refresh();
+        void this._loadPlugins().then(plugins => plugins.refresh());
         break;
       case 'lastfm':
         await this._initLastFM();

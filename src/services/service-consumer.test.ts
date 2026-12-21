@@ -95,6 +95,18 @@ describe('ServiceConsumer', () => {
     expect(element.playback.value).toBe(replacement);
   });
 
+  it('sets up once a service that loads later is provided', async () => {
+    const { root, element } = await mount<TrackStatus>('track-status-test');
+    // the provider had nothing yet when the consumer connected
+    root.provider.setValue(undefined as unknown as PlayerService);
+    expect(element.playback.value).toBeUndefined();
+
+    const loaded = new PlayerService();
+    root.provider.setValue(loaded);
+    loaded.publishTrackUpdate({ track: fakeTrack({ title: 'Sun King' }) });
+    expect(element.track?.title).toBe('Sun King');
+  });
+
   it('updates track rows from player notifications', async () => {
     const { element, player } = await mount<any>('track-in-list');
     element.track = { id: 'a', title: 'Here Comes the Sun', duration: 1000 };

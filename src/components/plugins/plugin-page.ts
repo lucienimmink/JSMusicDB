@@ -4,11 +4,8 @@ import buttons from '../../styles/buttons';
 import container from '../../styles/container';
 import statusPage from '../../styles/status-page';
 import { navigationContext, pluginContext } from '../../services/contexts';
-import {
-  matchPage,
-  parsePluginRoute,
-  type PluginService,
-} from '../../services/plugin-service';
+import type { PluginService } from '../../services/plugin-service';
+import { matchPage, parsePluginRoute } from '../../services/plugins/routes';
 import { ServiceConsumer } from '../../services/service-consumer';
 import { pluginIcon } from '../icons/plugin';
 import '../loading-indicator/loading-indicator';

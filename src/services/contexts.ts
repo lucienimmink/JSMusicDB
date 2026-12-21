@@ -25,6 +25,7 @@ export const sessionContext = createContext<SessionService>(
 export const updateContext = createContext<UpdateService>(
   Symbol('update-service'),
 );
-export const pluginContext = createContext<PluginService>(
+/** Undefined until the app has loaded it, once it is usable. */
+export const pluginContext = createContext<PluginService | undefined>(
   Symbol('plugin-service'),
 );
