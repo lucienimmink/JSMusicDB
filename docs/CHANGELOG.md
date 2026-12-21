@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- On narrow screens, such as phones, the now playing page shows the previous
+  and next track buttons on either side of play, instead of in its menu. The
+  player bar has _Stop and close player_ in its menu, which leaves more room
+  for the track's title; after an error, which has no menu, its close button
+  stays.
+
 ### Fixed
 
 - An installed app gets the new app icon of 4.17.0 the next time it starts, and

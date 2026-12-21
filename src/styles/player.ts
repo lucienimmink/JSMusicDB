@@ -157,6 +157,12 @@ export default css`
       }
     }
   }
+  /* on narrow screens closing is in the menu, when there is one */
+  .row:has(now-playing-menu) .controls.close {
+    @media (max-width: 767.98px) {
+      display: none;
+    }
+  }
   @media (min-width: 576px) {
     .row {
       gap: 16px;

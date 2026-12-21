@@ -76,16 +76,9 @@ const mount = async ({
 describe('<now-playing-menu>', () => {
   afterEach(() => document.body.replaceChildren());
 
-  it('has every button but play and the playlist', async () => {
+  it('has every button but play, previous, next and the playlist', async () => {
     const { menu, labels } = await mount();
-    expect(labels()).toEqual([
-      'Previous track',
-      'Next track',
-      'Love track',
-      'Shuffle',
-      'Lyrics',
-      'Remember',
-    ]);
+    expect(labels()).toEqual(['Love track', 'Shuffle', 'Lyrics', 'Remember']);
     menu.loved = true;
     await menu.updateComplete;
     expect(labels()).toContain('Unlove track');
@@ -102,15 +95,34 @@ describe('<now-playing-menu>', () => {
     expect(icon('Remember').innerHTML).toContain('/plugins/demo/star.svg');
   });
 
+  it('has previous, next and closing the player on the player bar', async () => {
+    const { menu, labels } = await mount({ player: true });
+    expect(labels()).not.toContain('Stop and close player');
+    menu.onClose = vi.fn();
+    await menu.updateComplete;
+    expect(labels()).toEqual([
+      'Previous track',
+      'Next track',
+      'Love track',
+      'Shuffle',
+      'Lyrics',
+      'Remember',
+      'Stop and close player',
+    ]);
+  });
+
   it('does what the buttons do', async () => {
-    const { menu, item, run, track } = await mount();
+    const { menu, item, run, track } = await mount({ player: true });
     menu.onNext = vi.fn();
     menu.onToggleShuffle = vi.fn();
+    menu.onClose = vi.fn();
     await menu.updateComplete;
     item('Next track').click();
     item('Shuffle').click();
+    item('Stop and close player').click();
     item('Remember').click();
     expect(menu.onNext).toHaveBeenCalledOnce();
+    expect(menu.onClose).toHaveBeenCalledOnce();
     expect(menu.onToggleShuffle).toHaveBeenCalledOnce();
     await vi.waitFor(() => expect(run).toHaveBeenCalledWith(track));
   });
@@ -123,7 +135,7 @@ describe('<now-playing-menu>', () => {
 
     const on = await mount({ open: 'lyrics/l' });
     expect(on.item('Lyrics').getAttribute('aria-checked')).toBe('true');
-    expect(on.item('Next track').hasAttribute('aria-checked')).toBe(false);
+    expect(on.item('Love track').hasAttribute('aria-checked')).toBe(false);
     on.item('Lyrics').click();
     expect(on.plugins.setOverlay).toHaveBeenCalledWith(undefined);
     expect(on.navigate).not.toHaveBeenCalled();

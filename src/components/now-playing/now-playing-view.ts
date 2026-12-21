@@ -207,7 +207,7 @@ const renderTextDetails = (
 const renderMainControls = (player: PlayingViewModel) => html`
   <div class="controls">
     <button
-      class="btn"
+      class="btn step"
       @click=${player.onPrevious}
       aria-label="Previous track"
       title="Previous track"
@@ -223,7 +223,7 @@ const renderMainControls = (player: PlayingViewModel) => html`
       ${player.track.isPlaying ? pauseIcon : playIcon}
     </button>
     <button
-      class="btn"
+      class="btn step"
       @click=${player.onNext}
       aria-label="Next track"
       title="Next track"
