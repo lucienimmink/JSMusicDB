@@ -186,7 +186,7 @@ export abstract class LoginStep extends LitElement {
         <div class="login-page">
           ${this._renderBanner()}
           <div class="app-icon">
-            <img src="/assets/android-chrome-192x192.png" alt="" />
+            <img src="/assets/icons/v2/android-chrome-192x192.png" alt="" />
           </div>
           <h1>${this.heading}</h1>
           <p class="description">${this.description}</p>
