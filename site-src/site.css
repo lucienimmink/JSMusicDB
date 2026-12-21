@@ -55,6 +55,17 @@
   --ease-out: cubic-bezier(0.215, 0.61, 0.355, 1);
   interpolate-size: allow-keywords;
 
+  /* libadwaita's accent colours, for the hue of a section or a card */
+  --blue: #3584e4;
+  --teal: #2190a4;
+  --green: #3a944a;
+  --yellow: #c88800;
+  --orange: #ed5b00;
+  --red: #e62d42;
+  --pink: #d56199;
+  --purple: #9141ac;
+  --slate: #6f8396;
+
   --content-width: 72rem;
   --font:
     'Adwaita Sans', Cantarell, system-ui, 'Segoe UI', Roboto, Helvetica,
@@ -199,6 +210,89 @@ p {
 section {
   padding-block: clamp(4rem, 9vw, 7rem);
 }
+
+/* ---------------------------------------------------------------
+   Colour: a hue per section, and per card where it says so. What
+   is drawn in it is derived where the hue is set, so a card can
+   have its own.
+   --------------------------------------------------------------- */
+:where(section) {
+  --hue: var(--blue);
+}
+/* cards take their section's hue, unless they have one of their own */
+:where(section, .feature, .stat) {
+  /* text and icons in the hue: readable (AA) on the page and cards */
+  --hue-fg: light-dark(
+    color-mix(in oklab, var(--hue) 72%, black),
+    color-mix(in oklab, var(--hue) 55%, white)
+  );
+  --hue-soft: color-mix(in srgb, var(--hue) 16%, transparent);
+}
+#visualizers {
+  --hue: var(--purple);
+}
+#replaygain {
+  --hue: var(--green);
+}
+#equalizer {
+  --hue: var(--orange);
+}
+#drop {
+  --hue: var(--teal);
+}
+#upload {
+  --hue: var(--pink);
+}
+#browse {
+  --hue: var(--yellow);
+}
+#plugins {
+  --hue: var(--red);
+}
+/* the features overview: every colour once */
+#features .feature {
+  &:nth-child(9n + 1) {
+    --hue: var(--blue);
+  }
+  &:nth-child(9n + 2) {
+    --hue: var(--teal);
+  }
+  &:nth-child(9n + 3) {
+    --hue: var(--green);
+  }
+  &:nth-child(9n + 4) {
+    --hue: var(--yellow);
+  }
+  &:nth-child(9n + 5) {
+    --hue: var(--orange);
+  }
+  &:nth-child(9n + 6) {
+    --hue: var(--red);
+  }
+  &:nth-child(9n + 7) {
+    --hue: var(--pink);
+  }
+  &:nth-child(9n + 8) {
+    --hue: var(--purple);
+  }
+  &:nth-child(9n + 9) {
+    --hue: var(--slate);
+  }
+}
+.stat {
+  &:nth-child(4n + 1) {
+    --hue: var(--blue);
+  }
+  &:nth-child(4n + 2) {
+    --hue: var(--green);
+  }
+  &:nth-child(4n + 3) {
+    --hue: var(--orange);
+  }
+  &:nth-child(4n + 4) {
+    --hue: var(--purple);
+  }
+}
 .section-head {
   max-width: 44rem;
   margin: 0 auto 3rem;
@@ -210,8 +304,13 @@ section {
   }
 }
 .eyebrow {
+  justify-self: center;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
   font-weight: 700;
-  opacity: var(--dim-opacity);
+  color: var(--hue-fg, var(--accent));
+  background: var(--hue-soft, transparent);
+  transition: var(--colour-transition);
 }
 .icon {
   width: 1rem;
@@ -421,7 +520,28 @@ section {
 .hero {
   position: relative;
   overflow: hidden;
+  isolation: isolate;
   padding-block: clamp(3.5rem, 8vw, 6rem) 0;
+  /* a soft glow of the accent colours behind the headline */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 44rem;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(
+        42rem 26rem at 22% 0%,
+        color-mix(in srgb, var(--blue) 22%, transparent),
+        transparent 70%
+      ),
+      radial-gradient(
+        36rem 24rem at 82% 8%,
+        color-mix(in srgb, var(--purple) 16%, transparent),
+        transparent 70%
+      );
+  }
 }
 .hero-copy {
   text-align: center;
@@ -510,7 +630,7 @@ section {
     display: block;
     font-size: 2rem;
     font-weight: 800;
-    color: var(--heading-color);
+    color: var(--hue-fg);
     transition: var(--colour-transition);
   }
 }
@@ -525,7 +645,7 @@ section {
   transition: var(--colour-transition);
 }
 .alt {
-  background: var(--background2);
+  background: color-mix(in srgb, var(--hue) 5%, var(--background2));
   transition: var(--colour-transition);
 }
 .features {
@@ -549,7 +669,8 @@ section {
   width: 2.75rem;
   height: 2.75rem;
   border-radius: var(--radius-medium);
-  background: var(--button-bg);
+  color: var(--hue-fg);
+  background: var(--hue-soft);
   margin-bottom: 0.25rem;
   transition: var(--colour-transition);
   .icon {
@@ -611,7 +732,7 @@ section {
 
 /* Spotlight: what is new, on the recessed surface */
 .spotlight {
-  background: var(--background2);
+  background: color-mix(in srgb, var(--hue) 7%, var(--background2));
   transition: var(--colour-transition);
 }
 .spotlight-shot {

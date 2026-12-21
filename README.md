@@ -21,7 +21,7 @@
 JSMusicDB is a small, modern codebase that is pleasant to work on:
 
 - **The web platform first.** Built with [Lit](https://lit.dev) web components and TypeScript, for current browsers only: URLPattern, view transitions, the Media Session API and native events instead of polyfills or a large framework.
-- **Fast by design.** The code needed to start the app is about 64 KB gzipped; every other view is loaded when it is needed, or while the browser is idle.
+- **Fast by design.** The code needed to start the app is about 53 KB gzipped; every other view is loaded when it is needed, or while the browser is idle.
 - **Fully type-safe**, without `any` or `@ts-ignore`, including a node-mp3stream client generated from its [OpenAPI spec](https://github.com/lucienimmink/node-mp3stream-openapi-spec).
 - **Simple state.** Shared services through `@lit/context` and typed native events, documented in [EVENTS.md](docs/EVENTS.md).
 - **A shared vocabulary.** [DOMAIN.md](docs/DOMAIN.md) explains the terms the app and its code use, from album artist to scrobble.
