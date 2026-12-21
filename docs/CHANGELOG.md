@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The playlist at the bottom of the browse page no longer shows a dashed line
   where it is cut off; the page scrolls on, so the line suggested an edge that
   isn't there.
+- The app's description, shown when installing it and in app menus, says what
+  it does: _Browse and play your music collection_.
 
 ### Fixed
 

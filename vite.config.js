@@ -58,7 +58,7 @@ export default defineConfig(({ mode }) => {
           theme_color: '#1a5fb4',
           background_color: '#222226',
           orientation: 'portrait-primary',
-          description: 'Music database and player built with webtechnology',
+          description: 'Browse and play your music collection',
           display_override: ['window-controls-overlay'],
           launch_handler: {
             client_mode: 'focus-existing',
