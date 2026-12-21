@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- An installed app gets the new app icon of 4.17.0 the next time it starts, and
+  browser tabs show it too: the icons are at new addresses, so the old ones
+  are no longer used from the cache. Chrome on the desktop asks to confirm the
+  new icon; on iOS, install the app again to get it.
+
 ## [4.17.0] - 2026-12-21
 
 ### Changed

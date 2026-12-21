@@ -118,39 +118,39 @@ export default defineConfig(({ mode }) => {
           scope,
           icons: [
             {
-              src: '/assets/android-chrome-48x48.png',
+              src: '/assets/icons/v2/android-chrome-48x48.png',
               sizes: '48x48',
             },
             {
-              src: '/assets/android-chrome-72x72.png',
+              src: '/assets/icons/v2/android-chrome-72x72.png',
               sizes: '72x72',
             },
             {
-              src: '/assets/android-chrome-96x96.png',
+              src: '/assets/icons/v2/android-chrome-96x96.png',
               sizes: '96x96',
             },
             {
-              src: '/assets/android-chrome-144x144.png',
+              src: '/assets/icons/v2/android-chrome-144x144.png',
               sizes: '144x144',
             },
             {
-              src: '/assets/android-chrome-192x192.png',
+              src: '/assets/icons/v2/android-chrome-192x192.png',
               sizes: '192x192',
               type: 'image/png',
             },
             {
-              src: '/assets/android-chrome-512x512.png',
+              src: '/assets/icons/v2/android-chrome-512x512.png',
               sizes: '512x512',
               type: 'image/png',
             },
             {
-              src: '/assets/android-chrome-512x512.png',
+              src: '/assets/icons/v2/android-chrome-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/assets/maskable_icon.png',
+              src: '/assets/icons/v2/maskable_icon.png',
               sizes: '256x256',
               type: 'image/png',
               purpose: 'maskable',

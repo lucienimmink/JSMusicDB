@@ -4,9 +4,17 @@
 #   icon.svg           the app icon, on the GNOME icon grid
 #   icon-small.svg     for 16 and 32 pixels: larger, without the clef's depth
 #   icon-maskable.svg  full bleed, the clef within the safe zone
+#
+# The icons are served from public/assets/icons/<version>/, as immutable
+# files. A changed icon needs a new version, so browsers and installed apps
+# fetch it: raise VERSION, render, and point the manifest (vite.config.js),
+# index.html, the about dialog, the sign-in screen, scripts/site-images.mjs
+# and site-src/index.html to the new folder.
 set -euo pipefail
+VERSION=v2
 here=$(cd "$(dirname "$0")" && pwd)
-assets="$here/../../public/assets"
+assets="$here/../../public/assets/icons/$VERSION"
+mkdir -p "$assets"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 

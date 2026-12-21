@@ -88,7 +88,7 @@ const card = `<!doctype html>
   }
 </style></head><body>
   <div class="copy">
-    <div class="brand"><img src="${asset('android-chrome-192x192.png')}" alt="" />JSMusicDB</div>
+    <div class="brand"><img src="${asset('icons/v2/android-chrome-192x192.png')}" alt="" />JSMusicDB</div>
     <h1>Your music.<br /><span>Your server.</span><br />Everywhere.</h1>
     <p>A free, open source music player for your own collection.</p>
   </div>
