@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The app starts with less to download: about 36 kB less, 12 kB after
+  compression. What is not needed for the first screen loads once the app is
+  ready, or when it is first used: problem reports, plugins, the equalizer,
+  reading dropped files, checking for updates, the server's live updates and
+  the scan progress. A waiting update is announced a few seconds after the app
+  starts.
+
 ### Fixed
 
 - With _Remember playlist_ on, the app resumes the track where it was again,
@@ -17,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   which screen readers announce as on or off.
 - The album art on the now playing page can be opened large, and closed
   again, with the keyboard.
+- In browsers that do not say when the app is idle, such as Safari, the app's
+  pages load ahead as in other browsers, instead of failing with an error.
 
 ## [4.16.0] - 2026-12-20
 
