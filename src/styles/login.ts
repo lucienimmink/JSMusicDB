@@ -29,17 +29,10 @@ export default css`
     width: 6rem;
     aspect-ratio: 1;
     margin-bottom: 0.75rem;
-    border-radius: 28%;
-    background: linear-gradient(
-      160deg,
-      color-mix(in srgb, var(--primary), white 25%),
-      color-mix(in srgb, var(--primary), black 15%)
-    );
-    box-shadow: var(--card-shadow);
-    transition: var(--colour-transition);
+    /* the icon brings its own tile */
     img {
-      width: 85%;
-      height: 85%;
+      width: 100%;
+      height: 100%;
     }
   }
   h1 {
