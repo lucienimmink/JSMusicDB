@@ -885,7 +885,7 @@ export class BrowseView extends LitElement {
         ${this._renderArtists()} ${this._renderAlbums()} ${this._renderTracks()}
       </div>
       ${this.split.render()}
-      <div class="playlist-pane undershoot">
+      <div class="playlist-pane">
         <browse-playlist
           exportparts="album-art"
           @pointerdown=${this._playlistPress}

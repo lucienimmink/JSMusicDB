@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   player bar has _Stop and close player_ in its menu, which leaves more room
   for the track's title; after an error, which has no menu, its close button
   stays.
+- The playlist at the bottom of the browse page no longer shows a dashed line
+  where it is cut off; the page scrolls on, so the line suggested an edge that
+  isn't there.
 
 ### Fixed
 
