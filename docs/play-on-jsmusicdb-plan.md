@@ -1,0 +1,189 @@
+# Play on another JSMusicDB
+
+Status: planned. Covers the API spec (node-mp3stream-openapi-spec),
+node-mp3stream and JSMusicDB. Builds on remote playback (Play on, Cast and
+DLNA), which is done; its plan is in the git history
+(`docs/remote-playback-plan.md`, removed after 5.1).
+
+## Why
+
+Play on sends the music to a TV or a speaker. The same idea works between
+JSMusicDB's own windows: the phone in your hand as the remote for the
+desktop app by the stereo. Both are signed in to the same server as the same
+account, and the server already has an event stream to each of them.
+
+## Decisions
+
+| Question              | Decision                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| What it is            | Another kind of **target**, `jsmusicdb`, next to `cast` and `dlna`: another JSMusicDB window that is signed in to the same server. Play on lists it with the devices.                                                                                                                                                                                                                                                              |
+| Who sees it           | **The same account only.** Unlike a TV, a JSMusicDB window belongs to whoever signed in there: another account neither sees it nor controls it.                                                                                                                                                                                                                                                                                    |
+| Which windows         | **The installed app only**, when it allows it: Preferences › Playback › _Play here from other devices_, on by default. A browser tab is never a target (the setting isn't there), so open tabs don't become devices; it can still control one. A window never lists itself.                                                                                                                                                        |
+| Its name              | **_This device's name_** in the same place, by default from the browser and system, such as _Chrome on Linux_ or _Android phone_, and a kind (computer or phone) for its icon.                                                                                                                                                                                                                                                     |
+| How it plays          | **As a renderer, through the server.** node-mp3stream gets a `ClientRenderer`: its commands go to that window over the event stream, and the window answers and reports its state over HTTP. The session, the upcoming tracks, the play log and the events stay as they are, for all targets.                                                                                                                                      |
+| What the window plays | **The track, from the collection.** It looks the track up by id in its own copy of the collection (same server, same collection), and plays it through its own player: Now playing, the album art, ReplayGain, its equalizer and balance, its visualizers.                                                                                                                                                                         |
+| Media address         | **The window's own server address**, not `RENDERER_BASE_URL`: the window may reach the server by HTTPS or from outside, where a LAN address would fail or be mixed content. The command carries the media token; the window builds the URL.                                                                                                                                                                                        |
+| Scrobbling            | **By the controller, from the play log**, as for every target. The window that plays doesn't scrobble while it is controlled, so nothing counts twice.                                                                                                                                                                                                                                                                             |
+| The controller's side | **Almost nothing new**: `RemoteOutput`, Play on, catching up after sleep and the lock screen work as they do for a TV. It sends its window's name with its calls, for the pill, and lets go when the window takes over.                                                                                                                                                                                                            |
+| Taking over           | **The last one wins.** A command to a window that plays something of its own stops that first. The controlled window shows a pill, _Controlled from Android phone_, with an × at its end: the × takes over. The music goes on there as the window's own, and the controller sees the target let go (`TAKEN_OVER`) and goes back to _This device_, paused. Playing something else in the controlled window takes over the same way. |
+| Gaps between tracks   | **As on a TV at first**: the server starts the next track when one ends. The window has the upcoming tracks, so it can preload and close the gap later.                                                                                                                                                                                                                                                                            |
+| Versions              | Spec **8.2.0** (additive: a new target type, three endpoints, one event), node-mp3stream 8.x, JSMusicDB 5.x.                                                                                                                                                                                                                                                                                                                       |
+
+## How it works
+
+```
+phone (controller)                 node-mp3stream                     desktop app (target)
+  POST /targets/jsmusicdb:k1/media ─▶ session ─▶ ClientRenderer.load
+                                                  └─ SSE playback.command ─▶ looks up the track,
+                                                     (only to window k1)       plays /api/media/<token>
+                                     ◀─ POST /playback/clients/k1/reports ◀─  {requestId, ok, state}
+  ◀─ SSE playback.state (account) ◀─ session polls ClientRenderer.status():
+                                     the last report, moved on by the time since
+```
+
+1. A window that allows it opens its event stream with its **client id**
+   (`?clientId=k1`, a random id kept in IndexedDB) and says who it is:
+   `PUT /api/playback/clients/k1` with its name, kind and the formats its
+   browser plays (`canPlayType`).
+2. The server adds the target `jsmusicdb:k1` and tells that account's
+   windows (`playback.target-added`). It removes it 30 seconds after the
+   window's last event stream closed, so a reload or a short network gap
+   doesn't drop it.
+3. A controller loads a track as on a TV. The session calls
+   `ClientRenderer.load`, which sends `playback.command` with a `requestId`
+   to window k1 only, and waits up to 5 seconds for the answer.
+4. The window plays it and answers with a report: the result of the command
+   and its state (transport, position, duration). It reports again when its
+   state changes, and every 5 seconds while it plays.
+5. The session polls `status()` every second as for any renderer; for a
+   window that is the last report, with the position moved on by the time
+   since. Ends, the next tracks and the play log work as they do on a TV.
+
+## The spec (8.2.0)
+
+- `PlaybackTargetType`: adds `jsmusicdb`. `PlaybackTarget` gets `kind`
+  (`computer` or `phone`), for the icon; left out for other types.
+- `GET /api/events?clientId=…`: ties the stream to a window.
+- `PUT /api/playback/clients/{clientId}`: `{ name, kind, formats }`, from a
+  window that allows being controlled; `DELETE` when it stops allowing it.
+  Only for a client id with an open stream of the same account.
+- `POST /api/playback/clients/{clientId}/reports`:
+  `{ requestId?, error?: { code, message }, state: { transport, positionMs?, durationMs?, trackId? } }`.
+- SSE `playback.command`, to that window only:
+  `{ requestId, type: load | play | pause | stop | seek, from, … }`. `load`
+  has the media token, the track id, the position and whether to start;
+  `from` is the name of the window that sent it, for the pill.
+- Every `/targets/{id}/…` call may carry `X-Client-Name`, the sending
+  window's name (URL-encoded); a call without it is _another device_.
+- A report with `error.code` `TAKEN_OVER` ends the session: the server
+  publishes `playback.state` with `transport: stopped` and
+  `reason: TAKEN_OVER`, and the controller goes back to _This device_.
+- `GET /api/playback/targets`: a `jsmusicdb` target only for its account.
+  Every `/targets/{id}/…` call on one checks the account as well (`404`
+  otherwise, as if it weren't there).
+- The rest is unchanged: a `jsmusicdb` target has no volume control (the
+  window's own), and `formats` from its browser.
+
+## node-mp3stream
+
+| Module                            | What it does                                                                                                                                    |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/modules/sseClients.ts`       | Keeps each stream's client id next to its account; `sendToClient(account, clientId, …)`; says when a client's last stream closes.               |
+| `src/modules/playback/clients.ts` | The registered windows per account, and the 30-second grace after their stream closes.                                                          |
+| `src/modules/playback/client.ts`  | `ClientRenderer`: commands as `playback.command`, waiting for the report with the same `requestId`; `status()` from the last report; no volume. |
+| `src/modules/playback/service.ts` | Targets of an account: the devices for everyone, plus that account's windows. Windows come and go by registration, not by discovery rounds.     |
+| `src/app.ts`                      | The two `clients` routes, `clientId` on the event stream, and the account check on `jsmusicdb` targets.                                         |
+
+Media tokens: a window's token is made for the account, as a browser's, and
+ends like a renderer's (15 minutes after its last request, or at the next
+load).
+
+## JSMusicDB
+
+### Being a target
+
+- `ReceiverService` (`src/services/receiver-service.ts`): the client id, the
+  name and kind (every window has them, a tab too), the setting (installed
+  app only); registers when the event stream is open and
+  the setting is on; takes `playback.command` events from the header's
+  stream.
+- A command plays through the player as a playlist of its own type
+  (`remote`): the track from the collection, the upcoming ones as the
+  command says. The player bar and Now playing show it as usual, with
+  the pill _Controlled from Android phone_ (the name of the window that sent
+  the last command) with an × at its end; the player doesn't scrobble it
+  and doesn't remember it as the playlist to resume.
+- The × takes over: the track plays on from where it is as the window's own
+  playlist (scrobbled, remembered), and the window reports `TAKEN_OVER` so
+  the server ends the session and the controller lets go. Starting
+  something else in the window does the same.
+- Reports go to the server on each change of state and every 5 seconds while
+  playing, from the player's own events.
+- Autoplay: a window the user hasn't touched may not start sound. The
+  installed app on a computer usually may; where the browser refuses, the
+  window reports `AUTOPLAY_BLOCKED`, and the controller says _Click in
+  JSMusicDB on Desktop once to allow sound there_. To try first, on Chrome,
+  Firefox and Safari.
+
+### Preferences
+
+Preferences › Playback, a group _Play on_, in the installed app only: _Play
+here from other devices_ (on by default) and _This device's name_. A tab
+has a name too, from the browser and system, for the pill on the window it
+controls.
+
+### Controlling one
+
+- `TargetsService` lists `jsmusicdb` targets with the rest, without the
+  window's own client id.
+- Play on shows a computer or a phone icon by the target's `kind`, and the
+  same reasons for what it can't play.
+- `RemoteOutput` sends `X-Client-Name` with its calls, and lets go on
+  `TAKEN_OVER`: back to _This device_, paused at the position.
+
+## Order of work
+
+1. **Spike**: an event stream with a client id, a command to one window, the
+   window playing a track it didn't start (autoplay on Chrome, Firefox,
+   Safari; installed app and tab).
+2. **Spec 8.2.0**.
+3. **node-mp3stream**: client ids on the event stream, the registry,
+   `ClientRenderer`, the account check, tests with a fake window.
+4. **JSMusicDB, being a target**: `ReceiverService`, the `remote` playlist,
+   reports, the settings.
+5. **JSMusicDB, controlling one**: the list, the icon, the autoplay message.
+6. **Later**: preloading the next track (gapless), handing over the whole
+   playlist instead of the next three.
+
+## Tests
+
+- **node-mp3stream**: a fake window (an event stream reader that answers
+  commands with reports): load, play, pause, seek, stop, the next track,
+  the log; a second account sees and controls nothing; the target goes 30
+  seconds after its stream; a command without an answer is a timeout.
+- **JSMusicDB**: `ReceiverService` with a fake stream: registering, a
+  command playing through the player, reports, no scrobble, taking over
+  with the × and by playing something else; the controller letting go;
+  the pill and the ×; the setting only in the installed app; Play on
+  without itself.
+
+## Documentation
+
+- node-mp3stream README: remote playback lists other JSMusicDB windows.
+- JSMusicDB `docs/DOMAIN.md`: _client id_, a _jsmusicdb_ target.
+- The changelog, and the site's Play on section.
+
+## Open questions
+
+None at the moment.
+
+## Left from remote playback
+
+- Publish the JSMusicDB Cast receiver (app `9217E5EF`) and make it
+  node-mp3stream's default. On the Google TV Streamer the test launch
+  answers `NOT_FOUND` although the device is _Ready for testing_ and usage
+  & diagnostics is on.
+- Seeking in a long file on a real Cast device.
+- Safari on iOS may not start the silent loop.
+- Nice to have: ReplayGain on the Cast receiver.
+- Later: gapless; transcoding for formats a device can't play.

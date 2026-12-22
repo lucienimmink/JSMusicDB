@@ -4,8 +4,8 @@
  * its app ID and loads each track as it would on the Default Media Receiver;
  * this page shows the album art, the track and the next one.
  *
- * Built with the site (`pnpm site:build`) into site/cast/. See
- * docs/remote-playback-plan.md, Custom Cast receiver.
+ * Built with the site (`pnpm site:build`) into site/cast/. node-mp3stream
+ * launches it with CAST_APP_ID; its README has the settings.
  */
 import { getDominantColorByURL } from '../../src/utils/colour';
 

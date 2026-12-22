@@ -67,7 +67,7 @@
             "applicationCategory": "MultimediaApplication",
             "applicationSubCategory": "Music player",
             "operatingSystem": "Any, in a current web browser",
-            "browserRequirements": "Requires a current browser and a node-mp3stream 7.0.0 or later server.",
+            "browserRequirements": "Requires a current browser and an up-to-date node-mp3stream server.",
             "softwareVersion": "__VERSION__",
             "image": "__SOCIAL_CARD__",
             "screenshot": "__SOCIAL_CARD__",
@@ -154,8 +154,8 @@
               },
               {
                 "@type": "Question",
-                "name": "Which version of node-mp3stream do I need?",
-                "acceptedAnswer": { "@type": "Answer", "text": "Version 7.0.0 or later. JSMusicDB 5 reads the collection in node-mp3stream 7's new format. With an older server, JSMusicDB says so and asks you to update it." }
+                "name": "Does node-mp3stream need to be up to date?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Yes: new features in JSMusicDB often need the newest node-mp3stream. When yours is too old, JSMusicDB says so and asks you to update it." }
               },
               {
                 "@type": "Question",
@@ -267,7 +267,7 @@
 
     <div class="banner" role="note">
       <div class="container">
-        <span><strong>New in 5.1:</strong> play your music on a TV, receiver or speaker in your home, with Cast and DLNA. It needs node&#8209;mp3stream 8 or later.</span>
+        <span><strong>New in 5.1:</strong> play your music on a TV, receiver or speaker in your home, with Cast and DLNA. It needs an up-to-date node&#8209;mp3stream.</span>
         <a class="btn" href="#play-on">See what's new</a>
       </div>
     </div>
@@ -347,7 +347,7 @@
             </article>
           </div>
 
-          <p class="spotlight-how dim-label"><svg class="icon" aria-hidden="true"><use href="#i-server" /></svg><span><strong>It needs node&#8209;mp3stream 8 or later,</strong> and the devices on the same network as your server. The devices fetch the music from your server, so its port must be open to them; in Docker, run it with host networking. The <a href="https://github.com/lucienimmink/node-mp3stream#remote-playback">node&#8209;mp3stream README</a> explains it. The equalizer and balance work on this device only, and a device plays only the formats it knows.</span></p>
+          <p class="spotlight-how dim-label"><svg class="icon" aria-hidden="true"><use href="#i-server" /></svg><span><strong>It needs an up-to-date node&#8209;mp3stream,</strong> and the devices on the same network as your server. The devices fetch the music from your server, so its port must be open to them; in Docker, run it with host networking. The <a href="https://github.com/lucienimmink/node-mp3stream#remote-playback">node&#8209;mp3stream README</a> explains it. The equalizer and balance work on this device only, and a device plays only the formats it knows.</span></p>
         </div>
       </section>
 
@@ -357,7 +357,7 @@
           <div class="section-head">
             <span class="eyebrow">New in 5.0</span>
             <h2>A collection that knows who made it</h2>
-            <p class="dim-label">JSMusicDB 5 reads your collection in node&#8209;mp3stream 7's new format. Albums by more than one artist, MusicBrainz IDs and album art all get better, and keeping your collection up to date takes less waiting.</p>
+            <p class="dim-label">JSMusicDB 5 reads your collection in node&#8209;mp3stream's new format. Albums by more than one artist, MusicBrainz IDs and album art all get better, and keeping your collection up to date takes less waiting.</p>
           </div>
 
           <div class="features spotlight-features">
@@ -383,7 +383,7 @@
             </article>
           </div>
 
-          <p class="spotlight-how dim-label"><svg class="icon" aria-hidden="true"><use href="#i-server" /></svg><span><strong>Update node&#8209;mp3stream to 7.0.0 or later first.</strong> With an older server, JSMusicDB says so and asks you to update it. Plugins made for 4.x need an update for 5.0 before they load again.</span></p>
+          <p class="spotlight-how dim-label"><svg class="icon" aria-hidden="true"><use href="#i-server" /></svg><span><strong>Update node&#8209;mp3stream first.</strong> With an older server, JSMusicDB says so and asks you to update it. Plugins made for 4.x need an update for 5.0 before they load again.</span></p>
         </div>
       </section>
 
@@ -1128,7 +1128,7 @@
               <p>
                 JSMusicDB plays music from
                 <a href="https://github.com/lucienimmink/node-mp3stream">node-mp3stream</a>, a small Node.js streamer you run
-                on your own PC or NAS: version 7.0.0 or later. Install it as described in its README, point it at your music folder and choose a
+                on your own PC or NAS. Install it as described in its README, point it at your music folder and choose a
                 username and password. The server scans your collection; you'll see the progress live in the app.
               </p>
             </li>
@@ -1273,8 +1273,8 @@ VITE_FANART_APIKEY=<span class="comment">your-key</span></code></pre>
               <p class="answer">Turn on <em>Browse with columns</em> in Preferences › Appearance. On wide screens, a <em>Browse</em> tab then takes the place of Artists and Albums. With <em>Follow the playing track</em> on, it follows the music as it plays.</p>
             </details>
             <details class="expander">
-              <summary class="row"><span class="title">Which version of node-mp3stream do I need?</span><svg class="icon suffix" aria-hidden="true"><use href="#i-chevron" /></svg></summary>
-              <p class="answer">Version 7.0.0 or later. JSMusicDB 5 reads the collection in node&#8209;mp3stream 7's new format. With an older server, JSMusicDB says so and asks you to update it.</p>
+              <summary class="row"><span class="title">Does node-mp3stream need to be up to date?</span><svg class="icon suffix" aria-hidden="true"><use href="#i-chevron" /></svg></summary>
+              <p class="answer">Yes: new features in JSMusicDB often need the newest node&#8209;mp3stream. When yours is too old, JSMusicDB says so and asks you to update it.</p>
             </details>
             <details class="expander">
               <summary class="row"><span class="title">How do I get new versions?</span><svg class="icon suffix" aria-hidden="true"><use href="#i-chevron" /></svg></summary>
