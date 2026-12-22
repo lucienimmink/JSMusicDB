@@ -234,6 +234,8 @@
       <symbol id="i-folder" viewBox="0 0 16 16"><path d="M1.5 4a1 1 0 0 1 1-1h3.5l1.5 1.5h6a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1z" /></symbol>
       <symbol id="i-eq" viewBox="0 0 16 16"><path d="M4 2.5v11M8 2.5v11M12 2.5v11" /><path d="M2.5 10h3M6.5 5h3M10.5 8h3" /></symbol>
       <symbol id="i-curve" viewBox="0 0 16 16"><path d="M1.5 13.5h13" /><path d="M1.5 9c2 0 2.5-5 4.5-5s2.5 7 4.5 7 2-3 4-3" /></symbol>
+      <symbol id="i-cast" viewBox="0 0 16 16"><path d="M1.5 5V4a1.5 1.5 0 0 1 1.5-1.5h10A1.5 1.5 0 0 1 14.5 4v8a1.5 1.5 0 0 1-1.5 1.5H8.5" /><path d="M1.5 8a5.5 5.5 0 0 1 5.5 5.5" /><path d="M1.5 10.75a2.75 2.75 0 0 1 2.75 2.75" /><path d="M1.5 13.5h.01" /></symbol>
+      <symbol id="i-phone" viewBox="0 0 16 16"><rect x="4" y="1.5" width="8" height="13" rx="1.75" /><path d="M7 12h2" /></symbol>
       <symbol id="i-speaker" viewBox="0 0 16 16"><path d="M2.5 6h2.5l3.5-3v10L5 10H2.5z" /><path d="M11 5.5a3.5 3.5 0 0 1 0 5M13 3.5a6.5 6.5 0 0 1 0 9" /></symbol>
       <symbol id="i-lyrics" viewBox="0 0 16 16"><path d="M10 5.5 3.2 11.6a1 1 0 0 0 0 1.2 1 1 0 0 0 1.2 0L10.5 6" /><circle cx="11" cy="5" r="2.8" /><path d="M9 14h5M11.5 11.5H14" /></symbol>
       <symbol id="i-chart" viewBox="0 0 16 16"><path d="M2.5 13.5h11M4.5 11V8M8 11V3.5M11.5 11V6" /></symbol>
@@ -247,7 +249,7 @@
           JSMusicDB
         </a>
         <nav class="nav" aria-label="Main menu">
-          <a class="btn flat" href="#new-in-5">What's new</a>
+          <a class="btn flat" href="#play-on">What's new</a>
           <a class="btn flat" href="#features">Features</a>
           <a class="btn flat" href="#plugins">Plugins</a>
           <a class="btn flat" href="#tour">Tour</a>
@@ -266,7 +268,7 @@
     <div class="banner" role="note">
       <div class="container">
         <span><strong>New in 5.0:</strong> every artist credited as on the album, and MusicBrainz IDs found for you. It needs node&#8209;mp3stream 7.0.0 or later.</span>
-        <a class="btn" href="#new-in-5">See what's new</a>
+        <a class="btn" href="#play-on">See what's new</a>
       </div>
     </div>
 
@@ -309,6 +311,47 @@
       </section>
 
       <!-- NEW: 5.0 -->
+      <!-- NEW: PLAY ON YOUR TV -->
+      <section id="play-on">
+        <div class="container">
+          <div class="section-head">
+            <span class="eyebrow">New in 5.1</span>
+            <h2>Play on your TV</h2>
+            <p class="dim-label">Send the music to a TV, a receiver or a speaker in your home, with Play on. Your server streams it to the device itself, so your phone or laptop is only the remote: lock it, close it, and the music plays on.</p>
+          </div>
+
+          <div class="features spotlight-features">
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-cast" /></svg></span>
+              <h3>Cast and DLNA</h3>
+              <p>A Chromecast, a Google TV or Android TV, a Cast speaker, and the many TVs, receivers and speakers with DLNA. Your server finds them on your network by itself.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-play" /></svg></span>
+              <h3>Right where it was</h3>
+              <p>Pick a device in the player bar or on Now playing, and the track carries on there from the same moment. Pick <em>This device</em> to bring it back.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-phone" /></svg></span>
+              <h3>Your phone is the remote</h3>
+              <p>Play, pause, skip and seek from the app or from your phone's lock screen. The next tracks play even when the app sleeps.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-scrobble" /></svg></span>
+              <h3>Every play counted</h3>
+              <p>When the app wakes up, it catches up with what the device played meanwhile and scrobbles it to Last.fm and ListenBrainz, at the time each track started.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-disc" /></svg></span>
+              <h3>Album art on the big screen</h3>
+              <p>A Cast device shows the album's art with the track, from your own server.</p>
+            </article>
+          </div>
+
+          <p class="spotlight-how dim-label"><svg class="icon" aria-hidden="true"><use href="#i-server" /></svg><span><strong>It needs node&#8209;mp3stream 8 or later,</strong> and the devices on the same network as your server. The devices fetch the music from your server, so its port must be open to them; in Docker, run it with host networking. The <a href="https://github.com/lucienimmink/node-mp3stream#remote-playback">node&#8209;mp3stream README</a> explains it. The equalizer and balance work on this device only, and a device plays only the formats it knows.</span></p>
+        </div>
+      </section>
+
       <section id="new-in-5" class="spotlight">
         <div class="container">
           <div class="section-head">
