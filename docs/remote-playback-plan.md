@@ -2,11 +2,12 @@
 
 Status: in progress. The Cast-over-HTTP spike is done (2026-12-22, see [Cast
 over HTTP](#cast-over-http)), spec 8.0.0 has the changes below, node-mp3stream
-plays on DLNA renderers (tested against a fake renderer, not yet a real
-device), and JSMusicDB plays on them with Play on (tested with fakes, not yet
-against a real device). Covers the API spec (node-mp3stream-openapi-spec),
-node-mp3stream and JSMusicDB. Builds on the remote-playback design that spec
-7.0.0 already has.
+plays on DLNA renderers and Cast devices (tested against fake devices; Cast
+discovery and its connection also against a Google TV Streamer, but nothing
+played on a real device yet), and JSMusicDB plays on them with Play on (tested
+with fakes). Covers the API spec (node-mp3stream-openapi-spec), node-mp3stream
+and JSMusicDB. Builds on the remote-playback design that spec 7.0.0 already
+has.
 
 ## Why
 
@@ -298,7 +299,14 @@ audio, and a target leaves the phone silent. So while a target plays,
    real device; Safari on iOS may not start the silent loop, as it starts
    after the server answers rather than in the click.
 5. **node-mp3stream, Cast**: the Default Media Receiver over plain HTTP, as
-   the spike did. Try seeking in a long file first.
+   the spike did. Try seeking in a long file first. Done: `castv2.ts` (the
+   messages), `mdns.ts` (discovery) and `CastRenderer` in `cast.ts`, tested
+   against a fake Cast device; discovery and a status read work against the
+   Google TV Streamer, which reports its volume as fixed. mDNS asks from port
+   5353, shared with Avahi, so the answers come to the mDNS group: ufw drops
+   answers sent straight back to another port. DLNA's SSDP answers come
+   straight back, so a firewall must let UDP from port 1900 in. Still to do:
+   playing a track on a real device, and seeking in a long file there.
 6. **Later**: a custom Cast receiver with ReplayGain and the equalizer
    (needs a Cast app ID, registered once); gapless; transcoding for formats a
    device can't play.
