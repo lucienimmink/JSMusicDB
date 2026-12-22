@@ -291,7 +291,7 @@ our code.
 ### What it is
 
 - A Cast Web Receiver page (the Cast Application Framework, CAF, Web Receiver
-  SDK v3), hosted with the site at `https://www.jsmusicdb.com/cast/`. Its
+  SDK v3), hosted with the site at `https://www.arielext.org/cast/`. Its
   source lives in JSMusicDB (`site-src/cast/`) and `pnpm site:build` builds
   it with the site. It is open source like the rest; anyone can read what
   runs on their TV.
@@ -344,34 +344,28 @@ equalizer and no balance on a device.
   answers Chrome's private-network preflight
   (`Access-Control-Allow-Private-Network`). Whether the receiver, on a public
   HTTPS origin, may read media from a private address this way is the one
-  risk; the spike checks it. If it may not, there is no ReplayGain on Cast,
+  risk; the receiver's debug level meter checks it. If it may not, there is no ReplayGain on Cast,
   and the screen is unaffected.
 
-### Spike first
+### No spike
 
-Before building it, one page answers what could stop it:
-
-1. Does a custom receiver play `http://` media from the LAN, as the Default
-   Media Receiver does?
-2. For ReplayGain later: does Web Audio hear that media (a level meter on
-   screen moves), with `crossorigin="anonymous"` and node-mp3stream's CORS
-   answers?
-3. Does seeking in a long file work (the open question from the Cast step)?
-
-The spike page goes to `https://www.jsmusicdb.com/cast-spike/`, registered
-as a second, unpublished Custom Receiver, and is launched from a Node script
-as the first spike was. It is removed afterwards.
+The Default Media Receiver is itself a CAF receiver on an HTTPS page, and
+plays `http://` media from the LAN; ours is the same kind of page, so the
+first track it loads answers that. A hidden debug overlay (`?debug` in the
+receiver's URL, or a message from node-mp3stream) shows load errors and,
+for ReplayGain later, a level meter that tells whether Web Audio hears the
+media. Seeking in a long file is tried with the Default Media Receiver.
 
 ### What it needs from you
 
 - A Google account in the [Google Cast SDK Developer
   Console](https://cast.google.com/publish), and the US$5 fee.
-- Two Custom Receivers there: _JSMusicDB_ (URL `…/cast/`) and _JSMusicDB
-  spike_ (`…/cast-spike/`). Each gives an app ID.
+- A Custom Receiver there: _JSMusicDB_, URL
+  `https://www.arielext.org/cast/`. It gives the app ID.
 - The Google TV Streamer added as a test device by its serial number
   (Settings › System › About on the TV). It takes about 15 minutes, and the TV
   must restart before it loads unpublished receivers.
-- Deploying the site, which puts the pages on www.jsmusicdb.com. The deploy
+- Deploying the site, which puts the pages on www.arielext.org. The deploy
   script copies folders as hashed asset folders today, so a page in a sub
   folder needs a change there first.
 
@@ -413,13 +407,13 @@ as the first spike was. It is removed afterwards.
    on a real device.
 6. **Custom Cast receiver** (see [Custom Cast
    receiver](#custom-cast-receiver)):
-   1. Register the app IDs and the test device (you); the spike page and the
-      deploy script's sub folders; run the spike.
-   2. The receiver's screen, and `CAST_APP_ID` with the fall back to the
+   1. Register the app ID and the test device (you); the deploy script's sub
+      folders.
+   2. The receiver's screen, with the debug overlay, and `CAST_APP_ID` with the fall back to the
       Default Media Receiver in node-mp3stream.
    3. Publish the receiver, and make it node-mp3stream's default.
    4. Nice to have: ReplayGain on the receiver (`gainDb` on the queue item,
-      a minor spec version), if the spike's level meter moved.
+      a minor spec version), if the debug level meter moves.
 7. **Later**: gapless; transcoding for formats a device can't play.
 
 node-mp3stream 8.0.0 and JSMusicDB 5.x (minor: nothing breaks for those who
@@ -454,4 +448,4 @@ server answers `GET /targets` with something other than `501`.
 
 - For ReplayGain on Cast: can a custom receiver's Web Audio hear media from
   the LAN (CORS and private network access from a public HTTPS page)? The
-  receiver spike answers it. Cast over HTTP was answered by the first spike.
+  receiver's debug level meter answers it. Cast over HTTP was answered by the first spike.
