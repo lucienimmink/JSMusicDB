@@ -16,7 +16,7 @@
     "fuse.js": "^7.5.0",
     "idb-keyval": "^6.3.0",
     "lit": "^3.3.3",
-    "music-metadata": "^13.6.3",
+    "music-metadata": "^13.6.4",
     "openapi-typesafe-fetch": "1.0.0-rc.16"
   },
   "description": "Web standards music database and player",
