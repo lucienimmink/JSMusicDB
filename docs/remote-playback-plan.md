@@ -1,6 +1,7 @@
 # Plan: remote playback with Cast and DLNA
 
-Status: proposed. Covers the API spec (node-mp3stream-openapi-spec),
+Status: proposed; the Cast-over-HTTP spike is done (2026-12-22, see
+[Cast over HTTP](#cast-over-http)). Covers the API spec (node-mp3stream-openapi-spec),
 node-mp3stream and JSMusicDB. Builds on the remote-playback design that spec
 7.0.0 already has; node-mp3stream answers every playback endpoint with `501`
 today, and JSMusicDB does not use them.
@@ -24,7 +25,7 @@ the file straight from node-mp3stream.
 | Who talks to the device          | **node-mp3stream**, as the spec has it. It is on the same network as the devices and runs all the time; a browser can't do SSDP or mDNS, and the Cast Web Sender SDK only works in Chrome.                                                                          |
 | Who owns the queue               | **JSMusicDB** decides what plays (order, shuffle, previous, next), as the spec has it. It hands the server **the next tracks** as well, so the music goes on while the phone is locked or the tab sleeps (see [Keeping the music going](#keeping-the-music-going)). |
 | Who scrobbles                    | **JSMusicDB**, as now: the Last.fm and ListenBrainz keys stay in the browser. The server keeps a log of what the device played, so plays made while the app slept are scrobbled when it comes back.                                                                 |
-| Cast receiver                    | Google's **Default Media Receiver** first: nothing to register or host. A custom receiver, hosted with the site, can come later for ReplayGain and the equalizer.                                                                                                   |
+| Cast receiver                    | Google's **Default Media Receiver** first: nothing to register or host, and the spike showed it plays plain-HTTP media from the LAN. A custom receiver, hosted with the site, can come later for ReplayGain and the equalizer.                                      |
 | ReplayGain on a device           | **Not applied** in the first version: the spec says renderer volume must not be used for it, and the device fetches the original file. The custom Cast receiver can apply it later.                                                                                 |
 | Transcoding                      | **None** in the first version. A file the device can't play fails with `UNSUPPORTED_MEDIA`, before it is sent, where the device says what it plays.                                                                                                                 |
 | Who may control a target         | **Everyone signed in**: a target is a device in the house, not an account's. Anyone can pause, skip or take over what another account started.                                                                                                                      |
@@ -142,23 +143,50 @@ small enough to write; older DLNA packages (`upnp-device-client`,
 | `RENDERER_BASE_URL` | first private IPv4 + `PORT` | The address devices fetch the music from.                             |
 
 The README says: discovery uses multicast, so in Docker the container needs
-host networking (`network_mode: host`), as on a Synology NAS.
+host networking (`network_mode: host`), as on a Synology NAS; and devices
+fetch the music from the server, so a firewall on the server must let them
+reach `PORT` (with ufw: `ufw allow from 192.168.1.0/24 to any port 16882
+proto tcp`, for that network and port).
 
 ### Cast over HTTP
 
-The Default Media Receiver is a web page served over HTTPS. Chrome upgrades
-or blocks plain-HTTP audio on an HTTPS page, so a Cast device may refuse
-`http://192.168.x.x/api/media/…`. **This is the first spike**, before any
-other work on Cast:
+The Default Media Receiver is a web page served over HTTPS, and Chrome
+upgrades or blocks plain-HTTP audio on an HTTPS page. A spike on 2026-12-22
+tested whether a Cast device still plays `http://192.168.x.x/…` media.
 
-1. Load an HTTP media URL on a Chromecast and an Android TV with the Default
-   Media Receiver.
-2. If they play it, go on as planned.
-3. If not: Cast needs the server over HTTPS with a certificate the device
-   trusts for the address it uses. Options, in order: a name on the local
-   network with a real certificate (DNS challenge), or a custom receiver
-   that fetches the audio itself. Decide then; DLNA, which fetches over plain
-   HTTP, goes ahead either way.
+**It does.** On a Google TV Streamer (Android TV), with the Default Media
+Receiver launched over the Cast protocol from Node and the media on a
+plain-HTTP server on the LAN:
+
+| Test                                   | Result                                                                  |
+| -------------------------------------- | ----------------------------------------------------------------------- |
+| MP3, AAC (M4A), Opus, Ogg Vorbis, WAV  | Plays                                                                   |
+| FLAC 16-bit/44.1 kHz and 24-bit/96 kHz | Plays                                                                   |
+| ALAC (M4A)                             | `LOAD_FAILED`                                                           |
+| With and without CORS headers          | The same: CORS is not needed                                            |
+| HTTPS                                  | Never tried: the device fetched over plain HTTP, with `Range: bytes=0-` |
+| Seek (40 s FLAC, to 30 s)              | At 30.0 s at once, and plays on                                         |
+| End of a track                         | `IDLE` with `idleReason: FINISHED`, within half a second of the end     |
+| Status while playing                   | `currentTime` once a second with `GET_STATUS`                           |
+| Launch, load                           | About 2 s to launch the receiver; about 0.1 s from `LOAD` to `PLAYING`  |
+
+So Cast uses the same plain-HTTP renderer URLs as DLNA, without HTTPS or
+CORS. Learned for `cast.ts`:
+
+- `LOAD` needs the `sessionId` of the launched receiver; without it the
+  receiver ignores it. A new `LOAD` cancels one that is still loading.
+- `STOP` takes the `mediaSessionId` from `MEDIA_STATUS`; `RECEIVER_STATUS`
+  has `status` as an object, `MEDIA_STATUS` as an array.
+- The heartbeat (`PING`/`PONG`) is needed, or the device drops the
+  connection.
+- The test files were small enough that the device had fetched them whole
+  before the seek. Seeking in a long file, which needs a new range request,
+  is still to be tried against node-mp3stream's `/api/media`.
+
+**A firewall on the server blocks it.** The device fetches the music from the
+server, so the server's port must accept connections from the devices. The
+spike's first run failed for that reason alone: the machine serving the media
+had ufw with a `DROP` input policy, and no request arrived.
 
 ## JSMusicDB
 
@@ -225,15 +253,15 @@ audio, and a target leaves the phone silent. So while a target plays,
 
 ### What a device doesn't do
 
-| Feature                      | On a target                                                                                                                          |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| ReplayGain                   | Not applied (later: custom Cast receiver)                                                                                            |
-| Equalizer, balance           | Hidden                                                                                                                               |
-| Visualizers                  | Hidden; Now playing shows the art                                                                                                    |
-| Gapless                      | No: a short gap between tracks. DLNA `SetNextAVTransportURI` and the Cast queue can close it later                                   |
-| Cue sheet tracks             | Played by the server's segment handling; the start and end may be off by up to a second                                              |
-| Dropped files (Drop to play) | Not on a target: they are not on the server                                                                                          |
-| Formats                      | What the device plays. Cast: MP3, AAC/M4A, FLAC (most devices up to 96 kHz/24-bit), Opus, Vorbis, WAV. Not ALAC, APE, WavPack or DSD |
+| Feature                      | On a target                                                                                                                                                                                |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| ReplayGain                   | Not applied (later: custom Cast receiver)                                                                                                                                                  |
+| Equalizer, balance           | Hidden                                                                                                                                                                                     |
+| Visualizers                  | Hidden; Now playing shows the art                                                                                                                                                          |
+| Gapless                      | No: a short gap between tracks. DLNA `SetNextAVTransportURI` and the Cast queue can close it later                                                                                         |
+| Cue sheet tracks             | Played by the server's segment handling; the start and end may be off by up to a second                                                                                                    |
+| Dropped files (Drop to play) | Not on a target: they are not on the server                                                                                                                                                |
+| Formats                      | What the device plays. Cast (tested on a Google TV Streamer): MP3, AAC/M4A, FLAC up to 96 kHz/24-bit, Opus, Vorbis, WAV. ALAC fails to load; APE, WavPack and DSD are not supported either |
 
 ### Plugins
 
@@ -246,17 +274,18 @@ audio, and a target leaves the phone silent. So while a target plays,
 
 ## Order of work
 
-1. **Spike, Cast over HTTP** (see above). Decides whether Cast needs HTTPS.
-2. **Spec 8.0.0**: the changes above.
-3. **node-mp3stream, DLNA**: discovery, the session, media, play, pause,
+1. **Spec 8.0.0**: the changes above. (The Cast-over-HTTP spike, which came
+   first, is done: Cast needs no HTTPS.)
+2. **node-mp3stream, DLNA**: discovery, the session, media, play, pause,
    stop, seek, volume, state, events, upcoming tracks, segments, the log.
    Test with Kodi (UPnP renderer on) and BubbleUPnP Renderer on Android TV,
    and with an amplifier if there is one.
-4. **JSMusicDB, the output**: `LocalOutput`, with no change in behaviour.
-5. **JSMusicDB, remote**: `RemoteOutput`, Play on, catching up after sleep,
+3. **JSMusicDB, the output**: `LocalOutput`, with no change in behaviour.
+4. **JSMusicDB, remote**: `RemoteOutput`, Play on, catching up after sleep,
    the lock screen.
-6. **node-mp3stream, Cast**: with what the spike found.
-7. **Later**: a custom Cast receiver with ReplayGain and the equalizer
+5. **node-mp3stream, Cast**: the Default Media Receiver over plain HTTP, as
+   the spike did. Try seeking in a long file first.
+6. **Later**: a custom Cast receiver with ReplayGain and the equalizer
    (needs a Cast app ID, registered once); gapless; transcoding for formats a
    device can't play.
 
@@ -282,11 +311,11 @@ server answers `GET /targets` with something other than `501`.
 ## Documentation
 
 - node-mp3stream README: remote playback, the variables, Docker with host
-  networking.
+  networking, and a firewall that lets the devices reach the server.
 - JSMusicDB `docs/PLUGINS.md`: `host.player.target`.
 - JSMusicDB `docs/DOMAIN.md`: _target_, _output_, _play log_.
 - The site: a "Play on your TV" section once it ships.
 
 ## Open questions
 
-- **Cast over HTTP**: answered by the first spike.
+None at the moment. Cast over HTTP was answered by the spike.
