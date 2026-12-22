@@ -47,6 +47,21 @@ describe('SSE parsing', () => {
     });
   });
 
+  it('reads the looking-up status of a MusicBrainz lookup', () => {
+    const event = new MessageEvent('library.scan-progress', {
+      data: JSON.stringify({
+        eventId: '24',
+        timestamp: '2026-12-01T10:05:00.000Z',
+        data: { progress: 10, status: 'looking-up' },
+      }),
+    });
+
+    expect(parseLibraryScanProgressEvent(event)).toEqual({
+      progress: 10,
+      status: 'looking-up',
+    });
+  });
+
   it('ignores other named SSE events', () => {
     const event = new MessageEvent('playback.state', {
       data: JSON.stringify({ data: { transport: 'playing' } }),

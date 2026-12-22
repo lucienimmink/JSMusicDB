@@ -1,26 +1,43 @@
 import { TypedEventTarget } from './typed-event-target';
 
+/** What the server's scanner does: a scan, then a MusicBrainz lookup. */
+export type ScanStatus = 'scanning' | 'looking-up';
+
 export interface LibraryEvents {
   refresh: Record<string, never>;
-  'scan-progress': Record<string, never>;
+  'scan-progress': { status: ScanStatus };
+  /**
+   * The scan wrote the collection and the lookup of MusicBrainz IDs starts:
+   * the new collection can be loaded, although the scanner still runs.
+   */
+  'scan-written': Record<string, never>;
   'scan-finished': Record<string, never>;
   'sse-change': { connected: boolean };
 }
 
 export class LibraryService extends TypedEventTarget<LibraryEvents> {
   private _sseConnected = false;
+  private _scanStatus: ScanStatus | undefined;
 
   get sseConnected() {
     return this._sseConnected;
+  }
+  /** What the scanner does now; undefined when it does nothing. */
+  get scanStatus() {
+    return this._scanStatus;
   }
 
   refreshed() {
     this.emit('refresh', {});
   }
-  scanProgress() {
-    this.emit('scan-progress', {});
+  scanProgress(status: ScanStatus = 'scanning') {
+    const written = this._scanStatus === 'scanning' && status === 'looking-up';
+    this._scanStatus = status;
+    this.emit('scan-progress', { status });
+    if (written) this.emit('scan-written', {});
   }
   scanFinished() {
+    this._scanStatus = undefined;
     this.emit('scan-finished', {});
   }
   setSseConnected(connected: boolean) {

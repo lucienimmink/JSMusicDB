@@ -283,17 +283,17 @@ const mockPage = ({ now, data, album }) => {
   // album that plays stays in, also when its files were changed since.
   const collection = async response => {
     if (!response.ok) return response;
-    const rows = await response.json();
-    if (!Array.isArray(rows)) return json(rows);
+    const data = await response.json();
+    if (data?.version !== 2 || !data.albums) return json(data);
     const playing = album.toLowerCase();
-    return json(
-      rows.flatMap(row => {
-        if (!(row.modified > now)) return [row];
-        return row.album?.toLowerCase() === playing
-          ? [{ ...row, modified: 0 }]
-          : [];
-      }),
-    );
+    const albums = {};
+    for (const [key, entry] of Object.entries(data.albums)) {
+      if (!(entry.modified > now)) albums[key] = entry;
+      else if (entry.title?.toLowerCase() === playing) {
+        albums[key] = { ...entry, modified: 0 };
+      }
+    }
+    return json({ ...data, albums });
   };
 
   const realFetch = window.fetch.bind(window);
@@ -312,7 +312,7 @@ const mockPage = ({ now, data, album }) => {
       if (answer) return answer;
     }
     const response = await realFetch(input, init);
-    return url.pathname.endsWith('/data/node-music.json')
+    return url.pathname.endsWith('/data/node-music.v2.json')
       ? collection(response)
       : response;
   };

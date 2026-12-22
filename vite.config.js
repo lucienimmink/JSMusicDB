@@ -282,10 +282,10 @@ export default defineConfig(({ mode }) => {
               },
             },
             {
-              urlPattern: /.*\/node-music\.json$/,
+              urlPattern: /.*\/node-music\.v2\.json$/,
               handler: 'StaleWhileRevalidate',
               options: {
-                cacheName: 'node-music',
+                cacheName: 'node-music-v2',
                 expiration: {
                   maxEntries: 1,
                   maxAgeSeconds: 60 * 60 * 24 * 7,

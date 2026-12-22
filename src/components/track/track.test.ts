@@ -150,7 +150,7 @@ describe('track-in-list row', () => {
     const [row] = rows;
     row.playcount = 3;
     player.publishTrackUpdate({
-      track: { ...row.track, trackArtist: 'Artist', isPlaying: true },
+      track: { ...row.track, credit: 'Artist', isPlaying: true },
     });
     await row.updateComplete;
     const root = row.shadowRoot!;

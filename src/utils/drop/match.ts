@@ -17,7 +17,7 @@ const found = (track: Track | undefined): track is Track => !!track?.id;
 /** What a dropped track says of itself, before any match. */
 export interface MatchQuery {
   title: string;
-  trackArtist: string;
+  credit: string;
   albumArtist: string;
   album: string;
   disc: number;
@@ -31,7 +31,7 @@ export const queryOf = (track: LocalTrack): MatchQuery => {
   const own = track.local.own ?? track;
   return {
     title: own.title,
-    trackArtist: own.trackArtist,
+    credit: own.credit,
     albumArtist: artistName(track.album?.artist),
     album: track.album?.name ?? '',
     disc: own.disc,
@@ -89,7 +89,7 @@ export const findInCollection = (
       if (track) return track;
     }
   }
-  for (const name of new Set([query.trackArtist, query.albumArtist])) {
+  for (const name of new Set([query.credit, query.albumArtist])) {
     if (!name) continue;
     const track = mdb.getTrackByArtistAndName(name, query.title);
     if (found(track) && closeInLength(track.duration, query.duration)) {
@@ -107,7 +107,7 @@ export const findInCollection = (
 export const applyMatch = (track: LocalTrack, match: Track) => {
   track.local.own ??= {
     title: track.title,
-    trackArtist: track.trackArtist,
+    credit: track.credit,
     disc: track.disc,
     number: track.number,
     trackGain: track.trackGain,
@@ -115,7 +115,8 @@ export const applyMatch = (track: LocalTrack, match: Track) => {
   track.local.match = match;
   track.id = match.id;
   track.title = match.title;
-  track.trackArtist = match.trackArtist;
+  track.credit = match.credit;
+  track.artists = match.artists;
   track.artist = match.artist;
   track.album = match.album;
   track.disc = match.disc;

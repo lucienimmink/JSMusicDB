@@ -1,4 +1,4 @@
-import { fetchArt as mp3stream } from './../mp3stream';
+import { fetchAlbumArt as mp3stream } from './../mp3stream';
 import { fetchArt as lastfm } from './lastfm';
 import { fetchArt as deezer } from './deezer';
 import {
@@ -11,7 +11,6 @@ import { fetchArt as fanart } from './fanart';
 const config = [
   {
     provider: mp3stream,
-    key: 'mbid',
   },
   {
     provider: deezer,

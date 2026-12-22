@@ -35,7 +35,7 @@ await import('./player');
 const track = {
   id: 't',
   title: 'Song',
-  trackArtist: 'Band',
+  credit: 'Band',
   duration: 200_000,
   position: 0,
   number: 1,

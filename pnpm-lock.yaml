@@ -12,8 +12,8 @@ importers:
   .:
     dependencies:
       '@addasoft/musicdbcore':
-        specifier: ^3.2.0
-        version: 3.2.0(fuse.js@7.5.0)
+        specifier: ^4.0.0
+        version: 4.0.0(fuse.js@7.5.0)
       '@addasoft/titleformat':
         specifier: ^1.0.0
         version: 1.0.0
@@ -132,8 +132,8 @@ importers:
 
 packages:
 
-  '@addasoft/musicdbcore@3.2.0':
-    resolution: {integrity: sha512-cCsx8Iy2X+InoUJLGzivRBedKXMmNqKQykNAEUEGSlDKdpkQpJ7vCvSYgfbBDa8GjDhlqPwNJSZUE7O6w/lKBg==}
+  '@addasoft/musicdbcore@4.0.0':
+    resolution: {integrity: sha512-J2WYRd9zNtfJ2FY5Db/42OCLg5UhC+SWS/tJSTG/4HDFtH7waGQt1zzZ77GsG/ly+Z6DFhwO06k2aezQ/MgRoQ==}
     peerDependencies:
       fuse.js: ^7.5.0
 
@@ -3481,7 +3481,7 @@ packages:
 
 snapshots:
 
-  '@addasoft/musicdbcore@3.2.0(fuse.js@7.5.0)':
+  '@addasoft/musicdbcore@4.0.0(fuse.js@7.5.0)':
     dependencies:
       fuse.js: 7.5.0
 

@@ -69,7 +69,7 @@ export interface LocalSource {
   /** The collection track it is, when it matched one. */
   match?: Track;
   /** The tags' details before a match replaced them, to undo it. */
-  own?: Pick<Track, 'title' | 'trackArtist' | 'disc' | 'number' | 'trackGain'>;
+  own?: Pick<Track, 'title' | 'credit' | 'disc' | 'number' | 'trackGain'>;
   recordingMbid?: string;
   artistMbid?: string;
   /** Audio before track 1 of a cue sheet: never matched or looked up. */
@@ -123,15 +123,13 @@ export const standInArtist = (name: string, mbid = ''): Artist => {
   const sort = sortName(name);
   return {
     name,
-    albumArtist: '',
-    bio: '',
     art: '',
     albums: [],
     letter: undefined as unknown as Letter,
     sortName: sort,
     escapedName: encodeURIComponent(sort),
-    isCollection: false,
     mbid,
+    key: '',
   } as unknown as Artist;
 };
 
@@ -145,10 +143,16 @@ export const standInAlbum = (
     sortName: name.toUpperCase(),
     escapedName: encodeURIComponent(name.toUpperCase()),
     artist,
+    artists: [artist],
+    credit: artist.name,
+    compilation: false,
+    isCollection: false,
+    folder: '',
+    key: '',
     tracks: [],
     discs: {},
     sortedDiscs: [],
-    year: details.year ?? 0,
+    year: details.year ? String(details.year) : undefined,
     art: '',
     modified: 0,
     type: '',

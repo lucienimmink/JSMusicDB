@@ -276,17 +276,15 @@ describe('artist radio', () => {
     lastfm.getArtistTopTracks.mockImplementation(async () => ({}));
   });
 
-  it('asks last.fm by album artist, not by the first track’s performer', async () => {
+  it('asks last.fm by album artist, not by a track’s credit', async () => {
     mdb.artists = {};
-    // filed under "Alter Bridge", but read first from a track by
+    // filed under "Alter Bridge", with a track credited to
     // "Alter Bridge featuring The Parallax Orchestra"
     const artist = addArtist('alter bridge', [3, 3]);
-    artist.name = 'Alter Bridge featuring The Parallax Orchestra';
-    artist.albumArtist = 'alter bridge';
-    artist.albums[0].tracks.forEach(
-      (track: any, index: number) =>
-        (track.title = ['blackbird', 'other'][index]),
-    );
+    artist.albums[0].tracks.forEach((track: any, index: number) => {
+      track.title = ['blackbird', 'other'][index];
+      track.credit = 'Alter Bridge featuring The Parallax Orchestra';
+    });
     similarTo({ 'alter bridge': [] });
     lastfm.getArtistTopTracks.mockImplementation(async name => ({
       toptracks: {

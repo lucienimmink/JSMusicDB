@@ -27,6 +27,15 @@ const waitFor = async (condition: () => boolean, timeout = 5000) => {
   }
 };
 
+/** The service worker's messages, as Workbox's broadcast update sends them. */
+const serviceWorker = new EventTarget();
+const broadcastUpdate = (updatedURL: string) =>
+  serviceWorker.dispatchEvent(
+    new MessageEvent('message', {
+      data: { meta: 'workbox-broadcast-update', payload: { updatedURL } },
+    }),
+  );
+
 describe('<lit-musicdb>', () => {
   let app: any;
   let navigation: import('./test/fake-navigation').FakeNavigation;
@@ -53,13 +62,21 @@ describe('<lit-musicdb>', () => {
         setPositionState: () => {},
       },
     });
+    Object.defineProperty(navigator, 'serviceWorker', {
+      configurable: true,
+      value: serviceWorker,
+    });
     vi.stubGlobal('MediaMetadata', class {});
     vi.stubGlobal('requestIdleCallback', () => 0);
     const { stubNavigation } = await import('./test/fake-navigation');
     navigation = stubNavigation();
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => new Response('{}', { status: 404 })),
+      vi.fn(async (input: RequestInfo | URL) =>
+        String(input).endsWith('/data/node-music.v2.json')
+          ? Response.json({ version: 2, artists: {}, albums: {} })
+          : new Response('{}', { status: 404 }),
+      ),
     );
     await import('./LitMusicdb');
     app = document.createElement('lit-musicdb');
@@ -271,6 +288,25 @@ describe('<lit-musicdb>', () => {
     await login.updateComplete;
     expect(login.shadowRoot).toBeTruthy();
     expect(bar()).toBeNull();
+  });
+
+  it('reloads the collection when the service worker has a new one', async () => {
+    const refreshed = vi.fn();
+    app.library.on('refresh', refreshed);
+    const fetch = vi.mocked(globalThis.fetch);
+    const collectionFetches = () =>
+      fetch.mock.calls.filter(([input]) =>
+        String(input).endsWith('/data/node-music.v2.json'),
+      ).length;
+    const before = collectionFetches();
+
+    broadcastUpdate('https://music.example/data/node-music.json');
+    await new Promise(resolve => setTimeout(resolve, 20));
+    expect(refreshed).not.toHaveBeenCalled();
+
+    broadcastUpdate('https://music.example/data/node-music.v2.json');
+    await waitFor(() => refreshed.mock.calls.length > 0);
+    expect(collectionFetches()).toBe(before + 1);
   });
 
   it('loads the collection after signing in again, without a reload', async () => {

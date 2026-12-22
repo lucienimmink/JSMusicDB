@@ -5,7 +5,7 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import smallMuted from '../../styles/small-muted';
 import itemInList from '../../styles/item-in-list';
 import albumArtTransition from '../../styles/album-art-transition';
-import { artistName } from '../../utils/album-info';
+import { albumArtistName, artistName } from '../../utils/album-info';
 
 @customElement('album-in-list')
 export class AlbumInList extends LitElement {
@@ -32,6 +32,7 @@ export class AlbumInList extends LitElement {
                   artist=${ifDefined(artistName(this.album?.artist) || undefined)}
                   album="${this.album?.name}"
                   mbid="${this.album?.mbid}"
+                  album-key="${this.album?.key ?? ''}"
                   dimension="50"
                   no-lazy
                   static
@@ -39,7 +40,7 @@ export class AlbumInList extends LitElement {
                 <div class="details">
                   <span class="artist">${this.album.name}</span>
                   <span class="small muted"
-                    >${artistName(this.album?.artist)}</span
+                    >${albumArtistName(this.album)}</span
                   >
                 </div>
               </app-link>

@@ -1,12 +1,18 @@
 import { html, LitElement } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { libraryContext } from '../../services/contexts';
+import type { ScanStatus } from '../../services/library-service';
 import { ServiceConsumer } from '../../services/service-consumer';
 import boxedList from '../../styles/boxed-list';
 import buttons from '../../styles/buttons';
 import settings from '../../styles/settings';
 import { LOCALE } from '../../utils/date';
-import { getJwt, getRescan, getServer } from '../../utils/node-mp3stream';
+import {
+  getJwt,
+  getRescan,
+  getServer,
+  lookUpMusicBrainzIds,
+} from '../../utils/node-mp3stream';
 import { getLastParsed } from '../../utils/settings';
 import { formatDuration } from '../../utils/time';
 import musicdb from '../musicdb';
@@ -34,16 +40,18 @@ interface Statistics {
 
 /**
  * Preferences › Library › Collection: its statistics, as a row with the
- * size of the collection that opens all of them on a sub-page, and Rescan,
- * which lets the server scan all music files again. Refreshing the
- * collection is in the main menu.
+ * size of the collection that opens all of them on a sub-page; Rescan,
+ * which lets the server scan all music files again; and a lookup of the
+ * MusicBrainz IDs artists and albums miss. Refreshing the collection is in
+ * the main menu.
  */
 @customElement('collection-preferences')
 export class CollectionPreferences extends LitElement {
   @state()
   private statistics: Statistics | undefined;
+  /** What the server's scanner does; undefined when it does nothing. */
   @state()
-  private rescanning = false;
+  private scanStatus: ScanStatus | undefined;
   /** The statistics sub-page is open. */
   @state()
   private open = false;
@@ -56,9 +64,14 @@ export class CollectionPreferences extends LitElement {
     this,
     libraryContext,
     (library, signal) => {
+      this.scanStatus = library.scanStatus;
       library.on('refresh', () => void this.load(), { signal });
-      library.on('scan-progress', () => (this.rescanning = true), { signal });
-      library.on('scan-finished', () => (this.rescanning = false), { signal });
+      library.on('scan-progress', ({ status }) => (this.scanStatus = status), {
+        signal,
+      });
+      library.on('scan-finished', () => (this.scanStatus = undefined), {
+        signal,
+      });
     },
   );
 
@@ -84,9 +97,20 @@ export class CollectionPreferences extends LitElement {
     if (!jwt || !server) return;
     try {
       await getRescan(server, jwt);
-      this.rescanning = true;
+      this.scanStatus = 'scanning';
     } catch (error) {
       console.error('Unable to rescan the collection:', error);
+    }
+  }
+
+  private async lookUp() {
+    const server = await getServer();
+    if (!server) return;
+    try {
+      await lookUpMusicBrainzIds(server);
+      this.scanStatus ??= 'looking-up';
+    } catch (error) {
+      console.error('Unable to look up MusicBrainz IDs:', error);
     }
   }
 
@@ -173,10 +197,22 @@ export class CollectionPreferences extends LitElement {
           html`<button
             type="button"
             class="btn btn-secondary"
-            ?disabled=${this.rescanning}
+            ?disabled=${!!this.scanStatus}
             @click=${this.rescan}
           >
-            ${this.rescanning ? 'Rescanning…' : 'Rescan'}
+            ${this.scanStatus === 'scanning' ? 'Rescanning…' : 'Rescan'}
+          </button>`,
+        )}
+        ${actionRow(
+          'Look up MusicBrainz IDs',
+          'Find missing MusicBrainz IDs for artists and albums',
+          html`<button
+            type="button"
+            class="btn btn-secondary lookup"
+            ?disabled=${!!this.scanStatus}
+            @click=${this.lookUp}
+          >
+            ${this.scanStatus === 'looking-up' ? 'Looking up…' : 'Look up'}
           </button>`,
         )}
       </div>`,

@@ -81,10 +81,10 @@ const makeAlbum = (
     artist,
     url: () => `/letter/X/artist/X/album/${name}`,
   };
-  album.tracks = tracks.map(([title, trackArtist], index) => ({
+  album.tracks = tracks.map(([title, credit], index) => ({
     id: `${name}-${index}`,
     title,
-    trackArtist,
+    credit,
     disc: 1,
     number: index + 1,
     duration: 60000,
@@ -119,7 +119,7 @@ const current = vi.hoisted(() => ({
   playlist: {
     name: 'Something else',
     type: 'random',
-    tracks: [{ id: 'x', title: 'Old track', trackArtist: 'Someone' }],
+    tracks: [{ id: 'x', title: 'Old track', credit: 'Someone' }],
   } as any,
 }));
 const playAlbum = vi.hoisted(() => vi.fn(async () => {}));

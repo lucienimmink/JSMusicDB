@@ -103,7 +103,10 @@ export class ScanProgress extends PopoverMenu {
   }
 
   private get _label() {
-    return this.known ? `${this.heading}, ${this.progress}%` : this.heading;
+    if (!this.known) return this.heading;
+    // "Looking up MusicBrainz IDs… 40%", "Updating your collection, 40%"
+    const separator = this.heading.endsWith('…') ? ' ' : ', ';
+    return `${this.heading}${separator}${this.progress}%`;
   }
 
   private _ring() {

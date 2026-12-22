@@ -157,7 +157,7 @@ describe('lit-player without a pause between tracks', () => {
     const tracks = ['a', 'b', 'c'].map(id => ({
       id,
       title: id,
-      trackArtist: 'Artist',
+      credit: 'Artist',
       album: { name: 'Album', artist: { name: 'Artist' } },
       duration: 200_000,
       position: 0,

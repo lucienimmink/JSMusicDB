@@ -4,6 +4,8 @@
 
 [Open www.jsmusicdb.com](https://www.jsmusicdb.com) · [What's new](docs/CHANGELOG.md) · [Getting started](#getting-started)
 
+> **JSMusicDB 5 needs node-mp3stream 7.0.0 or later.** It reads the collection in node-mp3stream 7's new format: update your server first. See the [changelog](docs/CHANGELOG.md).
+
 > **New in 4.15: visualizers are plugins.** Choose what moves with the music on Now playing: a spectrum, classic LEDs, a stereo spectrogram, or modern or classic VU meters, or [build your own](docs/PLUGINS.md#visualizers-hostnowplayingvisualizers). The spectrum and the LEDs moved out of the app, so **Now playing shows no visualisation until the owner of the server adds** the [Spectrum analyser](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/spectrum-analyser) or [VU meters](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/vu-meters) plugin in Preferences › Plugins and turns it on. See the [screenshots](#now-playing-with-vu-meters) and the [changelog](docs/CHANGELOG.md).
 
 ## Why JSMusicDB
@@ -694,7 +696,7 @@ Every track row ends in a ⋯ button. Its menu starts an artist radio, loves or 
 
 ## Getting started
 
-You need Node.js 26 (see `.nvmrc`), pnpm and a running [node-mp3stream](https://github.com/lucienimmink/node-mp3stream) server.
+You need Node.js 26 (see `.nvmrc`), pnpm and a running [node-mp3stream](https://github.com/lucienimmink/node-mp3stream) server, version 7.0.0 or later.
 
 ```sh
 git clone --recurse-submodules https://github.com/lucienimmink/JSMusicDB.git

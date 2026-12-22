@@ -3,15 +3,12 @@ import type { Album, Track } from '../components/musicdb';
 import { albumArtistName, countOf, totalDuration } from './album-info';
 
 describe('album info', () => {
-  it('shows an album under its album artist, else its artist', () => {
-    const album = (artist: object | undefined) => ({ artist }) as Album;
-    expect(albumArtistName(album({ albumArtist: 'Various', name: 'X' }))).toBe(
-      'Various',
-    );
-    expect(albumArtistName(album({ albumArtist: '', name: 'ABBA' }))).toBe(
-      'ABBA',
-    );
-    expect(albumArtistName(album(undefined))).toBe('');
+  it('shows an album by its credit, else by the artist it is under', () => {
+    const album = (credit: string, artist: object | undefined) =>
+      ({ credit, artist }) as Album;
+    expect(albumArtistName(album('A & B', { name: 'A' }))).toBe('A & B');
+    expect(albumArtistName(album('', { name: 'ABBA' }))).toBe('ABBA');
+    expect(albumArtistName(album('', undefined))).toBe('');
   });
 
   it('adds up the tracks, counting a missing duration as none', () => {

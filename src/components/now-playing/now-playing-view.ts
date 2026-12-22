@@ -128,6 +128,7 @@ const renderArt = (
       .album=${track.album.name}
       .artist=${artistName(track.album.artist)}
       .mbid=${track.album.mbid}
+      .albumKey=${track.album.key}
       .src=${localArtUrl(track)}
       part=${position === 'current' ? 'np-art' : nothing}
       role=${position === 'current' ? 'button' : nothing}
@@ -145,6 +146,7 @@ const renderArt = (
               .album=${player.track.album.name}
               .artist=${artistName(player.track.album.artist)}
               .mbid=${player.track.album.mbid}
+              .albumKey=${player.track.album.key}
               .src=${localArtUrl(player.track)}
               dimension="${player.modalDimension}"
               visible="true"

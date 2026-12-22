@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createNodeMp3StreamClient } from './client';
-import { createMediaResource, proxyImage, startLibraryScan } from './index';
+import {
+  createMediaResource,
+  proxyImage,
+  startLibraryScan,
+  startMusicBrainzLookup,
+} from './index';
 import { onSessionExpired } from './token-refresh';
 import { telemetry } from '../../services/telemetry';
 import { telemetryTransport } from './telemetry-transport';
@@ -183,6 +188,23 @@ describe('node-mp3stream token refresh', () => {
     await expect(
       startLibraryScan('https://music.example'),
     ).resolves.toBeUndefined();
+  });
+
+  it('starts a MusicBrainz lookup with POST /lookup', async () => {
+    const requests: Request[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        requests.push(new Request(input, init));
+        return new Response(null, { status: 202 });
+      }),
+    );
+
+    await expect(
+      startMusicBrainzLookup('https://music.example'),
+    ).resolves.toBeUndefined();
+    expect(requests.at(-1)!.method).toBe('POST');
+    expect(new URL(requests.at(-1)!.url).pathname).toBe('/lookup');
   });
 });
 

@@ -7,7 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+A major release: **update node-mp3stream to 7.0.0 first.** JSMusicDB now reads
+the collection in its new format, `node-music.v2.json`, which only
+node-mp3stream 7.0.0 and later serve. With an older server, JSMusicDB says so
+and asks you to update it.
+
+### Added
+
+- _Look up MusicBrainz IDs_ in Preferences › Library: the server finds the
+  MusicBrainz IDs artists and albums miss. It also does so after each scan;
+  the header bar shows _Looking up MusicBrainz IDs…_ while it runs, and the
+  collection can be used meanwhile.
+- Albums by several artists, such as "A & B", are listed under each of them,
+  on their pages and in the column browser. Albums and tracks show their
+  artists as credited, such as "A feat. B".
+- Album art from your server for albums without a MusicBrainz ID.
+- Plugins: tracks have `artists` and `trackMbid`.
+
 ### Changed
+
+- Signing in needs node-mp3stream 7.0.0 or later.
+- Track ids are shorter. The current playlist, and ids saved by plugins, keep
+  working: they are converted to the new ids.
 
 - On narrow screens, such as phones, the now playing page shows the previous
   and next track buttons on either side of play, instead of in its menu. The

@@ -28,7 +28,7 @@ export const mediaMetadata = (track: Track, art: string) => {
   const local = localArtUrl(track);
   return new MediaMetadata({
     title: track.title,
-    artist: track.trackArtist,
+    artist: track.credit,
     album: track.album?.name ?? '',
     artwork: local
       ? [{ src: local }]

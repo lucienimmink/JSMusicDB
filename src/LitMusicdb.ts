@@ -11,17 +11,21 @@ import './components/letter-nav/letter-nav';
 import './components/loading-indicator/loading-indicator';
 import './components/view-switcher/view-switcher';
 import musicdb, {
+  CollectionError,
+  COLLECTION_FILE,
   loadCollection,
   updateAndRefresh,
 } from './components/musicdb';
 import { html as staticHtml, literal } from 'lit/static-html.js';
 import router from './routes';
 import litMusicdb from './styles/lit-musicdb';
+import statusPage from './styles/status-page';
 import { getSK } from './utils/lastfm-session';
 import { isListenBrainzSetUp } from './utils/listenbrainz-session';
 import { launchQueue } from './utils/launch-queue';
 import { DropZone } from './utils/drop/drop-zone';
 import { cdIcon } from './components/icons/cd';
+import { disconnectIcon } from './components/icons/disconnect';
 import { getJwt } from './utils/node-mp3stream';
 import {
   CLOSE_LOGIN_PREVIEW,
@@ -172,6 +176,9 @@ export class LitMusicdb extends LitElement {
   loading = true;
   @state()
   hasData = false;
+  /** Why the collection did not load, when the user has to act on it. */
+  @state()
+  collectionError: CollectionError | undefined;
   @state()
   hasSK = true;
   @state()
@@ -214,7 +221,7 @@ export class LitMusicdb extends LitElement {
 
   private listeners: AbortController | undefined;
 
-  static styles = [litMusicdb];
+  static styles = [litMusicdb, statusPage];
 
   connectedCallback() {
     super.connectedCallback();
@@ -280,6 +287,10 @@ export class LitMusicdb extends LitElement {
       },
     );
     this.library.on('scan-finished', () => void this._doRefresh(), {
+      signal,
+    });
+    // the scan wrote the collection; its MusicBrainz lookup runs on
+    this.library.on('scan-written', () => void this._doRefresh(), {
       signal,
     });
     this.settings.on('change', change => this._doToggleSetting(change), {
@@ -367,7 +378,15 @@ export class LitMusicdb extends LitElement {
       },
     });
   };
+  /** A server too old for format 2 says so in place of the library. */
+  private collectionFailed(error: unknown) {
+    if (error instanceof CollectionError && error.code === 'server-too-old') {
+      this.collectionError = error;
+    }
+  }
   private _initServiceWorkerRefresh() {
+    // the collection in format 1 was cached under another name
+    void globalThis.caches?.delete('node-music').catch(() => undefined);
     if ('serviceWorker' in window.navigator) {
       window.navigator.serviceWorker.addEventListener(
         'message',
@@ -375,7 +394,7 @@ export class LitMusicdb extends LitElement {
           const { meta, payload } = e.data;
           if (
             meta === 'workbox-broadcast-update' &&
-            payload?.updatedURL?.includes('node-music.json')
+            payload?.updatedURL?.includes(COLLECTION_FILE)
           ) {
             await updateAndRefresh();
             this.library.refreshed();
@@ -390,6 +409,7 @@ export class LitMusicdb extends LitElement {
       this.hasData = true;
     } catch (error) {
       console.error(error);
+      this.collectionFailed(error);
       this.hasData = true;
       this.loading = false;
     }
@@ -640,9 +660,11 @@ export class LitMusicdb extends LitElement {
     this.loading = true;
     try {
       await loadCollection();
+      this.collectionError = undefined;
       this.library.refreshed();
     } catch (error) {
       console.error(error);
+      this.collectionFailed(error);
     } finally {
       this.hasData = true;
       this.loading = false;
@@ -687,7 +709,17 @@ export class LitMusicdb extends LitElement {
                     isBrowse(this.route) ? 'browse' : ''
                   }"
                 >
-                  ${this.appRouter.outlet()}
+                  ${
+                    this.collectionError
+                      ? html`<div class="status-page" role="alert">
+                          <div class="status-icon">${disconnectIcon}</div>
+                          <h3 class="status-title">Update your server</h3>
+                          <p class="status-description">
+                            ${this.collectionError.message}
+                          </p>
+                        </div>`
+                      : this.appRouter.outlet()
+                  }
                 </div>
                 ${
                   this.showPlayer

@@ -18,7 +18,8 @@ import { currentDroppedPlaylist, setDroppedPlaylist } from './drop/current';
 import { holdsDroppedFiles, savedPlaylist } from './drop/persist';
 import { getWeeklyJams } from './listenbrainz';
 import { getSettingByName } from './settings';
-import { artistName } from './album-info';
+import { albumArtistName, artistName } from './album-info';
+import { needsUpgrade, upgradePlaylist } from './playlist-upgrade';
 
 export {
   PAUSE_PLAYER,
@@ -69,8 +70,21 @@ export type PlaylistRequest = Partial<
 
 export { currentDroppedPlaylist };
 
-export const getCurrentPlaylist = async () =>
-  currentDroppedPlaylist() ?? get<Playlist | undefined>(CURRENT_PLAYLIST);
+export const getCurrentPlaylist = async () => {
+  const dropped = currentDroppedPlaylist();
+  if (dropped) return dropped;
+  const playlist = await get<Playlist | undefined>(CURRENT_PLAYLIST);
+  if (!playlist || !needsUpgrade(playlist)) return playlist;
+  // saved before the collection moved to format 2: its track ids changed
+  try {
+    const upgraded = await upgradePlaylist(playlist, await musicdb);
+    await set(CURRENT_PLAYLIST, upgraded);
+    return upgraded;
+  } catch (error) {
+    console.error('Unable to upgrade the saved playlist:', error);
+    return playlist;
+  }
+};
 export const setCurrentPlaylist = (playlist: Playlist) => {
   const before = currentDroppedPlaylist();
   if (before && before !== playlist) revokeLocalArt();
@@ -123,7 +137,7 @@ export const playAlbum = async (album: Album, track?: Track) => {
     ? album.tracks.findIndex(albumTrack => albumTrack.id === track.id)
     : 0;
   await setCurrentPlaylist({
-    name: `${artistName(album.artist)} • ${album.name}`,
+    name: `${albumArtistName(album)} • ${album.name}`,
     tracks: album.tracks,
     index: Math.max(index, 0),
     type: 'album',
@@ -234,11 +248,6 @@ export const getNewPlaylistForRadioPref = async (
 const POPULAR_TRACKS_PER_ARTIST = 50;
 const MAX_ARTISTS_PER_SLOT = 10;
 
-/** The artist as the library files it: the album artist, not the name of
- * the first track's performer ("Alter Bridge", not "Alter Bridge featuring
- * The Parallax Orchestra"). */
-const albumArtistName = (artist: Artist) => artistName(artist);
-
 /** The popular tracks of an artist that are in the collection. Rejects once
  * `signal` is aborted, which ends the playlist that asks for them. */
 const _popularTracksLookup = (mdb: MusicDB, signal?: AbortSignal) => {
@@ -246,7 +255,8 @@ const _popularTracksLookup = (mdb: MusicDB, signal?: AbortSignal) => {
   return async (artist: Artist) => {
     signal?.throwIfAborted();
     if (!cache.has(artist)) {
-      const name = albumArtistName(artist);
+      // the artist as the library files it, not a track's credit
+      const name = artistName(artist);
       cache.set(
         artist,
         getArtistTopTracks(name, POPULAR_TRACKS_PER_ARTIST, signal).then(
@@ -493,7 +503,7 @@ const _getNewPlaylistForAlbum = async (
   if (!playlist.album) throw new Error('Album playlist without an album');
   const nextAlbum = mdb.getNextAlbum(playlist.album);
   return {
-    name: `${artistName(nextAlbum.artist)} • ${nextAlbum.name}`,
+    name: `${albumArtistName(nextAlbum)} • ${nextAlbum.name}`,
     tracks: nextAlbum.tracks,
     index: 0,
     type: 'album',
@@ -538,7 +548,7 @@ const _getNextSimilarArtist = async (
   signal?: AbortSignal,
 ): Promise<Artist[]> => {
   const { similarartists } = await getSimilairArtists(
-    albumArtistName(artist),
+    artistName(artist),
     signal,
   );
   signal?.throwIfAborted();

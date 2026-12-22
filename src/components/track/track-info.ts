@@ -151,6 +151,7 @@ export class TrackInfoModal extends AppDialog {
         artist=${artistName(artist)}
         album=${album.name}
         mbid=${album.mbid}
+        album-key=${album.key}
         .src=${localArtUrl(track)}
         dimension="200"
         static
@@ -160,9 +161,9 @@ export class TrackInfoModal extends AppDialog {
         'track',
         'Track',
         html`${this._property('Title', track.title)}
-        ${this._property('Artist', track.trackArtist)}
+        ${this._property('Artist', track.credit)}
         ${this._property('Album', album.name)}
-        ${this._property('Album artist', artist.albumArtist)}
+        ${this._property('Album artist', album.credit)}
         ${this._property('Disc • track', `${track.disc} • ${track.number}`)}
         ${this._property('Length', formatClock(track.duration ?? 0))}
         ${this._property('Year', album.year)}`,

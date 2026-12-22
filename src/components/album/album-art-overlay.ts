@@ -45,6 +45,8 @@ export class AlbumArtOverlay extends LitElement {
   album = '';
   @property()
   mbid = '';
+  @property({ attribute: 'album-key' })
+  albumKey = '';
   /** Whether the dialog is open; reflected for the thumbnail's CSS. */
   @property({ type: Boolean, reflect: true, attribute: 'open' })
   isOpen = false;
@@ -216,6 +218,7 @@ export class AlbumArtOverlay extends LitElement {
           artist=${this.artist}
           album=${this.album}
           mbid=${this.mbid}
+          album-key=${this.albumKey}
           dimension=${this._dimension}
           visible="true"
           no-lazy

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   isNodeMp3StreamCachedImageUrl,
   resolveCachedImageUrl,
@@ -38,5 +38,36 @@ describe('node-mp3stream cached artwork URLs', () => {
         server,
       ),
     ).toBe(false);
+  });
+});
+
+describe('album art from node-mp3stream', () => {
+  it('asks by the MusicBrainz ID, or else by the album key', async () => {
+    vi.resetModules();
+    const findCachedImage = vi.fn(async () => ({ url: '/data/cache/x.jpg' }));
+    vi.doMock('../../../utils/node-mp3stream', () => ({
+      getServer: async () => 'https://music.example',
+      findCachedImage,
+    }));
+    const { fetchAlbumArt } = await import('./mp3stream');
+
+    await fetchAlbumArt({ mbid: 'release-id', key: 'album-key' });
+    expect(findCachedImage).toHaveBeenLastCalledWith(
+      'https://music.example',
+      'release-id',
+    );
+
+    expect(await fetchAlbumArt({ mbid: '', key: 'album-key' })).toBe(
+      'https://music.example/data/cache/x.jpg',
+    );
+    expect(findCachedImage).toHaveBeenLastCalledWith(
+      'https://music.example',
+      'album-key',
+    );
+
+    findCachedImage.mockClear();
+    await expect(fetchAlbumArt({})).rejects.toThrow();
+    expect(findCachedImage).not.toHaveBeenCalled();
+    vi.doUnmock('../../../utils/node-mp3stream');
   });
 });

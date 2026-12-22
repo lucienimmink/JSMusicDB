@@ -13,8 +13,10 @@ are a reference, grouped by area.
 
 All the music on one node-mp3stream server, as JSMusicDB knows it. The server
 scans its music folder and publishes the result as one JSON file,
-`/data/node-music.json`. The app downloads that file after sign-in and builds
-the collection from it in memory. It is never edited from the app: to change
+`/data/node-music.v2.json` (format 2, written by scanner.py 3; node-mp3stream
+7.0.0 or later). The app downloads that file after sign-in and builds the
+collection from it in memory. A server too old to have it gets a page asking
+to update node-mp3stream. It is never edited from the app: to change
 it, change the files on the server and run a **rescan**.
 
 In code, the collection is the `MusicDB` object from `@addasoft/musicdbcore`,
@@ -33,23 +35,30 @@ release year.
 - An **artist** is an album artist (see below), with their albums.
 - An **album** has a name, a year, a file **type** and an **album gain**, and
   its tracks grouped by **disc**.
-- A **track** is one audio file, with a title, track artist, disc and track
-  number, duration, type and **track gain**.
+- A **track** is one audio file, or one part of it for a cue sheet, with a
+  title, **credit**, disc and track number, duration, type and **track
+  gain**. Its id is 16 hex characters; ids saved before format 2 (base64)
+  are converted where they are looked up.
 
 Pages follow the same tree: `/letter/:letter`, then
 `/letter/:letter/artist/:artist`, then `…/album/:album`.
 
 ### Album artist and track artist
 
-Every track has two artists:
+Albums and tracks have artists, and a **credit**: the artists as shown.
 
-- The **album artist** is who the album is filed under, for example "Various
-  Artists" for a compilation.
-- The **track artist** is who performs this one track.
+- The **album artists** are who the album is filed under (`album.artists`),
+  for example "Various Artists" for a compilation. An album of several album
+  artists ("A & B", its `album.credit`) is listed under each of them; its
+  pages and links use the first, `album.artist`.
+- The **track artists** perform one track (`track.artists`); `track.credit`
+  shows them, such as "A feat. B", and is the album's credit when the track
+  has none of its own.
 
-They are the same on most albums. When they differ, the artist is a
-**collection** (`artist.isCollection`) and its track rows show the track
-artist. Browsing, sorting and letters always use the album artist.
+Text shows the credit; links go to `album.artist`. When the artists of a
+track differ from the album's, the album is a **collection**
+(`album.isCollection`) and its track rows show the track credit. Browsing,
+sorting and letters always use the album artists.
 
 ### Playlist and current playlist
 
@@ -128,7 +137,8 @@ art, year, tracks, length, type and album gain. The code is in
 | **node-mp3stream**            | The server that JSMusicDB plays from. It runs at home on a computer or NAS, scans the music folder and streams the files. Its API is described by an OpenAPI spec in [`api-spec/`](../api-spec/).                                      |
 | **Server**                    | The address of the user's node-mp3stream, entered at sign-in.                                                                                                                                                                          |
 | **Stream**                    | The audio of one track, fetched from the server while it plays. Recovering from a **stalled** stream (no data for 15 seconds) is automatic, up to twice per track.                                                                     |
-| **Scan** / **rescan**         | The server reading the music folder and rebuilding the collection file. **Rescan** in Preferences › Library asks for one; **scan progress** shows as a progress ring in the header bar while it runs, with the details in its popover. |
+| **Scan** / **rescan**         | The server reading the music folder and rebuilding the collection file, then looking up missing MusicBrainz IDs. **Rescan** in Preferences › Library asks for one; **scan progress** shows as a progress ring in the header bar while it runs, with the details in its popover. Its status is `scanning`, then `looking-up`, then `ready`. |
+| **Lookup**                    | The scanner looking up missing MusicBrainz IDs for artists and albums (status `looking-up`), after each scan or on its own with **Look up MusicBrainz IDs** in Preferences › Library (`POST /lookup`). The collection is already written and usable while it runs; when it ends the file is rewritten and the app reloads it. |
 | **Last parsed**               | When the app last loaded the collection file, shown in Preferences › Library.                                                                                                                                                          |
 | **SSE**                       | Server-sent events: the live connection over which node-mp3stream announces scan progress and playback events. See [SSE.md](SSE.md).                                                                                                   |
 | **JWT** / **token**           | The access token node-mp3stream gives after sign-in, sent with every request. It is renewed with a refresh token; when renewal fails, the session has **expired** and the user signs in again.                                         |
@@ -145,7 +155,7 @@ art, year, tracks, length, type and album gain. The code is in
 | **Artist**                   | An album artist and their albums.                                                                                                                     |
 | **Album artist**             | Who an album is filed under. See [Album artist and track artist](#album-artist-and-track-artist).                                                     |
 | **Track artist**             | Who performs one track.                                                                                                                               |
-| **Collection** (artist)      | An artist whose albums have tracks by other artists, such as a compilation. `artist.isCollection`. Not to be confused with the collection as a whole. |
+| **Collection** (album)       | A compilation, or an album with tracks by other artists than its own. `album.isCollection`. Not to be confused with the collection as a whole. |
 | **Sort name**                | The name used for sorting and letters: upper case, without a leading "The " or "A ". So "The Cure" sorts as "CURE", under C.                          |
 | **Escaped name**             | The sort name made safe for a URL. It is the key in routes and in `musicdb.artists`.                                                                  |
 | **Album**                    | A release by an artist, with its tracks.                                                                                                              |
@@ -276,7 +286,7 @@ the [Listening history plugin](plugins/history.md).
 
 | Term                      | Meaning                                                                                                                                                                                                      |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Album art**             | The cover of an album. The server (by mbid) first; when it has none, Deezer, Last.fm and Cover Art Archive (by mbid) at once; when those have none either, Cover Art Archive and fanart.tv by release group. |
+| **Album art**             | The cover of an album. The server (by mbid, or by the album's key in the collection when it has none) first; when it has none, Deezer, Last.fm and Cover Art Archive (by mbid) at once; when those have none either, Cover Art Archive and fanart.tv by release group. |
 | **Release group**         | What MusicBrainz calls an album whatever its edition: all its releases together. Looked up on MusicBrainz from the mbid of the album.                                                                        |
 | **Artist art**            | The photo of an artist. The server (by mbid) first; when it has none, fanart.tv (by mbid) and Deezer at once.                                                                                                |
 | **Provider**              | One online source of art, in [`src/components/album-art/provider/`](../src/components/album-art/provider/).                                                                                                  |

@@ -1,12 +1,17 @@
-import type { Album, Track } from '../components/musicdb';
+import type { Track } from '../components/musicdb';
 
-/** What an artist is shown as: its album artist, or else its name. */
-export const artistName = (
-  artist: { albumArtist?: string; name?: string } | null | undefined,
-) => artist?.albumArtist || artist?.name || '';
+/** What an artist is shown as: its name. */
+export const artistName = (artist: { name?: string } | null | undefined) =>
+  artist?.name || '';
 
-/** The artist an album is shown under. */
-export const albumArtistName = (album: Album) => artistName(album.artist);
+/**
+ * The album artist as shown: the album's credit, such as "A & B", or else
+ * the name of the artist it is listed under.
+ */
+export const albumArtistName = (
+  album:
+    { credit?: string; artist?: { name?: string } | null } | null | undefined,
+) => album?.credit || artistName(album?.artist);
 
 /** How long the tracks play together, in milliseconds. */
 export const totalDuration = (tracks: readonly Track[] = []) =>

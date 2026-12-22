@@ -21,7 +21,7 @@ const fetchArt = async (mbid: string) => {
     throw Error('No node-mp3stream server configured');
   }
   if (!mbid) {
-    throw Error('Cannot search without a proper mbid');
+    throw Error('Cannot search without an mbid or album key');
   }
   const result = await findCachedImage(server, mbid);
   if (result?.url) {
@@ -30,4 +30,11 @@ const fetchArt = async (mbid: string) => {
   throw Error('no art found in provider mp3stream');
 };
 
-export { fetchArt };
+/**
+ * Album art from the server: by the album's MusicBrainz ID, or, without one,
+ * by its key in the collection, which art-downloader names such art after.
+ */
+const fetchAlbumArt = ({ mbid, key }: { mbid?: string; key?: string }) =>
+  fetchArt(mbid || key || '');
+
+export { fetchAlbumArt, fetchArt };

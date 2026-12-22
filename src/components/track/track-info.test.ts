@@ -13,7 +13,7 @@ HTMLDialogElement.prototype.close ??= function () {};
 const track = (extra: Partial<Track> = {}) =>
   ({
     title: 'The Day That Never Comes',
-    trackArtist: 'Metallica',
+    credit: 'Metallica',
     disc: 1,
     number: 2,
     duration: 476_000,

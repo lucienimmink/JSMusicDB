@@ -321,6 +321,7 @@ export class BrowsePlaylist extends LitElement {
         artist=${artist}
         album=${album.name}
         mbid=${album.mbid}
+        album-key=${album.key}
         dimension="256"
         static
         part="album-art"
@@ -335,6 +336,7 @@ export class BrowsePlaylist extends LitElement {
         artist=${artist}
         album=${album.name}
         mbid=${album.mbid}
+        album-key=${album.key}
       ></album-art-overlay>
       <div class="details">
         <h2>

@@ -1,7 +1,7 @@
 # Plan: JSMusicDB on format 2
 
-Status: not started. Part of the move to format 2 described in scanner.py's
-`fileformat-plan.md`. Depends on MusicDBCore 4.0.0 and node-mp3stream 7.0.0
+Status: done on this branch, for the next major. Part of the move to
+format 2 described in scanner.py's `fileformat-plan.md`. Depends on MusicDBCore 4.0.0 and node-mp3stream 7.0.0
 (API spec 7.0.0); released together with node-mp3stream 7.0.0.
 
 ## Why

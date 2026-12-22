@@ -1,68 +1,67 @@
-import { musicdbcore } from '@addasoft/musicdbcore';
-import type { SourceJson } from '@addasoft/musicdbcore/models/SourceJson';
+import {
+  musicdbcore,
+  trackIdFromV1,
+  UnsupportedFormatError,
+  type SourceCollection,
+  type SourceTrack,
+} from '@addasoft/musicdbcore';
 import { describe, expect, it } from 'vitest';
 
-const row = (fields: SourceJson): SourceJson => ({
+const track = (fields: Partial<SourceTrack> & { id: string }): SourceTrack => ({
   type: 'mp3',
-  disc: 1,
-  seconds: 180,
+  duration: 180_000,
+  file: `${fields.id}.mp3`,
   ...fields,
 });
 
-const collection: SourceJson[] = [
-  row({
-    id: 't2',
-    artist: 'The Beatles',
-    albumartist: 'The Beatles',
-    album: 'Abbey Road',
-    title: 'Something',
-    year: '1969-09-26',
-    number: 2,
-    file: 'beatles/abbey/02.mp3',
-  }),
-  row({
-    id: 't1',
-    artist: 'The Beatles',
-    albumartist: 'The Beatles',
-    album: 'Abbey Road',
-    title: 'Come Together',
-    year: '1969-09-26',
-    number: 1,
-    file: 'beatles/abbey/01.mp3',
-  }),
-  row({
-    id: 't3',
-    artist: 'The Beatles',
-    albumartist: 'The Beatles',
-    album: 'Help!',
-    title: 'Help!',
-    year: '1965',
-    number: 1,
-  }),
-  row({
-    id: 't4',
-    artist: 'Aphex Twin',
-    album: 'Untitled',
-    title: 'Untitled 1',
-    year: 0,
-    number: 1,
-  }),
-];
+const collection = (): SourceCollection => ({
+  version: 2,
+  artists: {
+    beatles: { name: 'The Beatles' },
+    aphex: { name: 'Aphex Twin' },
+  },
+  albums: {
+    abbey: {
+      title: 'Abbey Road',
+      year: '1969-09-26',
+      artists: ['beatles'],
+      folder: 'beatles/abbey',
+      tracks: [
+        track({ id: 't1', number: 1, title: 'Come Together' }),
+        track({ id: 't2', number: 2, title: 'Something' }),
+      ],
+    },
+    help: {
+      title: 'Help!',
+      year: '1965',
+      artists: ['beatles'],
+      folder: 'beatles/help',
+      tracks: [track({ id: 't3', number: 1, title: 'Help!' })],
+    },
+    untitled: {
+      title: 'Untitled',
+      artists: ['aphex'],
+      folder: 'aphex',
+      tracks: [track({ id: 't4', number: 1, title: 'Untitled 1' })],
+    },
+  },
+});
 
 const parse = () => {
   const core = new musicdbcore();
-  core.parseSourceJson(collection);
+  core.parseSourceJson(collection(), true);
   return core;
 };
 
-describe('@addasoft/musicdbcore 2 (TypeScript source)', () => {
+describe('@addasoft/musicdbcore 4 (TypeScript source)', () => {
   it('links tracks, albums, artists and letters', () => {
     const core = parse();
-    const track = core.getTrackById('t1');
+    const found = core.getTrackById('t1');
 
-    expect(track.album?.name).toBe('Abbey Road');
-    expect(track.album?.artist?.name).toBe('The Beatles');
-    expect(track.artist?.letter?.letter).toBe('B');
+    expect(found.album?.name).toBe('Abbey Road');
+    expect(found.album?.artist?.name).toBe('The Beatles');
+    expect(found.artist?.letter?.letter).toBe('B');
+    expect(found.source?.url).toBe('beatles/abbey/t1.mp3');
     expect(core.totals).toMatchObject({ artists: 2, albums: 3, tracks: 4 });
     expect(core.totals.playingTime).toBe(4 * 180 * 1000);
   });
@@ -86,7 +85,7 @@ describe('@addasoft/musicdbcore 2 (TypeScript source)', () => {
     const core = parse();
 
     expect(core.albums['BEATLES|ABBEY%20ROAD'].year).toBe('1969');
-    expect(core.albums['APHEX%20TWIN|UNTITLED'].year).toBe(0);
+    expect(core.albums['APHEX%20TWIN|UNTITLED'].year).toBeUndefined();
     expect(core.years['1969'].albums).toHaveLength(1);
   });
 
@@ -103,19 +102,26 @@ describe('@addasoft/musicdbcore 2 (TypeScript source)', () => {
   });
 
   it('groups artists under their first letter without its accent', () => {
+    const names = ['Émilie Simon', 'Øystein Sevåg', 'Ærosmith'];
     const core = new musicdbcore();
     core.parseSourceJson(
-      ['Émilie Simon', 'Øystein Sevåg', 'Ærosmith'].map((artist, i) =>
-        row({
-          id: `x${i}`,
-          artist,
-          albumartist: artist,
-          album: `Album ${i}`,
-          title: `Track ${i}`,
-          number: 1,
-          file: `x/${i}.mp3`,
-        }),
-      ),
+      {
+        version: 2,
+        artists: Object.fromEntries(
+          names.map((name, i) => [`a${i}`, { name }]),
+        ),
+        albums: Object.fromEntries(
+          names.map((_, i) => [
+            `b${i}`,
+            {
+              title: `Album ${i}`,
+              artists: [`a${i}`],
+              folder: `x/${i}`,
+              tracks: [track({ id: `x${i}`, number: 1 })],
+            },
+          ]),
+        ),
+      },
       true,
     );
 
@@ -131,101 +137,76 @@ describe('@addasoft/musicdbcore 2 (TypeScript source)', () => {
     expect(core.getNextAlbum(abbey).artist?.name).not.toBe('The Beatles');
   });
 
-  it("reads scanner.py's older and newer rows in one collection", () => {
-    // the newer format: artist lists, null for no value, and a cue segment
-    const newer: SourceJson = {
-      album: 'The Theory Of Everything',
-      albumartist: 'Ayreon',
-      albumartistmbids: [],
-      albumartists: ['Ayreon'],
-      albumgain: -2.35,
-      albummbid: '011624a1-ebc8-4bfb-94a2-8a7009779359',
-      artist: 'Ayreon',
-      artistmbid: null,
-      artistmbids: [],
-      artists: ['Ayreon'],
-      bitrate: 2910178,
-      bits_per_sample: 24,
-      channels: 2,
-      disc: 1,
-      duration: 74573.625,
-      end: 1341.813625,
-      id: 'newer',
-      modified: 1797412239595.442,
-      number: 42,
-      path: '/Ayreon/Ayreon - The Theory Of Everything/Ayreon - The Theory Of Everything - SideD.flac',
-      samplerate: 96000,
-      start: 1267.24,
-      title: 'The Blackboard (Reprise)',
-      trackgain: null,
-      type: 'flac',
-      year: '2013',
-    };
-    const older: SourceJson = {
-      album: 'Afterwords',
-      albumartist: 'The Gathering',
-      albumgain: -7.59,
-      albummbid: '286cb9bf-e3f0-4a14-a180-7d86f7e51147',
-      artist: 'The Gathering',
-      artistmbid: '004e5eed-e267-46ea-b504-54526f1f377d',
-      bitrate: 259200,
-      bits_per_sample: 16,
-      channels: 2,
-      disc: null,
-      duration: 302346.6666666667,
-      id: 'older',
-      modified: 1718628020378.4312,
-      number: 1,
-      path: '/The Gathering/The Gathering - Afterwords {2013-Album}/01 - S.I.B.A.L.D..mp3',
-      samplerate: 44100,
-      title: 'S.I.B.A.L.D.',
-      trackgain: -7.32,
-      type: 'mp3',
-      year: '2013',
-    };
-    // a newer row with only the lists, and the artist's id only in them
-    const listsOnly: SourceJson = {
-      ...newer,
-      id: 'lists',
-      title: 'The Blackboard',
-      number: 1,
-      artist: null,
-      albumartist: null,
-      artists: ['Ayreon', 'Guest'],
-      albumartistmbids: ['5f2a7b50-ayreon'],
-    };
+  it('lists a collab under each album artist, with credits for album and track', () => {
     const core = new musicdbcore();
-    core.parseSourceJson([newer, older, listsOnly], true);
+    core.parseSourceJson(
+      {
+        version: 2,
+        artists: {
+          a: { name: 'Ayreon', mbid: 'ayreon-id' },
+          g: { name: 'Guest' },
+        },
+        albums: {
+          theory: {
+            title: 'The Theory Of Everything',
+            credit: 'Ayreon & Guest',
+            artists: ['a', 'g'],
+            mbid: '011624a1-ebc8-4bfb-94a2-8a7009779359',
+            folder: 'Ayreon/Theory',
+            tracks: [
+              track({
+                id: 'aaaaaaaaaaaaaaaa',
+                number: 42,
+                title: 'The Blackboard (Reprise)',
+                file: 'SideD.flac',
+                type: 'flac',
+                start: 1267.24,
+                end: 1341.813625,
+                mbid: 'release-track-id',
+              }),
+              track({
+                id: 'bbbbbbbbbbbbbbbb',
+                number: 43,
+                title: 'Solo',
+                credit: 'Guest',
+                artists: ['g'],
+              }),
+            ],
+          },
+        },
+      },
+      true,
+    );
+    const album = core.albumsByKey.theory;
+    const [first, solo] = album.tracks;
 
-    expect(core.tracks.newer).toMatchObject({
-      title: 'The Blackboard (Reprise)',
-      trackArtist: 'Ayreon',
-      disc: 1,
-      number: 42,
-      duration: 74573.625,
-      trackGain: 0,
+    expect(album.credit).toBe('Ayreon & Guest');
+    expect(album.artists.map(artist => artist.name)).toEqual([
+      'Ayreon',
+      'Guest',
+    ]);
+    expect(album.artist?.name).toBe('Ayreon');
+    expect(core.artists.GUEST.albums).toContain(album);
+    expect(first).toMatchObject({
+      credit: 'Ayreon & Guest',
+      mbid: 'release-track-id',
       segment: { start: 1267.24, end: 1341.813625 },
     });
-    expect(core.tracks.newer.album?.mbid).toBe(
-      '011624a1-ebc8-4bfb-94a2-8a7009779359',
-    );
-    expect(core.tracks.older).toMatchObject({
-      title: 'S.I.B.A.L.D.',
-      trackArtist: 'The Gathering',
-      // no disc: the first
-      disc: 1,
-      trackGain: -7.32,
-    });
-    expect(core.tracks.older.segment).toBeUndefined();
-    expect(core.tracks.older.artist?.mbid).toBe(
-      '004e5eed-e267-46ea-b504-54526f1f377d',
-    );
-    expect(Object.keys(core.artists).sort()).toEqual(['AYREON', 'GATHERING']);
+    expect(first.source?.url).toBe('Ayreon/Theory/SideD.flac');
+    expect(solo.credit).toBe('Guest');
+    expect(solo.artists.map(artist => artist.name)).toEqual(['Guest']);
+  });
 
-    // the lists stand in for the single fields
-    expect(core.tracks.lists.trackArtist).toBe('Ayreon, Guest');
-    expect(core.tracks.lists.artist).toBe(core.tracks.newer.artist);
-    // a later row gives the artist the id the first one had not
-    expect(core.tracks.newer.artist?.mbid).toBe('5f2a7b50-ayreon');
+  it('refuses a collection in format 1', () => {
+    const core = new musicdbcore();
+    expect(() =>
+      core.parseSourceJson([] as unknown as SourceCollection, true),
+    ).toThrow(UnsupportedFormatError);
+  });
+
+  it('converts a format 1 track id, and leaves a format 2 one', async () => {
+    const converted = await trackIdFromV1(btoa('The Beatles|Abbey Road|1|1'));
+    expect(converted).toMatch(/^[0-9a-f]{16}$/);
+    expect(await trackIdFromV1('0123456789abcdef')).toBeUndefined();
   });
 });

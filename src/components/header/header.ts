@@ -10,6 +10,7 @@ import {
   sessionContext,
 } from '../../services/contexts';
 import type { NowPlayingTitle } from '../../services/navigation-service';
+import type { ScanStatus } from '../../services/library-service';
 import { ServiceConsumer } from '../../services/service-consumer';
 import {
   uploadService,
@@ -27,7 +28,7 @@ import musicdb from '../musicdb';
 import type { NodeMp3StreamEventSource } from '../../api/node-mp3stream/events';
 import './../app-link/app-link';
 import type { Album, Artist } from '../musicdb';
-import { artistName } from '../../utils/album-info';
+import { albumArtistName, artistName } from '../../utils/album-info';
 
 /**
  * <scan-progress> shows only while the server scans or an upload runs: it is
@@ -103,6 +104,9 @@ export class Header extends LitElement {
     navigator?.windowControlsOverlay?.visible || false;
   @state()
   progressInt = 0;
+  /** What the scanner does while `isReloading`. */
+  @state()
+  scanStatus: ScanStatus = 'scanning';
   @state()
   dynamicTitle = '';
   @state()
@@ -269,11 +273,12 @@ export class Header extends LitElement {
   _updateProgress = (progress: string | number | undefined, status: string) => {
     if (status !== 'ready' && status !== 'error') {
       this.isReloading = true;
+      this.scanStatus = status === 'looking-up' ? 'looking-up' : 'scanning';
       this.progress = progress ? `${progress}%` : 'scan';
       this.progressInt =
         progress === undefined ? 0 : parseInt(String(progress));
       this._changeTitle();
-      this.library.value?.scanProgress();
+      this.library.value?.scanProgress(this.scanStatus);
     } else if (this.isReloading === true) {
       this.library.value?.scanFinished();
       this.isReloading = false;
@@ -325,6 +330,13 @@ export class Header extends LitElement {
     if (!this.isReloading) return nothing;
     void loadScanProgress();
     const known = this.progress.endsWith('%');
+    if (this.scanStatus === 'looking-up') {
+      return html`<scan-progress
+        heading="Looking up MusicBrainz IDs…"
+        .detail=${`${known ? `${this.progressInt}% done. ` : ''}Your collection can be used meanwhile.`}
+        .progress=${known ? this.progressInt : undefined}
+      ></scan-progress>`;
+    }
     return html`<scan-progress
       .progress=${known ? this.progressInt : undefined}
     ></scan-progress>`;
@@ -359,7 +371,7 @@ export class Header extends LitElement {
             href="/letter/${artist.letter.escapedLetter}/artist/${
               artist.escapedName
             }"
-            >${artistName(artist)}</app-link
+            >${albumArtistName(alb)}</app-link
           ></span
         >`;
     }

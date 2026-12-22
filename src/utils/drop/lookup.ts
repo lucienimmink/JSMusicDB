@@ -150,7 +150,7 @@ export const fillFromRelease = (track: LocalTrack, release: Release) => {
   if (year) {
     changed =
       fill('year', () => {
-        if (!Number(album.year)) album.year = year;
+        if (!Number(album.year)) album.year = String(year);
       }) || changed;
   }
   changed =
@@ -162,6 +162,7 @@ export const fillFromRelease = (track: LocalTrack, release: Release) => {
     changed =
       fill('albumArtist', () => {
         album.artist.name = name;
+        album.credit = name;
       }) || changed;
     if (id) {
       changed =
@@ -176,8 +177,7 @@ export const fillFromRelease = (track: LocalTrack, release: Release) => {
     changed = fill('number', () => (track.number = own.number)) || changed;
     changed = fill('title', () => (track.title = own.title)) || changed;
     if (own.artist) {
-      changed =
-        fill('artist', () => (track.trackArtist = own.artist!)) || changed;
+      changed = fill('artist', () => (track.credit = own.artist!)) || changed;
     }
     if (own.recording) {
       changed =

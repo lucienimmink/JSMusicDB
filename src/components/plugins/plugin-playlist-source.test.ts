@@ -12,11 +12,13 @@ vi.mock('idb-keyval', () => ({
   delMany: async () => {},
   keys: async () => [],
 }));
-/* a collection of two tracks, which answers an empty track for others */
+/* a collection of two tracks, which answers an empty track for others; 'c'
+   is the track of a format 1 id */
+const ids = vi.hoisted(() => ({ c: '' }));
 vi.mock('../musicdb', () => ({
   default: Promise.resolve({
     getTrackById: (id: string) =>
-      ['a', 'b'].includes(id) ? { id, title: id.toUpperCase() } : {},
+      ['a', 'b', ids.c].includes(id) ? { id, title: id.toUpperCase() } : {},
   }),
 }));
 
@@ -160,6 +162,24 @@ describe('playlistSources', () => {
     expect(source!.signal.aborted).toBe(true);
     expect(await source!.show({ name: 'Late', tracks: ['a'] })).toBe(1);
     expect(shown).toEqual([]);
+  });
+
+  it('finds tracks by ids saved before format 2, in their order', async () => {
+    const { trackIdFromV1 } = await import('@addasoft/musicdbcore');
+    const oldId = btoa('Opeth|Blackwater Park|1|2|Bleak');
+    ids.c = (await trackIdFromV1(oldId))!;
+    let source: PluginPlaylistSource | undefined;
+    const service = await start({
+      paster: host =>
+        host.playlistSources.define('paste', (_container, given) => {
+          source = given;
+        }),
+    });
+    const { shown } = await draw(service);
+    expect(await source!.show({ name: 'Old', tracks: ['b', oldId, 'a'] })).toBe(
+      3,
+    );
+    expect(shown[0]!.tracks.map(track => track.id)).toEqual(['b', ids.c, 'a']);
   });
 
   it('shows no playlist without a track in the collection', async () => {

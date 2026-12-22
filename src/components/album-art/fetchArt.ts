@@ -32,24 +32,29 @@ const fetchArtForAlbum = async ({
   artist,
   album,
   id,
+  key = '',
 }: {
   artist: string;
   album: string;
   id: string;
+  /** The album's key in the collection, for the server's art. */
+  key?: string;
 }) => {
   let iid;
   if (id) {
-    iid = { artist, album, mbid: id };
+    iid = { artist, album, mbid: id, key };
   } else {
     try {
       const json = await getMetaInfo({ artist, album });
       const {
         album: { mbid },
       } = json;
-      iid = { artist, album, mbid };
+      iid = { artist, album, mbid, key };
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
     } catch (e) {
-      return '';
+      // without an ID the server may still have art by the album's key
+      if (!key) return '';
+      iid = { artist, album, mbid: '', key };
     }
   }
   return await findArt(iid, albumConfig, albumFallbackConfig);

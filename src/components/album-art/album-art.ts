@@ -24,6 +24,7 @@ type ArtKey = {
 
 type ArtRequest = ArtKey & {
   mbid: string;
+  albumKey: string;
   generation: number;
 };
 
@@ -77,6 +78,12 @@ export class AlbumArt extends LitElement {
   @property()
   mbid = '';
   /**
+   * The album's key in the collection: the server names art for an album
+   * without a MusicBrainz ID after it.
+   */
+  @property({ attribute: 'album-key' })
+  albumKey = '';
+  /**
    * Art to show as it is, such as the cover that came with dropped files:
    * no provider is asked while it is set.
    */
@@ -118,6 +125,7 @@ export class AlbumArt extends LitElement {
       changedProperties.has('artist') ||
       changedProperties.has('album') ||
       changedProperties.has('mbid') ||
+      changedProperties.has('albumKey') ||
       changedProperties.has('dimension') ||
       changedProperties.has('noLazy');
     const becameVisible =
@@ -216,6 +224,7 @@ export class AlbumArt extends LitElement {
       album: this.album,
       dimension: this.dimension,
       mbid: this.mbid,
+      albumKey: this.albumKey,
       generation: ++this.artRequestGeneration,
     };
     const cacheKey = request.album
@@ -235,6 +244,7 @@ export class AlbumArt extends LitElement {
       request.artist === this.artist &&
       request.album === this.album &&
       request.mbid === this.mbid &&
+      request.albumKey === this.albumKey &&
       request.dimension === this.dimension
     );
   }
@@ -340,7 +350,7 @@ export class AlbumArt extends LitElement {
     }
   }
   async updateArt(request: ArtRequest) {
-    const { artist, album, dimension, mbid } = request;
+    const { artist, album, dimension, mbid, albumKey } = request;
     let art = '';
     let isDefault = false;
     if (!album) {
@@ -383,7 +393,12 @@ export class AlbumArt extends LitElement {
           this.customStore,
         );
         if (!remoteURL) {
-          remoteURL = await fetchArtForAlbum({ artist, album, id: mbid });
+          remoteURL = await fetchArtForAlbum({
+            artist,
+            album,
+            id: mbid,
+            key: albumKey,
+          });
           if (remoteURL) {
             try {
               await set(

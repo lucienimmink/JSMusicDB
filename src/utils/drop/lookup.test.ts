@@ -96,7 +96,7 @@ describe('filling in from a release', () => {
     expect(fillFromRelease(track, release)).toBe(true);
     expect(track.title).toBe('Bleak (my edit)');
     expect(track.local.sources.title).toBe('tag');
-    expect(track.album.year).toBe(1999);
+    expect(track.album.year).toBe('1999');
     expect(track.album.mbid).toBe('release-id');
     expect(track.local.sources.releaseMbid).toBe('lookup');
     expect(track.album.artist.name).toBe('Opeth');
@@ -109,6 +109,6 @@ describe('filling in from a release', () => {
     fillFromRelease(track, release);
     expect(track.title).toBe('The Leper Affinity');
     expect(track.local.sources.title).toBe('lookup');
-    expect(track.album.year).toBe(2001);
+    expect(track.album.year).toBe('2001');
   });
 });

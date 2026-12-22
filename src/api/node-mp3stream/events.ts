@@ -47,6 +47,7 @@ const isLibraryScanEventData = (
       value.progress <= 100)) &&
   (value.status === 'ready' ||
     value.status === 'scanning' ||
+    value.status === 'looking-up' ||
     value.status === 'error');
 
 export type PluginsChangedEventData =

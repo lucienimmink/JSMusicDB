@@ -6,6 +6,10 @@ import {
 } from '../api/node-mp3stream/index.js';
 import musicdb, { type MusicDB, type Track } from '../components/musicdb';
 import {
+  findTrackById,
+  findTracksByIds,
+} from '../components/musicdb/track-ids';
+import {
   hasLastfmKey,
   lastfmRead,
 } from '../components/album-art/provider/metainfo';
@@ -118,14 +122,6 @@ const LASTFM_OWN = new Set(['api_key', 'sk', 'api_sig', 'format', 'method']);
 /** The app's language, as a primary language subtag such as `en`. */
 const appLanguage = () =>
   (document.documentElement.lang || 'en').split('-')[0].toLowerCase();
-
-const findTrack = (mdb: MusicDB, id: string) => {
-  try {
-    return mdb.getTrackById(id) || undefined;
-  } catch {
-    return undefined;
-  }
-};
 
 /**
  * An artist, album or track by name, as a plain copy. The collection answers
@@ -306,12 +302,9 @@ export async function createHost(
     options,
   );
 
-  const tracksById = async (ids: string[]) => {
-    const mdb = await musicdb;
-    return ids
-      .map(trackId => findTrack(mdb, trackId))
-      .filter((track): track is Track => !!track);
-  };
+  // ids saved before format 2 find their track, which has the new id
+  const tracksById = async (ids: string[]) =>
+    findTracksByIds(await musicdb, ids);
 
   // what a plugin adds, only as listed in its manifest
   const declared = (
@@ -465,7 +458,7 @@ export async function createHost(
         return (album?.tracks ?? []).map(toPluginTrack);
       },
       async track(trackId) {
-        const track = findTrack(await musicdb, trackId);
+        const track = await findTrackById(await musicdb, trackId);
         return track ? toPluginTrack(track) : undefined;
       },
       async match(queries) {

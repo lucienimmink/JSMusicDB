@@ -98,6 +98,35 @@ describe('<main-header>', () => {
     expect(ring.shadowRoot).not.toBeNull();
   });
 
+  it('says when the scanner looks up MusicBrainz IDs', async () => {
+    const { header } = await mount('/');
+    const root = header.shadowRoot!;
+    header._updateProgress(100, 'scanning');
+    header._updateProgress(40, 'looking-up');
+    await header.updateComplete;
+    const ring = root.querySelector('scan-progress') as HTMLElement & {
+      heading: string;
+      detail?: string;
+      progress?: number;
+      updateComplete: Promise<boolean>;
+    };
+    await vi.waitFor(() =>
+      expect(customElements.get('scan-progress')).toBeDefined(),
+    );
+    await ring.updateComplete;
+    expect(ring.heading).toBe('Looking up MusicBrainz IDs…');
+    expect(ring.progress).toBe(40);
+    expect(ring.detail).toContain('can be used meanwhile');
+    expect(
+      ring
+        .shadowRoot!.querySelector('.menu-button')!
+        .getAttribute('aria-label'),
+    ).toBe('Looking up MusicBrainz IDs… 40%');
+    header._updateProgress(undefined, 'ready');
+    await header.updateComplete;
+    expect(root.querySelector('scan-progress')).toBeNull();
+  });
+
   it('has a search button that toggles the search bar and shows its state', async () => {
     const { header, navigation } = await mount();
     const button = header.shadowRoot!.querySelector<HTMLButtonElement>(

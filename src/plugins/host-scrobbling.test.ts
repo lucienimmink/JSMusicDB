@@ -76,6 +76,7 @@ const scrobble: PluginScrobble = {
     id: 't',
     title: 'Song',
     artist: 'Band',
+    artists: ['Band'],
     albumArtist: 'Band',
     album: 'Album',
     number: 1,

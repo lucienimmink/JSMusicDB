@@ -159,6 +159,35 @@ describe('PlayerService', () => {
     expect(player.audioSource).toBe(source);
   });
 
+  it('knows what the scanner does, and when the scan wrote the collection', () => {
+    const library = new LibraryService();
+    const events: string[] = [];
+    library.on('scan-progress', ({ status }) => events.push(status));
+    library.on('scan-written', () => events.push('written'));
+    library.on('scan-finished', () => events.push('finished'));
+
+    library.scanProgress('scanning');
+    library.scanProgress('scanning');
+    expect(library.scanStatus).toBe('scanning');
+    library.scanProgress('looking-up');
+    library.scanProgress('looking-up');
+    expect(library.scanStatus).toBe('looking-up');
+    library.scanFinished();
+    expect(library.scanStatus).toBeUndefined();
+    // a lookup on its own wrote nothing before it
+    library.scanProgress('looking-up');
+
+    expect(events).toEqual([
+      'scanning',
+      'scanning',
+      'looking-up',
+      'written',
+      'looking-up',
+      'finished',
+      'looking-up',
+    ]);
+  });
+
   it('removes listeners registered with an aborted signal', () => {
     const player = new PlayerService();
     const listener = vi.fn();

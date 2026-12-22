@@ -141,7 +141,7 @@ export const renderDroppedChip = (track: Track) =>
 /** A link to the artist and the album, when the track has album pages. */
 export const renderTrackLinks = (track: Track, disc: unknown = nothing) => {
   if (!hasCollectionAlbum(track)) {
-    return html`<span>${track.trackArtist}</span>
+    return html`<span>${track.credit}</span>
       <span class="album-details">
         <span class="muted">&bull;</span>
         <span>${track.album?.name}</span>
@@ -149,7 +149,7 @@ export const renderTrackLinks = (track: Track, disc: unknown = nothing) => {
       </span>`;
   }
   const artist = `/letter/${track.album.artist.letter.escapedLetter}/artist/${track.album.artist.escapedName}`;
-  return html`<app-link inline href=${artist}> ${track.trackArtist} </app-link>
+  return html`<app-link inline href=${artist}> ${track.credit} </app-link>
     <span class="album-details">
       <span class="muted">&bull;</span>
       <app-link inline href="${artist}/album/${track.album.escapedName}">
@@ -184,6 +184,7 @@ const renderArt = (player: PlayerViewModel, track: Track) => html`
       artist=${artistName(track.album.artist)}
       album=${track.album.name}
       mbid="${track.album.mbid}"
+      album-key="${track.album.key}"
       .src=${localArtUrl(track)}
       dimension="96"
       static

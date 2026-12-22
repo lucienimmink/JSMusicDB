@@ -34,7 +34,9 @@ const track = (id: string, extra: Partial<Track> = {}) =>
   ({
     id,
     title: `Track ${id}`,
-    trackArtist: 'Guest',
+    credit: 'Guest',
+    artists: [{ name: 'Guest' }],
+    mbid: 'track-mbid-1',
     number: 2,
     disc: 1,
     duration: 180_000,
@@ -50,10 +52,10 @@ const track = (id: string, extra: Partial<Track> = {}) =>
       name: 'Album',
       year: '2001',
       mbid: 'mbid-1',
+      credit: 'Artist',
       escapedName: 'Album',
       artist: {
         name: 'Artist',
-        albumArtist: 'Artist',
         escapedName: 'Artist',
         letter: { escapedLetter: 'A' },
       },
@@ -103,6 +105,7 @@ describe('toPluginTrack', () => {
       id: 't1',
       title: 'Track t1',
       artist: 'Guest',
+      artists: ['Guest'],
       albumArtist: 'Artist',
       album: 'Album',
       year: 2001,
@@ -112,6 +115,7 @@ describe('toPluginTrack', () => {
       type: 'flac',
       file: 'Artist/Album/02.flac',
       mbid: 'mbid-1',
+      trackMbid: 'track-mbid-1',
       path: '/letter/A/artist/Artist/album/Album?id=t1',
     });
   });
@@ -232,6 +236,21 @@ describe('reading accounts and outside sources', () => {
       undefined,
     ]);
     expect(await host.library.album('artist', 'nope')).toBeUndefined();
+  });
+
+  it('finds a track by an id saved before format 2, with its new id', async () => {
+    const { trackIdFromV1 } = await import('@addasoft/musicdbcore');
+    const oldId = btoa('Opeth|Blackwater Park|1|2|Bleak');
+    const newId = (await trackIdFromV1(oldId))!;
+    const song = track(newId);
+    Object.assign(library, {
+      getTrackById: (id: string) => (id === newId ? song : { id: '' }),
+    });
+    const host = await demoHost();
+
+    expect(await host.library.track(oldId)).toMatchObject({ id: newId });
+    expect(await host.library.track(newId)).toMatchObject({ id: newId });
+    expect(await host.library.track('ffffffffffffffff')).toBeUndefined();
   });
 });
 

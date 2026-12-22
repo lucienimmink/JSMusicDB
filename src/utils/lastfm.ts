@@ -228,7 +228,7 @@ export const announceNowPlaying = async (track: any) => {
   params.set(
     'api_sig',
     _signTrack(
-      track.trackArtist,
+      track.credit,
       track.album.name,
       track.title,
       timestamp,
@@ -236,7 +236,7 @@ export const announceNowPlaying = async (track: any) => {
       'track.updateNowPlaying',
     ),
   );
-  params.set('artist', track.trackArtist);
+  params.set('artist', track.credit);
   params.set('album', track.album.name);
   params.set('track', track.title);
   params.set('timestamp', timestamp.toString());
@@ -275,7 +275,7 @@ export const scrobbleTrack = async (track: any) => {
   params.set(
     'api_sig',
     _signTrack(
-      track.trackArtist,
+      track.credit,
       track.album.name,
       track.title,
       timestamp,
@@ -283,7 +283,7 @@ export const scrobbleTrack = async (track: any) => {
       'track.scrobble',
     ),
   );
-  params.set('artist', track.trackArtist);
+  params.set('artist', track.credit);
   params.set('album', track.album.name);
   params.set('track', track.title);
   params.set('timestamp', timestamp.toString());

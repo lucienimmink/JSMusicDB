@@ -40,7 +40,7 @@ export const collection = (
     if (!artist) {
       artist = {
         name: spec.artist,
-        albumArtist: '',
+        key: key(spec.artist).toLowerCase(),
         albums: [],
         letter: { escapedLetter: spec.artist[0] },
         escapedName: encodeURIComponent(key(spec.artist)),
@@ -48,14 +48,21 @@ export const collection = (
       } as unknown as Artist;
       artists.set(key(spec.artist), artist);
     }
+    const folder = `${spec.artist}/${spec.name}`;
     const album = {
       name: spec.name,
       escapedName: encodeURIComponent(spec.name.toUpperCase()),
+      key: folder,
+      folder,
       artist,
+      artists: [artist],
+      credit: spec.artist,
+      compilation: false,
+      isCollection: false,
       tracks: [],
       discs: {},
       mbid: spec.mbid ?? '',
-      year: 2001,
+      year: '2001',
       albumGain: -8,
     } as unknown as Album;
     artist.albums.push(album);
@@ -64,7 +71,9 @@ export const collection = (
       const made = {
         id,
         title: track.title,
-        trackArtist: spec.artist,
+        credit: spec.artist,
+        artists: [artist],
+        mbid: '',
         number: track.number,
         disc: track.disc ?? 1,
         duration: track.seconds * 1000,
@@ -76,7 +85,7 @@ export const collection = (
         channels: 2,
         album,
         artist,
-        source: { url: `${spec.artist}/${spec.name}/${track.number}.mp3` },
+        source: { url: `${folder}/${track.number}.mp3` },
       } as unknown as Track;
       album.tracks.push(made);
       tracks[id] = made;

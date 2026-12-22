@@ -89,6 +89,19 @@ export const startLibraryScan = async (server: string) => {
     );
 };
 
+/** Asks the scanner to look up missing MusicBrainz IDs (`POST /lookup`). */
+export const startMusicBrainzLookup = async (server: string) => {
+  const { error, response } = await clientFor(server).POST('/lookup', {
+    parseAs: 'text',
+  });
+  if (!response.ok)
+    throw await normalizeApiError(
+      response,
+      'Unable to start the MusicBrainz lookup',
+      error,
+    );
+};
+
 export const findCachedImage = async (server: string, mbid?: string) => {
   const { data, error, response } = await clientFor(server).GET('/image', {
     params: { query: mbid ? { mbid } : {} },

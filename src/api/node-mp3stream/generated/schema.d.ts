@@ -198,9 +198,42 @@ export interface paths {
          * @description Starts a music-library scan asynchronously.
          *
          *     Progress is reported through `/progress` and through the
-         *     `library.scan-progress` SSE event.
+         *     `library.scan-progress` SSE event. A scan ends with a MusicBrainz
+         *     lookup, so it reports `scanning`, then `looking-up`, then `ready`.
+         *     The library can be used as soon as the status is `looking-up`: the
+         *     collection is written by then.
          */
         post: operations["startLibraryScan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Look up missing MusicBrainz IDs
+         * @description Runs scanner.py with `--lookup-only`: it looks up MusicBrainz IDs
+         *     for artists and albums that have none, and rewrites the collection.
+         *     It does not scan.
+         *
+         *     It shares the scan queue: one scanner process runs at a time. A
+         *     lookup asked for during a scan waits for it. A lookup asked for
+         *     while the scan's own lookup pass runs, or with a lookup already
+         *     waiting, isn't started again (still `202`).
+         *
+         *     Progress is reported through `/progress` and through the
+         *     `library.scan-progress` SSE event, with status `looking-up`.
+         */
+        post: operations["startMusicBrainzLookup"];
         delete?: never;
         options?: never;
         head?: never;
@@ -803,8 +836,11 @@ export interface paths {
          * Save an upload in the collection
          * @description Writes the tags into the staged copies, names them with the naming
          *     scheme, moves them into the music folder and starts a scan of only
-         *     the folders it changed (see `library.scan-progress`). The
-         *     user's own files are never changed: only the server's copies.
+         *     the folders it changed (see `library.scan-progress`). The scan
+         *     ends with a MusicBrainz lookup: it reports `scanning`, then
+         *     `looking-up`, and the new files are in the collection as soon as
+         *     the status is `looking-up`. The user's own files are never
+         *     changed: only the server's copies.
          *
          *     With `dryRun: true` it changes nothing, and answers with the final
          *     paths and the tags that would be written. Clients show that before
@@ -945,10 +981,29 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * @description The state of the scanner. A rescan reports `scanning`, then
+         *     `looking-up`, then `ready`; a lookup on its own only `looking-up`.
+         */
         ScanProgress: {
+            /**
+             * @description The percentage of the current phase, as the scanner wrote it
+             *     (a string such as `"42"` or `"42.50"`) or as a number.
+             */
             progress?: string | number;
-            /** @enum {string} */
-            status: "ready" | "scanning" | "error";
+            /**
+             * @description - `ready`: no scanner runs; the collection is complete.
+             *     - `scanning`: the scanner reads the music folder, or a scan
+             *       waits for another scan of the same collection to end (then
+             *       without `progress`).
+             *     - `looking-up`: the scanner looks up missing MusicBrainz IDs.
+             *       The collection is written and can be used. A lookup on its
+             *       own that waits for another scan also reports `looking-up`,
+             *       without `progress`.
+             *     - `error`: the last scan or lookup failed.
+             * @enum {string}
+             */
+            status: "ready" | "scanning" | "looking-up" | "error";
         };
         /** @enum {string} */
         MediaPurpose: "browser" | "renderer";
@@ -1141,11 +1196,7 @@ export interface components {
         PlaybackErrorEventData: {
             error: components["schemas"]["ApiError"];
         };
-        LibraryScanEventData: {
-            progress?: number | string;
-            /** @enum {string} */
-            status: "ready" | "scanning" | "error";
-        };
+        LibraryScanEventData: components["schemas"]["ScanProgress"];
         /**
          * @description A plugin's id: lowercase letters and digits, in groups joined by
          *     single hyphens.
@@ -2428,6 +2479,26 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Library scan started. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    startMusicBrainzLookup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lookup started or queued. */
             202: {
                 headers: {
                     [name: string]: unknown;

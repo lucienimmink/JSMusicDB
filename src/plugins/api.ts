@@ -25,11 +25,17 @@ export type { PluginManifest, PluginSetting };
 export const PLUGIN_API_VERSION: string = version;
 
 export interface PluginTrack {
+  /**
+   * 16 hex characters since API 5.0. `library.track` still finds a track by
+   * an id saved before, and gives it back with the new id.
+   */
   id: string;
   title: string;
-  /** The track's own artist. */
+  /** The track's artist as shown, such as "A feat. B". */
   artist: string;
-  /** The artist of its album. */
+  /** The names of the track's artists, in order. Since API 5.0. */
+  artists: string[];
+  /** The album's artist as shown, such as "A & B". */
   albumArtist: string;
   album: string;
   year?: number;
@@ -43,6 +49,8 @@ export interface PluginTrack {
   file: string;
   /** The album's MusicBrainz id, when the library has one. */
   mbid?: string;
+  /** The track's MusicBrainz release track id, when known. Since API 5.0. */
+  trackMbid?: string;
   /** The track's page in the app; empty for a dropped file that is not in
    *  the collection, which has none. */
   path: string;

@@ -11,7 +11,8 @@ import type {
 } from '../../plugins/api.js';
 import { telemetry } from '../../services/telemetry';
 import type { Playlist } from '../../utils/player';
-import musicdb, { type Track } from '../musicdb';
+import musicdb from '../musicdb';
+import { findTracksByIds } from '../musicdb/track-ids';
 
 /** A playlist source, as the plugin service lists it. */
 export interface PlaylistSourceItem {
@@ -21,19 +22,8 @@ export interface PlaylistSourceItem {
 }
 
 /** The tracks of the collection with these ids, in their order. */
-export const tracksByIds = async (ids: readonly unknown[]) => {
-  const mdb = await musicdb;
-  return ids.flatMap(id => {
-    if (typeof id !== 'string') return [];
-    try {
-      // the collection answers with an empty track for an unknown id
-      const track: Track | undefined = mdb.getTrackById(id);
-      return track?.id === id ? [track] : [];
-    } catch {
-      return [];
-    }
-  });
-};
+export const tracksByIds = async (ids: readonly unknown[]) =>
+  findTracksByIds(await musicdb, ids);
 
 /**
  * A source of the `playlistSources` extension point on the playlists page.

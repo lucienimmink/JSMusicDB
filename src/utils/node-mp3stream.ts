@@ -6,6 +6,7 @@ import {
   getServerVersion,
   proxyImage,
   startLibraryScan,
+  startMusicBrainzLookup,
   getJwt,
   getServer,
   getRefreshToken,
@@ -17,13 +18,13 @@ import {
 } from '../api/node-mp3stream';
 import { sessionService } from '../services/session-service';
 
-export const MINIMALSTREAMVERSION = '6.0.0';
+export const MINIMALSTREAMVERSION = '7.0.0';
 
 onSessionExpired(() => sessionService.changed('mp3stream'));
 
 export const canLogin = async (server: string) => {
   const serverVersion = await _versionCheck(server);
-  return _semver(serverVersion.version, MINIMALSTREAMVERSION);
+  return isAtLeast(serverVersion.version, MINIMALSTREAMVERSION);
 };
 
 export const getPublicKey = async (server: string) => {
@@ -71,6 +72,11 @@ export const getRescan = async (server: string, jwt: string) => {
   await startLibraryScan(server);
 };
 
+/** Starts a lookup of missing MusicBrainz IDs on the server. */
+export const lookUpMusicBrainzIds = async (server: string) => {
+  await startMusicBrainzLookup(server);
+};
+
 /** The server's live updates; their code loads once they are asked for. */
 export const setupStream = async (server: string, jwt: string) => {
   void jwt;
@@ -114,7 +120,8 @@ const _arrayBufferToBase64 = (buffer: ArrayBuffer) =>
     ),
   );
 
-const _semver = (v1: string, v2: string) => {
+/** Whether version `v1` is `v2` or later. */
+export const isAtLeast = (v1: string, v2: string) => {
   const v1s = v1.split('.');
   const v2s = v2.split('.');
   if (Number(v1s[0]) > Number(v2s[0])) return true;

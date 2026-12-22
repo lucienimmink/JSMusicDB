@@ -93,7 +93,7 @@ export class HomeNav extends LitElement {
         'scrobble',
         ({ track, loved, listenedAt }) =>
           this.recent.addListen({
-            artist: track.trackArtist,
+            artist: track.credit,
             title: track.title,
             album: track.album?.name ?? '',
             loved,
@@ -166,6 +166,7 @@ export class HomeNav extends LitElement {
           artist="${artistName(this.currentTrack?.artist)}"
           album="${this.currentTrack?.album?.name}"
           mbid="${this.currentTrack?.album?.mbid}"
+          album-key="${this.currentTrack?.album?.key ?? ''}"
           dimension="70"
           static
         ></album-art>
@@ -173,8 +174,7 @@ export class HomeNav extends LitElement {
       <span class="details">
         <span class="title"
           ><span class="name"
-            >${this.currentTrack?.trackArtist} •
-            ${this.currentTrack?.title}</span
+            >${this.currentTrack?.credit} • ${this.currentTrack?.title}</span
           ></span
         >
         <span class="small muted">${this.currentTrack?.album?.name}</span>
@@ -238,7 +238,7 @@ export class HomeNav extends LitElement {
       a?.trim().toLowerCase() === b?.trim().toLowerCase();
     const window = (Number(current.duration) || 600_000) / 1000 + 60;
     return (
-      same(current.trackArtist, track.artist) &&
+      same(current.credit, track.artist) &&
       same(current.title, track.title) &&
       Date.now() / 1000 - track.listenedAt < window
     );

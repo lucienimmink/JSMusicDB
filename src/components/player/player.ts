@@ -613,7 +613,7 @@ export class Album extends LitElement {
     announceNowPlaying(track);
     if (this.listenbrainzToken) {
       announceListenBrainzNowPlaying(this.listenbrainzToken, {
-        artist: track.trackArtist,
+        artist: track.credit,
         title: track.title,
         album: track.album?.name ?? '',
         durationMs: track.duration,
@@ -632,7 +632,7 @@ export class Album extends LitElement {
     navigator.mediaSession.playbackState = 'playing';
     this.navigation.value?.setNowPlayingTitle({
       title: track.title,
-      artist: track.trackArtist,
+      artist: track.credit,
     });
     this._animateTitles('up');
   }

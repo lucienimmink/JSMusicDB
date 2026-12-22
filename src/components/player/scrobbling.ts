@@ -36,7 +36,7 @@ export const sendScrobble = async (
       scrobbleListenBrainzTrack(
         listenbrainzToken,
         {
-          artist: track.trackArtist,
+          artist: track.credit,
           title: track.title,
           album: track.album?.name ?? '',
           durationMs: track.duration,

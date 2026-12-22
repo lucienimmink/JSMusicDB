@@ -6,7 +6,7 @@ import type { Album, Artist, Track } from '../components/musicdb';
 import { artistPath, trackAlbumPath } from '../services/navigation-service';
 import type { PluginAlbum, PluginArtist, PluginTrack } from './api.js';
 import { hasCollectionAlbum } from '../components/musicdb/local';
-import { artistName } from '../utils/album-info';
+import { albumArtistName, artistName } from '../utils/album-info';
 
 const year = (album: Album | undefined) => {
   const value = Number(album?.year);
@@ -16,8 +16,11 @@ const year = (album: Album | undefined) => {
 export const toPluginTrack = (track: Track): PluginTrack => ({
   id: track.id,
   title: track.title,
-  artist: track.trackArtist || track.artist?.name || '',
-  albumArtist: artistName(track.album?.artist),
+  artist: track.credit || track.artist?.name || '',
+  artists: track.artists?.length
+    ? track.artists.map(artistName)
+    : [track.credit || artistName(track.artist)].filter(Boolean),
+  albumArtist: albumArtistName(track.album),
   album: track.album?.name ?? '',
   year: year(track.album),
   number: track.number,
@@ -27,6 +30,7 @@ export const toPluginTrack = (track: Track): PluginTrack => ({
   // a dropped file is not on the server: no path to it there
   file: track.source?.url ?? '',
   mbid: track.album?.mbid || undefined,
+  trackMbid: track.mbid || undefined,
   path: hasCollectionAlbum(track) ? trackAlbumPath(track) : '',
 });
 
@@ -39,7 +43,7 @@ export const toPluginArtist = (artist: Artist): PluginArtist => ({
 
 export const toPluginAlbum = (album: Album): PluginAlbum => ({
   name: album.name,
-  artist: artistName(album.artist),
+  artist: albumArtistName(album),
   year: year(album),
   tracks: album.tracks?.length ?? 0,
   mbid: album.mbid || undefined,

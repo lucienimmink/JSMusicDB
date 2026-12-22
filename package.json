@@ -6,7 +6,7 @@
   "author": "Lucien Immink",
   "customElements": "dist/custom-elements.json",
   "dependencies": {
-    "@addasoft/musicdbcore": "^3.2.0",
+    "@addasoft/musicdbcore": "^4.0.0",
     "@addasoft/titleformat": "^1.0.0",
     "@lit-labs/router": "^0.1.4",
     "@lit-labs/virtualizer": "^2.1.1",

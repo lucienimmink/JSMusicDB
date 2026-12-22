@@ -53,7 +53,7 @@ describe('local tracks', () => {
     expect(track).toMatchObject({
       id: 'local:Album/03 - Bleak.flac',
       title: 'Bleak',
-      trackArtist: 'Opeth',
+      credit: 'Opeth',
       number: 3,
       disc: 1,
       duration: 642_500,

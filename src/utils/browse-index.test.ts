@@ -1,34 +1,47 @@
 import { describe, expect, it } from 'vitest';
 import { browseUrl, buildBrowseIndex } from './browse-index';
 
-const artist = (name: string, albumArtist = '') => {
-  const sortName = (albumArtist || name).toUpperCase().replace(/^THE /, '');
+const artist = (name: string) => {
+  const sortName = name.toUpperCase().replace(/^THE /, '');
   return {
     name,
-    albumArtist,
     sortName,
     escapedName: encodeURIComponent(sortName),
   };
 };
 
-const album = (name: string, by: object, year: number): any => ({
+const album = (
+  name: string,
+  by: object,
+  year: number,
+  ...more: object[]
+): any => ({
   name,
   sortName: name.toUpperCase(),
   escapedName: encodeURIComponent(name.toUpperCase()),
-  year,
+  year: String(year),
   artist: by,
+  artists: [by, ...more],
   tracks: [],
 });
 
 describe('browse index', () => {
   const abba = artist('ABBA');
   const cure = artist('The Cure');
-  const various = artist('Toto', 'Various Artists');
+  const various = artist('Various Artists');
+  const toto = artist('Toto');
   const voulezVous = album('Voulez-Vous', abba, 1979);
   const arrival = album('Arrival', abba, 1976);
   const hits = album('Hits of the 80s', various, 1990);
   const disintegration = album('Disintegration', cure, 1989);
-  const index = buildBrowseIndex([voulezVous, hits, disintegration, arrival]);
+  const together = album('Together', abba, 1985, cure);
+  const index = buildBrowseIndex([
+    voulezVous,
+    hits,
+    disintegration,
+    arrival,
+    together,
+  ]);
   const byName = (name: string) => index.find(entry => entry.name === name);
 
   it('lists album artists, sorted by name without leading articles', () => {
@@ -43,12 +56,17 @@ describe('browse index', () => {
     expect(byName('ABBA')?.albums.map(({ name }) => name)).toEqual([
       'Arrival',
       'Voulez-Vous',
+      'Together',
     ]);
+  });
+
+  it('lists an album of several album artists under each of them', () => {
+    expect(byName('The Cure')?.albums).toEqual([together, disintegration]);
   });
 
   it('keeps compilations under their album artist only', () => {
     expect(byName('Various Artists')?.albums).toEqual([hits]);
-    expect(byName('Toto')).toBeUndefined();
+    expect(byName(toto.name)).toBeUndefined();
   });
 
   it('uses the album artist’s key and letter', () => {

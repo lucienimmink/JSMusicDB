@@ -204,6 +204,7 @@ export class SearchNav extends LitElement {
                     artist="${artistName(album.artist)}"
                     album="${album.name}"
                     mbid="${album.mbid}"
+                    album-key="${album.key}"
                   ></album-art>
                   <div class="details">
                     <span class="album">${album.name}</span>
@@ -246,7 +247,7 @@ export class SearchNav extends LitElement {
                 <span class="title">
                   ${track.title} <br />
                   <span class="small muted"
-                    >${track.trackArtist} &bull; ${track.album.name}</span
+                    >${track.credit} &bull; ${track.album.name}</span
                   >
                 </span>
                 <span class="time"

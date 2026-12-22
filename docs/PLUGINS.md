@@ -165,14 +165,26 @@ A track:
 
 ```js
 {
-  id, title, artist, albumArtist, album, year, number, disc,
-  duration, // seconds
-  type,     // mp3, flac, …
-  file,     // its path in the library on the server
-  mbid,     // the album's MusicBrainz id, when known
-  path,     // its album's page in the app
+  id,          // 16 hex characters (since API 5.0)
+  title,
+  artist,      // the track's artist as shown: "A feat. B"
+  artists,     // the names of its artists, in order (since API 5.0)
+  albumArtist, // the album's artist as shown: "A & B"
+  album, year, number, disc,
+  duration,    // seconds
+  type,        // mp3, flac, …
+  file,        // its path in the library on the server
+  mbid,        // the album's MusicBrainz id, when known
+  trackMbid,   // the MusicBrainz release track id, when known (since API 5.0)
+  path,        // its album's page in the app
 }
 ```
+
+Track ids changed in API 5.0, with the move to node-mp3stream 7's
+collection: they are 16 hex characters now. An id saved before still works:
+`library.track(id)` and the ids given to `show()` or the playback calls find
+the track by an old id too, and the track comes back with its new id. Save
+that one in its place.
 
 ### Library: `host.library`
 

@@ -1,15 +1,21 @@
-import { musicdbcore, type Totals } from '@addasoft/musicdbcore';
+import {
+  musicdbcore,
+  UnsupportedFormatError,
+  type SourceCollection,
+  type Totals,
+} from '@addasoft/musicdbcore';
 import type CoreAlbum from '@addasoft/musicdbcore/models/Album';
 import type CoreArtist from '@addasoft/musicdbcore/models/Artist';
 import type CoreLetter from '@addasoft/musicdbcore/models/Letter';
 import type CoreTrack from '@addasoft/musicdbcore/models/Track';
-import type {
-  SourceJson,
-  SourceTree,
-} from '@addasoft/musicdbcore/models/SourceJson';
 import type CoreYear from '@addasoft/musicdbcore/models/Year';
 import { fetchWithTimeout } from '../../utils/fetch';
-import { getServer } from '../../utils/node-mp3stream';
+import {
+  getServer,
+  getVersion,
+  isAtLeast,
+  MINIMALSTREAMVERSION,
+} from '../../utils/node-mp3stream';
 import { setLastParsed } from '../../utils/settings';
 
 export interface Letter extends Omit<
@@ -27,12 +33,17 @@ export interface Artist extends Omit<
   albums: Album[];
   sortAndReturnAlbumsBy(sortkey?: string, direction?: string): Album[];
 }
-export interface Album extends Omit<CoreAlbum, 'artist' | 'tracks'> {
+export interface Album extends Omit<
+  CoreAlbum,
+  'artist' | 'artists' | 'tracks'
+> {
   artist: Artist;
+  artists: Artist[];
   tracks: Track[];
 }
-export interface Track extends Omit<CoreTrack, 'artist' | 'album'> {
+export interface Track extends Omit<CoreTrack, 'artist' | 'artists' | 'album'> {
   artist: Artist;
+  artists: Artist[];
   album: Album;
 }
 export interface Year extends Omit<CoreYear, 'albums'> {
@@ -87,30 +98,76 @@ export interface MusicDB extends Omit<musicdbcore, CoreLookups> {
   searchTrack(query: string): Promise<Track[]>;
 }
 
-type SourceCollection = SourceJson[] | { tree: SourceTree };
+/** Why the collection could not be loaded. */
+export type CollectionErrorCode = 'server-too-old' | 'not-found' | 'empty';
+
+export const SERVER_TOO_OLD = `Your node-mp3stream server is too old for this version of JSMusicDB: update it to ${MINIMALSTREAMVERSION} or later`;
+
+export class CollectionError extends Error {
+  constructor(
+    readonly code: CollectionErrorCode,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'CollectionError';
+  }
+}
 
 /**
  * The collection can be many megabytes: the timeout covers reading it too,
  * so it is far longer than the default for small API calls.
  */
 const COLLECTION_TIMEOUT = 60_000;
-const COLLECTION = (server: string) => `${server}/data/node-music.json`;
+/** The name of the collection file in format 2, as scanner.py 3 writes it. */
+export const COLLECTION_FILE = 'node-music.v2.json';
+const COLLECTION = (server: string) => `${server}/data/${COLLECTION_FILE}`;
 
 const mdb = new musicdbcore() as unknown as MusicDB;
 
+/** A server older than node-mp3stream 7 serves no format 2 collection. */
+const isServerTooOld = async (server: string) => {
+  try {
+    return !isAtLeast(await getVersion(server), MINIMALSTREAMVERSION);
+  } catch {
+    return false;
+  }
+};
+
+const notFound = async (server: string) =>
+  (await isServerTooOld(server))
+    ? new CollectionError('server-too-old', SERVER_TOO_OLD)
+    : new CollectionError('not-found', 'music data file not found');
+
+const parse = (data: SourceCollection) => {
+  try {
+    mdb.parseSourceJson(data, true);
+  } catch (error) {
+    if (error instanceof UnsupportedFormatError) {
+      throw new CollectionError('server-too-old', SERVER_TOO_OLD);
+    }
+    throw error;
+  }
+  void setLastParsed(new Date());
+};
+
 const fetchCollection = async (server: string) => {
+  let response: Response;
   let data: SourceCollection | null;
   try {
-    const response = await fetchWithTimeout(COLLECTION(server), {
+    response = await fetchWithTimeout(COLLECTION(server), {
       timeout: COLLECTION_TIMEOUT,
     });
+  } catch {
+    throw new CollectionError('not-found', 'music data file not found');
+  }
+  if (response.status === 404) throw await notFound(server);
+  try {
     data = await response.json();
   } catch {
-    throw new Error('music data file not found');
+    throw new CollectionError('not-found', 'music data file not found');
   }
-  if (!data) throw new Error('music data file is empty');
-  mdb.parseSourceJson(data, true);
-  void setLastParsed(new Date());
+  if (!data) throw new CollectionError('empty', 'music data file is empty');
+  parse(data);
 };
 
 /**
@@ -122,6 +179,8 @@ const {
   resolve: resolveMusicDB,
   reject: rejectMusicDB,
 } = Promise.withResolvers<MusicDB>();
+// a failure is handled where the collection is awaited, not here
+musicdb.catch(() => undefined);
 
 void getServer().then(async server => {
   if (!server) return;
@@ -158,10 +217,7 @@ export const updateAndRefresh = async () => {
     })
       .then((response: Response) => response.json())
       .then((data: SourceCollection | null) => {
-        if (data) {
-          mdb.parseSourceJson(data, true);
-          setLastParsed(new Date());
-        }
+        if (data) parse(data);
       });
   }
 };

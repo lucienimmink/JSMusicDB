@@ -124,7 +124,7 @@ export const metadataOf = (
     ...albumFields,
     ...defined({
       title: track.title,
-      artist: track.trackArtist,
+      artist: track.credit,
       disc: track.disc || undefined,
       track: track.number || undefined,
       totalTracks: track.local.trackTotal,
@@ -294,7 +294,7 @@ export const planReplacement = (
       const album = match.album;
       const metadata = defined({
         title: match.title,
-        artist: match.trackArtist,
+        artist: match.credit,
         albumArtist: artistName(album?.artist) || undefined,
         album: album?.name,
         year: album?.year ? String(album.year) : undefined,

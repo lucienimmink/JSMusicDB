@@ -129,7 +129,7 @@ export class TrackInList extends PopoverMenu {
   }
   private _renderSubtitle() {
     const parts = [
-      this.track?.trackArtist,
+      this.track?.credit,
       this.showAlbum ? this.track?.album?.name : undefined,
     ].filter(Boolean);
     const played = this.playcount !== undefined;

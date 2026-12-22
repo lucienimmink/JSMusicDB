@@ -42,11 +42,12 @@ export class AlbumInGrid extends LitElement {
                     artist=${ifDefined(artistName(this.album?.artist) || undefined)}
                     album="${this.album.name}"
                     mbid="${this.album.mbid}"
+                    album-key="${this.album.key}"
                   ></album-art>
                   <div class="panel-info frosted-glass color-type-primary-alt">
                     <span>${this.album.name}</span>
                     ${
-                      this.album.year === 0
+                      !Number(this.album.year)
                         ? nothing
                         : html`
                             <span class="small muted"

@@ -734,6 +734,7 @@ export class BrowseView extends LitElement {
         artist=${this.selectedArtist?.name ?? ''}
         album=${album.name}
         mbid=${album.mbid}
+        album-key=${album.key}
         dimension="80"
         static
       ></album-art>
@@ -816,6 +817,7 @@ export class BrowseView extends LitElement {
         artist=${albumArtistName(album)}
         album=${album.name}
         mbid=${album.mbid}
+        album-key=${album.key}
         dimension="160"
         static
         role="button"
@@ -838,6 +840,7 @@ export class BrowseView extends LitElement {
         artist=${albumArtistName(album)}
         album=${album.name}
         mbid=${album.mbid}
+        album-key=${album.key}
       ></album-art-overlay>
       <ul
         id="tracks"

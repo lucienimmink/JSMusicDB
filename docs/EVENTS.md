@@ -26,7 +26,7 @@ lives now.
 | `PlayerService`     | Playback commands and playback state notifications                |
 | `SettingsService`   | Persisting settings and announcing setting changes                |
 | `NavigationService` | Routing, search and dialog requests, scroll lock, page title      |
-| `LibraryService`    | Collection refreshes, library scan progress, SSE connection state |
+| `LibraryService`    | Collection refreshes, library scan progress and status (`scanning`, `looking-up`), SSE connection state |
 | `SessionService`    | Account changes: sign-in, skip, unlink and sign-out               |
 | `PluginService`     | The server's plugins, their state and what running plugins add    |
 
@@ -115,6 +115,12 @@ promise fails.
 - `scan-progress`/`scan-finished` and `active-change` fire on every call, not
   only on state transitions. That matches the old bus. For example, the app
   refreshes the collection on every completed scan the header reports.
+- `scan-progress` carries the status, `scanning` or `looking-up`
+  (`library.scanStatus` keeps the latest). When it goes from `scanning` to
+  `looking-up`, `scan-written` fires once: the scan wrote the collection, and
+  the app reloads it while the MusicBrainz lookup runs on. `scan-finished`
+  reloads it again, as the lookup rewrote the file. Plugins still get
+  `scan-progress` and `scan-finished` without data.
 - The app ignores setting changes whose `source` is itself, as it did with the
   bus `target` check, so its resolved-theme notification does not loop.
 - Changes from the migration (bug fixes):
