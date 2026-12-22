@@ -105,6 +105,7 @@ const renderControls = (player: PlayerViewModel) => html`
       .loved=${player.isLoved}
       .shuffled=${player.isShuffled}
       .playlist=${player.playlist}
+      .track=${player.track}
       .onPrevious=${player.onPrevious}
       .onNext=${player.onNext}
       .onToggleLoved=${player.onToggleLoved}

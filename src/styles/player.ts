@@ -150,6 +150,12 @@ export default css`
         }
       }
     }
+    /* on narrow screens Play on is in the menu */
+    play-on-menu {
+      @media (max-width: 767.98px) {
+        display: none;
+      }
+    }
     now-playing-menu {
       --menu-button-size: 40px;
       @media (min-width: 768px) {

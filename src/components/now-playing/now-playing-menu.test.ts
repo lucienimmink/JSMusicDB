@@ -14,14 +14,38 @@ vi.mock('../../utils/drop/upload-capabilities', () => ({
 }));
 vi.mock('../../plugins/host.js', () => ({ toPluginTrack: (t: unknown) => t }));
 
-const { navigationContext, playerContext, pluginContext } =
+const { navigationContext, playerContext, pluginContext, targetsContext } =
   await import('../../services/contexts');
+const { TargetsService } = await import('../../services/targets-service');
 await import('./now-playing-menu');
+
+const tv = {
+  id: 'cast:tv',
+  type: 'cast' as const,
+  name: 'Living room',
+  available: true,
+  formats: ['audio/mpeg', 'audio/flac'],
+  capabilities: {
+    play: true,
+    pause: true,
+    stop: true,
+    seek: true,
+    volume: false,
+    mute: false,
+  },
+};
 
 const mount = async ({
   open,
   player = false,
-}: { open?: string; player?: boolean } = {}) => {
+  devices = false,
+  file = 'a.flac',
+}: {
+  open?: string;
+  player?: boolean;
+  devices?: boolean;
+  file?: string;
+} = {}) => {
   const navigate = vi.fn();
   const run = vi.fn();
   const entry = {
@@ -53,9 +77,14 @@ const mount = async ({
     context: navigationContext,
     initialValue: { navigate } as never,
   });
+  const targets = new TargetsService();
+  if (devices) targets.handle({ type: 'target-added', target: tv });
+  const select = vi.spyOn(targets, 'select').mockResolvedValue();
+  new ContextProvider(root, { context: targetsContext, initialValue: targets });
   document.body.append(root);
   const menu = document.createElement('now-playing-menu');
   menu.player = player;
+  menu.track = { id: 't', source: { url: file } } as never;
   root.append(menu);
   await menu.updateComplete;
   const items = () => [
@@ -66,6 +95,7 @@ const mount = async ({
     navigate,
     plugins,
     run,
+    select,
     track,
     labels: () => items().map(item => item.textContent!.trim()),
     item: (label: string) =>
@@ -82,6 +112,38 @@ describe('<now-playing-menu>', () => {
     menu.loved = true;
     await menu.updateComplete;
     expect(labels()).toContain('Unlove track');
+  });
+
+  it('has Play on in it once the server has a device', async () => {
+    const none = await mount();
+    expect(none.menu.shadowRoot!.querySelector('[role=group]')).toBeNull();
+    document.body.replaceChildren();
+
+    const { menu, labels, item, select } = await mount({ devices: true });
+    const group = menu.shadowRoot!.querySelector('[role=group]')!;
+    expect(group.textContent).toContain('Play on');
+    expect(labels()).toEqual([
+      'Love track',
+      'Shuffle',
+      'This device',
+      'Living room',
+      'Lyrics',
+      'Remember',
+    ]);
+    expect(item('This device').getAttribute('aria-checked')).toBe('true');
+    item('Living room').click();
+    expect(select).toHaveBeenCalledWith('cast:tv');
+  });
+
+  it("can't send a track to a device that can't play it", async () => {
+    const { menu, select } = await mount({ devices: true, file: 'a.ape' });
+    const tv = [
+      ...menu.shadowRoot!.querySelectorAll<HTMLElement>('[role=menuitemradio]'),
+    ].find(item => item.textContent!.includes('Living room'))!;
+    expect(tv.textContent).toContain("Can't play APE");
+    expect(tv.getAttribute('aria-disabled')).toBe('true');
+    tv.click();
+    expect(select).not.toHaveBeenCalled();
   });
 
   it('has an icon before each label, a plugin its own', async () => {

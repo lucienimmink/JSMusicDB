@@ -2,8 +2,10 @@ import { css, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import type { PlaybackTarget } from '../../api/node-mp3stream/playback';
 import { targetsContext } from '../../services/contexts';
+import type { TargetsService } from '../../services/targets-service';
 import { ServiceConsumer } from '../../services/service-consumer';
 import mainMenu from '../../styles/main-menu';
+import { castIcon } from '../icons/cast';
 import { checkIcon } from '../icons/check';
 import { computerIcon } from '../icons/computer';
 import { speakerIcon } from '../icons/speaker';
@@ -56,9 +58,94 @@ export const cannotPlay = (
   return `Can't play ${extension.toUpperCase()}`;
 };
 
+/** One place to play: this device, or a device on the network. */
+export interface TargetChoice {
+  icon: unknown;
+  label: string;
+  /** undefined for this device. */
+  targetId: string | undefined;
+  checked: boolean;
+  /** Why it can't be chosen. */
+  reason?: string;
+}
+
+/**
+ * Where the music can play, for a menu: this device first, then the
+ * devices. Empty while the server has no device.
+ */
+export const targetChoices = (
+  service: TargetsService | undefined,
+  track: Track | null | undefined,
+): TargetChoice[] => {
+  const targets = service?.targets ?? [];
+  if (!targets.length) return [];
+  const selected = service?.selected;
+  return [
+    {
+      icon: computerIcon,
+      label: 'This device',
+      targetId: undefined,
+      checked: !selected,
+    },
+    ...targets.map(target => {
+      const reason = cannotPlay(target, track);
+      return {
+        icon: speakerIcon,
+        label: target.name,
+        targetId: target.id,
+        checked: selected?.id === target.id,
+        ...(reason && { reason }),
+      };
+    }),
+  ];
+};
+
+/**
+ * A menu item for one place to play. `choose` gets it only when it can be
+ * chosen: the one that plays now, or one that can play the track.
+ */
+export const renderTargetChoice = (
+  { icon, label, targetId, checked, reason }: TargetChoice,
+  choose: (targetId: string | undefined) => void,
+) =>
+  html`<button
+    role="menuitemradio"
+    tabindex="-1"
+    aria-checked=${String(checked)}
+    aria-disabled=${reason && !checked ? 'true' : nothing}
+    @click=${() => {
+      if (!reason || checked) choose(targetId);
+    }}
+  >
+    <span class="icon" aria-hidden="true">${icon}</span>
+    <span class="label">
+      <span>${label}</span>
+      ${reason ? html`<span class="reason">${reason}</span>` : nothing}
+    </span>
+    <span class="tick" aria-hidden="true">${checkIcon}</span>
+  </button>`;
+
+/** The styles of those items, for the menu around them. */
+export const targetChoiceStyles = css`
+  .label {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .reason {
+    font-size: 0.8em;
+    opacity: 0.7;
+  }
+  [role='menuitemradio'][aria-disabled='true'] {
+    opacity: 0.5;
+    cursor: default;
+  }
+`;
+
 /**
  * Play on: this device, or a device on the network that node-mp3stream
- * plays on. Shown once the server has a device.
+ * plays on. Shown once the server has a device. On narrow screens it is in
+ * the Now playing menu instead.
  */
 @customElement('play-on-menu')
 export class PlayOnMenu extends PopoverMenu {
@@ -79,6 +166,7 @@ export class PlayOnMenu extends PopoverMenu {
 
   static styles = [
     mainMenu,
+    targetChoiceStyles,
     css`
       :host(:not([hidden])) {
         display: contents;
@@ -103,19 +191,6 @@ export class PlayOnMenu extends PopoverMenu {
           height: 16px;
         }
       }
-      .label {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-start;
-      }
-      .reason {
-        font-size: 0.8em;
-        opacity: 0.7;
-      }
-      [aria-disabled='true'] {
-        opacity: 0.5;
-        cursor: default;
-      }
       .tick {
         display: flex;
         margin-inline-start: auto;
@@ -136,38 +211,15 @@ export class PlayOnMenu extends PopoverMenu {
     void this.targets.value?.select(targetId);
   }
 
-  private _item(
-    icon: unknown,
-    label: string,
-    targetId: string | undefined,
-    checked: boolean,
-    reason?: string,
-  ) {
-    return html`<button
-      role="menuitemradio"
-      tabindex="-1"
-      aria-checked=${String(checked)}
-      aria-disabled=${reason && !checked ? 'true' : nothing}
-      @click=${() => {
-        if (!reason || checked) this._choose(targetId);
-      }}
-    >
-      <span class="icon" aria-hidden="true">${icon}</span>
-      <span class="label">
-        <span>${label}</span>
-        ${reason ? html`<span class="reason">${reason}</span>` : nothing}
-      </span>
-      <span class="tick" aria-hidden="true">${checkIcon}</span>
-    </button>`;
-  }
-
   render() {
     const service = this.targets.value;
-    const targets = service?.targets ?? [];
-    this.hidden = targets.length === 0;
-    if (!targets.length) return nothing;
+    const choices = targetChoices(service, this.track);
+    this.hidden = choices.length === 0;
+    if (!choices.length) return nothing;
     const selected = service?.selected;
     const label = selected ? `Playing on ${selected.name}` : 'Play on';
+    const [here, ...devices] = choices;
+    const choose = (targetId: string | undefined) => this._choose(targetId);
     return html`
       <button
         class="menu-button ${selected ? 'remote' : ''}"
@@ -178,7 +230,7 @@ export class PlayOnMenu extends PopoverMenu {
         @pointerdown=${() => (this.byPointer = true)}
         @keydown=${() => (this.byPointer = false)}
       >
-        ${speakerIcon}
+        ${castIcon}
       </button>
       <div
         id="play-on-menu"
@@ -189,17 +241,9 @@ export class PlayOnMenu extends PopoverMenu {
         @toggle=${this._onToggle}
         @keydown=${this._onKeydown}
       >
-        ${this._item(computerIcon, 'This device', undefined, !selected)}
+        ${renderTargetChoice(here, choose)}
         <div role="separator"></div>
-        ${targets.map(target =>
-          this._item(
-            speakerIcon,
-            target.name,
-            target.id,
-            selected?.id === target.id,
-            cannotPlay(target, this.track),
-          ),
-        )}
+        ${devices.map(choice => renderTargetChoice(choice, choose))}
       </div>
     `;
   }

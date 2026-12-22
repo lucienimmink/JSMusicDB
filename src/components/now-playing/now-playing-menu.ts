@@ -4,6 +4,7 @@ import {
   navigationContext,
   playerContext,
   pluginContext,
+  targetsContext,
 } from '../../services/contexts';
 import { ServiceConsumer } from '../../services/service-consumer';
 import { uploadService } from '../../services/upload-service';
@@ -23,6 +24,12 @@ import { viewMoreIcon } from '../icons/view-more';
 import { PopoverMenu } from '../main-menu/popover-menu';
 import { renderPluginIcon } from '../plugins/plugin-icon';
 import { runPluginAction } from '../plugins/run-action';
+import type { Track } from '../musicdb';
+import {
+  renderTargetChoice,
+  targetChoiceStyles,
+  targetChoices,
+} from '../player/play-on-menu';
 
 /**
  * The menu of what plays now (view-more-symbolic), on Now playing and on the
@@ -31,6 +38,7 @@ import { runPluginAction } from '../plugins/run-action';
  * Now playing keeps its previous and next buttons there. With `player`, on
  * the player bar, the menu has previous and next, and closing the player;
  * there is no room for a plugin's overlay: its item opens Now playing with it.
+ * Play on is in it too, as a group, once the server has a device.
  */
 @customElement('now-playing-menu')
 export class NowPlayingMenu extends PopoverMenu {
@@ -42,6 +50,9 @@ export class NowPlayingMenu extends PopoverMenu {
   shuffled = false;
   @property({ attribute: false })
   playlist: Playlist | null | undefined;
+  /** The track that plays: a device that can't play it can't be chosen. */
+  @property({ attribute: false })
+  track: Track | null | undefined;
   @property({ attribute: false })
   onPrevious?: () => void;
   @property({ attribute: false })
@@ -64,11 +75,22 @@ export class NowPlayingMenu extends PopoverMenu {
       this.requestUpdate();
     },
   );
+  private readonly targets = new ServiceConsumer(
+    this,
+    targetsContext,
+    (targets, signal) => {
+      const update = () => this.requestUpdate();
+      targets.on('targets-change', update, { signal });
+      targets.on('selected-change', update, { signal });
+      this.requestUpdate();
+    },
+  );
   private stopWatching: (() => void)[] = [];
 
   static styles = [
     mainMenu,
     pluginIcon,
+    targetChoiceStyles,
     css`
       .menu-button {
         width: var(--menu-button-size, 36px);
@@ -99,6 +121,12 @@ export class NowPlayingMenu extends PopoverMenu {
       }
       [aria-checked='true'] .tick {
         visibility: visible;
+      }
+      .heading {
+        padding: 6px 12px 2px;
+        font-size: 0.8em;
+        font-weight: 700;
+        opacity: 0.7;
       }
     `,
   ];
@@ -163,6 +191,9 @@ export class NowPlayingMenu extends PopoverMenu {
     const open = plugins?.openOverlay()?.item.key;
     const canUpload =
       uploadService.canUpload && uploadable(this.playlist).length > 0;
+    const places = targetChoices(this.targets.value, this.track);
+    const playOn = (targetId: string | undefined) =>
+      this._choose(() => this.targets.value?.select(targetId));
     return html`
       <button
         class="menu-button"
@@ -198,6 +229,15 @@ export class NowPlayingMenu extends PopoverMenu {
             ? this._item(cloudUploadIcon, 'Upload to collection', () =>
                 showUpload(this.playlist),
               )
+            : nothing
+        }
+        ${
+          places.length
+            ? html`<div role="separator"></div>
+                <div role="group" aria-labelledby="play-on-heading">
+                  <div id="play-on-heading" class="heading">Play on</div>
+                  ${places.map(place => renderTargetChoice(place, playOn))}
+                </div>`
             : nothing
         }
         ${

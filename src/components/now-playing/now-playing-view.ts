@@ -288,6 +288,7 @@ const renderMetaControls = (player: PlayingViewModel) => html`
       .loved=${!!player.track.isLoved}
       .shuffled=${player.isShuffled}
       .playlist=${player.playlist}
+      .track=${player.track}
       .onPrevious=${player.onPrevious}
       .onNext=${player.onNext}
       .onToggleLoved=${player.onToggleLoved}

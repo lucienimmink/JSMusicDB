@@ -327,7 +327,8 @@ export default css`
   }
   @media (max-width: 767.98px) {
     .btn:not(.play, .step, .btn-toggle),
-    upload-action {
+    upload-action,
+    play-on-menu {
       display: none;
     }
     /* play in the middle */
