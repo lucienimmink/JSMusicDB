@@ -1,11 +1,12 @@
 # Plan: remote playback with Cast and DLNA
 
 Status: in progress. The Cast-over-HTTP spike is done (2026-12-22, see [Cast
-over HTTP](#cast-over-http)), and spec 8.0.0 has the changes below. Covers the
-API spec (node-mp3stream-openapi-spec), node-mp3stream and JSMusicDB. Builds
-on the remote-playback design that spec 7.0.0 already has; node-mp3stream
-answers every playback endpoint with `501` today, and JSMusicDB does not use
-them.
+over HTTP](#cast-over-http)), spec 8.0.0 has the changes below, node-mp3stream
+plays on DLNA renderers (tested against a fake renderer, not yet a real
+device), and the JSMusicDB player plays through an output. Covers the API spec
+(node-mp3stream-openapi-spec), node-mp3stream and JSMusicDB. Builds on the
+remote-playback design that spec 7.0.0 already has; JSMusicDB does not use the
+playback endpoints yet.
 
 ## Why
 
@@ -282,8 +283,12 @@ audio, and a target leaves the phone silent. So while a target plays,
 2. **node-mp3stream, DLNA**: discovery, the session, media, play, pause,
    stop, seek, volume, state, events, upcoming tracks, segments, the log.
    Test with Kodi (UPnP renderer on) and BubbleUPnP Renderer on Android TV,
-   and with an amplifier if there is one.
+   and with an amplifier if there is one. Done, with tests against a fake
+   renderer; a real device is still to try. Without GENA: the session asks
+   the device for its state every second.
 3. **JSMusicDB, the output**: `LocalOutput`, with no change in behaviour.
+   Done: `PlayerOutput` in `src/components/player/output.ts`, `LocalOutput`
+   in `local-output.ts`, and the player tests use a fake output.
 4. **JSMusicDB, remote**: `RemoteOutput`, Play on, catching up after sleep,
    the lock screen.
 5. **node-mp3stream, Cast**: the Default Media Receiver over plain HTTP, as

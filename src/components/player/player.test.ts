@@ -22,7 +22,7 @@ Object.defineProperty(navigator, 'mediaSession', {
 
 await import('./player');
 
-/** A player that is playing a track on a fake audio element. */
+/** A player that is playing a track on a fake output. */
 const playing = () => {
   const player = document.createElement('lit-player') as any;
   const service = new PlayerService();
@@ -30,15 +30,13 @@ const playing = () => {
   const positions: number[] = [];
   const updates = vi.fn(({ track }) => positions.push(track.position));
   service.on('track-update', updates);
-  const audio = { currentTime: 0, duration: 300 };
+  const output = { paused: false, preload: vi.fn() };
   Object.defineProperty(player, 'playback', { value: { value: service } });
-  Object.defineProperty(player, 'audioElement', { value: audio });
+  Object.defineProperty(player, 'output', { value: output });
   player.track = { id: 't', duration: 20_000, position: 0, buffered: {} };
-  const at = (seconds: number) => {
-    audio.currentTime = seconds;
-    player._ontimeupdate();
-  };
-  return { player, updates, positions, at };
+  // the output counts from the start of the track
+  const at = (seconds: number) => player._ontimeupdate(seconds, 300);
+  return { player, updates, positions, at, output };
 };
 
 describe('lit-player position updates', () => {
@@ -66,46 +64,32 @@ describe('lit-player position updates', () => {
     expect(updates).toHaveBeenCalledOnce();
   });
 
-  it('counts the position from the start of a cue sheet track, in its file', () => {
-    const { player, positions, at } = playing();
-    player.track = {
-      id: 'local:a.flac#2',
-      duration: 300_000,
+  it('loads the next track near the end, while it plays', () => {
+    const { player, output } = playing();
+    const tracks = ['a', 'b'].map(id => ({
+      id,
+      duration: 200_000,
       position: 0,
       buffered: {},
-      local: { path: 'a.flac' },
-      segment: { start: 300, end: 600 },
-    };
-    at(300);
-    at(330);
-    expect(positions).toEqual([0, 30_000]);
+      source: { url: `/${id}.flac` },
+    }));
+    player.playlist = { type: 'album', index: 0, tracks };
+    player.track = tracks[0];
+    player._ontimeupdate(100, 200);
+    expect(output.preload).not.toHaveBeenCalled();
+    player._ontimeupdate(190, 200);
+    expect(output.preload).toHaveBeenCalledWith(tracks[1]);
   });
 });
 
-describe('lit-player current time', () => {
-  it('is where the audio is now, from the start of the track', () => {
-    const { player, at } = playing();
-    expect(player._currentTime()).toBeUndefined();
-    player.audioElement.src = 'https://music.example/a.flac';
-    at(3);
-    player.audioElement.currentTime = 3.6;
-    expect(player._currentTime()).toBe(3.6);
-    player.track = { ...player.track, segment: { start: 2, end: 10 } };
-    expect(player._currentTime()).toBeCloseTo(1.6);
-  });
-
-  it('tells of a seek, not of playing on', () => {
-    const { player, at } = playing();
+describe('lit-player seeking', () => {
+  it('tells of a seek, where to', () => {
+    const { player } = playing();
     const seeks: number[] = [];
     player.playback.value.on('seek', ({ position }: { position: number }) =>
       seeks.push(position),
     );
-    Object.assign(player.audioElement, { src: 'a.flac', paused: true });
-    at(1);
-    at(2);
-    expect(seeks).toEqual([]);
-    player.audioElement.currentTime = 90;
-    player._onseeked();
+    player._onseeked(90);
     expect(seeks).toEqual([90]);
   });
 });
@@ -141,19 +125,13 @@ describe('lit-player opened for files dropped', () => {
 });
 
 describe('lit-player without a pause between tracks', () => {
-  /** A player in the page, with its two elements, playing `a` from one. */
+  /** A player in the page, with its two elements, playing `a`. */
   const decks = async () => {
     const player = document.createElement('lit-player') as any;
     document.body.append(player);
     await player.updateComplete;
     const service = new PlayerService();
     Object.defineProperty(player, 'playback', { value: { value: service } });
-    const [first, second] = player.renderRoot.querySelectorAll('audio');
-    for (const audio of [first, second]) {
-      audio.play = vi.fn(async () => {});
-      audio.pause = vi.fn();
-      audio.load = vi.fn();
-    }
     const tracks = ['a', 'b', 'c'].map(id => ({
       id,
       title: id,
@@ -166,34 +144,32 @@ describe('lit-player without a pause between tracks', () => {
     }));
     player.playlist = { type: 'album', index: 1, tracks };
     player.track = tracks[0];
-    first.src = '/stream/a';
-    return { player, first, second, tracks };
+    return { player, tracks };
   };
 
-  it('plays the next track from the element that loaded it', async () => {
-    const { player, first, second, tracks } = await decks();
-    second.src = '/stream/b';
-    const start = vi
-      .spyOn(player, '_handlePlaybackStart')
-      .mockResolvedValue(undefined);
-    player._switchTo(second, tracks[1]);
-    expect(player.audioElement).toBe(second);
-    expect(player.spareElement).toBe(first);
-    expect(player.track).toBe(tracks[1]);
-    expect(second.play).toHaveBeenCalled();
-    expect(first.pause).toHaveBeenCalled();
-    expect(first.getAttribute('src')).toBeNull();
-    await vi.waitFor(() => expect(start).toHaveBeenCalledWith(second, 0));
-    expect(second.getAttribute('src')).toBe('/stream/b');
-  });
-
-  it('heeds the events of the element that plays only', async () => {
-    const { player, first, second } = await decks();
+  it('hands the events of the audio elements to the output', async () => {
+    const { player } = await decks();
     const ended = vi.spyOn(player, '_onended').mockImplementation(() => {});
+    const [first, second] = player.renderRoot.querySelectorAll('audio');
+    first.src = '/stream/a';
     second.dispatchEvent(new Event('ended'));
     expect(ended).not.toHaveBeenCalled();
     first.dispatchEvent(new Event('ended'));
-    expect(ended).toHaveBeenCalledOnce();
+    expect(ended).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
+  it('shows the next track at once when the output follows with it', async () => {
+    const { player, tracks } = await decks();
+    vi.spyOn(player.output, 'advance').mockReturnValue('switched');
+    const play = vi.spyOn(player, '_play').mockResolvedValue(undefined);
+    player.playlist.index = 0;
+    const keyval = await import('idb-keyval');
+    vi.spyOn(keyval, 'get').mockImplementation(async (key: unknown) =>
+      key === 'current-playlist' ? player.playlist : undefined,
+    );
+    await player._next();
+    expect(player.track).toBe(tracks[1]);
+    expect(play).not.toHaveBeenCalled();
   });
 
   it('loads the track after this one, not a dropped file or the same file', async () => {
@@ -207,13 +183,16 @@ describe('lit-player without a pause between tracks', () => {
     expect(player._upcoming()).toBeUndefined();
   });
 
-  it('plays as usual when the loaded element cannot play', async () => {
-    const { player, second, tracks } = await decks();
-    second.play = vi.fn(async () => {
-      throw new Error('NotAllowedError');
-    });
+  it('plays the track as usual when the output cannot follow at once', async () => {
+    const { player, tracks } = await decks();
+    vi.spyOn(player.output, 'advance').mockReturnValue(undefined);
     const play = vi.spyOn(player, '_play').mockResolvedValue(undefined);
-    player._switchTo(second, tracks[1]);
-    await vi.waitFor(() => expect(play).toHaveBeenCalledWith(0, tracks[1]));
+    player.playlist.index = 0;
+    const keyval = await import('idb-keyval');
+    vi.spyOn(keyval, 'get').mockImplementation(async (key: unknown) =>
+      key === 'current-playlist' ? player.playlist : undefined,
+    );
+    await player._next();
+    expect(play).toHaveBeenCalledWith(0, tracks[1]);
   });
 });
