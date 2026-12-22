@@ -236,6 +236,35 @@ const SHOTS = [
     openUpload: true,
     sizes: BOTH,
   },
+  // Play on, with the made-up devices of screenshots-mocks.mjs: the menu (on
+  // a phone in the Now playing menu), playing on the TV, and this app
+  // played on from a phone. Last, as being played on changes the playlist.
+  {
+    name: 'play-on',
+    route: 'album',
+    narrowRoute: '/playing',
+    openPlayOn: true,
+    sizes: BOTH,
+  },
+  {
+    name: 'playing-on-device',
+    route: '/playing',
+    playOn: 'cast:living-room',
+    sizes: BOTH,
+  },
+  {
+    name: 'settings-play-on',
+    route: '/settings/playback',
+    scrollTo: '>>> #play-on-title',
+    settings: { deviceName: 'Laptop' },
+    sizes: BOTH,
+  },
+  {
+    name: 'played-from-device',
+    route: '/playing',
+    playedFrom: 'Android phone',
+    sizes: BOTH,
+  },
   { name: 'login', route: '/', login: 'mp3stream', sizes: BOTH },
   { name: 'login-lastfm', route: '/', login: 'lastfm', sizes: BOTH },
   {
@@ -635,6 +664,52 @@ const openEqualizer = async part => {
     await bands.evaluate(element => element.scrollIntoView({ block: 'start' }));
   }
 };
+
+// Play on's menu: in the player bar, or on a phone in the Now playing menu.
+const openPlayOn = size =>
+  openMenu(size === 'narrow' ? 'now-playing-menu' : 'play-on-menu');
+
+// Plays on a device of screenshots-mocks.mjs, or on this device again.
+const playOn = async targetId => {
+  await page.evaluate(
+    id => document.querySelector('lit-musicdb').targets.select(id),
+    targetId,
+  );
+  if (targetId) {
+    await page.waitForSelector('>>> play-on-menu >>> .menu-button.remote', {
+      timeout: 10000,
+    });
+  }
+};
+
+// The album that plays, as if the phone had sent it: the pill shows.
+const playedFrom = async from => {
+  await page.evaluate(async from => {
+    const app = document.querySelector('lit-musicdb');
+    const player = app.shadowRoot.querySelector('lit-player');
+    const { playlist, track } = player;
+    const index = playlist.index ?? 0;
+    const trackIds = playlist.tracks.map(({ id }) => id);
+    await app.receiver.handle({
+      requestId: 'screenshots',
+      type: 'load',
+      trackId: track.id,
+      positionMs: Math.round((player.output.position() ?? 0) * 1000),
+      autoplay: true,
+      next: trackIds.slice(index + 1, index + 4),
+      playlist: { name: playlist.name, trackIds, index },
+      from,
+      fromTargetId: 'jsmusicdb:androidphone1',
+    });
+  }, from);
+  await page.waitForSelector('>>> .controlled-from', { timeout: 10000 });
+};
+
+// Takes the music back, as the × on the pill does.
+const takeBack = () =>
+  page.evaluate(() =>
+    document.querySelector('lit-musicdb').receiver.takeOver(),
+  );
 
 // Slides the playlist up over the now playing screen. It is closed again by
 // the next shot, which re-renders the page via home.
@@ -1069,7 +1144,9 @@ const releasePlayback = () =>
 const takeShot = async (shot, theme, size, routes = {}) => {
   const viewport = VIEWPORTS[size];
   const name = `screenshot-${shot.name}-${theme}${viewport.suffix}`;
-  const route = routes[shot.route] ?? shot.route;
+  const shotRoute =
+    size === 'narrow' && shot.narrowRoute ? shot.narrowRoute : shot.route;
+  const route = routes[shotRoute] ?? shotRoute;
   count++;
   log(
     `[${count}/${total}] ${name}: ${route}, ${viewport.width}x${viewport.height}`,
@@ -1100,6 +1177,17 @@ const takeShot = async (shot, theme, size, routes = {}) => {
     await page.waitForSelector('>>> .drop-overlay', { timeout: 10000 });
   }
   if (shot.openUpload) await openUpload();
+  if (shot.playOn) await playOn(shot.playOn);
+  if (shot.playedFrom) await playedFrom(shot.playedFrom);
+  if (shot.openPlayOn) await openPlayOn(size);
+  if (shot.scrollTo) {
+    const target = await page.waitForSelector(shot.scrollTo, {
+      timeout: 10000,
+    });
+    await target.evaluate(element =>
+      element.scrollIntoView({ block: 'start' }),
+    );
+  }
   if (shot.openAlbumArt) await openAlbumArt();
   if (shot.openPlaylist) await openPlaylist();
   if (shot.openMenu) await openMenu(shot.openMenu);
@@ -1135,6 +1223,8 @@ const takeShot = async (shot, theme, size, routes = {}) => {
     );
   }
   if (shot.fakeUpdate) await setUpdateAvailable(false);
+  if (shot.playOn) await playOn(undefined);
+  if (shot.playedFrom) await takeBack();
   if (shot.login) await hideLogin(shot.login);
 };
 

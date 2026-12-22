@@ -16,6 +16,7 @@
 - **A now playing screen to leave open.** Large or compact album art, in light, dark or system theme, with a spectrum analyser, classic LEDs, a spectrogram or VU meters behind it from [plugins](docs/plugins/README.md), or a visualizer you build yourself.
 - **Playlists that write themselves.** Radio by preference, artist radio, random tracks, your loved and most played tracks from Last.fm and your ListenBrainz _Weekly Jams_. Or paste a list of tracks, or a playlist file, with the [Paste a playlist](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/paste-playlist) plugin. Start an artist radio, or love a track, from any track's menu.
 - **Your listening history, where you want it.** Scrobble to Last.fm, ListenBrainz or both, and see what you played recently on the home page, next to recently added albums and new releases from an RSS feed. Look back further with the [Listening history plugin](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/history): your scrobbles over a week, a month, a year or all time, with a timeline, a listening clock and your top artists, albums and tracks.
+- **Play it anywhere in the house.** Play on sends the music to a TV, speaker or receiver on your network, by Cast or DLNA, through your node-mp3stream server, or to the JSMusicDB app on another of your devices, so your phone becomes the remote for the app on your desktop. The music goes on while your phone is locked, and a Cast TV shows the album art and what plays next. See the [screenshots](#play-on).
 - **Feels like a native app.** Install it on desktop or mobile, control it with media keys, the lock screen and app shortcuts, and let it update itself without cutting off the song you are listening to.
 
 ## For developers
@@ -574,6 +575,90 @@ Every track row ends in a ⋯ button. Its menu starts an artist radio, loves or 
   </tr>
 </table>
 
+### Play on
+
+<table>
+  <tr>
+    <th></th>
+    <th>Light</th>
+    <th>Dark</th>
+  </tr>
+  <tr>
+    <th>Desktop</th>
+    <td align="center"><img src="public/assets/screenshot-play-on-light.webp" width="480" alt="The Play on menu, with this device, a Cast TV, two DLNA devices (one not available) and the JSMusicDB app on a phone and a computer, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-play-on-dark.webp" width="480" alt="The Play on menu, with this device, a Cast TV, two DLNA devices (one not available) and the JSMusicDB app on a phone and a computer, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th>Mobile</th>
+    <td align="center"><img src="public/assets/screenshot-play-on-light-xs.webp" width="200" alt="The Play on menu, with this device, a Cast TV, two DLNA devices (one not available) and the JSMusicDB app on a phone and a computer on a phone, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-play-on-dark-xs.webp" width="200" alt="The Play on menu, with this device, a Cast TV, two DLNA devices (one not available) and the JSMusicDB app on a phone and a computer on a phone, in dark mode" /></td>
+  </tr>
+</table>
+
+### Playing on a TV
+
+<table>
+  <tr>
+    <th></th>
+    <th>Light</th>
+    <th>Dark</th>
+  </tr>
+  <tr>
+    <th>Desktop</th>
+    <td align="center"><img src="public/assets/screenshot-playing-on-device-light.webp" width="480" alt="Now playing while the music plays on the living room TV, with the tag On Living room TV, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-playing-on-device-dark.webp" width="480" alt="Now playing while the music plays on the living room TV, with the tag On Living room TV, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th>Mobile</th>
+    <td align="center"><img src="public/assets/screenshot-playing-on-device-light-xs.webp" width="200" alt="Now playing while the music plays on the living room TV, with the tag On Living room TV on a phone, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-playing-on-device-dark-xs.webp" width="200" alt="Now playing while the music plays on the living room TV, with the tag On Living room TV on a phone, in dark mode" /></td>
+  </tr>
+</table>
+
+### Played from another device
+
+<table>
+  <tr>
+    <th></th>
+    <th>Light</th>
+    <th>Dark</th>
+  </tr>
+  <tr>
+    <th>Desktop</th>
+    <td align="center"><img src="public/assets/screenshot-played-from-device-light.webp" width="480" alt="Now playing in the app that another device plays on, with the pill From Android phone and its × to take the music over, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-played-from-device-dark.webp" width="480" alt="Now playing in the app that another device plays on, with the pill From Android phone and its × to take the music over, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th>Mobile</th>
+    <td align="center"><img src="public/assets/screenshot-played-from-device-light-xs.webp" width="200" alt="Now playing in the app that another device plays on, with the pill From Android phone and its × to take the music over on a phone, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-played-from-device-dark-xs.webp" width="200" alt="Now playing in the app that another device plays on, with the pill From Android phone and its × to take the music over on a phone, in dark mode" /></td>
+  </tr>
+</table>
+
+### Play on preferences
+
+<table>
+  <tr>
+    <th></th>
+    <th>Light</th>
+    <th>Dark</th>
+  </tr>
+  <tr>
+    <th>Desktop</th>
+    <td align="center"><img src="public/assets/screenshot-settings-play-on-light.webp" width="480" alt="The Play on group of the Playback preferences: Play here from other devices, and this device's name, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-settings-play-on-dark.webp" width="480" alt="The Play on group of the Playback preferences: Play here from other devices, and this device's name, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th>Mobile</th>
+    <td align="center"><img src="public/assets/screenshot-settings-play-on-light-xs.webp" width="200" alt="The Play on group of the Playback preferences: Play here from other devices, and this device's name on a phone, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-settings-play-on-dark-xs.webp" width="200" alt="The Play on group of the Playback preferences: Play here from other devices, and this device's name on a phone, in dark mode" /></td>
+  </tr>
+</table>
+
+### On the TV
+
+<img src="public/assets/screenshot-cast-receiver.webp" width="720" alt="The JSMusicDB screen on a Cast TV: the album art, the track, the artist and album, the progress and the next track" />
+
 ### About
 
 <table>
@@ -779,6 +864,7 @@ A screenshot should only change when the app does, so you can spot a regression 
 - **Last.fm and ListenBrainz** are not asked about your account: recently listened and loved tracks are made up, as are the numbers for the history plugin. Nothing is scrobbled during a run either. Link Last.fm with `--login`, as the home page uses its data.
 - **The date** is always 19 December 2026, 21:00, in the Amsterdam time zone.
 - **Albums added to your collection after that date** are left out. If you remove or retag older ones, the screenshots do change.
+- **Play on** lists made-up devices: a Cast TV, two DLNA devices and the JSMusicDB app on a phone and a computer. Your server's own devices are left out, and every call to a device is answered without reaching the server. The app runs as the installed app, so it lists other JSMusicDB apps and can be played on; its registration is answered too, so none of your devices sees it.
 - **The playing track** is held at one minute, fully loaded, and the visualizers get the same sound every time. Only the stereo spectrogram needs one that changes, so its screenshots differ a little from run to run.
 
 Album art still comes from your server and the online sources.

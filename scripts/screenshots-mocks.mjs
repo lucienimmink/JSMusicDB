@@ -106,8 +106,68 @@ const scrobbleTimes = () => {
   return times.sort((a, b) => b - a);
 };
 
+// The devices Play on lists, made up: a Cast TV, two DLNA devices (one
+// switched off) and the JSMusicDB app on two other devices. The server's own
+// devices are left out, so every run shows these.
+const CAPABILITIES = {
+  play: true,
+  pause: true,
+  stop: true,
+  seek: true,
+  volume: true,
+  mute: true,
+};
+const TARGETS = [
+  {
+    id: 'cast:living-room',
+    type: 'cast',
+    name: 'Living room TV',
+    available: true,
+    capabilities: CAPABILITIES,
+  },
+  {
+    id: 'dlna:uuid:kitchen',
+    type: 'dlna',
+    name: 'Kitchen speaker',
+    available: true,
+    capabilities: CAPABILITIES,
+  },
+  {
+    id: 'dlna:uuid:bedroom',
+    type: 'dlna',
+    name: 'Bedroom receiver',
+    available: false,
+    capabilities: CAPABILITIES,
+  },
+  {
+    id: 'jsmusicdb:deskstudy01',
+    type: 'jsmusicdb',
+    kind: 'computer',
+    name: 'Desktop – study',
+    available: true,
+    capabilities: { ...CAPABILITIES, volume: false, mute: false },
+  },
+  {
+    id: 'jsmusicdb:androidphone1',
+    type: 'jsmusicdb',
+    kind: 'phone',
+    name: 'Android phone',
+    available: true,
+    capabilities: { ...CAPABILITIES, volume: false, mute: false },
+  },
+];
+
 /** Runs in the page, before the app does. */
 const mockPage = ({ now, data, album }) => {
+  // The installed app: only it plays on another JSMusicDB app and is
+  // played on. Its registration with the server is answered below, so no
+  // device of the account lists this window.
+  const realMatchMedia = window.matchMedia.bind(window);
+  window.matchMedia = query =>
+    query === '(display-mode: standalone)'
+      ? { ...realMatchMedia(query), matches: true, media: query }
+      : realMatchMedia(query);
+
   const started = performance.now();
   const clock = () => Math.floor(now + performance.now() - started);
   window.Date = new Proxy(Date, {
@@ -296,6 +356,53 @@ const mockPage = ({ now, data, album }) => {
     return json({ ...data, albums });
   };
 
+  // Play on: the devices above, and every call to one answered as done. The
+  // media a device loads plays at once.
+  const playback = async (url, request) => {
+    const path = url.pathname;
+    if (path.startsWith('/api/playback/clients/')) {
+      return new Response(null, { status: 204 });
+    }
+    if (path === '/api/playback/targets')
+      return json({ targets: data.targets });
+    const [, id, action] =
+      /^\/api\/playback\/targets\/([^/]+)\/([^/]+)$/.exec(path) ?? [];
+    if (!id) return new Response(null, { status: 204 });
+    const targetId = decodeURIComponent(id);
+    if (action === 'media' && request.method === 'PUT') {
+      return json({ targetId, mediaId: 'screenshots', state: 'playing' });
+    }
+    if (action === 'state') return json({ targetId, transport: 'idle' });
+    if (action === 'log') return json({ entries: [] });
+    return new Response(null, { status: 204 });
+  };
+  // The event stream without the server's playback events: its own devices
+  // would come in with them.
+  const withoutPlayback = response => {
+    if (!response.ok || !response.body) return response;
+    let buffer = '';
+    const decoder = new TextDecoder();
+    const encoder = new TextEncoder();
+    const body = response.body.pipeThrough(
+      new TransformStream({
+        transform(chunk, controller) {
+          buffer += decoder.decode(chunk, { stream: true });
+          const blocks = buffer.split('\n\n');
+          buffer = blocks.pop() ?? '';
+          for (const block of blocks) {
+            if (!/^event: ?playback\./m.test(block)) {
+              controller.enqueue(encoder.encode(`${block}\n\n`));
+            }
+          }
+        },
+      }),
+    );
+    return new Response(body, {
+      status: response.status,
+      headers: response.headers,
+    });
+  };
+
   const realFetch = window.fetch.bind(window);
   window.fetch = async (input, init) => {
     const url = new URL(input instanceof Request ? input.url : input, location);
@@ -311,7 +418,12 @@ const mockPage = ({ now, data, album }) => {
       });
       if (answer) return answer;
     }
+    if (url.pathname.startsWith('/api/playback/')) {
+      const method = init?.method ?? (input instanceof Request && input.method);
+      return playback(url, { method: (method || 'GET').toUpperCase() });
+    }
     const response = await realFetch(input, init);
+    if (url.pathname === '/stream') return withoutPlayback(response);
     return url.pathname.endsWith('/data/node-music.v2.json')
       ? collection(response)
       : response;
@@ -330,6 +442,7 @@ export const installMocks = async (page, { album }) => {
       albums: TOP_ALBUMS,
       tracks: TOP_TRACKS,
       times: scrobbleTimes(),
+      targets: TARGETS,
     },
   });
 };
