@@ -8,6 +8,7 @@ import {
   navigationContext,
   pluginContext,
   sessionContext,
+  targetsContext,
 } from '../../services/contexts';
 import type { NowPlayingTitle } from '../../services/navigation-service';
 import type { ScanStatus } from '../../services/library-service';
@@ -130,6 +131,7 @@ export class Header extends LitElement {
     },
   );
   private readonly library = new ServiceConsumer(this, libraryContext);
+  private readonly targets = new ServiceConsumer(this, targetsContext);
   /** A plugin page's title comes from its manifest, which may come later. */
   private readonly plugins = new ServiceConsumer(
     this,
@@ -237,9 +239,11 @@ export class Header extends LitElement {
     const [
       stream,
       { parseLibraryScanProgressEvent, parsePluginsChangedEvent },
+      { parsePlaybackEvent },
     ] = await Promise.all([
       setupStream(server, jwt),
       import('../../api/node-mp3stream/events'),
+      import('../../api/node-mp3stream/playback'),
     ]);
     if (!this._isCurrentProgressConnection(generation)) {
       stream.close();
@@ -255,6 +259,8 @@ export class Header extends LitElement {
         }
         // the event names the plugin; the list says what changed
         if (parsePluginsChangedEvent(event)) void this.plugins.value?.refresh();
+        const playback = parsePlaybackEvent(event);
+        if (playback) this.targets.value?.handle(playback);
       } catch (error) {
         console.error(`Unable to parse ${event.type} event:`, error);
       }
@@ -264,6 +270,7 @@ export class Header extends LitElement {
       this.library.value?.setSseConnected(true);
       // events are not replayed: what changed while it was away
       if (opened) void this.plugins.value?.refresh();
+      void this.targets.value?.refresh();
       opened = true;
     };
     stream.onerror = () => {

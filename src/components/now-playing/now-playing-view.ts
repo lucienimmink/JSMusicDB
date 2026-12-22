@@ -21,11 +21,16 @@ import './now-playing-menu';
 import '../plugins/plugin-actions';
 import '../plugins/plugin-overlay';
 import '../plugins/plugin-overlay-buttons';
+import '../player/play-on-menu';
 import '../drop/upload-action';
 import type { Track } from '../musicdb';
 import { localArtUrl } from '../../utils/drop/art';
 import type { Playlist } from '../../utils/player';
-import { renderDroppedChip, renderTrackLinks } from '../player/player-view';
+import {
+  renderDroppedChip,
+  renderPlayingOn,
+  renderTrackLinks,
+} from '../player/player-view';
 import { swipe, type SwipeRecognizer } from '../../utils/swipe';
 import { formatClock } from '../../utils/time';
 import {
@@ -55,6 +60,8 @@ interface NowPlayingViewModel {
   hasError: boolean;
   playlist: Playlist | null;
   isShuffled: boolean;
+  /** The device on the network it plays on, by name. */
+  playingOn: string | undefined;
   artSwipe: SwipeRecognizer;
   controlsSwipe: SwipeRecognizer;
   onSeek: (seconds: number) => void;
@@ -163,7 +170,7 @@ const renderArt = (
   </div>`;
 
 const renderFloatingText = (
-  { titleKey, titleDirection }: NowPlayingViewModel,
+  { titleKey, titleDirection, playingOn }: NowPlayingViewModel,
   track: Track,
 ) => html`
   <div class="floating-text-details frosted-glass">
@@ -171,6 +178,7 @@ const renderFloatingText = (
       titleKey,
       html`<h4 class=${slideInClass(titleKey, titleDirection)}>
           ${track.title} ${renderDroppedChip(track)}
+          ${renderPlayingOn(playingOn)}
         </h4>
         <h5 class=${slideInClass(titleKey, titleDirection)}>
           ${renderTrackLinks(track)}
@@ -190,7 +198,7 @@ const renderTimeControls = (player: PlayingViewModel) => html`
 `;
 
 const renderTextDetails = (
-  { titleKey, titleDirection }: NowPlayingViewModel,
+  { titleKey, titleDirection, playingOn }: NowPlayingViewModel,
   track: Track,
 ) => html`
   <div class="text-details">
@@ -198,6 +206,7 @@ const renderTextDetails = (
       titleKey,
       html`<h4 class=${slideInClass(titleKey, titleDirection)}>
           ${track.title} ${renderDroppedChip(track)}
+          ${renderPlayingOn(playingOn)}
         </h4>
         <h5 class=${slideInClass(titleKey, titleDirection)}>
           ${renderTrackLinks(track)}
@@ -271,6 +280,7 @@ const renderMetaControls = (player: PlayingViewModel) => html`
           ></upload-action>`
         : nothing
     }
+    <play-on-menu data-swipe-ignore .track=${player.track}></play-on-menu>
     <plugin-overlay-buttons></plugin-overlay-buttons>
     <plugin-actions></plugin-actions>
     <now-playing-menu

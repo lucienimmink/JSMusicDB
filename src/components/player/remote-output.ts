@@ -1,0 +1,496 @@
+import type {
+  PlaybackLogEntry,
+  PlaybackQueueItem,
+  PlaybackState,
+  PlaybackTarget,
+  PlaybackTransport,
+} from '../../api/node-mp3stream/playback';
+import type {
+  TargetsEvents,
+  TargetsService,
+} from '../../services/targets-service';
+import { getServer } from '../../utils/node-mp3stream';
+import type { Track } from '../musicdb';
+import { isLocalTrack } from '../musicdb/local';
+import type { Advance, LoadResult, OutputEvents, PlayerOutput } from './output';
+
+/** How many tracks the device gets to play after this one on its own. */
+export const NEXT_COUNT = 3;
+
+/** What playing on a device needs of the player. */
+export interface RemoteOutputHost extends OutputEvents {
+  /** The tracks after this one, in the order they play: a few is enough. */
+  upcoming(): Track[];
+}
+
+/** Whether a device can play this track: dropped files are not on the server. */
+export const playsOnTarget = (track: Track | null | undefined) =>
+  !!track && !isLocalTrack(track) && !!track.source?.url;
+
+/** A track as the server plays it: its file, and what the device shows. */
+export const queueItem = (
+  track: Track,
+  keyOf: (track: Track) => string,
+): PlaybackQueueItem => ({
+  source: { type: 'library', path: track.source!.url },
+  metadata: {
+    id: keyOf(track),
+    title: track.title,
+    ...(track.credit && { artist: track.credit }),
+    ...(track.album?.name && { album: track.album.name }),
+    ...(track.duration > 0 && { durationMs: Math.round(track.duration) }),
+  },
+});
+
+/**
+ * Silence, as a WAV file of a few seconds. Chrome on Android shows the
+ * lock screen's controls only for media of five seconds or more.
+ */
+const silentWav = (seconds = 10, rate = 8000) => {
+  const samples = seconds * rate;
+  const bytes = new Uint8Array(44 + samples);
+  const view = new DataView(bytes.buffer);
+  const text = (at: number, value: string) =>
+    [...value].forEach((char, i) => view.setUint8(at + i, char.charCodeAt(0)));
+  text(0, 'RIFF');
+  view.setUint32(4, 36 + samples, true);
+  text(8, 'WAVE');
+  text(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true); // PCM
+  view.setUint16(22, 1, true); // mono
+  view.setUint32(24, rate, true);
+  view.setUint32(28, rate, true); // bytes a second
+  view.setUint16(32, 1, true);
+  view.setUint16(34, 8, true); // 8 bits: silence is 128
+  text(36, 'data');
+  view.setUint32(40, samples, true);
+  bytes.fill(128, 44);
+  return URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }));
+};
+
+/**
+ * Silence that plays on this device while a device on the network plays:
+ * the lock screen shows its controls only while the page plays audio, and
+ * a locked phone keeps the page running. It is never a track: not in the
+ * audio graph or the decks, never scrobbled.
+ */
+export class SilentLoop {
+  private audio?: HTMLAudioElement;
+  private url?: string;
+
+  play() {
+    if (!this.audio) {
+      this.url = silentWav();
+      this.audio = new Audio(this.url);
+      this.audio.loop = true;
+    }
+    if (this.audio.paused) void this.audio.play().catch(() => {});
+  }
+
+  pause() {
+    this.audio?.pause();
+  }
+
+  dispose() {
+    this.pause();
+    if (this.url) URL.revokeObjectURL(this.url);
+    this.audio = undefined;
+    this.url = undefined;
+  }
+}
+
+type PlaybackEvent = TargetsEvents['playback'];
+type StateData = Pick<
+  PlaybackState,
+  'transport' | 'mediaId' | 'trackId' | 'positionMs' | 'durationMs'
+>;
+
+/**
+ * Plays on a device on the network through node-mp3stream: a TV, a
+ * receiver or a speaker. The device fetches the music from the server; this
+ * sends it what to play, and follows the `playback.*` events of the device.
+ * The server has the next few tracks, so the music goes on while the app
+ * sleeps.
+ */
+export class RemoteOutput implements PlayerOutput {
+  private track: Track | null = null;
+  private mediaId?: string;
+  private transport: PlaybackTransport = 'idle';
+  /** Where it was last told it is, and when that was (performance.now()). */
+  private positionMs = 0;
+  private positionAt = 0;
+  private durationMs?: number;
+  /** Whether `started` went out for this track. */
+  private hasStarted = false;
+  /** The media that ended: the next track follows, or it stopped. */
+  private endedMedia?: string;
+  /** The keys of the tracks the server plays after this one. */
+  private queue: string[] = [];
+  /** What the device said of a track the player has not moved to yet. */
+  private ahead?: StateData;
+  /** Counts up with each load: an older one's answer is late. */
+  private generation = 0;
+  private readonly loop = new SilentLoop();
+  private readonly unsubscribe: () => void;
+
+  constructor(
+    readonly target: PlaybackTarget,
+    targets: TargetsService,
+    private readonly host: RemoteOutputHost,
+    private readonly keyOf: (track: Track) => string,
+  ) {
+    this.unsubscribe = targets.on('playback', event => {
+      if (event.targetId === target.id) this.onEvent(event);
+    });
+  }
+
+  get paused() {
+    return this.transport !== 'playing';
+  }
+
+  async load(
+    track: Track,
+    position: number,
+    { paused }: { paused: boolean },
+  ): Promise<LoadResult> {
+    const generation = ++this.generation;
+    if (!playsOnTarget(track)) {
+      this.fail(new Error(`${this.target.name} can't play a dropped file`));
+      return 'failed';
+    }
+    const server = await getServer();
+    if (generation !== this.generation) return 'superseded';
+    if (!server) {
+      this.fail(new Error('No node-mp3stream server configured'));
+      return 'failed';
+    }
+    // a seek in the track that plays
+    if (
+      this.track &&
+      this.mediaId &&
+      !this.endedMedia &&
+      this.keyOf(this.track) === this.keyOf(track)
+    ) {
+      return this.seek(server, position, paused, generation);
+    }
+    this.track = track;
+    this.mediaId = undefined;
+    this.hasStarted = false;
+    this.endedMedia = undefined;
+    this.ahead = undefined;
+    this.durationMs = undefined;
+    this.setPosition(position * 1000);
+    this.host.loadStart();
+    const next = this.nextItems();
+    const { loadPlaybackMedia } =
+      await import('../../api/node-mp3stream/playback');
+    try {
+      const loaded = await loadPlaybackMedia(
+        server,
+        this.target.id,
+        queueItem(track, this.keyOf),
+        {
+          positionMs: Math.round(position * 1000),
+          autoplay: !paused,
+          next,
+        },
+      );
+      if (generation !== this.generation) return 'superseded';
+      this.mediaId = loaded.mediaId;
+      this.queue = next.map(item => item.metadata.id);
+      this.onState({
+        transport: loaded.state,
+        mediaId: loaded.mediaId,
+        trackId: this.keyOf(track),
+      });
+    } catch (error) {
+      if (generation !== this.generation) return 'superseded';
+      this.fail(error);
+      return 'failed';
+    }
+    // at once, in the click that asked for it: a browser lets audio start then
+    if (!paused) this.loop.play();
+    return paused ? 'ready' : 'playing';
+  }
+
+  private async seek(
+    server: string,
+    position: number,
+    paused: boolean,
+    generation: number,
+  ): Promise<LoadResult> {
+    const { seekPlaybackTarget, sendPlaybackCommand } =
+      await import('../../api/node-mp3stream/playback');
+    try {
+      await seekPlaybackTarget(
+        server,
+        this.target.id,
+        Math.round(position * 1000),
+      );
+      if (!paused && this.transport !== 'playing') {
+        this.loop.play();
+        await sendPlaybackCommand(server, this.target.id, 'play');
+      }
+    } catch (error) {
+      if (generation !== this.generation) return 'superseded';
+      this.fail(error);
+      return 'failed';
+    }
+    if (generation !== this.generation) return 'superseded';
+    this.setPosition(position * 1000);
+    this.host.seeked(position);
+    return paused ? 'ready' : 'playing';
+  }
+
+  resume() {
+    const track = this.track;
+    if (!track) return;
+    // nothing left on the device to play on: it plays the track again
+    if (!this.mediaId || this.endedMedia || this.transport === 'idle') {
+      this.host.reload(track);
+      return;
+    }
+    this.loop.play();
+    void this.command('play');
+  }
+
+  pause() {
+    this.loop.pause();
+    void this.command('pause');
+  }
+
+  stop() {
+    this.loop.pause();
+    this.queue = [];
+    if (this.mediaId && !this.endedMedia) void this.command('stop');
+  }
+
+  cancel() {
+    ++this.generation;
+    this.track = null;
+  }
+
+  /** The tracks to follow may have changed: the server gets them again. */
+  preload() {
+    void this.sendNext();
+  }
+
+  advance(track: Track): Advance | undefined {
+    // the device moved on by itself, to the track the server had next
+    if (!this.endedMedia || this.queue[0] !== this.keyOf(track))
+      return undefined;
+    this.queue.shift();
+    this.track = track;
+    this.mediaId = undefined;
+    this.hasStarted = false;
+    this.endedMedia = undefined;
+    this.durationMs = undefined;
+    this.setPosition(0);
+    const ahead = this.ahead;
+    this.ahead = undefined;
+    // once the player has moved to it
+    setTimeout(() => {
+      if (this.track !== track) return;
+      if (ahead?.trackId === this.keyOf(track)) this.onState(ahead);
+      void this.sendNext();
+    });
+    return 'switched';
+  }
+
+  position() {
+    if (!this.track) return undefined;
+    const elapsed =
+      this.transport === 'playing' ? performance.now() - this.positionAt : 0;
+    const ms = this.positionMs + elapsed;
+    return (this.durationMs ? Math.min(ms, this.durationMs) : ms) / 1000;
+  }
+
+  currentTime() {
+    return this.mediaId ? this.position() : undefined;
+  }
+
+  /** ReplayGain is not applied on a device. */
+  setGain() {}
+
+  detach() {
+    this.dispose();
+  }
+
+  /** This output is done with: it stops following the device. */
+  dispose() {
+    ++this.generation;
+    this.unsubscribe();
+    this.loop.dispose();
+  }
+
+  /** What the device plays now, asked of it. */
+  async state(): Promise<PlaybackState | undefined> {
+    const server = await getServer();
+    if (!server) return undefined;
+    const { getPlaybackState } =
+      await import('../../api/node-mp3stream/playback');
+    try {
+      return await getPlaybackState(server, this.target.id);
+    } catch (error) {
+      console.warn(`Unable to read ${this.target.name}:`, error);
+      return undefined;
+    }
+  }
+
+  /** The plays on the device since then, oldest first. */
+  async log(since?: Date): Promise<PlaybackLogEntry[]> {
+    const server = await getServer();
+    if (!server) return [];
+    const { getPlaybackLog } =
+      await import('../../api/node-mp3stream/playback');
+    try {
+      return await getPlaybackLog(server, this.target.id, since);
+    } catch (error) {
+      console.warn(`Unable to read the plays on ${this.target.name}:`, error);
+      return [];
+    }
+  }
+
+  /**
+   * Takes on what the device plays, without loading it again: when the app
+   * comes back, or opens while a device plays.
+   */
+  adopt(track: Track, state: PlaybackState) {
+    ++this.generation;
+    this.track = track;
+    this.mediaId = state.mediaId;
+    this.hasStarted = true;
+    this.endedMedia = undefined;
+    this.ahead = undefined;
+    this.queue = [];
+    this.transport = state.transport;
+    this.durationMs = state.durationMs;
+    this.setPosition(state.positionMs ?? 0);
+    this.followLoop();
+    void this.sendNext();
+  }
+
+  private onEvent(event: PlaybackEvent) {
+    switch (event.type) {
+      case 'state':
+        this.onState(event.data);
+        return;
+      case 'position': {
+        const { mediaId, positionMs, durationMs } = event.data;
+        if (mediaId && mediaId !== this.mediaId) return;
+        this.setPosition(positionMs);
+        if (durationMs !== undefined) this.durationMs = durationMs;
+        this.host.time(
+          positionMs / 1000,
+          this.durationMs ? this.durationMs / 1000 : NaN,
+        );
+        return;
+      }
+      case 'ended':
+        if (!this.mediaId || event.data.mediaId !== this.mediaId) return;
+        this.endedMedia = event.data.mediaId;
+        this.host.ended(false);
+        return;
+      case 'error':
+        this.transport = 'error';
+        this.followLoop();
+        this.fail(new Error(event.data.error.message));
+        return;
+      case 'volume':
+        return;
+    }
+  }
+
+  private onState(data: StateData) {
+    const key = this.track ? this.keyOf(this.track) : undefined;
+    // the device plays the next track before the player moved to it
+    if (data.trackId && data.trackId !== key) {
+      this.ahead = data;
+      return;
+    }
+    if (data.mediaId) this.mediaId = data.mediaId;
+    if (data.positionMs !== undefined) this.setPosition(data.positionMs);
+    if (data.durationMs !== undefined) this.durationMs = data.durationMs;
+    const was = this.transport;
+    this.transport = data.transport;
+    this.followLoop();
+    if (data.transport === 'playing') {
+      if (!this.hasStarted) {
+        this.hasStarted = true;
+        this.host.started(this.positionMs / 1000);
+      }
+      if (was !== 'playing') this.host.playing();
+      return;
+    }
+    if (
+      was === 'playing' &&
+      (data.transport === 'paused' ||
+        data.transport === 'stopped' ||
+        data.transport === 'idle')
+    ) {
+      const ended = !!this.endedMedia && this.endedMedia === this.mediaId;
+      this.host.paused(ended);
+    }
+  }
+
+  /** The silence on this device plays and pauses with the device. */
+  private followLoop() {
+    if (this.transport === 'playing') this.loop.play();
+    else if (this.transport !== 'loading' && this.transport !== 'transitioning')
+      this.loop.pause();
+  }
+
+  private setPosition(ms: number) {
+    this.positionMs = ms;
+    this.positionAt = performance.now();
+  }
+
+  private nextItems(): PlaybackQueueItem[] {
+    const next: PlaybackQueueItem[] = [];
+    for (const track of this.host.upcoming()) {
+      if (next.length === NEXT_COUNT || !playsOnTarget(track)) break;
+      next.push(queueItem(track, this.keyOf));
+    }
+    return next;
+  }
+
+  private async sendNext() {
+    if (!this.mediaId || this.endedMedia) return;
+    const next = this.nextItems();
+    const keys = next.map(item => item.metadata.id);
+    if (keys.join('\n') === this.queue.join('\n')) return;
+    this.queue = keys;
+    const server = await getServer();
+    if (!server) return;
+    const { setPlaybackNext } =
+      await import('../../api/node-mp3stream/playback');
+    try {
+      await setPlaybackNext(server, this.target.id, next);
+    } catch (error) {
+      console.warn(
+        `Unable to send the next tracks to ${this.target.name}:`,
+        error,
+      );
+      this.queue = [];
+    }
+  }
+
+  private async command(command: 'play' | 'pause' | 'stop') {
+    const server = await getServer();
+    if (!server) return;
+    const { sendPlaybackCommand } =
+      await import('../../api/node-mp3stream/playback');
+    try {
+      await sendPlaybackCommand(server, this.target.id, command);
+    } catch (error) {
+      this.fail(error);
+    }
+  }
+
+  private fail(error: unknown) {
+    console.error(error);
+    this.loop.pause();
+    this.host.failed(error);
+  }
+}

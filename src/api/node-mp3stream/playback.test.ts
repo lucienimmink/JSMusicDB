@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+import { parsePlaybackEvent } from './playback';
+
+const message = (type: string, envelope: object) =>
+  new MessageEvent(type, { data: JSON.stringify(envelope) });
+
+describe('parsePlaybackEvent', () => {
+  it('reads a device that came, and what a device does', () => {
+    const target = { id: 'dlna:uuid:tv', name: 'TV' };
+    expect(
+      parsePlaybackEvent(
+        message('playback.target-added', {
+          eventId: '1',
+          timestamp: 'now',
+          targetId: target.id,
+          data: { target },
+        }),
+      ),
+    ).toEqual({ type: 'target-added', target });
+    expect(
+      parsePlaybackEvent(
+        message('playback.state', {
+          eventId: '2',
+          timestamp: 'now',
+          targetId: target.id,
+          data: { transport: 'playing', trackId: 't1' },
+        }),
+      ),
+    ).toEqual({
+      type: 'state',
+      targetId: target.id,
+      data: { transport: 'playing', trackId: 't1' },
+    });
+  });
+
+  it('leaves other events alone, and refuses one without its device', () => {
+    expect(
+      parsePlaybackEvent(message('plugins.changed', { data: {} })),
+    ).toBeUndefined();
+    expect(() =>
+      parsePlaybackEvent(
+        message('playback.state', { data: { transport: 'idle' } }),
+      ),
+    ).toThrow();
+  });
+});

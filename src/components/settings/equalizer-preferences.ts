@@ -1,7 +1,7 @@
 import { html, LitElement, nothing } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
-import { settingsContext } from '../../services/contexts';
+import { settingsContext, targetsContext } from '../../services/contexts';
 import { ServiceConsumer } from '../../services/service-consumer';
 import boxedList from '../../styles/boxed-list';
 import buttons from '../../styles/buttons';
@@ -109,6 +109,23 @@ export class EqualizerPreferences extends LitElement {
   private saving?: ReturnType<typeof setTimeout>;
 
   static styles = [buttons, forms, boxedList, settings, equalizer];
+
+  /** The device on the network the music plays on, by name. */
+  @state()
+  private playingOn: string | undefined;
+  protected readonly targets = new ServiceConsumer(
+    this,
+    targetsContext,
+    (targets, signal) => {
+      const update = () => {
+        this.playingOn = targets.selected?.name;
+        // its page has nothing to change while the music plays there
+        if (this.playingOn) this.open = false;
+      };
+      targets.on('selected-change', update, { signal });
+      update();
+    },
+  );
 
   private readonly settingsService = new ServiceConsumer(
     this,
@@ -880,7 +897,21 @@ export class EqualizerPreferences extends LitElement {
     </div>`;
   }
 
+  /**
+   * The music plays on a device on the network: it gets the music as it
+   * is. The settings stay, for when it plays on this device again.
+   */
+  private renderElsewhere(name: string) {
+    return group(
+      'sound',
+      'Sound',
+      nothing,
+      `Music plays on ${name}: the equalizer and the balance work on this device only.`,
+    );
+  }
+
   render() {
+    if (this.playingOn) return this.renderElsewhere(this.playingOn);
     return this.open ? this.renderEqualizer() : this.renderMain();
   }
 }

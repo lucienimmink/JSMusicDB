@@ -1,0 +1,101 @@
+// @vitest-environment happy-dom
+import { describe, expect, it, vi } from 'vitest';
+
+const stored = vi.hoisted(() => new Map<string, unknown>());
+vi.mock('idb-keyval', () => ({
+  get: async (key: string) => stored.get(key),
+  set: async (key: string, value: unknown) => void stored.set(key, value),
+  del: async (key: string) => void stored.delete(key),
+}));
+vi.mock('../utils/node-mp3stream', () => ({
+  getServer: async () => 'https://music.example',
+}));
+const listPlaybackTargets = vi.hoisted(() => vi.fn());
+vi.mock('../api/node-mp3stream/playback', () => ({ listPlaybackTargets }));
+
+const { TargetsService } = await import('./targets-service');
+
+const target = (id: string, name: string) => ({
+  id,
+  type: 'dlna' as const,
+  name,
+  available: true,
+  capabilities: {
+    play: true,
+    pause: true,
+    stop: true,
+    seek: true,
+    volume: false,
+    mute: false,
+  },
+});
+
+describe('TargetsService', () => {
+  it('keeps the list by name, as the events change it', () => {
+    const service = new TargetsService();
+    const changes = vi.fn();
+    service.on('targets-change', changes);
+    service.handle({ type: 'target-added', target: target('b', 'Study') });
+    service.handle({
+      type: 'target-added',
+      target: target('a', 'Living room'),
+    });
+    expect(service.targets.map(t => t.name)).toEqual(['Living room', 'Study']);
+    service.handle({
+      type: 'target-updated',
+      target: { ...target('b', 'Study'), available: false },
+    });
+    expect(service.targets[1].available).toBe(false);
+    service.handle({ type: 'target-removed', targetId: 'a' });
+    expect(service.targets.map(t => t.id)).toEqual(['b']);
+    expect(changes).toHaveBeenCalledTimes(4);
+  });
+
+  it('remembers the chosen device, and says when it goes away', async () => {
+    stored.clear();
+    const service = new TargetsService();
+    service.handle({
+      type: 'target-added',
+      target: target('a', 'Living room'),
+    });
+    const selected = vi.fn();
+    service.on('selected-change', selected);
+    await service.select('a');
+    expect(service.selected?.name).toBe('Living room');
+    expect(stored.get('playback-target')).toBe('a');
+    service.handle({ type: 'target-removed', targetId: 'a' });
+    expect(selected).toHaveBeenLastCalledWith(
+      { target: undefined },
+      expect.anything(),
+    );
+    // still chosen: it plays there again once it is back
+    expect(service.selectedId).toBe('a');
+    await service.select(undefined);
+    expect(stored.has('playback-target')).toBe(false);
+  });
+
+  it('has the device chosen before after a restart', async () => {
+    stored.set('playback-target', 'a');
+    listPlaybackTargets.mockResolvedValue([target('a', 'Living room')]);
+    const service = new TargetsService();
+    await service.restore();
+    expect(service.selectedId).toBe('a');
+    await service.refresh();
+    expect(service.selected?.name).toBe('Living room');
+  });
+
+  it('hands on what a device does', () => {
+    const service = new TargetsService();
+    const playback = vi.fn();
+    service.on('playback', playback);
+    service.handle({
+      type: 'state',
+      targetId: 'a',
+      data: { transport: 'playing' },
+    });
+    expect(playback.mock.calls[0][0]).toMatchObject({
+      type: 'state',
+      targetId: 'a',
+    });
+  });
+});

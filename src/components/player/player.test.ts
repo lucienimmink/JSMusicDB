@@ -107,7 +107,7 @@ describe('lit-player as the app starts', () => {
     );
     const play = vi.spyOn(player, '_play').mockResolvedValue(undefined);
     await player._restore(undefined);
-    expect(play).toHaveBeenCalledExactlyOnceWith(83.5);
+    expect(play).toHaveBeenCalledExactlyOnceWith(83.5, null, { paused: false });
   });
 });
 
@@ -194,5 +194,147 @@ describe('lit-player without a pause between tracks', () => {
     );
     await player._next();
     expect(play).toHaveBeenCalledWith(0, tracks[1]);
+  });
+});
+
+describe('lit-player on a device on the network', () => {
+  const target = {
+    id: 'dlna:uuid:tv',
+    type: 'dlna' as const,
+    name: 'Living room',
+    available: true,
+    capabilities: {
+      play: true,
+      pause: true,
+      stop: true,
+      seek: true,
+      volume: false,
+      mute: false,
+    },
+  };
+  const tracks = () =>
+    ['a', 'b', 'c'].map(id => ({
+      id,
+      title: id,
+      credit: 'Artist',
+      album: { name: 'Album', artist: { name: 'Artist' } },
+      duration: 200_000,
+      position: 0,
+      buffered: {},
+      source: { url: `/${id}.flac` },
+    }));
+  const setup = async () => {
+    const { TargetsService } = await import('../../services/targets-service');
+    const player = document.createElement('lit-player') as any;
+    const service = new PlayerService();
+    Object.defineProperty(player, 'playback', { value: { value: service } });
+    Object.defineProperty(player, 'targets', {
+      value: { value: new TargetsService() },
+    });
+    const list = tracks();
+    player.playlist = { type: 'album', index: 0, tracks: list };
+    player.track = list[0];
+    return { player, tracks: list };
+  };
+
+  it('moves the track to the device, from where it is', async () => {
+    const { RemoteOutput } = await import('./remote-output');
+    const { player, tracks } = await setup();
+    player.isPlaying = true;
+    vi.spyOn(player.localOutput, 'position').mockReturnValue(42);
+    const stop = vi
+      .spyOn(player.localOutput, 'stop')
+      .mockImplementation(() => {});
+    const play = vi.spyOn(player, '_play').mockResolvedValue(undefined);
+    await player._setTarget(target);
+    expect(player.output).toBeInstanceOf(RemoteOutput);
+    expect(player.playingOn).toBe('Living room');
+    expect(stop).toHaveBeenCalled();
+    expect(play).toHaveBeenCalledWith(42, tracks[0], { paused: false });
+
+    // and back
+    vi.spyOn(player.output, 'position').mockReturnValue(50);
+    vi.spyOn(player.output, 'stop').mockImplementation(() => {});
+    player.isPlaying = false;
+    await player._setTarget(undefined);
+    expect(player.output).toBe(player.localOutput);
+    expect(player.playingOn).toBeUndefined();
+    expect(play).toHaveBeenLastCalledWith(50, tracks[0], { paused: true });
+  });
+
+  it('follows the device to the track it plays when the app comes back', async () => {
+    const { player, tracks } = await setup();
+    player._useOutput(target);
+    const remote = player.output;
+    vi.spyOn(remote, 'state').mockResolvedValue({
+      targetId: target.id,
+      transport: 'playing',
+      trackId: 'b',
+      mediaId: 'm2',
+      positionMs: 5000,
+    });
+    vi.spyOn(remote, 'log').mockResolvedValue([]);
+    const adopt = vi.spyOn(remote, 'adopt');
+    expect(await player._catchUp(remote)).toBe(true);
+    expect(player.track).toBe(tracks[1]);
+    expect(player.playlist.index).toBe(1);
+    expect(player.isPlaying).toBe(true);
+    expect(adopt).toHaveBeenCalledWith(tracks[1], expect.anything());
+  });
+
+  it('scrobbles the plays on the device while the app slept, as they played', async () => {
+    const keyval = await import('idb-keyval');
+    const since = Date.parse('2026-12-22T20:00:00Z');
+    vi.spyOn(keyval, 'get').mockImplementation(async (key: unknown) =>
+      key === 'remote-scrobbled-at' ? since : undefined,
+    );
+    const set = vi.spyOn(keyval, 'set');
+    const { player, tracks } = await setup();
+    player._useOutput(target);
+    const remote = player.output;
+    vi.spyOn(remote, 'log').mockResolvedValue([
+      // played long enough
+      {
+        trackId: 'a',
+        startedAt: '2026-12-22T20:01:00Z',
+        playedMs: 190_000,
+        durationMs: 200_000,
+      },
+      // skipped after a few seconds
+      {
+        trackId: 'b',
+        startedAt: '2026-12-22T20:04:10Z',
+        playedMs: 5_000,
+        durationMs: 200_000,
+      },
+      {
+        trackId: 'c',
+        startedAt: '2026-12-22T20:04:15Z',
+        playedMs: 150_000,
+        durationMs: 200_000,
+      },
+    ]);
+    const send = vi.spyOn(player, '_sendScrobble').mockResolvedValue(undefined);
+    await player._scrobblePlaysOn(remote);
+    expect(send.mock.calls.map(call => [call[0], call[3]])).toEqual([
+      [tracks[0], new Date('2026-12-22T20:01:00Z')],
+      [tracks[2], new Date('2026-12-22T20:04:15Z')],
+    ]);
+    expect(set).toHaveBeenCalledWith(
+      'remote-scrobbled-at',
+      Date.parse('2026-12-22T20:04:15Z'),
+    );
+  });
+
+  it('stays where it is when the device plays nothing of the playlist', async () => {
+    const { player, tracks } = await setup();
+    player._useOutput(target);
+    vi.spyOn(player.output, 'state').mockResolvedValue({
+      targetId: target.id,
+      transport: 'stopped',
+    });
+    vi.spyOn(player.output, 'log').mockResolvedValue([]);
+    expect(await player._catchUp(player.output)).toBe(false);
+    expect(player.track).toBe(tracks[0]);
   });
 });

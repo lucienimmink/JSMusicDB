@@ -14,7 +14,10 @@ import {
   playerContext,
   pluginContext,
   settingsContext,
+  targetsContext,
 } from '../../services/contexts';
+import { get as getStored, set as setStored } from 'idb-keyval';
+import type { PlaybackTarget } from '../../api/node-mp3stream/playback';
 import { ServiceConsumer } from '../../services/service-consumer';
 import type { SettingChange } from '../../services/settings-service';
 import type { SlideDirection } from '../../utils/animations';
@@ -56,6 +59,8 @@ import { ToastEvent } from '../toast/toast-event';
 import { replayGain } from './audio-graph';
 import { CANT_RESUME, LocalFileUrls } from './local-files';
 import { LocalOutput } from './local-output';
+import type { OutputEvents, PlayerOutput } from './output';
+import { NEXT_COUNT, RemoteOutput } from './remote-output';
 import {
   handleMediaSession,
   mediaMetadata,
@@ -83,6 +88,16 @@ const CONTINUES = new Set([
 /** A key for a track that stays the same once a dropped track matched. */
 const keyOf = (track: Track) =>
   isLocalTrack(track) ? `local:${track.local.key}` : track.id;
+
+/** The start of the last play on a device that was scrobbled, in ms. */
+const SCROBBLED_KEY = 'remote-scrobbled-at';
+/**
+ * A play scrobbled as it plays on a device started about then; the
+ * server's play log has it a little later. Less than any track that counts.
+ */
+const LIVE_SCROBBLE_MARGIN_MS = 10_000;
+/** Transports in which a device has a track. */
+const HAS_TRACK = new Set(['playing', 'paused', 'loading', 'transitioning']);
 
 export { CANT_RESUME } from './local-files';
 
@@ -117,9 +132,10 @@ export class Album extends LitElement {
   private titleKey = 0;
   private titleDirection: SlideDirection = 'up';
 
-  /** Where the track plays: on this device. */
-  private readonly output = new LocalOutput(
+  /** Plays on this device. */
+  private readonly localOutput: LocalOutput = new LocalOutput(
     {
+      ...this._outputEvents(() => this.output === this.localOutput),
       element: deck =>
         this.renderRoot?.querySelector<HTMLAudioElement>(
           `audio[data-deck="${deck}"]`,
@@ -137,19 +153,39 @@ export class Album extends LitElement {
         this.replayGainOn = !!(await getSettingByName('replaygain'));
         return this.replayGainOn ? replayGain(this.playlist, track) : 0;
       },
-      started: position => void this._onstarted(position),
-      playing: () => this._onplay(),
-      paused: ended => this._onpause(ended),
-      time: (position, duration) => this._ontimeupdate(position, duration),
-      ended: atSegmentEnd => this._onended(atSegmentEnd),
-      buffered: (start, end) => this._onprogress(start, end),
-      loadStart: () => this._onloadstart(),
-      seeked: position => this._onseeked(position),
-      failed: () => this._handlePlaybackError(),
-      reload: track => void this._play(0, track),
     },
     keyOf,
   );
+  /** Where the track plays: this device, or a device on the network. */
+  private output: PlayerOutput = this.localOutput;
+  /** The device on the network the music plays on, by name. */
+  @state()
+  private playingOn: string | undefined;
+  /**
+   * What an output tells the player, while it is the output that plays: an
+   * output that was switched away from may still be finishing.
+   */
+  private _outputEvents(isCurrent: () => boolean): OutputEvents {
+    const live =
+      <A extends unknown[]>(handler: (...args: A) => void) =>
+      (...args: A) => {
+        if (isCurrent()) handler(...args);
+      };
+    return {
+      started: live(position => void this._onstarted(position)),
+      playing: live(() => this._onplay()),
+      paused: live(ended => this._onpause(ended)),
+      time: live((position, duration) =>
+        this._ontimeupdate(position, duration),
+      ),
+      ended: live(atSegmentEnd => this._onended(atSegmentEnd)),
+      buffered: live((start, end) => this._onprogress(start, end)),
+      loadStart: live(() => this._onloadstart()),
+      seeked: live(position => this._onseeked(position)),
+      failed: live(() => this._handlePlaybackError()),
+      reload: live(track => void this._play(0, track)),
+    };
+  }
   /** The whole second last published: positions go out once a second, and
    *  the progress bars glide in between (CSS). */
   private publishedSecond = -1;
@@ -161,11 +197,29 @@ export class Album extends LitElement {
   private waitingForAccess: number | undefined;
   /** Whether ReplayGain is on, as last read: a track that follows needs it at once. */
   private replayGainOn = false;
+  /* before the player service: restoring needs to know the device */
+  private readonly targets = new ServiceConsumer(
+    this,
+    targetsContext,
+    (targets, signal) => {
+      targets.on(
+        'selected-change',
+        ({ target }) => void this._setTarget(target),
+        {
+          signal,
+        },
+      );
+    },
+  );
   private readonly playback = new ServiceConsumer(
     this,
     playerContext,
     (playback, signal) => {
-      playback.setAudioSource(this.output.audioSource);
+      playback.setAudioSource(
+        this.output === this.localOutput
+          ? this.localOutput.audioSource
+          : undefined,
+      );
       playback.attachController(
         {
           startCurrentPlaylist: () => this._startCurrentPlaylist(),
@@ -228,7 +282,7 @@ export class Album extends LitElement {
 
     void getSettingByName('eq').then(eq => this._setEq(eq));
     void getSettingByName('balance').then(balance =>
-      this.output.setBalance(sanitizeBalance(balance)),
+      this.localOutput.setBalance(sanitizeBalance(balance)),
     );
 
     getIsShuffled().then(isShuffled => {
@@ -262,6 +316,18 @@ export class Album extends LitElement {
     document.addEventListener('visibilitychange', this._flushPosition, {
       signal,
     });
+    // back from a locked phone or a hidden tab: what the device did meanwhile
+    document.addEventListener(
+      'visibilitychange',
+      () => {
+        if (
+          document.visibilityState === 'visible' &&
+          this.output instanceof RemoteOutput
+        )
+          void this._catchUp(this.output);
+      },
+      { signal },
+    );
   }
   disconnectedCallback() {
     super.disconnectedCallback();
@@ -296,8 +362,160 @@ export class Album extends LitElement {
     if (pending === 'load') return this._readyCurrentPlaylist();
     this.playlist = await this._restored(await getCurrentPlaylist());
     if (!this.playlist?.tracks.length) return;
-    const time = await getCurrentTime();
-    await this._play(Number(time || 0));
+    const time = Number((await getCurrentTime()) || 0);
+    // a device on the network: what it plays, or the track ready there
+    const remote = await this._restoreTarget();
+    if (remote && (await this._catchUp(remote))) return;
+    await this._play(time, null, { paused: !!remote });
+  }
+  /** The device chosen before, when it is there: it plays there again. */
+  private async _restoreTarget() {
+    const targets = this.targets.value;
+    if (!targets) return undefined;
+    await targets.restore();
+    if (!targets.selectedId) return undefined;
+    if (!targets.selected) await targets.refresh();
+    const target = targets.selected;
+    if (!target?.available) return undefined;
+    // the list coming in may have switched to it already
+    if (
+      !(this.output instanceof RemoteOutput) ||
+      this.output.target.id !== target.id
+    )
+      this._useOutput(target);
+    return this.output as RemoteOutput;
+  }
+  /**
+   * Plays on `target` from now on, or on this device when undefined: the
+   * track moves along, from where it is.
+   */
+  private async _setTarget(target: PlaybackTarget | undefined) {
+    const remote =
+      this.output instanceof RemoteOutput ? this.output : undefined;
+    if (target?.id === remote?.target.id) return;
+    const position = this.output.position() ?? 0;
+    const wasPlaying = this.isPlaying;
+    const previous = this.output;
+    this._useOutput(target);
+    // after the switch: what it tells now is not heard
+    previous.stop();
+    if (previous !== this.localOutput) previous.detach();
+    const track = this.track;
+    if (!track) return;
+    await this._play(position, track, { paused: !wasPlaying });
+  }
+  private _useOutput(target: PlaybackTarget | undefined) {
+    const targets = this.targets.value;
+    if (target && targets) {
+      const remote: RemoteOutput = new RemoteOutput(
+        target,
+        targets,
+        {
+          ...this._outputEvents(() => this.output === remote),
+          upcoming: () => this._upcomingTracks(NEXT_COUNT),
+        },
+        keyOf,
+      );
+      this.output = remote;
+      this.playingOn = target.name;
+      // the visualisers get no audio: the device plays it
+      this.playback.value?.setAudioSource(undefined);
+      void this._markScrobbled();
+    } else {
+      this.output = this.localOutput;
+      this.playingOn = undefined;
+      this.playback.value?.setAudioSource(this.localOutput.audioSource);
+    }
+  }
+  /** The tracks after this one, as they play: for a device, to go on by itself. */
+  private _upcomingTracks(count: number): Track[] {
+    const { playlist } = this;
+    if (!playlist) return [];
+    const tracks: Track[] = [];
+    const first = (playlist.index ?? 0) + 1;
+    for (let index = first; index < first + count; index++) {
+      if (index >= playlist.tracks.length) break;
+      const track = this._trackAt(index);
+      if (track) tracks.push(track);
+    }
+    return tracks;
+  }
+  /**
+   * The app is back, or opens, while a device plays: it follows what the
+   * device plays, and scrobbles what played meanwhile. False when the
+   * device plays nothing of the playlist.
+   */
+  private async _catchUp(remote: RemoteOutput): Promise<boolean> {
+    const state = await remote.state();
+    if (this.output !== remote) return false;
+    await this._scrobblePlaysOn(remote);
+    if (!state?.trackId || !HAS_TRACK.has(state.transport)) return false;
+    const playlist = this.playlist;
+    if (!playlist) return false;
+    let index = -1;
+    for (let at = 0; at < playlist.tracks.length; at++) {
+      const track = this._trackAt(at);
+      if (track && keyOf(track) === state.trackId) {
+        index = at;
+        break;
+      }
+    }
+    const track = index < 0 ? undefined : this._trackAt(index);
+    if (!track || this.output !== remote) return false;
+    const changed = !this.track || keyOf(this.track) !== keyOf(track);
+    playlist.index = index;
+    this.track = track;
+    this.isStopped = false;
+    this.position.closed = false;
+    this.waitingForAccess = undefined;
+    remote.adopt(track, state);
+    track.position = state.positionMs ?? 0;
+    if (changed) {
+      this.hasScrobbled = false;
+      this.publishedSecond = -1;
+      void setCurrentPlaylist(playlist);
+      this._onloadstart();
+      this._scheduleTrackUpdate();
+    }
+    if (state.transport === 'playing') this._onplay();
+    else this._onpause();
+    return true;
+  }
+  /** Starts the device's play log from now, the first time it plays there. */
+  private async _markScrobbled() {
+    if (!(await getStored<number>(SCROBBLED_KEY)))
+      await setStored(SCROBBLED_KEY, Date.now()).catch(() => {});
+  }
+  /**
+   * Scrobbles the plays on the device since the last one scrobbled, each
+   * with the time it started: they played while the app slept.
+   */
+  private async _scrobblePlaysOn(remote: RemoteOutput) {
+    const since = await getStored<number>(SCROBBLED_KEY).catch(() => undefined);
+    if (!since) return this._markScrobbled();
+    let last = since;
+    for (const entry of await remote.log(new Date(since))) {
+      const startedAt = Date.parse(entry.startedAt);
+      if (!(startedAt > last)) continue;
+      last = startedAt;
+      const track = this.playlist?.tracks.find(
+        other => keyOf(other) === entry.trackId,
+      );
+      if (!track) continue;
+      const played = {
+        ...track,
+        duration: entry.durationMs ?? track.duration,
+        position: entry.playedMs,
+      };
+      if (!shouldScrobble(played)) continue;
+      await this._sendScrobble(
+        track,
+        this.listenbrainzToken,
+        !!track.isLoved,
+        new Date(startedAt),
+      );
+    }
+    if (last !== since) await setStored(SCROBBLED_KEY, last).catch(() => {});
   }
   _startCurrentPlaylist() {
     getCurrentPlaylist().then(playlist => {
@@ -465,14 +683,20 @@ export class Album extends LitElement {
     if (!track || !shouldScrobble(track)) return;
     this.hasScrobbled = true;
     void this._sendScrobble(track, this.listenbrainzToken, this.isLoved);
+    // on a device: the play log need not scrobble it again
+    if (this.output instanceof RemoteOutput) {
+      const startedAt = Date.now() - track.position + LIVE_SCROBBLE_MARGIN_MS;
+      void setStored(SCROBBLED_KEY, startedAt).catch(() => {});
+    }
   }
   /** Sends a play to the services, and tells the app it did. */
   private async _sendScrobble(
     track: Track,
     listenbrainzToken: string,
     loved: boolean,
+    at?: Date,
   ) {
-    await sendScrobble(track, listenbrainzToken, this.plugins.value);
+    await sendScrobble(track, listenbrainzToken, this.plugins.value, at);
     this.playback.value?.publishScrobble(track, loved);
   }
   /** Tells the system what plays. */
@@ -782,14 +1006,14 @@ export class Album extends LitElement {
         this._setEq(value);
         break;
       case 'balance':
-        this.output.setBalance(sanitizeBalance(value));
+        this.localOutput.setBalance(sanitizeBalance(value));
         break;
     }
   }
   /** The active preset to the audio graph, or nothing when it is off. */
   private _setEq(value: unknown) {
     const eq = sanitizeEqSettings(value);
-    this.output.setEq(eq.enabled ? activePreset(eq) : null);
+    this.localOutput.setEq(eq.enabled ? activePreset(eq) : null);
   }
   async _setGain() {
     this.replayGainOn = !!(await getSettingByName('replaygain'));
@@ -798,7 +1022,7 @@ export class Album extends LitElement {
     );
   }
   render() {
-    const audio = this.output.events;
+    const audio = this.localOutput.events;
     return renderPlayer({
       titleKey: this.titleKey,
       titleDirection: this.titleDirection,
@@ -809,6 +1033,7 @@ export class Album extends LitElement {
       isLoved: this.isLoved,
       isShuffled: this.isShuffled,
       hasErrorWhilePlaying: this.hasErrorWhilePlaying,
+      playingOn: this.playingOn,
       onEnded: audio.ended,
       onTimeUpdate: audio.timeupdate,
       onPlay: audio.play,

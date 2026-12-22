@@ -3,10 +3,10 @@
 Status: in progress. The Cast-over-HTTP spike is done (2026-12-22, see [Cast
 over HTTP](#cast-over-http)), spec 8.0.0 has the changes below, node-mp3stream
 plays on DLNA renderers (tested against a fake renderer, not yet a real
-device), and the JSMusicDB player plays through an output. Covers the API spec
-(node-mp3stream-openapi-spec), node-mp3stream and JSMusicDB. Builds on the
-remote-playback design that spec 7.0.0 already has; JSMusicDB does not use the
-playback endpoints yet.
+device), and JSMusicDB plays on them with Play on (tested with fakes, not yet
+against a real device). Covers the API spec (node-mp3stream-openapi-spec),
+node-mp3stream and JSMusicDB. Builds on the remote-playback design that spec
+7.0.0 already has.
 
 ## Why
 
@@ -290,7 +290,13 @@ audio, and a target leaves the phone silent. So while a target plays,
    Done: `PlayerOutput` in `src/components/player/output.ts`, `LocalOutput`
    in `local-output.ts`, and the player tests use a fake output.
 4. **JSMusicDB, remote**: `RemoteOutput`, Play on, catching up after sleep,
-   the lock screen.
+   the lock screen. Done: `RemoteOutput` and the silent loop in
+   `remote-output.ts`, the devices in `TargetsService`, Play on in the player
+   bar and on Now playing; the equalizer, balance and visualizers step aside
+   while a device plays. Still to do: `host.player.target` for plugins, the
+   device's volume (the player has no volume slider yet), and trying it on a
+   real device; Safari on iOS may not start the silent loop, as it starts
+   after the server answers rather than in the click.
 5. **node-mp3stream, Cast**: the Default Media Receiver over plain HTTP, as
    the spike did. Try seeking in a long file first.
 6. **Later**: a custom Cast receiver with ReplayGain and the equalizer

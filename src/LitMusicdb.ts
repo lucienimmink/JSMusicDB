@@ -59,6 +59,7 @@ import {
   pluginContext,
   sessionContext,
   settingsContext,
+  targetsContext,
   updateContext,
 } from './services/contexts';
 import { LibraryService, libraryService } from './services/library-service';
@@ -69,6 +70,7 @@ import {
   navigationService,
 } from './services/navigation-service';
 import { PlayerService, playerService } from './services/player-service';
+import { TargetsService, targetsService } from './services/targets-service';
 import type { PluginService } from './services/plugin-service';
 import {
   type Account,
@@ -147,6 +149,8 @@ export class LitMusicdb extends LitElement {
   session: SessionService = sessionService;
   @provide({ context: updateContext })
   updates: UpdateService = updateService;
+  @provide({ context: targetsContext })
+  targets: TargetsService = targetsService;
   /** Undefined until the app is usable: see _loadPlugins(). */
   @provide({ context: pluginContext })
   plugins?: PluginService;

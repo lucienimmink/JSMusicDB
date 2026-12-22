@@ -5,6 +5,7 @@ import type { PlayerService } from './player-service';
 import type { PluginService } from './plugin-service';
 import type { SessionService } from './session-service';
 import type { SettingsService } from './settings-service';
+import type { TargetsService } from './targets-service';
 import type { UpdateService } from './update-service';
 
 export const playerContext = createContext<PlayerService>(
@@ -24,6 +25,10 @@ export const sessionContext = createContext<SessionService>(
 );
 export const updateContext = createContext<UpdateService>(
   Symbol('update-service'),
+);
+/** The devices on the network the music can play on. */
+export const targetsContext = createContext<TargetsService>(
+  Symbol('targets-service'),
 );
 /** Undefined until the app has loaded it, once it is usable. */
 export const pluginContext = createContext<PluginService | undefined>(

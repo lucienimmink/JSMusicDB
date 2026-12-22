@@ -249,12 +249,13 @@ export const announceNowPlaying = async (track: any) => {
     body: params,
   });
 };
-export const scrobbleTrack = async (track: any) => {
+/** Scrobbles a play that started `at`: now, unless it played earlier. */
+export const scrobbleTrack = async (track: any, at = new Date()) => {
   const username: any = await get(USERNAME);
   if (!username || username === 'mdb-skipped') {
     return;
   }
-  const now = new Date();
+  const now = at;
   const timestamp =
     Date.UTC(
       now.getFullYear(),

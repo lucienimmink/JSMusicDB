@@ -22,6 +22,7 @@ import {
   playerContext,
   pluginContext,
   settingsContext,
+  targetsContext,
 } from '../../services/contexts';
 import type { PlayerTrackUpdate } from '../../services/player-service';
 import type { PluginService } from '../../services/plugin-service';
@@ -91,6 +92,18 @@ export class NowPlaying extends LitElement {
   private leftTrackTimer: number | undefined;
   @state()
   playlist: Playlist | null = null;
+  /** The device on the network the music plays on, by name. */
+  @state()
+  private playingOn: string | undefined;
+  protected readonly targets = new ServiceConsumer(
+    this,
+    targetsContext,
+    (targets, signal) => {
+      const update = () => (this.playingOn = targets.selected?.name);
+      targets.on('selected-change', update, { signal });
+      update();
+    },
+  );
   private readonly playback = new ServiceConsumer(
     this,
     playerContext,
@@ -185,7 +198,8 @@ export class NowPlaying extends LitElement {
   /** Whether a visualizer shows; without one there is no small art either,
    * as that makes room for it. */
   private get hasVisualizer() {
-    return this.hasCanvas && this.canVisualize;
+    // a device on the network plays it: no audio here to show, so the art
+    return this.hasCanvas && this.canVisualize && !this.playingOn;
   }
   _doToggleSetting(setting: SettingChange) {
     if (setting.setting === 'smallArt') {
@@ -469,6 +483,7 @@ export class NowPlaying extends LitElement {
       hasError: this.hasError,
       playlist: this.playlist,
       isShuffled: this.isShuffled,
+      playingOn: this.playingOn,
       artSwipe: this.artSwipe,
       controlsSwipe: this.controlsSwipe,
       onSeek: seconds => this.playback.value?.setPosition(seconds),

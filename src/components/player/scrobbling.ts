@@ -56,20 +56,22 @@ export const sendScrobble = async (
   track: Track,
   listenbrainzToken: string,
   plugins: PluginService | undefined,
+  // a play on a device while the app slept: when it played
+  at = new Date(),
 ) => {
   const send = (services: readonly ScrobbleService[]) => {
-    if (services.includes('lastfm')) scrobbleTrack(track);
+    if (services.includes('lastfm')) scrobbleTrack(track, at);
     if (services.includes('listenbrainz') && listenbrainzToken) {
       scrobbleListenBrainzTrack(
         listenbrainzToken,
         listenOf(track),
-        Math.floor(Date.now()),
+        Math.floor(at.getTime()),
       );
     }
   };
   const scrobble = {
     track: toPluginTrack(track),
-    scrobbledAt: Math.floor(Date.now() / 1000),
+    scrobbledAt: Math.floor(at.getTime() / 1000),
   };
   let held: ScrobbleService[] = [];
   if (plugins) {

@@ -13,6 +13,7 @@ import { localArtUrl } from '../../utils/drop/art';
 import { renderDisc } from '../track/disc-view';
 import '../now-playing/now-playing-menu';
 import '../plugins/plugin-overlay-buttons';
+import './play-on-menu';
 import { renderSeekBar } from './seek-bar';
 import { slideInClass, type SlideDirection } from '../../utils/animations';
 import { artistName } from '../../utils/album-info';
@@ -28,6 +29,8 @@ interface PlayerViewModel {
   isLoved: boolean;
   isShuffled: boolean;
   hasErrorWhilePlaying: boolean;
+  /** The device on the network it plays on, by name. */
+  playingOn: string | undefined;
   /* events of the audio: the player tells its elements apart */
   onEnded: (event: Event) => void;
   onTimeUpdate: (event: Event) => void;
@@ -95,6 +98,7 @@ const renderControls = (player: PlayerViewModel) => html`
     >
       ${randomIcon}
     </button>
+    <play-on-menu .track=${player.track}></play-on-menu>
     <plugin-overlay-buttons player></plugin-overlay-buttons>
     <now-playing-menu
       player
@@ -159,8 +163,16 @@ export const renderTrackLinks = (track: Track, disc: unknown = nothing) => {
     </span>`;
 };
 
+/** It plays on a device on the network: always said, as it is not heard here. */
+export const renderPlayingOn = (name: string | undefined) =>
+  name
+    ? html`<span class="tag playing-on" title="Plays on ${name}"
+        >On ${name}</span
+      >`
+    : nothing;
+
 const renderDetails = (
-  { titleKey, titleDirection }: PlayerViewModel,
+  { titleKey, titleDirection, playingOn }: PlayerViewModel,
   track: Track,
 ) => html`
   <div class="details">
@@ -168,7 +180,7 @@ const renderDetails = (
       titleKey,
       html`<h4 class=${slideInClass(titleKey, titleDirection)}>
           <span>${track.title}</span>
-          ${renderDroppedChip(track)}
+          ${renderDroppedChip(track)} ${renderPlayingOn(playingOn)}
         </h4>
         <h5 class=${slideInClass(titleKey, titleDirection)}>
           ${renderTrackLinks(track, renderDisc(track))}

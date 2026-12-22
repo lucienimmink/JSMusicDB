@@ -229,3 +229,55 @@ describe('equalizer-preferences', () => {
     expect($('.preset-row').textContent).toContain('Made by the plugin autoeq');
   });
 });
+
+describe('equalizer-preferences while a device on the network plays', () => {
+  it('says the sound settings work on this device only, and shows them again after', async () => {
+    const { targetsContext } = await import('../../services/contexts');
+    const { TargetsService } = await import('../../services/targets-service');
+    const targets = new TargetsService();
+    targets.handle({
+      type: 'target-added',
+      target: {
+        id: 'dlna:uuid:tv',
+        type: 'dlna',
+        name: 'Living room',
+        available: true,
+        capabilities: {
+          play: true,
+          pause: true,
+          stop: true,
+          seek: true,
+          volume: false,
+          mute: false,
+        },
+      },
+    });
+    const root = new TestRoot();
+    new ContextProvider(root, {
+      context: settingsContext,
+      initialValue: new SettingsService(),
+    });
+    new ContextProvider(root, {
+      context: targetsContext,
+      initialValue: targets,
+    });
+    document.body.append(root);
+    const page = document.createElement('equalizer-preferences') as any;
+    root.append(page);
+    await page.updateComplete;
+    expect(page.shadowRoot.querySelector('.equalizer-row')).not.toBeNull();
+
+    await targets.select('dlna:uuid:tv');
+    await page.updateComplete;
+    expect(page.shadowRoot.querySelector('.equalizer-row')).toBeNull();
+    expect(page.shadowRoot.querySelector('#balance')).toBeNull();
+    expect(page.shadowRoot.textContent).toContain(
+      'Music plays on Living room: the equalizer and the balance work on this device only.',
+    );
+
+    targets.handle({ type: 'target-removed', targetId: 'dlna:uuid:tv' });
+    await page.updateComplete;
+    expect(page.shadowRoot.querySelector('.equalizer-row')).not.toBeNull();
+    document.body.replaceChildren();
+  });
+});

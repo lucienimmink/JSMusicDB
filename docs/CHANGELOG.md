@@ -15,6 +15,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Preferences › Library › Statistics says when the server last scanned the
   collection. _Last updated_ is now _Last loaded on this device_, and the
   summary line gives the scan date.
+- **Play on**: with node-mp3stream 8 and a DLNA renderer on your network
+  (a TV, receiver or speaker), a button in the player bar and on Now
+  playing plays the music there. The track moves along at its position, and
+  back again. The device gets the next few tracks, so the music goes on
+  while your phone is locked; when the app comes back it follows the device
+  and scrobbles what played meanwhile, with the time each play started. The
+  lock screen keeps its controls. While a device plays, the equalizer,
+  balance and visualizers step aside: the device gets the music as it is.
 
 ## [5.0.1] - 2026-12-22
 
