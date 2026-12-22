@@ -8,7 +8,7 @@ import mainMenu from '../../styles/main-menu';
 import { castIcon } from '../icons/cast';
 import { checkIcon } from '../icons/check';
 import { computerIcon } from '../icons/computer';
-import { speakerIcon } from '../icons/speaker';
+import { phoneIcon } from '../icons/phone';
 import { PopoverMenu } from '../main-menu/popover-menu';
 import type { Track } from '../musicdb';
 import { playsOnTarget } from './remote-output';
@@ -82,7 +82,9 @@ export const targetChoices = (
   const selected = service?.selected;
   return [
     {
-      icon: computerIcon,
+      // a computer, or a phone on a narrow screen: the styles pick one
+      icon: html`<span class="wide">${computerIcon}</span
+        ><span class="narrow">${phoneIcon}</span>`,
       label: 'This device',
       targetId: undefined,
       checked: !selected,
@@ -90,7 +92,7 @@ export const targetChoices = (
     ...targets.map(target => {
       const reason = cannotPlay(target, track);
       return {
-        icon: speakerIcon,
+        icon: castIcon,
         label: target.name,
         targetId: target.id,
         checked: selected?.id === target.id,
@@ -127,6 +129,20 @@ export const renderTargetChoice = (
 
 /** The styles of those items, for the menu around them. */
 export const targetChoiceStyles = css`
+  .wide,
+  .narrow {
+    display: contents;
+  }
+  @media (max-width: 767.98px) {
+    .wide {
+      display: none;
+    }
+  }
+  @media (min-width: 768px) {
+    .narrow {
+      display: none;
+    }
+  }
   .label {
     display: flex;
     flex-direction: column;
