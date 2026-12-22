@@ -1,10 +1,11 @@
 # Plan: remote playback with Cast and DLNA
 
-Status: proposed; the Cast-over-HTTP spike is done (2026-12-22, see
-[Cast over HTTP](#cast-over-http)). Covers the API spec (node-mp3stream-openapi-spec),
-node-mp3stream and JSMusicDB. Builds on the remote-playback design that spec
-7.0.0 already has; node-mp3stream answers every playback endpoint with `501`
-today, and JSMusicDB does not use them.
+Status: in progress. The Cast-over-HTTP spike is done (2026-12-22, see [Cast
+over HTTP](#cast-over-http)), and spec 8.0.0 has the changes below. Covers the
+API spec (node-mp3stream-openapi-spec), node-mp3stream and JSMusicDB. Builds
+on the remote-playback design that spec 7.0.0 already has; node-mp3stream
+answers every playback endpoint with `501` today, and JSMusicDB does not use
+them.
 
 ## Why
 
@@ -89,9 +90,11 @@ work. Changes:
   one itself, sends `playback.ended` for the old one and `playback.state` for
   the new one, with its `metadata.id`. `PUT /targets/{id}/next` replaces the
   list when the queue changes (shuffle, a track added, a track removed).
-- **Play log**: `GET /api/playback/targets/{id}/log?since=<eventId>`: the
-  tracks the device played since then, with `metadata.id`, the time each
-  started and how long it played. Kept in memory, for the last 24 hours.
+- **Play log**: `GET /api/playback/targets/{id}/log?since=<date-time>`: the
+  tracks the device played that started after then, with `metadata.id`, the
+  time each started and how long it played. Kept in memory, for the last 24
+  hours. `since` is a time, not an event ID: the server numbers its events
+  from 1 again after a restart, so an event ID would skip new plays.
 - **`playback.state`** and **`PlaybackState`**: add the `metadata.id` of the
   track (`trackId`), so a client that comes back knows what plays without
   keeping `mediaId`s.
@@ -227,7 +230,7 @@ one again. When the app comes back:
 
 1. Read `GET /targets/{id}/state`: which track plays.
 2. Move the playlist to that track.
-3. Read the play log since the last event seen, and scrobble each play that
+3. Read the play log since the start of the last play it scrobbled, and scrobble each play that
    counts, with the time it started (Last.fm takes plays up to two weeks old,
    ListenBrainz any).
 
@@ -274,8 +277,8 @@ audio, and a target leaves the phone silent. So while a target plays,
 
 ## Order of work
 
-1. **Spec 8.0.0**: the changes above. (The Cast-over-HTTP spike, which came
-   first, is done: Cast needs no HTTPS.)
+1. **Spec 8.0.0**: the changes above. Done. (The Cast-over-HTTP spike, which
+   came first, is done too: Cast needs no HTTPS.)
 2. **node-mp3stream, DLNA**: discovery, the session, media, play, pause,
    stop, seek, volume, state, events, upcoming tracks, segments, the log.
    Test with Kodi (UPnP renderer on) and BubbleUPnP Renderer on Android TV,
