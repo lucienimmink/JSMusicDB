@@ -98,7 +98,10 @@ export const targetChoices = (
       checked: !selected,
     },
     ...targets.map(target => {
-      const reason = cannotPlay(target, track);
+      const reason =
+        target.id === service?.controllerId
+          ? 'Plays on this device'
+          : cannotPlay(target, track);
       return {
         icon: targetIcon(target),
         label: target.name,

@@ -36,6 +36,7 @@ const setup = (options: Partial<ReceiverOptions> = {}) => {
   const state = { transport: 'playing' as const, trackId: 't1', positionMs: 0 };
   const controller: ReceiverController = {
     load: vi.fn(async () => {}),
+    upcoming: vi.fn(),
     play: vi.fn(async () => {}),
     pause: vi.fn(async () => {}),
     stop: vi.fn(async () => {}),
@@ -235,12 +236,65 @@ describe('ReceiverService', () => {
   it('names its calls to a device in the installed app only', async () => {
     const named = vi.fn();
     await setup({ setClientName: named }).service.updateName();
-    expect(named).toHaveBeenLastCalledWith('Desktop');
+    expect(named).toHaveBeenLastCalledWith('Desktop', 'k1F3s9aQ');
     await setup({
       setClientName: named,
       isApp: () => false,
     }).service.updateName();
     expect(named).toHaveBeenLastCalledWith(undefined);
+  });
+
+  it('knows the device that controls it, and hears what plays after the track', async () => {
+    const { service, controller } = setup();
+    const changes = vi.fn();
+    service.on('controlled-change', changes);
+    const playlist = { name: 'Opeth', trackIds: ['a', 'b', 'c'], index: 1 };
+    await service.handle(
+      command({
+        type: 'load',
+        trackId: 'b',
+        from: 'Phone',
+        fromTargetId: 'jsmusicdb:p7',
+        next: ['c'],
+        playlist,
+      }),
+    );
+    expect(service.fromTargetId).toBe('jsmusicdb:p7');
+    expect(changes.mock.calls[0][0]).toEqual({
+      controlledBy: 'Phone',
+      fromTargetId: 'jsmusicdb:p7',
+    });
+    expect(controller.load).toHaveBeenCalledWith(
+      expect.objectContaining({ trackId: 'b', next: ['c'], playlist }),
+    );
+    await service.handle(
+      command({
+        type: 'next',
+        from: 'Phone',
+        fromTargetId: 'jsmusicdb:p7',
+        next: [],
+      }),
+    );
+    expect(controller.upcoming).toHaveBeenCalledWith({ next: [] });
+    await service.handle(command({ type: 'stop' }));
+    expect(service.fromTargetId).toBeUndefined();
+  });
+
+  it('registers again every so often while its stream is open', async () => {
+    vi.useFakeTimers();
+    try {
+      const { service, api } = setup({ heartbeatMs: 20_000 });
+      service.streamOpened();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(api.register).toHaveBeenCalledOnce();
+      await vi.advanceTimersByTimeAsync(40_000);
+      expect(api.register).toHaveBeenCalledTimes(3);
+      service.streamClosed();
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(api.register).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('answers that it is not ready without a player', async () => {

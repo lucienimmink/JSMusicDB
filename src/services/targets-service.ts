@@ -34,6 +34,7 @@ export class TargetsService extends TypedEventTarget<TargetsEvents> {
   private ownWindowId: string | undefined;
   /** Whether other JSMusicDB windows are listed: in the installed app only. */
   private listsWindows = true;
+  private _controllerId: string | undefined;
 
   get targets(): readonly PlaybackTarget[] {
     return this._targets;
@@ -81,6 +82,20 @@ export class TargetsService extends TypedEventTarget<TargetsEvents> {
     this.ownWindowId = clientId && `jsmusicdb:${clientId}`;
     this.listsWindows = isApp;
     this.setTargets(this._targets);
+  }
+
+  /**
+   * The device that plays on this one: picking it here would make each
+   * play on the other.
+   */
+  get controllerId() {
+    return this._controllerId;
+  }
+
+  setController(targetId: string | undefined) {
+    if (targetId === this._controllerId) return;
+    this._controllerId = targetId;
+    this.emit('targets-change', { targets: this._targets });
   }
 
   /** Asks the server to look for devices now; they come in as events. */

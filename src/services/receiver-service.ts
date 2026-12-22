@@ -14,9 +14,17 @@ import { TypedEventTarget } from './typed-event-target';
 export type ReceiverState = PlaybackClientReport['state'];
 type ErrorCode = components['schemas']['PlaybackErrorCode'];
 type Kind = PlaybackClientRegistration['kind'];
+/** The playlist of the device that plays here: its tracks in play order. */
+export type HandoverPlaylist =
+  components['schemas']['PlaybackHandoverPlaylist'];
 
 /** How often a controlled window says where it is while it plays. */
 const REPORT_EVERY_MS = 5000;
+/**
+ * How often it registers again while its stream is open: the server drops
+ * a window it hasn't heard from in 90 s, and asks for one every 30 s.
+ */
+const HEARTBEAT_MS = 20_000;
 const CLIENT_ID_KEY = 'client-id';
 
 /** A track another device asks this one to play. */
@@ -28,12 +36,22 @@ export interface LoadCommand {
   autoplay: boolean;
   /** The ids of the tracks after it. */
   next: string[];
+  /** The whole playlist, when the device that plays here sends it. */
+  playlist?: HandoverPlaylist;
+}
+
+/** The tracks after the one that plays changed on the device that plays here. */
+export interface UpcomingCommand {
+  next: string[];
+  playlist?: HandoverPlaylist;
 }
 
 /** What the player does for the receiver. */
 export interface ReceiverController {
   /** Resolves once it plays, or is ready when it is not to start. */
   load(command: LoadCommand): Promise<void>;
+  /** What plays after the track, without touching the one that plays. */
+  upcoming(command: UpcomingCommand): void;
   play(): Promise<void>;
   pause(): Promise<void>;
   stop(): Promise<void>;
@@ -60,7 +78,11 @@ export class ReceiverError extends Error {
 
 export interface ReceiverEvents {
   /** Another device controls this one now, or no longer: undefined. '' for one without a name. */
-  'controlled-change': { controlledBy: string | undefined };
+  'controlled-change': {
+    controlledBy: string | undefined;
+    /** The target of the device that controls this one, when it says. */
+    fromTargetId: string | undefined;
+  };
 }
 
 export interface ReceiverApi {
@@ -86,8 +108,10 @@ export interface ReceiverOptions {
   playHere?: () => Promise<boolean>;
   deviceName?: () => Promise<string>;
   /** Names this device in its calls to a device, for an app that plays. */
-  setClientName?: (name: string | undefined) => void;
+  setClientName?: (name: string | undefined, id?: string) => void;
   now?: () => number;
+  /** How often it registers again while its stream is open. */
+  heartbeatMs?: number;
 }
 
 const AUDIO_TYPES = [
@@ -192,6 +216,8 @@ export class ReceiverService extends TypedEventTarget<ReceiverEvents> {
   private connected = false;
   private registered = false;
   private _controlledBy: string | undefined;
+  private _fromTargetId: string | undefined;
+  private heartbeat: ReturnType<typeof setInterval> | undefined;
   /** Commands run one after the other, in the order they came. */
   private queue: Promise<void> = Promise.resolve();
   private lastSent: { state: ReceiverState; at: number } | undefined;
@@ -209,6 +235,7 @@ export class ReceiverService extends TypedEventTarget<ReceiverEvents> {
         defaultDeviceName(),
       setClientName,
       now: Date.now,
+      heartbeatMs: HEARTBEAT_MS,
       ...options,
     };
   }
@@ -216,6 +243,11 @@ export class ReceiverService extends TypedEventTarget<ReceiverEvents> {
   /** The name of the device that controls this one; undefined while none does. */
   get controlledBy() {
     return this._controlledBy;
+  }
+
+  /** The target of the device that controls this one: it can't be played on from here. */
+  get fromTargetId() {
+    return this._fromTargetId;
   }
 
   get isApp() {
@@ -249,10 +281,12 @@ export class ReceiverService extends TypedEventTarget<ReceiverEvents> {
     });
   }
 
-  /** The name this device's calls to a device carry: in the installed app only. */
+  /** The name and id this device's calls to a device carry: in the installed app only. */
   async updateName() {
+    if (!this.isApp) return this.options.setClientName(undefined);
     this.options.setClientName(
-      this.isApp ? await this.options.deviceName() : undefined,
+      await this.options.deviceName(),
+      await this.clientId(),
     );
   }
 
@@ -261,10 +295,16 @@ export class ReceiverService extends TypedEventTarget<ReceiverEvents> {
     this.connected = true;
     this.registered = false;
     void this.register();
+    if (this.isApp && this.heartbeat === undefined)
+      this.heartbeat = setInterval(() => {
+        if (this.registered) void this.register();
+      }, this.options.heartbeatMs);
   }
 
   streamClosed() {
     this.connected = false;
+    clearInterval(this.heartbeat);
+    this.heartbeat = undefined;
   }
 
   /** Registers, or unregisters when it isn't to be played on any more. */
@@ -331,7 +371,8 @@ export class ReceiverService extends TypedEventTarget<ReceiverEvents> {
 
   private async run(command: PlaybackCommand) {
     const controller = this.controller;
-    if (command.type !== 'stop') this.control(command.from ?? '');
+    if (command.type !== 'stop')
+      this.control(command.from ?? '', command.fromTargetId);
     let error: PlaybackClientReport['error'];
     try {
       if (!controller)
@@ -369,6 +410,12 @@ export class ReceiverService extends TypedEventTarget<ReceiverEvents> {
           positionMs: command.positionMs ?? 0,
           autoplay: command.autoplay ?? true,
           next: command.next ?? [],
+          ...(command.playlist && { playlist: command.playlist }),
+        });
+      case 'next':
+        return controller.upcoming({
+          next: command.next ?? [],
+          ...(command.playlist && { playlist: command.playlist }),
         });
       case 'play':
         return controller.play();
@@ -381,17 +428,23 @@ export class ReceiverService extends TypedEventTarget<ReceiverEvents> {
     }
   }
 
-  private control(from: string) {
-    if (this._controlledBy === from) return;
+  private control(from: string, fromTargetId: string | undefined) {
+    if (this._controlledBy === from && this._fromTargetId === fromTargetId)
+      return;
     this._controlledBy = from;
-    this.emit('controlled-change', { controlledBy: from });
+    this._fromTargetId = fromTargetId;
+    this.emit('controlled-change', { controlledBy: from, fromTargetId });
   }
 
   private release() {
     if (this._controlledBy === undefined) return;
     this._controlledBy = undefined;
+    this._fromTargetId = undefined;
     this.lastSent = undefined;
-    this.emit('controlled-change', { controlledBy: undefined });
+    this.emit('controlled-change', {
+      controlledBy: undefined,
+      fromTargetId: undefined,
+    });
   }
 
   private async send(report: PlaybackClientReport) {

@@ -35,7 +35,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   takes the music over: it plays on there as its own, and the phone lets
   go. The phone scrobbles what played. Preferences › Playback › _Play on_
   turns it off, and names the device. A browser tab is left out. Plugins
-  see `target.type` `jsmusicdb`.
+  see `target.type` `jsmusicdb`. With node-mp3stream 8.3 the app that
+  plays gets your whole playlist and plays on through it by itself,
+  without a gap between tracks, and Play on there doesn't offer the phone
+  that plays on it. A device that drops off the network leaves the list
+  within 90 seconds.
 
 ## [5.0.1] - 2026-12-22
 

@@ -31,7 +31,7 @@ vi.mock('../../utils/player', async importOriginal => {
 const tracks = vi.hoisted(
   () =>
     new Map(
-      ['t1', 't2'].map(id => [
+      ['t1', 't2', 't3'].map(id => [
         id,
         {
           id,
@@ -71,6 +71,7 @@ const controlled = () => {
     stop: vi.fn(),
     cancel: vi.fn(),
     preload: vi.fn(),
+    advance: vi.fn((): string | undefined => 'switched'),
     currentTime: () => 12.5,
   };
   const receiver = { changed: vi.fn(), takeOver: vi.fn() };
@@ -155,18 +156,62 @@ describe('lit-player, played from another device', () => {
     await expect(loading).rejects.toMatchObject({ code: 'AUTOPLAY_BLOCKED' });
   });
 
-  it('waits at the end of the track for the next one', async () => {
+  it('plays on through the next tracks by itself, and stops after the last', async () => {
     const { player, output, receiver } = controlled();
     const loading = load(player);
     await vi.waitFor(() => expect(player.remoteStart).toBeDefined());
     player._onplay();
     await loading;
     const next = vi.spyOn(player, '_next');
+    receiver.changed.mockClear();
     player._onended();
+    // gapless, from where the output loaded it; still the other device's
     expect(next).not.toHaveBeenCalled();
+    expect(output.advance).toHaveBeenCalledWith(tracks.get('t2'), {
+      atSegmentEnd: false,
+      gain: 0,
+    });
+    expect(player.track.id).toBe('t2');
+    expect(player.playlist.type).toBe('remote');
+    expect(receiver.changed).toHaveBeenCalled();
+    expect(receiver.takeOver).not.toHaveBeenCalled();
+
+    player._onended();
     expect(output.pause).toHaveBeenCalled();
     expect(player._receiverState().transport).toBe('stopped');
-    expect(receiver.changed).toHaveBeenCalled();
+  });
+
+  it('plays the whole playlist the other device sends, without the tracks it lacks', async () => {
+    const { player } = controlled();
+    void load(player, {
+      trackId: 't1',
+      next: ['gone'],
+      playlist: { name: 'Mix', trackIds: ['t2', 't1', 'gone', 't3'], index: 1 },
+    });
+    await vi.waitFor(() => expect(player.playlist?.index).toBe(1));
+    expect(player.playlist.name).toBe('Mix');
+    expect(player.playlist.tracks.map((t: { id: string }) => t.id)).toEqual([
+      't2',
+      't1',
+      't3',
+    ]);
+    // the tracks after it changed there: only those change here
+    await player._remoteUpcoming({
+      next: ['t3'],
+      playlist: { name: 'Mix', trackIds: ['t1', 't3'], index: 0 },
+    });
+    expect(player.track.id).toBe('t1');
+    expect(player.playlist.index).toBe(0);
+    expect(player.playlist.tracks.map((t: { id: string }) => t.id)).toEqual([
+      't1',
+      't3',
+    ]);
+    // an older device sends the next few only
+    await player._remoteUpcoming({ next: ['t2'] });
+    expect(player.playlist.tracks.map((t: { id: string }) => t.id)).toEqual([
+      't1',
+      't2',
+    ]);
   });
 
   it('plays on as its own once taken over', async () => {

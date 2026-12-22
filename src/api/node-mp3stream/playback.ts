@@ -8,6 +8,7 @@ export type PlaybackTarget = Schemas['PlaybackTarget'];
 export type PlaybackState = Schemas['PlaybackState'];
 export type PlaybackTransport = Schemas['PlaybackTransportState'];
 export type PlaybackQueueItem = Schemas['PlaybackQueueItem'];
+export type PlaybackHandoverPlaylist = Schemas['PlaybackHandoverPlaylist'];
 export type PlaybackLogEntry = Schemas['PlaybackLogEntry'];
 export type LoadMediaResponse = Schemas['LoadMediaResponse'];
 export type PlaybackCommand = Schemas['PlaybackCommandEventData'];
@@ -62,11 +63,27 @@ export const loadPlaybackMedia = async (
     positionMs,
     autoplay,
     next,
-  }: { positionMs: number; autoplay: boolean; next: PlaybackQueueItem[] },
+    playlist,
+  }: {
+    positionMs: number;
+    autoplay: boolean;
+    next: PlaybackQueueItem[];
+    /** The whole playlist, for a JSMusicDB app. */
+    playlist?: PlaybackHandoverPlaylist;
+  },
 ): Promise<LoadMediaResponse> => {
   const { data, error, response } = await clientFor(server).PUT(
     '/api/playback/targets/{targetId}/media',
-    { ...target(targetId), body: { ...item, positionMs, autoplay, next } },
+    {
+      ...target(targetId),
+      body: {
+        ...item,
+        positionMs,
+        autoplay,
+        next,
+        ...(playlist && { playlist }),
+      },
+    },
   );
   if (!response.ok)
     throw await normalizeApiError(
@@ -84,10 +101,15 @@ export const setPlaybackNext = async (
   server: string,
   targetId: string,
   next: PlaybackQueueItem[],
+  playlist?: PlaybackHandoverPlaylist,
 ) => {
   const { error, response } = await clientFor(server).PUT(
     '/api/playback/targets/{targetId}/next',
-    { ...target(targetId), body: { next }, parseAs: 'text' },
+    {
+      ...target(targetId),
+      body: { next, ...(playlist && { playlist }) },
+      parseAs: 'text',
+    },
   );
   if (!response.ok)
     throw await normalizeApiError(

@@ -19,7 +19,9 @@ import {
 } from '../../services/contexts';
 import {
   ReceiverError,
+  type HandoverPlaylist,
   type LoadCommand,
+  type UpcomingCommand,
   type ReceiverState,
 } from '../../services/receiver-service';
 import musicdb from '../musicdb';
@@ -273,6 +275,7 @@ export class Album extends LitElement {
       receiver.attachController(
         {
           load: command => this._loadFromRemote(command),
+          upcoming: command => void this._remoteUpcoming(command),
           play: () => this._remotePlay(),
           pause: async () => this.output.pause(),
           stop: async () => this._stop(),
@@ -463,6 +466,7 @@ export class Album extends LitElement {
         {
           ...this._outputEvents(() => this.output === remote),
           upcoming: () => this._upcomingTracks(NEXT_COUNT),
+          playlist: () => this._playOrder(),
           takenOver: () => {
             if (this.output === remote) void this._takenOver(remote);
           },
@@ -504,6 +508,20 @@ export class Album extends LitElement {
       if (track) tracks.push(track);
     }
     return tracks;
+  }
+  /** The whole playlist in the order it plays, for a JSMusicDB app that plays it. */
+  private _playOrder() {
+    const { playlist } = this;
+    if (!playlist) return undefined;
+    const tracks: Track[] = [];
+    let index = 0;
+    for (let at = 0; at < playlist.tracks.length; at++) {
+      const track = this._trackAt(at);
+      if (!track) continue;
+      if (at === (playlist.index ?? 0)) index = tracks.length;
+      tracks.push(track);
+    }
+    return { name: playlist.name, tracks, index };
   }
   /**
    * The app is back, or opens, while a device plays: it follows what the
@@ -595,6 +613,7 @@ export class Album extends LitElement {
     positionMs,
     autoplay,
     next,
+    playlist,
   }: LoadCommand) {
     const mdb = await musicdb;
     const track = await findTrackById(mdb, trackId);
@@ -603,16 +622,17 @@ export class Album extends LitElement {
         'MEDIA_NOT_FOUND',
         'This track is not in the collection here.',
       );
-    const following = await findTracksByIds(mdb, next);
     // plays here, not on a device on the network
     if (this.targets.value?.selected)
       await this.targets.value.select(undefined);
-    const tracks = [track, ...following];
+    const { tracks, index } = await this._remoteTracks(track, next, playlist);
     this.playlist = {
-      name: `Played from ${this.controlledBy || 'another device'}`,
+      name:
+        playlist?.name ||
+        `Played from ${this.controlledBy || 'another device'}`,
       type: 'remote',
       tracks,
-      index: 0,
+      index,
       shuffledIndices: tracks.map((_track, index) => index),
     };
     this.position.held = true;
@@ -625,6 +645,78 @@ export class Album extends LitElement {
     const started = this._awaitRemoteStart();
     await this._play(positionMs / 1000, track);
     await started;
+  }
+  /**
+   * The tracks of a playlist another device plays here, in play order, and
+   * where `track` is in it: its whole playlist when it sends it, else the
+   * track and the few after it. Tracks not in this collection are left out.
+   */
+  private async _remoteTracks(
+    track: Track,
+    next: readonly string[],
+    playlist: HandoverPlaylist | undefined,
+  ) {
+    const mdb = await musicdb;
+    if (playlist) {
+      const found = await Promise.all(
+        playlist.trackIds.map(id => findTrackById(mdb, id)),
+      );
+      const tracks: Track[] = [];
+      let index = -1;
+      found.forEach((other, at) => {
+        if (!other) return;
+        if (at === playlist.index && other.id === track.id)
+          index = tracks.length;
+        tracks.push(at === playlist.index ? track : other);
+      });
+      if (index >= 0) return { tracks, index };
+    }
+    return { tracks: [track, ...(await findTracksByIds(mdb, next))], index: 0 };
+  }
+  /** What plays after the track changed on the device that plays here. */
+  private async _remoteUpcoming({ next, playlist }: UpcomingCommand) {
+    const current = this.playlist;
+    const track = this.track;
+    if (current?.type !== 'remote' || !track) return;
+    const { tracks, index } = await this._remoteTracks(track, next, playlist);
+    // a track of its own was chosen here meanwhile
+    if (this.playlist !== current) return;
+    current.tracks = tracks;
+    current.index = index;
+    current.shuffledIndices = tracks.map((_track, index) => index);
+    if (playlist?.name) current.name = playlist.name;
+  }
+  /**
+   * The end of a track another device plays here: the next of its playlist
+   * follows, as gapless as here. At the end it stops, and that device hears.
+   */
+  private _remoteAdvance(atSegmentEnd: boolean) {
+    const playlist = this.playlist;
+    const index = playlist?.index ?? 0;
+    if (!playlist || index >= playlist.tracks.length - 1) {
+      this.output.pause();
+      this.remoteEnded = true;
+      this.receiver.value?.changed();
+      return;
+    }
+    const current = playlist.tracks[index];
+    if (current) {
+      current.isPlaying = false;
+      current.isPaused = false;
+    }
+    playlist.index = index + 1;
+    const track = this._getTrackAtCurrentIndex();
+    if (!track) return;
+    track.isPlaying = false;
+    this._animateTitles('up');
+    const followed = this.output.advance(track, {
+      atSegmentEnd,
+      gain: this.replayGainOn ? replayGain(playlist, track) : 0,
+    });
+    if (followed === 'continued') this._continueInFile(track);
+    else if (followed === 'switched') this._switchTo(track);
+    else void this._play(0, track);
+    this.receiver.value?.changed();
   }
   /** Plays on after a pause, for another device. */
   private async _remotePlay() {
@@ -823,10 +915,7 @@ export class Album extends LitElement {
   _onended(atSegmentEnd = false) {
     this.hasScrobbled = false;
     if (this._isRemote) {
-      // the device that plays on this one sends the next track
-      this.output.pause();
-      this.remoteEnded = true;
-      this.receiver.value?.changed();
+      this._remoteAdvance(atSegmentEnd);
       return;
     }
     void this._next(atSegmentEnd);

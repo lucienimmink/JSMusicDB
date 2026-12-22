@@ -269,6 +269,9 @@ export class LitMusicdb extends LitElement {
     void this.receiver
       .streamClientId()
       .then(clientId => this.targets.setOwnWindow(clientId, isApp));
+    this.receiver.on('controlled-change', ({ fromTargetId }) =>
+      this.targets.setController(fromTargetId),
+    );
   }
   disconnectedCallback() {
     super.disconnectedCallback();

@@ -1,6 +1,6 @@
 # Play on another JSMusicDB
 
-Status: built, to try between two real devices. Covers the API spec (node-mp3stream-openapi-spec),
+Status: 8.3.0 built, to try between two real devices. Covers the API spec (node-mp3stream-openapi-spec),
 node-mp3stream and JSMusicDB. Builds on remote playback (Play on, Cast and
 DLNA), which is done; its plan is in the git history
 (`docs/remote-playback-plan.md`, removed after 5.1).
@@ -26,8 +26,8 @@ account, and the server already has an event stream to each of them.
 | Scrobbling            | **By the controller, from the play log**, as for every target. The window that plays doesn't scrobble while it is controlled, so nothing counts twice.                                                                                                                                                                                                                                                                             |
 | The controller's side | **Almost nothing new**: `RemoteOutput`, Play on, catching up after sleep and the lock screen work as they do for a TV. It sends its window's name with its calls, for the pill, and lets go when the window takes over.                                                                                                                                                                                                            |
 | Taking over           | **The last one wins.** A command to a window that plays something of its own stops that first. The controlled window shows a pill, _Controlled from Android phone_, with an × at its end: the × takes over. The music goes on there as the window's own, and the controller sees the target let go (`TAKEN_OVER`) and goes back to _This device_, paused. Playing something else in the controlled window takes over the same way. |
-| Gaps between tracks   | **As on a TV at first**: the server starts the next track when one ends. The window has the upcoming tracks, so it can preload and close the gap later.                                                                                                                                                                                                                                                                            |
-| Versions              | Spec **8.2.0** (additive: a new target type, three endpoints, one event), node-mp3stream 8.x, JSMusicDB 5.x.                                                                                                                                                                                                                                                                                                                       |
+| Gaps between tracks   | **None**: the window gets the controller's whole playlist and plays on through it by itself, loading the next track before the end as it does for its own music. The server follows it to the next track without loading it again (8.3.0).                                                                                                                                                                                         |
+| Versions              | Spec **8.2.0** (additive: a new target type, three endpoints, one event) and **8.3.0** (additive: `X-Client-Id`, the whole playlist, the `next` command, renewing), node-mp3stream 8.x, JSMusicDB 5.x.                                                                                                                                                                                                                             |
 
 ## How it works
 
@@ -48,7 +48,12 @@ phone (controller)                 node-mp3stream                     desktop ap
 2. The server adds the target `jsmusicdb:k1` and tells that account's
    windows (`playback.target-added`). It removes it 30 seconds after the
    window's last event stream closed, so a reload or a short network gap
-   doesn't drop it.
+   doesn't drop it. A window that closes, or turns the setting off, goes
+   at once or within those 30 seconds. The window registers again every
+   20 seconds (8.3.0: at least every 30), so one that drops off the network
+   without closing its stream (lost Wi-Fi, a suspended laptop) goes after
+   90 seconds without a registration or report. Commands to it fail after
+   5 seconds meanwhile.
 3. A controller loads a track as on a TV. The session calls
    `ClientRenderer.load`, which sends `playback.command` with a `requestId`
    to window k1 only, and waits up to 5 seconds for the answer.
@@ -58,7 +63,9 @@ phone (controller)                 node-mp3stream                     desktop ap
    state changes, and every 5 seconds while it plays.
 5. The session polls `status()` every second as for any renderer; for a
    window that is the last report, with the position moved on by the time
-   since. Ends, the next tracks and the play log work as they do on a TV.
+   since. Ends and the play log work as they do on a TV. The window moves
+   on to the next track by itself; when its report names the track the
+   server had next, the server follows without loading it again.
 
 ## The spec (8.2.0)
 
@@ -84,6 +91,19 @@ phone (controller)                 node-mp3stream                     desktop ap
   otherwise, as if it weren't there).
 - The rest is unchanged: a `jsmusicdb` target has no volume control (the
   window's own), and `formats` from its browser.
+
+## The spec (8.3.0)
+
+- Every `/targets/{id}/…` call may carry `X-Client-Id`, the sending
+  window's client id; the command carries it as `fromTargetId`
+  (`jsmusicdb:<id>`), so the window doesn't offer to play on the window
+  that plays on it.
+- `playlist` (`{ name?, trackIds, index }`, at most 10,000 ids in play
+  order) on load and on `PUT …/next`: the controller's whole playlist, for
+  a `jsmusicdb` target. A new command type `next` hands the window new
+  upcoming tracks (and playlist) without touching the track that plays.
+- A window renews its registration at least every 30 seconds; the server
+  removes one it hasn't heard from in 90 seconds.
 
 ## node-mp3stream
 
@@ -120,7 +140,13 @@ it has one: one command in place of load, play and seek.
   and Play on in the window do the same; starting something else there
   lets go without keeping the track. After the controller stopped, the
   track becomes the window's own once it is played there.
-- At the end of a track the window waits: the server sends the next one.
+- At the end of a track the window plays on through the playlist it got,
+  gapless, as for its own music (8.3.0): the whole playlist when the
+  controller sends it, else the next few. It stops after the last one. A
+  `next` command changes what follows without touching the track.
+- It registers again every 20 seconds while its stream is open.
+- Play on doesn't offer the device that plays on it (_Plays on this
+  device_): picking it would make each play on the other.
 - A window that plays on a TV plays a command here: it switches to _This
   device_ first.
 - Reports go to the server on each change of state and every 5 seconds while
@@ -143,8 +169,10 @@ shows neither.
   out (done, with being a target: else the app lists itself).
 - Play on shows a computer or a phone icon by the target's `kind`, and the
   same reasons for what it can't play.
-- `RemoteOutput` sends `X-Client-Name` with its calls, and lets go on
-  `TAKEN_OVER`: back to _This device_, paused at the position.
+- `RemoteOutput` sends `X-Client-Name` and `X-Client-Id` with its calls,
+  and lets go on `TAKEN_OVER`: back to _This device_, paused at the
+  position. To a `jsmusicdb` target it sends the whole playlist in play
+  order with the load, and again when it changed.
 
 ## Order of work
 
@@ -163,10 +191,14 @@ shows neither.
 4. **JSMusicDB, controlling one**: done: `X-Client-Name` from the device's
    name (the app only), letting go on `TAKEN_OVER` (scrobbling the log,
    a toast, back to _This device_ paused), a phone or computer icon by
-   `kind`, and a toast for `AUTOPLAY_BLOCKED`. Still to do: trying it
-   between two real devices.
-5. **Later**: preloading the next track (gapless), handing over the whole
-   playlist instead of the next three.
+   `kind`, and a toast for `AUTOPLAY_BLOCKED`. Tried between two real
+   devices: works, except that the controller could be picked in turn.
+5. **Spec 8.3.0, node-mp3stream, JSMusicDB**: built: `X-Client-Id` and
+   `fromTargetId` (the controller can't be picked), the whole playlist and
+   the `next` command, the window moving on by itself with the next track
+   preloaded and the server following it, renewing every 20 seconds and
+   the server's 90 second sweep. Still to do: trying it between two real
+   devices.
 
 ## Tests
 
@@ -192,10 +224,11 @@ None at the moment.
 
 ## Left from remote playback
 
-- Publish the JSMusicDB Cast receiver (app `9217E5EF`) and make it
-  node-mp3stream's default. On the Google TV Streamer the test launch
-  answers `NOT_FOUND` although the device is _Ready for testing_ and usage
-  & diagnostics is on.
+- Make the JSMusicDB Cast receiver (app `9217E5EF`) node-mp3stream's
+  default. It is published, and Google's app lookup
+  (`clients3.google.com/cast/chromecast/device/app?a=9217E5EF`) serves it,
+  but 30 minutes after publishing the Google TV Streamer still answered
+  `NOT_FOUND`: to try again after a reboot of the TV.
 - Seeking in a long file on a real Cast device.
 - Safari on iOS may not start the silent loop.
 - Nice to have: ReplayGain on the Cast receiver.

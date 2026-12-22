@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Track } from '../musicdb';
+import type { PlaybackTarget } from '../../api/node-mp3stream/playback';
 
 const api = vi.hoisted(() => ({
   loadPlaybackMedia: vi.fn(),
@@ -73,7 +74,7 @@ const track = (id: string) =>
     source: { url: `Opeth/Blackwater Park/${id}.flac` },
   }) as unknown as Track;
 
-const setup = () => {
+const setup = (target: typeof TARGET | PlaybackTarget = TARGET) => {
   const targets = new TargetsService();
   const tracks = ['a', 'b', 'c', 'd', 'e'].map(track);
   let index = 0;
@@ -89,11 +90,12 @@ const setup = () => {
     failed: vi.fn(),
     reload: vi.fn(),
     upcoming: () => tracks.slice(index + 1),
+    playlist: () => ({ name: 'Opeth', tracks, index }),
     takenOver: vi.fn(),
   };
-  const output = new RemoteOutput(TARGET, targets, host, t => t.id);
+  const output = new RemoteOutput(target, targets, host, t => t.id);
   const event = (type: string, data: object) =>
-    targets.handle({ type, targetId: TARGET.id, data } as never);
+    targets.handle({ type, targetId: target.id, data } as never);
   const moveTo = (at: number) => (index = at);
   return { output, host, targets, tracks, event, moveTo };
 };
@@ -222,6 +224,46 @@ describe('RemoteOutput', () => {
     await vi.waitFor(() => expect(api.setPlaybackNext).toHaveBeenCalled());
     const next = (api.setPlaybackNext.mock.calls[0] as any[])[2];
     expect(next.map((item: any) => item.metadata.id)).toEqual(['c', 'd', 'e']);
+  });
+
+  it('hands the whole playlist to a JSMusicDB app, and not to a TV', async () => {
+    const app = setup({
+      ...TARGET,
+      id: 'jsmusicdb:k1',
+      type: 'jsmusicdb',
+      name: 'Desktop',
+    } as PlaybackTarget);
+    app.moveTo(1);
+    await app.output.load(app.tracks[1], 0, { paused: false });
+    expect(api.loadPlaybackMedia.mock.calls[0][3].playlist).toEqual({
+      name: 'Opeth',
+      trackIds: ['a', 'b', 'c', 'd', 'e'],
+      index: 1,
+    });
+    app.event('state', { transport: 'playing', mediaId: 'm1', trackId: 'b' });
+    // nothing changed: nothing is sent
+    app.output.preload();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(api.setPlaybackNext).not.toHaveBeenCalled();
+    // a track left the playlist
+    app.tracks.splice(3, 1);
+    app.output.preload();
+    await vi.waitFor(() => expect(api.setPlaybackNext).toHaveBeenCalled());
+    expect((api.setPlaybackNext.mock.calls[0] as any[])[3]).toEqual({
+      name: 'Opeth',
+      trackIds: ['a', 'b', 'c', 'e'],
+      index: 1,
+    });
+
+    vi.clearAllMocks();
+    api.loadPlaybackMedia.mockResolvedValue({
+      targetId: TARGET.id,
+      mediaId: 'm1',
+      state: 'transitioning',
+    });
+    const tv = setup();
+    await tv.output.load(tv.tracks[0], 0, { paused: false });
+    expect(api.loadPlaybackMedia.mock.calls[0][3].playlist).toBeUndefined();
   });
 
   it('loads a track the device did not have next', async () => {

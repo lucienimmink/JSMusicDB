@@ -1,5 +1,6 @@
 import type {
   PlaybackLogEntry,
+  PlaybackHandoverPlaylist,
   PlaybackQueueItem,
   PlaybackState,
   PlaybackTarget,
@@ -16,14 +17,24 @@ import type { Advance, LoadResult, OutputEvents, PlayerOutput } from './output';
 
 /** How many tracks the device gets to play after this one on its own. */
 export const NEXT_COUNT = 3;
+/** The most tracks of the playlist a JSMusicDB app gets: the spec's limit. */
+const PLAYLIST_LIMIT = 10_000;
 
 /** What playing on a device needs of the player. */
 export interface RemoteOutputHost extends OutputEvents {
   /** The tracks after this one, in the order they play: a few is enough. */
   upcoming(): Track[];
+  /** The whole playlist in the order it plays, and where the track is in it. */
+  playlist(): { name?: string; tracks: Track[]; index: number } | undefined;
   /** The JSMusicDB app that played took the music over: this one lets go. */
   takenOver(): void;
 }
+
+/** A playlist as sent, to tell whether it changed. */
+const playlistKey = (playlist: PlaybackHandoverPlaylist | undefined) =>
+  playlist
+    ? `${playlist.name ?? ''}\n${playlist.index}\n${playlist.trackIds.join('\n')}`
+    : '';
 
 /** Whether a device can play this track: dropped files are not on the server. */
 export const playsOnTarget = (track: Track | null | undefined) =>
@@ -132,6 +143,8 @@ export class RemoteOutput implements PlayerOutput {
   private endedMedia?: string;
   /** The keys of the tracks the server plays after this one. */
   private queue: string[] = [];
+  /** The playlist the JSMusicDB app that plays has, as sent: its ids and index. */
+  private sentPlaylist = '';
   /** What the device said of a track the player has not moved to yet. */
   private ahead?: StateData;
   /** Counts up with each load: an older one's answer is late. */
@@ -188,6 +201,7 @@ export class RemoteOutput implements PlayerOutput {
     this.setPosition(position * 1000);
     this.host.loadStart();
     const next = this.nextItems();
+    const playlist = this.handoverPlaylist();
     const { loadPlaybackMedia } =
       await import('../../api/node-mp3stream/playback');
     try {
@@ -199,11 +213,13 @@ export class RemoteOutput implements PlayerOutput {
           positionMs: Math.round(position * 1000),
           autoplay: !paused,
           next,
+          ...(playlist && { playlist }),
         },
       );
       if (generation !== this.generation) return 'superseded';
       this.mediaId = loaded.mediaId;
       this.queue = next.map(item => item.metadata.id);
+      this.sentPlaylist = playlistKey(playlist);
       this.onState({
         transport: loaded.state,
         mediaId: loaded.mediaId,
@@ -461,24 +477,56 @@ export class RemoteOutput implements PlayerOutput {
     return next;
   }
 
+  /**
+   * The whole playlist, for a JSMusicDB app: it plays on through it by
+   * itself. Dropped files are left out, which it can't play; a playlist past
+   * the limit is cut around the track.
+   */
+  private handoverPlaylist(): PlaybackHandoverPlaylist | undefined {
+    if (this.target.type !== 'jsmusicdb') return undefined;
+    const playlist = this.host.playlist();
+    const track = playlist?.tracks[playlist.index];
+    if (!playlist || !playsOnTarget(track)) return undefined;
+    const trackIds: string[] = [];
+    let index = 0;
+    playlist.tracks.forEach((other, at) => {
+      if (at === playlist.index) index = trackIds.length;
+      if (playsOnTarget(other)) trackIds.push(this.keyOf(other));
+    });
+    const start = Math.max(
+      0,
+      Math.min(index - PLAYLIST_LIMIT / 2, trackIds.length - PLAYLIST_LIMIT),
+    );
+    return {
+      ...(playlist.name && { name: playlist.name.slice(0, 200) }),
+      trackIds: trackIds.slice(start, start + PLAYLIST_LIMIT),
+      index: index - start,
+    };
+  }
+
   private async sendNext() {
     if (!this.mediaId || this.endedMedia) return;
     const next = this.nextItems();
     const keys = next.map(item => item.metadata.id);
-    if (keys.join('\n') === this.queue.join('\n')) return;
+    const playlist = this.handoverPlaylist();
+    const sent = playlistKey(playlist);
+    if (keys.join('\n') === this.queue.join('\n') && sent === this.sentPlaylist)
+      return;
     this.queue = keys;
+    this.sentPlaylist = sent;
     const server = await getServer();
     if (!server) return;
     const { setPlaybackNext } =
       await import('../../api/node-mp3stream/playback');
     try {
-      await setPlaybackNext(server, this.target.id, next);
+      await setPlaybackNext(server, this.target.id, next, playlist);
     } catch (error) {
       console.warn(
         `Unable to send the next tracks to ${this.target.name}:`,
         error,
       );
       this.queue = [];
+      this.sentPlaylist = '';
     }
   }
 

@@ -17,6 +17,11 @@ describe('the client name', () => {
     expect(clientNameHeaders()).toEqual({
       'X-Client-Name': 'Desktop%20%E2%80%93%20study',
     });
+    setClientName('Desktop', 'k1F3s9aQ');
+    expect(clientNameHeaders()).toEqual({
+      'X-Client-Name': 'Desktop',
+      'X-Client-Id': 'k1F3s9aQ',
+    });
   });
 
   it('goes with the calls to a device', async () => {
@@ -30,7 +35,7 @@ describe('the client name', () => {
     );
     const { sendPlaybackCommand, seekPlaybackTarget } =
       await import('./playback');
-    setClientName('Android phone');
+    setClientName('Android phone', 'p7');
     await sendPlaybackCommand('https://music.example', 'jsmusicdb:k1', 'play');
     await seekPlaybackTarget('https://music.example', 'jsmusicdb:k1', 1000);
     setClientName(undefined);
@@ -38,5 +43,8 @@ describe('the client name', () => {
     expect(
       requests.map(request => request.headers.get('X-Client-Name')),
     ).toEqual(['Android%20phone', 'Android%20phone', null]);
+    expect(requests.map(request => request.headers.get('X-Client-Id'))).toEqual(
+      ['p7', 'p7', null],
+    );
   });
 });

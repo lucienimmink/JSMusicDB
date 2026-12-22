@@ -33,6 +33,24 @@ describe('targetChoices', () => {
       .map(choice => choice.icon);
     expect(icons).toEqual([castIcon, computerIcon, phoneIcon]);
   });
+
+  it("can't pick the device that plays on this one", () => {
+    const phone = {
+      id: 'jsmusicdb:p7',
+      name: 'Phone',
+      type: 'jsmusicdb',
+      kind: 'phone',
+      available: true,
+    };
+    const service = {
+      targets: [phone],
+      selected: undefined,
+      controllerId: 'jsmusicdb:p7',
+    } as never;
+    expect(targetChoices(service, file('a.flac'))[1].reason).toBe(
+      'Plays on this device',
+    );
+  });
 });
 
 describe('cannotPlay', () => {

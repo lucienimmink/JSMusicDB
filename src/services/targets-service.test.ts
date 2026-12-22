@@ -75,6 +75,18 @@ describe('TargetsService', () => {
     expect(tab.targets.map(t => t.name)).toEqual(['TV']);
   });
 
+  it('knows the device that plays on this one, and says when it changes', () => {
+    const service = new TargetsService();
+    const changes = vi.fn();
+    service.on('targets-change', changes);
+    service.setController('jsmusicdb:p7');
+    service.setController('jsmusicdb:p7');
+    expect(service.controllerId).toBe('jsmusicdb:p7');
+    service.setController(undefined);
+    expect(service.controllerId).toBeUndefined();
+    expect(changes).toHaveBeenCalledTimes(2);
+  });
+
   it('remembers the chosen device, and says when it goes away', async () => {
     stored.clear();
     const service = new TargetsService();
