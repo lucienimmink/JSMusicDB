@@ -91,4 +91,22 @@ describe('loading the collection', () => {
       code: 'server-too-old',
     });
   });
+
+  it('finds the collection a first scan wrote, after none at startup', async () => {
+    let scanned = false;
+    serve(() =>
+      scanned
+        ? Response.json(format2)
+        : new Response('Not found', { status: 404 }),
+    );
+    vi.resetModules();
+    signedIn = true;
+    const module = await import('./index');
+
+    await expect(module.default).rejects.toMatchObject({ code: 'not-found' });
+    scanned = true;
+    await module.updateAndRefresh();
+    const mdb = await module.default;
+    expect(mdb.getTrackById('0123456789abcdef').title).toBe('Bleak');
+  });
 });

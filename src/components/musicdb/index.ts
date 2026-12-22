@@ -173,14 +173,24 @@ const fetchCollection = async (server: string) => {
 /**
  * The collection, once loaded. Without a server it waits for the first
  * sign-in to call loadCollection(), instead of failing.
+ *
+ * A live binding: a load that failed (no collection before the first scan)
+ * is replaced by the next one that succeeds, so the views find it then.
  */
 const {
-  promise: musicdb,
-  resolve: resolveMusicDB,
+  promise: firstLoad,
+  resolve: resolveFirstLoad,
   reject: rejectMusicDB,
 } = Promise.withResolvers<MusicDB>();
 // a failure is handled where the collection is awaited, not here
-musicdb.catch(() => undefined);
+firstLoad.catch(() => undefined);
+let musicdb: Promise<MusicDB> = firstLoad;
+
+/** The collection is parsed: awaiting it, now or later, gives it. */
+const resolveMusicDB = (db: MusicDB) => {
+  resolveFirstLoad(db);
+  musicdb = Promise.resolve(db);
+};
 
 void getServer().then(async server => {
   if (!server) return;
@@ -217,9 +227,11 @@ export const updateAndRefresh = async () => {
     })
       .then((response: Response) => response.json())
       .then((data: SourceCollection | null) => {
-        if (data) parse(data);
+        if (!data) return;
+        parse(data);
+        resolveMusicDB(mdb);
       });
   }
 };
 
-export default musicdb;
+export { musicdb as default };

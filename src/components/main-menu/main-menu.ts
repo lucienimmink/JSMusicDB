@@ -18,7 +18,7 @@ import { sunIcon } from '../icons/sun';
 import { getSettingByName, type Theme } from '../../utils/settings';
 import { ToastEvent } from '../toast/toast-event';
 import { PopoverMenu } from './popover-menu';
-import { updateAndRefresh } from '../musicdb';
+import { getJwt, getRescan, getServer } from '../../utils/node-mp3stream';
 
 /** What Open files… offers: audio, playlist files, and covers to go with them. */
 const OPEN_ACCEPT = [
@@ -50,11 +50,10 @@ const PREFERENCES = [
 
 const MAC = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform ?? '');
 
-/** Refresh is not a menu item people know, so it says what it does. */
-const REFRESH_HINT =
-  'Load the collection from the server again, to see music it found since ' +
-  'JSMusicDB opened. To have the ' +
-  'server look for new files, use Rescan in Preferences › Library.';
+/** Rescan says what it does: the server scans, not this app. */
+const RESCAN_HINT =
+  'Let the server scan all music files again. The collection updates ' +
+  'once the scan is done.';
 
 /** The style switcher's choices. */
 const STYLES: { theme: Theme; label: string; icon: unknown }[] = [
@@ -183,17 +182,27 @@ export class MainMenu extends PopoverMenu {
     void this.settings.value?.set('theme', theme, this);
   }
 
-  /** Loads the collection from the server again, with a toast that says so. */
-  private _refresh() {
+  /**
+   * Lets the server scan the collection again, with a toast that says so;
+   * the header bar shows the scan, and the collection loads when it is done.
+   */
+  private _rescan() {
     this._close();
-    const work = updateAndRefresh().then(() => {
-      this.library.value?.refreshed();
-      return 'Collection refreshed';
-    });
+    if (this.library.value?.scanStatus) {
+      window.dispatchEvent(new ToastEvent('The collection is being scanned'));
+      return;
+    }
+    const work = Promise.all([getJwt(), getServer()]).then(
+      async ([jwt, server]) => {
+        if (!jwt || !server) throw new Error('not signed in');
+        await getRescan(server, jwt);
+        return 'Rescan started';
+      },
+    );
     window.dispatchEvent(
-      new ToastEvent('Refreshing collection…', {
+      new ToastEvent('Starting rescan…', {
         pending: work,
-        failure: 'The collection could not be refreshed',
+        failure: 'The collection could not be rescanned',
       }),
     );
   }
@@ -295,11 +304,11 @@ export class MainMenu extends PopoverMenu {
           `Shift+${ctrl}+O`,
         )}
         ${this._item(
-          'Refresh Collection',
-          () => this._refresh(),
+          'Rescan Collection',
+          () => this._rescan(),
           undefined,
           false,
-          REFRESH_HINT,
+          RESCAN_HINT,
         )}
         <div role="separator"></div>
         <div role="group" aria-labelledby="preferences-label">

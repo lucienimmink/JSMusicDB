@@ -2,20 +2,31 @@
 import { ContextProvider } from '@lit/context';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  libraryContext,
   navigationContext,
   settingsContext,
   updateContext,
 } from '../../services/contexts';
+import { LibraryService } from '../../services/library-service';
 import { NavigationService } from '../../services/navigation-service';
 import { SettingsService } from '../../services/settings-service';
 import { UpdateService } from '../../services/update-service';
+import { ToastEvent } from '../toast/toast-event';
 import './main-menu';
 
 vi.mock('../../utils/settings', () => ({
   getSettingByName: async () => 'system',
 }));
-// the collection is not loaded here: Refresh only asks for it again
-vi.mock('../musicdb', () => ({ updateAndRefresh: vi.fn(async () => {}) }));
+// Rescan only asks the server to scan
+const rescan = vi.fn(async (server: string, jwt: string) => {
+  void server;
+  void jwt;
+});
+vi.mock('../../utils/node-mp3stream', () => ({
+  getJwt: async () => 'jwt',
+  getServer: async () => 'https://music.example',
+  getRescan: (server: string, jwt: string) => rescan(server, jwt),
+}));
 import type { MainMenu } from './main-menu';
 
 class TestRoot extends HTMLElement {}
@@ -35,11 +46,13 @@ const mount = async () => {
     context: settingsContext,
     initialValue: settings,
   });
+  const library = new LibraryService();
+  new ContextProvider(root, { context: libraryContext, initialValue: library });
   document.body.append(root);
   const menu = document.createElement('main-menu') as MainMenu;
   root.attachShadow({ mode: 'open' }).append(menu);
   await menu.updateComplete;
-  return { menu, navigation, updates, settings };
+  return { menu, navigation, updates, settings, library };
 };
 
 describe('<main-menu>', () => {
@@ -58,7 +71,7 @@ describe('<main-menu>', () => {
     expect(labels(menu)).toEqual([
       'Open Files…',
       'Open Folder…',
-      'Refresh Collection',
+      'Rescan Collection',
       'Accounts',
       'Playback',
       'Appearance',
@@ -89,6 +102,27 @@ describe('<main-menu>', () => {
       { dialog: 'shortcuts', page: undefined },
       { dialog: 'about', page: undefined },
     ]);
+  });
+
+  it('lets the server rescan, unless it scans already', async () => {
+    const { menu, library } = await mount();
+    const toasts: string[] = [];
+    const onToast = (e: Event) => toasts.push((e as ToastEvent).title);
+    window.addEventListener(ToastEvent.eventName, onToast);
+    const item = () => items(menu)[2];
+
+    item().click();
+    await vi.waitFor(() =>
+      expect(rescan).toHaveBeenCalledWith('https://music.example', 'jwt'),
+    );
+    expect(toasts).toEqual(['Starting rescan…']);
+
+    rescan.mockClear();
+    library.scanProgress('scanning');
+    item().click();
+    expect(rescan).not.toHaveBeenCalled();
+    expect(toasts.at(-1)).toBe('The collection is being scanned');
+    window.removeEventListener(ToastEvent.eventName, onToast);
   });
 
   it('switches the style, and follows it when it changes elsewhere', async () => {

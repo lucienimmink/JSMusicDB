@@ -42,8 +42,7 @@ interface Statistics {
  * Preferences › Library › Collection: its statistics, as a row with the
  * size of the collection that opens all of them on a sub-page; Rescan,
  * which lets the server scan all music files again; and a lookup of the
- * MusicBrainz IDs artists and albums miss. Refreshing the collection is in
- * the main menu.
+ * MusicBrainz IDs artists and albums miss. Rescan is in the main menu too.
  */
 @customElement('collection-preferences')
 export class CollectionPreferences extends LitElement {

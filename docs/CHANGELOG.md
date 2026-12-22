@@ -14,6 +14,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   has seen how fast the scan goes. The MusicBrainz lookup and uploads show
   it too.
 
+### Changed
+
+- _Rescan Collection_ in the main menu takes the place of _Refresh
+  Collection_: the collection now loads by itself once a scan is done.
+  Rescan stays in Preferences › Library.
+
+### Fixed
+
+- After the first scan of a new collection, it showed up only once the
+  page was reloaded.
+
 ## [5.0.0] - 2026-12-22
 
 A major release: **update node-mp3stream to 7.0.0 first.** JSMusicDB now reads
