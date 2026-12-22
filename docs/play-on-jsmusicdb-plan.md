@@ -18,7 +18,7 @@ account, and the server already has an event stream to each of them.
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | What it is            | Another kind of **target**, `jsmusicdb`, next to `cast` and `dlna`: another JSMusicDB window that is signed in to the same server. Play on lists it with the devices.                                                                                                                                                                                                                                                              |
 | Who sees it           | **The same account only.** Unlike a TV, a JSMusicDB window belongs to whoever signed in there: another account neither sees it nor controls it.                                                                                                                                                                                                                                                                                    |
-| Which windows         | **The installed app only**, when it allows it: Preferences › Playback › _Play here from other devices_, on by default. A browser tab is never a target (the setting isn't there), so open tabs don't become devices; it can still control one. A window never lists itself.                                                                                                                                                        |
+| Which windows         | **The installed app only**, on both sides. A window takes part when it runs as an app (`display-mode` standalone, minimal-ui or window-controls-overlay) and allows it: Preferences › Playback › _Play here from other devices_, on by default. A browser tab is left out: it doesn't become a device, and its Play on doesn't list app windows (TVs and speakers stay). A window never lists itself.                              |
 | Its name              | **_This device's name_** in the same place, by default from the browser and system, such as _Chrome on Linux_ or _Android phone_, and a kind (computer or phone) for its icon.                                                                                                                                                                                                                                                     |
 | How it plays          | **As a renderer, through the server.** node-mp3stream gets a `ClientRenderer`: its commands go to that window over the event stream, and the window answers and reports its state over HTTP. The session, the upcoming tracks, the play log and the events stay as they are, for all targets.                                                                                                                                      |
 | What the window plays | **The track, from the collection.** It looks the track up by id in its own copy of the collection (same server, same collection), and plays it through its own player: Now playing, the album art, ReplayGain, its equalizer and balance, its visualizers.                                                                                                                                                                         |
@@ -42,7 +42,7 @@ phone (controller)                 node-mp3stream                     desktop ap
 ```
 
 1. A window that allows it opens its event stream with its **client id**
-   (`?clientId=k1`, a random id kept in IndexedDB) and says who it is:
+   (`/stream?clientId=k1`, a random id kept in IndexedDB) and says who it is:
    `PUT /api/playback/clients/k1` with its name, kind and the formats its
    browser plays (`canPlayType`).
 2. The server adds the target `jsmusicdb:k1` and tells that account's
@@ -63,7 +63,7 @@ phone (controller)                 node-mp3stream                     desktop ap
 
 - `PlaybackTargetType`: adds `jsmusicdb`. `PlaybackTarget` gets `kind`
   (`computer` or `phone`), for the icon; left out for other types.
-- `GET /api/events?clientId=…`: ties the stream to a window.
+- `GET /stream?clientId=…`: ties the stream to a window.
 - `PUT /api/playback/clients/{clientId}`: `{ name, kind, formats }`, from a
   window that allows being controlled; `DELETE` when it stops allowing it.
   Only for a client id with an open stream of the same account.
@@ -103,9 +103,9 @@ load).
 ### Being a target
 
 - `ReceiverService` (`src/services/receiver-service.ts`): the client id, the
-  name and kind (every window has them, a tab too), the setting (installed
-  app only); registers when the event stream is open and
-  the setting is on; takes `playback.command` events from the header's
+  name and kind, the setting; only in the installed app (a tab does
+  nothing of this); registers when the event stream is open and the
+  setting is on; takes `playback.command` events from the header's
   stream.
 - A command plays through the player as a playlist of its own type
   (`remote`): the track from the collection, the upcoming ones as the
@@ -122,20 +122,19 @@ load).
 - Autoplay: a window the user hasn't touched may not start sound. The
   installed app on a computer usually may; where the browser refuses, the
   window reports `AUTOPLAY_BLOCKED`, and the controller says _Click in
-  JSMusicDB on Desktop once to allow sound there_. To try first, on Chrome,
-  Firefox and Safari.
+  JSMusicDB on Desktop once to allow sound there_.
 
 ### Preferences
 
 Preferences › Playback, a group _Play on_, in the installed app only: _Play
 here from other devices_ (on by default) and _This device's name_. A tab
-has a name too, from the browser and system, for the pill on the window it
-controls.
+shows neither.
 
 ### Controlling one
 
 - `TargetsService` lists `jsmusicdb` targets with the rest, without the
-  window's own client id.
+  window's own client id, and only in the installed app: a tab leaves them
+  out.
 - Play on shows a computer or a phone icon by the target's `kind`, and the
   same reasons for what it can't play.
 - `RemoteOutput` sends `X-Client-Name` with its calls, and lets go on
@@ -143,16 +142,17 @@ controls.
 
 ## Order of work
 
-1. **Spike**: an event stream with a client id, a command to one window, the
-   window playing a track it didn't start (autoplay on Chrome, Firefox,
-   Safari; installed app and tab).
-2. **Spec 8.2.0**.
-3. **node-mp3stream**: client ids on the event stream, the registry,
+1. **Spec 8.2.0**: done: `ClientId`, `ClientKind`,
+   `PlaybackClientRegistration`, `PlaybackClientReport`,
+   `PlaybackCommandEventData` (`load` carries `mediaPath`, `trackId`,
+   `segment`, `next` ids, `positionMs`, `autoplay`), `reason` on
+   `PlaybackStateEventData`, the errors `AUTOPLAY_BLOCKED` and `TAKEN_OVER`.
+2. **node-mp3stream**: client ids on the event stream, the registry,
    `ClientRenderer`, the account check, tests with a fake window.
-4. **JSMusicDB, being a target**: `ReceiverService`, the `remote` playlist,
+3. **JSMusicDB, being a target**: `ReceiverService`, the `remote` playlist,
    reports, the settings.
-5. **JSMusicDB, controlling one**: the list, the icon, the autoplay message.
-6. **Later**: preloading the next track (gapless), handing over the whole
+4. **JSMusicDB, controlling one**: the list, the icon, the autoplay message.
+5. **Later**: preloading the next track (gapless), handing over the whole
    playlist instead of the next three.
 
 ## Tests
@@ -165,7 +165,7 @@ controls.
   command playing through the player, reports, no scrobble, taking over
   with the × and by playing something else; the controller letting go;
   the pill and the ×; the setting only in the installed app; Play on
-  without itself.
+  without itself, and without app windows in a tab.
 
 ## Documentation
 
