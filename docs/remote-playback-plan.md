@@ -7,7 +7,8 @@ JSMusicDB plays on them with Play on. Cast works end to end on a Google TV
 Streamer: JSMusicDB, node-mp3stream and the TV, with the controls; DLNA is
 tested against fake renderers only. Covers the API spec
 (node-mp3stream-openapi-spec), node-mp3stream and JSMusicDB. Builds on the
-remote-playback design that spec 7.0.0 already has.
+remote-playback design that spec 7.0.0 already has. Next: a custom Cast
+receiver.
 
 ## Why
 
@@ -28,7 +29,7 @@ the file straight from node-mp3stream.
 | Who talks to the device          | **node-mp3stream**, as the spec has it. It is on the same network as the devices and runs all the time; a browser can't do SSDP or mDNS, and the Cast Web Sender SDK only works in Chrome.                                                                          |
 | Who owns the queue               | **JSMusicDB** decides what plays (order, shuffle, previous, next), as the spec has it. It hands the server **the next tracks** as well, so the music goes on while the phone is locked or the tab sleeps (see [Keeping the music going](#keeping-the-music-going)). |
 | Who scrobbles                    | **JSMusicDB**, as now: the Last.fm and ListenBrainz keys stay in the browser. The server keeps a log of what the device played, so plays made while the app slept are scrobbled when it comes back.                                                                 |
-| Cast receiver                    | Google's **Default Media Receiver** first: nothing to register or host, and the spike showed it plays plain-HTTP media from the LAN. A custom receiver, hosted with the site, can come later for ReplayGain and the equalizer.                                      |
+| Cast receiver                    | Google's **Default Media Receiver** first: nothing to register or host, and the spike showed it plays plain-HTTP media from the LAN. A custom receiver, hosted with the site, can come later for a screen that looks like JSMusicDB.                                |
 | ReplayGain on a device           | **Not applied** in the first version: the spec says renderer volume must not be used for it, and the device fetches the original file. The custom Cast receiver can apply it later.                                                                                 |
 | Transcoding                      | **None** in the first version. A file the device can't play fails with `UNSUPPORTED_MEDIA`, before it is sent, where the device says what it plays.                                                                                                                 |
 | Who may control a target         | **Everyone signed in**: a target is a device in the house, not an account's. Anyone can pause, skip or take over what another account started.                                                                                                                      |
@@ -278,6 +279,102 @@ audio, and a target leaves the phone silent. So while a target plays,
   on this device, so a plugin can say where the music plays, and the
   `target-change` event when that changes.
 
+## Custom Cast receiver
+
+The Default Media Receiver shows the album art and the track's names on a
+plain screen, and plays the file as it is. A receiver of our own makes the TV
+look like JSMusicDB. ReplayGain can follow, as a nice to have. The equalizer
+and the balance stay on this device only: a TV or speaker is set up for its
+room already. DLNA devices stay as they are: a renderer has no page to run
+our code.
+
+### What it is
+
+- A Cast Web Receiver page (the Cast Application Framework, CAF, Web Receiver
+  SDK v3), hosted with the site at `https://www.jsmusicdb.com/cast/`. Its
+  source lives in JSMusicDB (`site-src/cast/`) and `pnpm site:build` builds
+  it with the site. It is open source like the rest; anyone can read what
+  runs on their TV.
+- Registered once as a **Custom Receiver** in the Google Cast SDK Developer
+  Console (a one-time US$5 fee), which gives it an **app ID**. Until the app
+  is published it runs only on devices registered there by serial number;
+  once published, on every Cast device, so every JSMusicDB user can use the
+  same app ID.
+- node-mp3stream launches that app ID instead of `CC1AD845`: a
+  `CAST_APP_ID` setting. Its default stays the Default Media Receiver until
+  the receiver is published; then the default becomes the JSMusicDB receiver.
+  If a launch fails (the app is not available to that device), the session
+  falls back to the Default Media Receiver, so playback never depends on it.
+- The rest stays as it is: node-mp3stream still sends `LOAD`, `PLAY`,
+  `PAUSE`, `SEEK` and `STOP` on the media namespace, and the CAF
+  `PlayerManager` on the receiver handles them as the Default Media Receiver
+  does. node-mp3stream's session, play log and upcoming tracks don't change.
+
+### The screen
+
+- A blurred, darkened copy of the album art as the backdrop, the art large,
+  then the title, artist, album and year, the progress with the time, and
+  the next track. Colours and type from the app's design, the accent from
+  the art.
+- Paused: the screen dims and says so. Idle (launched, nothing loaded): the
+  JSMusicDB logo.
+- Album without art: the backdrop falls back to the accent colour and the
+  app's placeholder.
+- Made for a TV: large type, safe margins (5% on each side), nothing that
+  needs a remote; burn-in kept in check by moving the content slightly every
+  few minutes while paused.
+
+### The sound
+
+The receiver plays the file as it is, as the Default Media Receiver does: no
+equalizer and no balance on a device.
+
+**ReplayGain**, a nice to have, after the screen:
+
+- JSMusicDB already works out the gain for each track (album gain for an
+  album playlist, else track gain, −11 dB untagged). It would send that number
+  with each track (`gainDb` on the queue item, in a minor spec version), and
+  node-mp3stream would pass it in `LOAD`'s `customData`, also for the tracks
+  it starts by itself. The Default Media Receiver ignores `customData`.
+- The receiver plays through its own `<audio crossorigin="anonymous">`
+  (`PlayerManager.setMediaElement`) and applies the gain with a Web Audio gain
+  node, never with the device's volume, as the spec requires.
+- Web Audio only hears media from another origin when the response allows
+  it. node-mp3stream already sends `Access-Control-Allow-Origin: *` and
+  answers Chrome's private-network preflight
+  (`Access-Control-Allow-Private-Network`). Whether the receiver, on a public
+  HTTPS origin, may read media from a private address this way is the one
+  risk; the spike checks it. If it may not, there is no ReplayGain on Cast,
+  and the screen is unaffected.
+
+### Spike first
+
+Before building it, one page answers what could stop it:
+
+1. Does a custom receiver play `http://` media from the LAN, as the Default
+   Media Receiver does?
+2. For ReplayGain later: does Web Audio hear that media (a level meter on
+   screen moves), with `crossorigin="anonymous"` and node-mp3stream's CORS
+   answers?
+3. Does seeking in a long file work (the open question from the Cast step)?
+
+The spike page goes to `https://www.jsmusicdb.com/cast-spike/`, registered
+as a second, unpublished Custom Receiver, and is launched from a Node script
+as the first spike was. It is removed afterwards.
+
+### What it needs from you
+
+- A Google account in the [Google Cast SDK Developer
+  Console](https://cast.google.com/publish), and the US$5 fee.
+- Two Custom Receivers there: _JSMusicDB_ (URL `…/cast/`) and _JSMusicDB
+  spike_ (`…/cast-spike/`). Each gives an app ID.
+- The Google TV Streamer added as a test device by its serial number
+  (Settings › System › About on the TV). It takes about 15 minutes, and the TV
+  must restart before it loads unpublished receivers.
+- Deploying the site, which puts the pages on www.jsmusicdb.com. The deploy
+  script copies folders as hashed asset folders today, so a page in a sub
+  folder needs a change there first.
+
 ## Order of work
 
 1. **Spec 8.0.0**: the changes above. Done. (The Cast-over-HTTP spike, which
@@ -314,9 +411,16 @@ audio, and a target leaves the phone silent. So while a target plays,
    behind the track's names, DLNA gets it as `upnp:albumArtURI`. An album
    without cached art plays without it. Still to do: seeking in a long file
    on a real device.
-6. **Later**: a custom Cast receiver with ReplayGain and the equalizer
-   (needs a Cast app ID, registered once); gapless; transcoding for formats a
-   device can't play.
+6. **Custom Cast receiver** (see [Custom Cast
+   receiver](#custom-cast-receiver)):
+   1. Register the app IDs and the test device (you); the spike page and the
+      deploy script's sub folders; run the spike.
+   2. The receiver's screen, and `CAST_APP_ID` with the fall back to the
+      Default Media Receiver in node-mp3stream.
+   3. Publish the receiver, and make it node-mp3stream's default.
+   4. Nice to have: ReplayGain on the receiver (`gainDb` on the queue item,
+      a minor spec version), if the spike's level meter moved.
+7. **Later**: gapless; transcoding for formats a device can't play.
 
 node-mp3stream 8.0.0 and JSMusicDB 5.x (minor: nothing breaks for those who
 don't use it) are released together; JSMusicDB shows **Play on** only when the
@@ -348,4 +452,6 @@ server answers `GET /targets` with something other than `501`.
 
 ## Open questions
 
-None at the moment. Cast over HTTP was answered by the spike.
+- For ReplayGain on Cast: can a custom receiver's Web Audio hear media from
+  the LAN (CORS and private network access from a public HTTPS page)? The
+  receiver spike answers it. Cast over HTTP was answered by the first spike.
