@@ -26,7 +26,7 @@ const plugin = (id: string) => ({
     name: id,
     version: '1.0.0',
     description: '',
-    jsmusicdb: '^4.7',
+    jsmusicdb: '^4.7 || ^5.0',
     entry: 'index.js',
     contributes: { nowPlayingOverlays: [{ id: 'over', title: `Show ${id}` }] },
   },

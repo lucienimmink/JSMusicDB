@@ -32,7 +32,7 @@ const manifest: PluginManifest = {
   name: 'About',
   version: '1.0.0',
   description: 'Tells about artists and albums',
-  jsmusicdb: '^4.7',
+  jsmusicdb: '^4.7 || ^5.0',
   entry: 'index.js',
   contributes: {
     artistActions: [{ id: 'bio', title: 'Biography' }],

@@ -26,7 +26,7 @@ const manifest = (id: string): PluginManifest => ({
   name: id,
   version: '1.0.0',
   description: 'Holds scrobbles back',
-  jsmusicdb: '^4.7',
+  jsmusicdb: '^4.7 || ^5.0',
   entry: 'index.js',
   contributes: {
     settings: [

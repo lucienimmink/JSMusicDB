@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The scan progress popover in the header bar says how long the update of
+  your collection will still take, such as _About 3 minutes left_, once it
+  has seen how fast the scan goes. The MusicBrainz lookup and uploads show
+  it too.
+
 ## [5.0.0] - 2026-12-22
 
 A major release: **update node-mp3stream to 7.0.0 first.** JSMusicDB now reads

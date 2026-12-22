@@ -70,7 +70,7 @@ const entry = {
       name: 'Demo',
       version: '1.0.0',
       description: 'A demo',
-      jsmusicdb: '^4.6',
+      jsmusicdb: '^4.6 || ^5.0',
       entry: 'index.js',
       contributes: {
         pages: [{ path: '/', title: 'Demo' }],

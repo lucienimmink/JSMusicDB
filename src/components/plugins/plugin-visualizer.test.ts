@@ -25,7 +25,7 @@ const manifest = (id: string) => ({
   name: `The ${id} plugin`,
   version: '1.0.0',
   description: '',
-  jsmusicdb: '^4.7',
+  jsmusicdb: '^4.7 || ^5.0',
   entry: 'index.js',
   contributes: { nowPlayingVisualizers: [{ id: 'vis', title: 'Waves' }] },
 });

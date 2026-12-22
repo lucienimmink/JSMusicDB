@@ -22,7 +22,7 @@ const plugin = (enabled: boolean) => ({
     name: 'Scrobbles',
     version: '1.0.0',
     description: 'Saved scrobbles',
-    jsmusicdb: '^4.7',
+    jsmusicdb: '^4.7 || ^5.0',
     entry: 'index.js',
     contributes: { pages: [{ path: '/saved', title: 'Saved scrobbles' }] },
   },

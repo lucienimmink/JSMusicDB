@@ -35,7 +35,7 @@ const render = async (route: string) => {
               name: 'History',
               version: '1.0.0',
               description: 'What you listened to',
-              jsmusicdb: '^4.7',
+              jsmusicdb: '^4.7 || ^5.0',
               entry: 'index.js',
               contributes: {
                 pages: [

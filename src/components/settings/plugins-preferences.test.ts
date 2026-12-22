@@ -29,7 +29,7 @@ const render = async (list: PluginList | null) => {
       name: 'Starter',
       version: '1.0.0',
       description: 'An example',
-      jsmusicdb: '^4.7',
+      jsmusicdb: '^4.7 || ^5.0',
       entry: 'index.js',
     },
     enabled: false,
@@ -62,7 +62,7 @@ const starter = (enabled = true) => ({
     name: 'Starter',
     version: '1.0.0',
     description: 'An example',
-    jsmusicdb: '^4.7',
+    jsmusicdb: '^4.7 || ^5.0',
     entry: 'index.js',
     contributes: {
       settings: [

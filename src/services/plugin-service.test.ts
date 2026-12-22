@@ -28,7 +28,7 @@ const manifest = (
   name: id,
   version: '1.0.0',
   description: `The ${id} plugin`,
-  jsmusicdb: '^4.6',
+  jsmusicdb: '^4.6 || ^5.0',
   entry: 'index.js',
   ...extra,
 });

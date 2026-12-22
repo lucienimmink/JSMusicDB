@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import './scan-progress';
 import type { ScanProgress } from './scan-progress';
 
@@ -39,5 +39,35 @@ describe('<scan-progress>', () => {
       'Updating your collection',
     );
     element.remove();
+  });
+
+  describe('the time left', () => {
+    afterEach(() => vi.useRealTimers());
+
+    const estimate = (element: ScanProgress) =>
+      element.shadowRoot!.querySelector('.estimate')?.textContent ?? null;
+
+    it('shows once the pace is known, and starts over on a new run', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(0);
+      const element = await mount(40);
+      expect(estimate(element)).toBeNull();
+
+      vi.setSystemTime(60_000);
+      element.progress = 50;
+      await element.updateComplete;
+      expect(estimate(element)).toBe('About 5 minutes left');
+
+      // the next run starts from 0%: no pace yet
+      vi.setSystemTime(120_000);
+      element.progress = 2;
+      await element.updateComplete;
+      expect(estimate(element)).toBeNull();
+
+      element.progress = undefined;
+      await element.updateComplete;
+      expect(estimate(element)).toBeNull();
+      element.remove();
+    });
   });
 });
