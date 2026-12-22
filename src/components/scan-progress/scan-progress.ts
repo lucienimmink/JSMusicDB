@@ -1,8 +1,13 @@
-import { css, html, nothing } from 'lit';
-import { customElement, property } from 'lit/decorators.js';
+import { css, html, nothing, type PropertyValues } from 'lit';
+import { customElement, property, state } from 'lit/decorators.js';
 import mainMenu from '../../styles/main-menu';
 import { PopoverMenu } from '../main-menu/popover-menu';
 import '../loading-indicator/loading-indicator';
+import {
+  estimateRemaining,
+  formatRemaining,
+  type ProgressSample,
+} from './estimate';
 
 /**
  * The collection updating on the server, as GNOME Files shows a running
@@ -21,6 +26,11 @@ export class ScanProgress extends PopoverMenu {
   /** The popover's text below the title; by default the scan's. */
   @property()
   detail: string | undefined;
+  /** How long it will still take, at the pace so far; undefined until known. */
+  @state()
+  private remaining: number | undefined;
+  /** The first percentage seen, which the pace is measured from. */
+  private first: ProgressSample | undefined;
 
   static styles = [
     mainMenu,
@@ -66,10 +76,15 @@ export class ScanProgress extends PopoverMenu {
         margin: 0;
         font-weight: 700;
       }
-      .subtitle {
+      .subtitle,
+      .estimate {
         margin: 0.25rem 0 0.75rem;
         font-size: 0.875rem;
         opacity: var(--dim-opacity);
+      }
+      .estimate {
+        margin: 0.5rem 0 0;
+        font-variant-numeric: tabular-nums;
       }
       /* GtkProgressBar: a thin accent bar on a faint track */
       progress {
@@ -97,6 +112,21 @@ export class ScanProgress extends PopoverMenu {
       }
     `,
   ];
+
+  protected willUpdate(changed: PropertyValues<this>) {
+    if (!changed.has('progress')) return;
+    if (!this.known) {
+      this.first = undefined;
+      this.remaining = undefined;
+      return;
+    }
+    const sample = { progress: this.progress!, at: Date.now() };
+    // a new run, or the first percentage: measure the pace from here
+    if (!this.first || sample.progress < this.first.progress) {
+      this.first = sample;
+    }
+    this.remaining = estimateRemaining(this.first, sample);
+  }
 
   private get known() {
     return typeof this.progress === 'number' && !Number.isNaN(this.progress);
@@ -163,6 +193,11 @@ export class ScanProgress extends PopoverMenu {
           value=${this.known ? (this.progress ?? 0) : nothing}
           aria-labelledby="scan-title"
         ></progress>
+        ${
+          this.remaining === undefined
+            ? nothing
+            : html`<p class="estimate">${formatRemaining(this.remaining)}</p>`
+        }
       </div>
     `;
   }

@@ -49,7 +49,7 @@ does the same for any plugin folder, into `dist-plugins/`. Allowed files are `.j
   "description": "What it does, in a sentence.",
   "author": "Jane Doe",
   "homepage": "https://example.com/starter",
-  "jsmusicdb": "^4.7",
+  "jsmusicdb": "^4.7 || ^5.0",
   "entry": "index.js",
   "icon": "icon.svg",
   "permissions": ["library:read", "playback:control"],
@@ -76,10 +76,12 @@ does the same for any plugin folder, into `dist-plugins/`. Allowed files are `.j
   routes (`/plugins/{id}/…`), its custom element names and its storage.
 - `version`: a semantic version. Upload a new version to update a plugin.
 - `jsmusicdb`: the versions of JSMusicDB the plugin works with, such as
-  `^4.7`. The plugin API's version is always the app's own version (`4.17.0`
-  now), so name the release that added what the plugin uses. The app skips a
-  plugin whose range does not include its version and says so in
-  Preferences.
+  `^4.7 || ^5.0`. The plugin API's version is always the app's own version
+  (`5.0.0` now), so name the release that added what the plugin uses. The
+  app skips a plugin whose range does not include its version and says so in
+  Preferences. A range such as `^4.7` stops before 5.0.0: add `|| ^5.0` once
+  the plugin works with 5.0, which changed track ids and added track fields
+  (see [Playback](#playback-hostplayer)) but kept the rest of the API.
 - `entry`: the module the app imports.
 - `permissions`: what the plugin uses, shown in Preferences. Except for the
   equalizer's and `accounts:read`, they are **not enforced** yet; see [Trust](#trust).

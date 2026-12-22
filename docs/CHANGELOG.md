@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.0.0] - 2026-12-22
+
 A major release: **update node-mp3stream to 7.0.0 first.** JSMusicDB now reads
 the collection in its new format, `node-music.v2.json`, which only
 node-mp3stream 7.0.0 and later serve. With an older server, JSMusicDB says so
@@ -29,7 +31,8 @@ and asks you to update it.
 - Signing in needs node-mp3stream 7.0.0 or later.
 - Track ids are shorter. The current playlist, and ids saved by plugins, keep
   working: they are converted to the new ids.
-
+- Plugins load only when their `jsmusicdb` range includes 5.0.0: a plugin
+  made for `^4.x` needs an update that adds `|| ^5.0`.
 - On narrow screens, such as phones, the now playing page shows the previous
   and next track buttons on either side of play, instead of in its menu. The
   player bar has _Stop and close player_ in its menu, which leaves more room
@@ -1519,7 +1522,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v4.17.0...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.0.0...HEAD
+[5.0.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.17.0...v5.0.0
 [4.17.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.16.0...v4.17.0
 [4.16.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.15.1...v4.16.0
 [4.15.1]: https://github.com/lucienimmink/JSMusicDB/compare/v4.15.0...v4.15.1
