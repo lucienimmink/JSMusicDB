@@ -109,6 +109,19 @@ export interface PlayerEvents {
   progress: { position: number; duration: number };
   /** The playing track went to another position, in seconds. */
   seek: { position: number };
+  /**
+   * The music plays on another device now, or on this one again
+   * (`undefined`). Since API 5.1.
+   */
+  'target-change': { target: PluginTarget | undefined };
+}
+
+/** A device on the network that the music plays on: a TV, speaker, receiver. */
+export interface PluginTarget {
+  id: string;
+  /** As the device calls itself, such as "Living room". */
+  name: string;
+  type: 'dlna' | 'cast';
 }
 
 /** Listening, as on the app's own services. Returns a function to stop. */
@@ -127,6 +140,11 @@ export interface PluginPlayer {
    * not where the last `progress` was.
    */
   currentTime(): number;
+  /**
+   * The device the music plays on, or `undefined` when it plays on this one.
+   * Since API 5.1.
+   */
+  readonly target: PluginTarget | undefined;
   play(): void;
   pause(): void;
   togglePlayPause(): void;

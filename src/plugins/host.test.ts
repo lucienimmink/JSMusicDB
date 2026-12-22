@@ -29,6 +29,7 @@ vi.mock('../api/node-mp3stream/index.js', async importOriginal => ({
 const { createHost, toPluginTrack } = await import('./host');
 const { PluginService } = await import('../services/plugin-service');
 const { playerService } = await import('../services/player-service');
+const { targetsService } = await import('../services/targets-service');
 
 const track = (id: string, extra: Partial<Track> = {}) =>
   ({
@@ -321,6 +322,41 @@ describe('createHost', () => {
     controller.abort();
     playerService.publishSeek(50);
     expect(seeks).toEqual([40]);
+  });
+
+  it('says which device the music plays on, and when that changes', async () => {
+    const controller = new AbortController();
+    const host = await createHost(service(), entry, controller.signal);
+    const changes: unknown[] = [];
+    host.player.on('target-change', ({ target }) => changes.push(target));
+    expect(host.player.target).toBeUndefined();
+
+    const tv = {
+      id: 'cast:tv',
+      type: 'cast' as const,
+      name: 'Living room',
+      model: 'Google TV Streamer',
+      available: true,
+      capabilities: {
+        play: true,
+        pause: true,
+        stop: true,
+        seek: true,
+        volume: false,
+        mute: false,
+      },
+    };
+    targetsService.handle({ type: 'target-added', target: tv });
+    await targetsService.select('cast:tv');
+    const living = { id: 'cast:tv', name: 'Living room', type: 'cast' };
+    expect(host.player.target).toEqual(living);
+
+    await targetsService.select(undefined);
+    expect(host.player.target).toBeUndefined();
+    controller.abort();
+    await targetsService.select('cast:tv');
+    expect(changes).toEqual([living, undefined]);
+    await targetsService.select(undefined);
   });
 
   it('keeps each plugin in its own storage', async () => {

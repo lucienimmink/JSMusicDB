@@ -73,16 +73,25 @@ import type {
   PluginPageActions,
   ScrobbleService,
   SettingValue,
+  PluginTarget,
 } from './api.js';
+import type { PlaybackTarget } from '../api/node-mp3stream/playback';
 import { PLUGIN_API_VERSION } from './api.js';
 import * as lit from './lit-exports.js';
 import { toPluginAlbum, toPluginArtist, toPluginTrack } from './convert.js';
 import { sanitize } from './sanitize.js';
 import { createEqualizer } from './equalizer.js';
 import { telemetry } from '../services/telemetry';
+import { targetsService } from '../services/targets-service';
 
 const storage = () => createStore('jsmusicdb-plugin-storage', 'storage');
 const PROGRESS_INTERVAL = 1000;
+
+/** A device as plugins see it: a copy, without the server's details. */
+const toPluginTarget = (
+  target: PlaybackTarget | undefined,
+): PluginTarget | undefined =>
+  target && { id: target.id, name: target.name, type: target.type };
 
 // --- plain copies of the library's objects ---------------------------------
 
@@ -286,6 +295,12 @@ export async function createHost(
     ({ active }) => !active && setState('stopped'),
     options,
   );
+  targetsService.on(
+    'selected-change',
+    ({ target }) =>
+      emit(playback, 'target-change', { target: toPluginTarget(target) }),
+    options,
+  );
   playerService.on(
     'playlist-loaded',
     () => emit(playback, 'playlist-loaded', {}),
@@ -384,6 +399,9 @@ export async function createHost(
           ? toPluginTrack(playerService.currentTrack)
           : undefined,
       currentTime: () => playerService.currentTime ?? position,
+      get target() {
+        return toPluginTarget(targetsService.selected);
+      },
       play: () => state === 'paused' && playerService.togglePlayPause(),
       pause: () => state === 'playing' && playerService.togglePlayPause(),
       togglePlayPause: () => playerService.togglePlayPause(),

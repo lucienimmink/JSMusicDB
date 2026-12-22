@@ -220,8 +220,8 @@ change in behaviour.
 - Switching moves the current track at its position: stop here, load there
   at `positionMs`, and back.
 - While a target plays, the player bar says _Playing on Living Room TV_, the
-  equalizer, balance and visualizers are hidden, and the volume slider sets
-  the device's volume.
+  equalizer, balance and visualizers are hidden. The device's volume is left
+  to the device and its remote: the player has no volume slider.
 
 ### Keeping the music going
 
@@ -274,8 +274,9 @@ audio, and a target leaves the phone silent. So while a target plays,
   ones; plugins need no change.
 - Visualizers get no audio while a target plays; the host stops them, as when
   the music pauses.
-- Since API 5.x: `host.player.target`, `{ id, name, type }` or `undefined`
-  on this device, so a plugin can say where the music plays.
+- Since API 5.1: `host.player.target`, `{ id, name, type }` or `undefined`
+  on this device, so a plugin can say where the music plays, and the
+  `target-change` event when that changes.
 
 ## Order of work
 
@@ -294,9 +295,9 @@ audio, and a target leaves the phone silent. So while a target plays,
    the lock screen. Done: `RemoteOutput` and the silent loop in
    `remote-output.ts`, the devices in `TargetsService`, Play on in the player
    bar and on Now playing; the equalizer, balance and visualizers step aside
-   while a device plays. Still to do: `host.player.target` for plugins, the
-   device's volume (the player has no volume slider yet), and trying it with
-   a DLNA device; Safari on iOS may not start the silent loop, as it starts
+   while a device plays; plugins get `host.player.target` and
+   `target-change` (API 5.1). The device's volume is not controlled from the
+   app: left to the device. Still to do: trying it with a DLNA device; Safari on iOS may not start the silent loop, as it starts
    after the server answers rather than in the click.
 5. **node-mp3stream, Cast**: the Default Media Receiver over plain HTTP, as
    the spike did. Try seeking in a long file first. Done: `castv2.ts` (the
@@ -340,7 +341,7 @@ server answers `GET /targets` with something other than `501`.
 
 - node-mp3stream README: remote playback, the variables, Docker with host
   networking, and a firewall that lets the devices reach the server.
-- JSMusicDB `docs/PLUGINS.md`: `host.player.target`.
+- JSMusicDB `docs/PLUGINS.md`: `host.player.target` and `target-change`. Done.
 - JSMusicDB `docs/DOMAIN.md`: _target_, _output_, _play log_.
 - The site: a "Play on your TV" section once it ships.
 

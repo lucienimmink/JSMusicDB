@@ -24,7 +24,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   lock screen keeps its controls. While a device plays, the equalizer,
   balance and visualizers step aside: the device gets the music as it is.
   A Cast device shows the album's art with the track, and a DLNA device
-  gets it too, when node-mp3stream has the art in its cache.
+  gets it too, when node-mp3stream has the art in its cache. Plugins can
+  tell where the music plays with `host.player.target` and the
+  `target-change` event.
 
 ## [5.0.1] - 2026-12-22
 

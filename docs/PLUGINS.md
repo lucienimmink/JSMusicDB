@@ -153,10 +153,18 @@ Events, with `host.player.on(…)`:
 | `seek`            | `{ position }` in seconds, once the audio is there. Since API 4.12 |
 | `playlist-loaded` | `{}`                                                               |
 | `scrobble`        | `{ track, loved, listenedAt }`                                     |
+| `target-change`   | `{ target }`: the music moved to a device, or back. Since API 5.1  |
 
 Commands: `play()`, `pause()`, `togglePlayPause()`, `previous()`, `next()`,
 `seek(seconds)`, `playTracks(ids, { start, name })`, `queueTracks(ids)`.
-State: `state`, `currentTrack()`, `currentTime()`.
+State: `state`, `currentTrack()`, `currentTime()`, `target`.
+
+Since API 5.1, the music can play on a device on the network, such as a TV or
+a speaker, with **Play on**. `target` is that device, `{ id, name, type }`
+with `type` `cast` or `dlna`, or `undefined` while the music plays on this
+device. Everything else works the same while a device plays: the events, the
+state, `currentTime()` and the commands follow the device. Visualizers get no
+audio then, as when the music pauses.
 
 Since API 4.12, `currentTime()` is where the audio is at that moment. Before, it
 was the position of the last `progress`, up to a second old. To follow the music
