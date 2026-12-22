@@ -1,0 +1,292 @@
+# Plan: remote playback with Cast and DLNA
+
+Status: proposed. Covers the API spec (node-mp3stream-openapi-spec),
+node-mp3stream and JSMusicDB. Builds on the remote-playback design that spec
+7.0.0 already has; node-mp3stream answers every playback endpoint with `501`
+today, and JSMusicDB does not use them.
+
+## Why
+
+JSMusicDB plays in the browser it runs in. To hear the collection on a TV or
+an amplifier, a user has to cast a whole browser tab, or install a browser on
+the TV and steer a web page with a remote. Android TV has no Chrome, so the
+app can't be installed there either.
+
+With remote playback, JSMusicDB stays the remote control, on a phone or
+computer, and the music plays on the TV or the amplifier: the device fetches
+the file straight from node-mp3stream.
+
+## Decisions
+
+| Question                         | Decision                                                                                                                                                                                                                                                            |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Which protocols                  | **Google Cast and DLNA/UPnP AV**, behind one API. Cast is what every Android TV and Chromecast has built in; DLNA reaches amplifiers, receivers and TVs from other makers.                                                                                          |
+| Who talks to the device          | **node-mp3stream**, as the spec has it. It is on the same network as the devices and runs all the time; a browser can't do SSDP or mDNS, and the Cast Web Sender SDK only works in Chrome.                                                                          |
+| Who owns the queue               | **JSMusicDB** decides what plays (order, shuffle, previous, next), as the spec has it. It hands the server **the next tracks** as well, so the music goes on while the phone is locked or the tab sleeps (see [Keeping the music going](#keeping-the-music-going)). |
+| Who scrobbles                    | **JSMusicDB**, as now: the Last.fm and ListenBrainz keys stay in the browser. The server keeps a log of what the device played, so plays made while the app slept are scrobbled when it comes back.                                                                 |
+| Cast receiver                    | Google's **Default Media Receiver** first: nothing to register or host. A custom receiver, hosted with the site, can come later for ReplayGain and the equalizer.                                                                                                   |
+| ReplayGain on a device           | **Not applied** in the first version: the spec says renderer volume must not be used for it, and the device fetches the original file. The custom Cast receiver can apply it later.                                                                                 |
+| Transcoding                      | **None** in the first version. A file the device can't play fails with `UNSUPPORTED_MEDIA`, before it is sent, where the device says what it plays.                                                                                                                 |
+| Who may control a target         | **Everyone signed in**: a target is a device in the house, not an account's. Anyone can pause, skip or take over what another account started.                                                                                                                      |
+| Lock screen while a target plays | **A silent loop** plays on the phone, so the lock-screen controls and media keys stay, and the page keeps running.                                                                                                                                                  |
+
+## What exists
+
+- **Spec 7.0.0** (`api-spec/openapi.yaml`): `/api/playback/targets`,
+  `/discover`, `/targets/{id}/media|play|pause|stop|position|volume|state`;
+  the `playback.*` events on `/api/events`; `PlaybackTarget` with
+  `capabilities`; `PlaybackTransportState`; `PlaybackErrorCode`. The target
+  type enum has `dlna` only.
+- **Media tokens** (`POST /api/media`, `purpose: renderer`): opaque, scoped
+  to one file, with byte ranges. JSMusicDB already plays every track through
+  them (`purpose: browser`).
+- **node-mp3stream** (`src/app.ts`, around line 388): every `/api/playback`
+  route is a stub that answers `501 UNSUPPORTED_OPERATION`.
+  `src/modules/mediaTokens.ts` gives each token **15 minutes**, and the URL is
+  built from the request's `Host` header.
+- **JSMusicDB**: the player (`src/components/player/player.ts`) plays through
+  two `<audio>` decks into an `AudioGraph` (ReplayGain, equalizer, balance,
+  visualizers), with a `SegmentClock` for cue sheet tracks. Nothing knows of
+  remote targets.
+
+## How it works
+
+```
+JSMusicDB (phone)          node-mp3stream (NAS)              TV / amplifier
+      │  PUT …/media  ───────────▶  media token, renderer URL
+      │                             Cast LOAD / DLNA SetAVTransportURI ──▶
+      │                                                     GET /api/media/{token}
+      │  ◀── SSE playback.state / position / ended ◀── status polling / GENA events
+```
+
+1. JSMusicDB lists the targets and lets the user pick one.
+2. For each track it calls `PUT /targets/{id}/media` with the track's path,
+   its cue segment and its metadata, and the tracks after it.
+3. node-mp3stream makes a renderer token, gives the device its URL, starts
+   playback and reports what the device does as `playback.*` events.
+4. JSMusicDB follows those events: the progress bar, the next track,
+   scrobbling.
+
+## The spec (8.0.0)
+
+New fields and values are additive, but the release that implements remote
+playback is a good moment for 8.0.0, as the first one in which the endpoints
+work. Changes:
+
+- **`PlaybackTargetType`**: add `cast`. Cast target IDs are
+  `cast:<id>`, from the `id` in the device's mDNS TXT record, which stays the
+  same when its address changes.
+- **`PlaybackTarget`**: add optional `formats` (MIME types the device says it
+  plays; DLNA from `ConnectionManager.GetProtocolInfo`, Cast from a fixed
+  list), so JSMusicDB can grey out a target for a track before it tries.
+- **`LibraryPlaybackSource`**: add optional `segment: { startMs, endMs? }`
+  for cue sheet tracks. The server seeks to the start and stops the device at
+  the end, and sends `playback.ended` then: it is closer to the device than
+  the app and polls it anyway.
+- **Upcoming tracks**: `LoadMediaRequest` gets optional `next`: up to 3
+  `{ source, metadata }`. When the current one ends, the server loads the next
+  one itself, sends `playback.ended` for the old one and `playback.state` for
+  the new one, with its `metadata.id`. `PUT /targets/{id}/next` replaces the
+  list when the queue changes (shuffle, a track added, a track removed).
+- **Play log**: `GET /api/playback/targets/{id}/log?since=<eventId>`: the
+  tracks the device played since then, with `metadata.id`, the time each
+  started and how long it played. Kept in memory, for the last 24 hours.
+- **`playback.state`** and **`PlaybackState`**: add the `metadata.id` of the
+  track (`trackId`), so a client that comes back knows what plays without
+  keeping `mediaId`s.
+- **Media tokens for renderers**: say that a renderer token lives until its
+  device loads other media, or 15 minutes after its last request, whichever
+  is first: a device fetches byte ranges for as long as the track plays.
+- **Renderer URL**: say that a renderer URL uses the server's address on the
+  local network (`RENDERER_BASE_URL`), never the `Host` of the request that
+  asked for it.
+- **Events and control**: `playback.*` events go to every signed-in client,
+  and every signed-in account may load, control and take over any target: a
+  target is a device in the house, not an account's. Loading and controlling
+  need a signed-in account, as now; nothing ties a target to the account that
+  started the music.
+
+## node-mp3stream
+
+### Modules
+
+| Module                              | Does                                                                                                                                                                                                                                                                                                                                                                 |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/modules/playback/targets.ts`   | The list of targets, by ID; `target-added`, `-updated` and `-removed` events; a target that misses three discoveries in a row is unavailable, then removed.                                                                                                                                                                                                          |
+| `src/modules/playback/discovery.ts` | SSDP `M-SEARCH` for `urn:schemas-upnp-org:device:MediaRenderer:1`, and mDNS for `_googlecast._tcp`, at start, every 5 minutes, and on `POST /discover`.                                                                                                                                                                                                              |
+| `src/modules/playback/dlna.ts`      | AVTransport (`SetAVTransportURI` with DIDL-Lite metadata, `Play`, `Pause`, `Stop`, `Seek` REL_TIME, `GetPositionInfo`, `GetTransportInfo`), RenderingControl (`SetVolume`, `SetMute`) and ConnectionManager (`GetProtocolInfo`), as SOAP over `fetch`. GENA subscription for transport state where the device has it; `GetPositionInfo` once a second while playing. |
+| `src/modules/playback/cast.ts`      | The Cast v2 protocol: TLS on port 8009, `CONNECT`, launch the Default Media Receiver (`CC1AD845`), `LOAD`, `PLAY`, `PAUSE`, `STOP`, `SEEK`, `SET_VOLUME`, `GET_STATUS` once a second while playing, heartbeat.                                                                                                                                                       |
+| `src/modules/playback/session.ts`   | One session per target: the current track, the upcoming ones, the segment end, the play log; turns what the device reports into `playback.*` events.                                                                                                                                                                                                                 |
+
+Pick the libraries in a spike: candidates are `node-ssdp` and
+`multicast-dns` (or `bonjour-service`) for discovery, and a maintained Cast
+client such as `@foxxmd/chromecast-client`. The DLNA SOAP calls are few and
+small enough to write; older DLNA packages (`upnp-device-client`,
+`dlnacasts`) are unmaintained.
+
+### Media tokens
+
+- `createMediaResource` takes a purpose. A renderer resource expires 15
+  minutes after its last request instead of after its creation, and the
+  session revokes it when the device loads other media.
+- The renderer URL is built from `RENDERER_BASE_URL`. Without it, from the
+  first private IPv4 address of the server and `PORT`. Never from `Host`:
+  JSMusicDB may reach the server through a proxy or `localhost`, which a TV
+  can't.
+
+### Configuration
+
+| Variable            | Default                     | Does                                                                  |
+| ------------------- | --------------------------- | --------------------------------------------------------------------- |
+| `REMOTE_PLAYBACK`   | `true`                      | `false` turns discovery off; the endpoints then answer `501`, as now. |
+| `RENDERER_BASE_URL` | first private IPv4 + `PORT` | The address devices fetch the music from.                             |
+
+The README says: discovery uses multicast, so in Docker the container needs
+host networking (`network_mode: host`), as on a Synology NAS.
+
+### Cast over HTTP
+
+The Default Media Receiver is a web page served over HTTPS. Chrome upgrades
+or blocks plain-HTTP audio on an HTTPS page, so a Cast device may refuse
+`http://192.168.x.x/api/media/…`. **This is the first spike**, before any
+other work on Cast:
+
+1. Load an HTTP media URL on a Chromecast and an Android TV with the Default
+   Media Receiver.
+2. If they play it, go on as planned.
+3. If not: Cast needs the server over HTTPS with a certificate the device
+   trusts for the address it uses. Options, in order: a name on the local
+   network with a real certificate (DNS challenge), or a custom receiver
+   that fetches the audio itself. Decide then; DLNA, which fetches over plain
+   HTTP, goes ahead either way.
+
+## JSMusicDB
+
+### The player's output
+
+The player plays a track through an **output**:
+
+- `LocalOutput`: what the player does now: the two decks, the `AudioGraph`
+  and the `SegmentClock`.
+- `RemoteOutput`: calls the playback API and follows the `playback.*` events
+  for its target.
+
+Both take `load(track, next)`, `play()`, `pause()`, `seek(ms)`,
+`setVolume()`, `stop()`, and report `position`, `state`, `ended` and
+`error`. The player keeps the playlist, shuffle and the next track, and no
+longer touches the `<audio>` elements itself. This is most of the work in
+JSMusicDB, and is worth doing on its own first, with `LocalOutput` only and no
+change in behaviour.
+
+### Picking a target
+
+- A **Play on** button in the player bar and on Now playing, shown once the
+  server has a target: _This device_ and each target by name, with a TV or
+  speaker icon from its type. A target that can't play the track (by
+  `formats`) is disabled, with the reason.
+- Switching moves the current track at its position: stop here, load there
+  at `positionMs`, and back.
+- While a target plays, the player bar says _Playing on Living Room TV_, the
+  equalizer, balance and visualizers are hidden, and the volume slider sets
+  the device's volume.
+
+### Keeping the music going
+
+A phone that is locked, or a background tab, may stop running JavaScript.
+With the upcoming tracks on the server, the music goes on anyway, for as many
+tracks as the server has; each `playback.ended` makes JSMusicDB send the next
+one again. When the app comes back:
+
+1. Read `GET /targets/{id}/state`: which track plays.
+2. Move the playlist to that track.
+3. Read the play log since the last event seen, and scrobble each play that
+   counts, with the time it started (Last.fm takes plays up to two weeks old,
+   ListenBrainz any).
+
+### Lock screen and media keys
+
+The Media Session API only shows on the lock screen while the page plays
+audio, and a target leaves the phone silent. So while a target plays,
+`RemoteOutput` plays a **silent loop** on the phone:
+
+- A short silent file in the app (a few seconds, looped), played through its
+  own `<audio>` element, not through the `AudioGraph` or the decks: it is never
+  a track, never scrobbled, and never reaches plugins or visualizers.
+- It plays and pauses with the target: `playback.state` `playing` starts it,
+  `paused`, `stopped`, `idle` and `error` stop it, so the lock screen shows
+  the right button. The media session's metadata and position state come from
+  the target's track, not from the loop.
+- The lock-screen and media-key actions (play, pause, previous, next, seek)
+  go to the target through the player, as the player's own buttons do.
+- It also keeps the page running on a locked phone, so the app follows the
+  target live. The upcoming tracks and the play log on the server stay: a
+  browser may still end the page, and a computer may sleep.
+- Switching back to _This device_ stops the loop before the decks start.
+
+### What a device doesn't do
+
+| Feature                      | On a target                                                                                                                          |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| ReplayGain                   | Not applied (later: custom Cast receiver)                                                                                            |
+| Equalizer, balance           | Hidden                                                                                                                               |
+| Visualizers                  | Hidden; Now playing shows the art                                                                                                    |
+| Gapless                      | No: a short gap between tracks. DLNA `SetNextAVTransportURI` and the Cast queue can close it later                                   |
+| Cue sheet tracks             | Played by the server's segment handling; the start and end may be off by up to a second                                              |
+| Dropped files (Drop to play) | Not on a target: they are not on the server                                                                                          |
+| Formats                      | What the device plays. Cast: MP3, AAC/M4A, FLAC (most devices up to 96 kHz/24-bit), Opus, Vorbis, WAV. Not ALAC, APE, WavPack or DSD |
+
+### Plugins
+
+- `host.player` reports the target's position and state as it does the local
+  ones; plugins need no change.
+- Visualizers get no audio while a target plays; the host stops them, as when
+  the music pauses.
+- Since API 5.x: `host.player.target`, `{ id, name, type }` or `undefined`
+  on this device, so a plugin can say where the music plays.
+
+## Order of work
+
+1. **Spike, Cast over HTTP** (see above). Decides whether Cast needs HTTPS.
+2. **Spec 8.0.0**: the changes above.
+3. **node-mp3stream, DLNA**: discovery, the session, media, play, pause,
+   stop, seek, volume, state, events, upcoming tracks, segments, the log.
+   Test with Kodi (UPnP renderer on) and BubbleUPnP Renderer on Android TV,
+   and with an amplifier if there is one.
+4. **JSMusicDB, the output**: `LocalOutput`, with no change in behaviour.
+5. **JSMusicDB, remote**: `RemoteOutput`, Play on, catching up after sleep,
+   the lock screen.
+6. **node-mp3stream, Cast**: with what the spike found.
+7. **Later**: a custom Cast receiver with ReplayGain and the equalizer
+   (needs a Cast app ID, registered once); gapless; transcoding for formats a
+   device can't play.
+
+node-mp3stream 8.0.0 and JSMusicDB 5.x (minor: nothing breaks for those who
+don't use it) are released together; JSMusicDB shows **Play on** only when the
+server answers `GET /targets` with something other than `501`.
+
+## Tests
+
+- **node-mp3stream**: a fake DLNA device (an HTTP server answering the SOAP
+  calls and a scripted position) and a fake Cast device (the protocol over a
+  local TLS socket): load, play, pause, seek, the end of a track, the next
+  track loaded by the server, a segment that ends mid-file, a device that
+  goes away, a token that is revoked when the device loads other media, a
+  renderer URL from `RENDERER_BASE_URL` and never from `Host`.
+- **JSMusicDB**: the player with a fake output; `RemoteOutput` with a fake
+  API and event stream; switching between this device and a target at the
+  current position; catching up after sleep (the playlist moves, plays that
+  count are scrobbled with their start time, the rest not); Play on disables
+  a target for a format it doesn't play; the silent loop plays and pauses with
+  the target, stops before this device plays again, and is never scrobbled.
+
+## Documentation
+
+- node-mp3stream README: remote playback, the variables, Docker with host
+  networking.
+- JSMusicDB `docs/PLUGINS.md`: `host.player.target`.
+- JSMusicDB `docs/DOMAIN.md`: _target_, _output_, _play log_.
+- The site: a "Play on your TV" section once it ships.
+
+## Open questions
+
+- **Cast over HTTP**: answered by the first spike.
