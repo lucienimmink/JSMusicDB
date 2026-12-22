@@ -41,13 +41,22 @@ const findGvfsShare = async () => {
   return mount && path.join(gvfs, mount);
 };
 
+/*
+ * Mounts the share when it is not mounted yet. The plain name only resolves
+ * where NetBIOS names do; the mDNS name (.local) works on most other
+ * networks, so that is tried next.
+ */
 const linuxShare = async () => {
   let share = await findGvfsShare();
-  if (!share) {
-    console.log(`Mounting smb://${SMB_SERVER}/${SMB_SHARE}`);
-    execFileSync('gio', ['mount', `smb://${SMB_SERVER}/${SMB_SHARE}`], {
-      stdio: 'inherit',
-    });
+  for (const server of [SMB_SERVER, `${SMB_SERVER}.local`]) {
+    if (share) break;
+    const url = `smb://${server}/${SMB_SHARE}`;
+    console.log(`Mounting ${url}`);
+    try {
+      execFileSync('gio', ['mount', url], { stdio: 'inherit' });
+    } catch {
+      continue;
+    }
     share = await findGvfsShare();
   }
   return share;
