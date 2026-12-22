@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>JSMusicDB</title>
+    <link rel="stylesheet" href="./receiver.css" />
+    <!-- the Cast Web Receiver SDK: always from Google, never bundled -->
+    <script src="https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js"></script>
+    <script type="module" src="./receiver.ts"></script>
+  </head>
+  <body data-state="idle">
+    <div class="backdrop" aria-hidden="true"></div>
+
+    <main class="idle">
+      <img
+        class="logo"
+        src="../../public/assets/icons/v2/android-chrome-192x192.png"
+        width="192"
+        height="192"
+        alt=""
+      />
+      <p>JSMusicDB</p>
+    </main>
+
+    <main class="playing">
+      <div class="art">
+        <img alt="" hidden />
+      </div>
+      <div class="info">
+        <h1 class="title"></h1>
+        <p class="artist"></p>
+        <p class="album"></p>
+        <div class="progress" role="progressbar" aria-label="Position">
+          <div class="bar"></div>
+        </div>
+        <p class="times">
+          <span class="position">0:00</span>
+          <span class="state">Paused</span>
+          <span class="duration"></span>
+        </p>
+      </div>
+      <p class="next" hidden>Next: <span></span></p>
+    </main>
+
+    <aside class="debug" hidden>
+      <meter min="0" max="1" low="0.01" value="0"></meter>
+      <ol></ol>
+    </aside>
+  </body>
+</html>

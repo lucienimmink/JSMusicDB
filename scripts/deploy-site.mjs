@@ -2,8 +2,9 @@
 // smb://diskstation/web: `pnpm site:deploy` builds it and runs this.
 //
 // The site lives at the root of the share, next to other sites, so only what
-// site/ has is replaced there: index.html, robots.txt, sitemap.xml and the
-// css/, icons/ and images/ folders. In that order of safety: first the new
+// site/ has is replaced there: index.html, robots.txt, sitemap.xml, the
+// css/, icons/, images/ and js/ folders, and the pages in folders of their
+// own, such as cast/ (the Cast receiver). In that order of safety: first the new
 // files of the folders, then the pages that use them, and only then the
 // folders' old files go. The page that is there keeps working until the new
 // one is in place.
@@ -100,8 +101,20 @@ if (!(await exists(path.join(source, 'index.html')))) {
 }
 
 const entries = await fs.readdir(source, { withFileTypes: true });
-const folders = entries.filter(entry => entry.isDirectory());
+const directories = entries.filter(entry => entry.isDirectory());
 const pages = entries.filter(entry => entry.isFile());
+/*
+ * A folder with a page in it, such as cast/, is copied whole each time, with
+ * the pages: its names have no content hash. The others hold hashed assets.
+ */
+const pageFolders = [];
+const folders = [];
+for (const directory of directories) {
+  const files = await fs.readdir(path.join(source, directory.name));
+  (files.some(file => file.endsWith('.html')) ? pageFolders : folders).push(
+    directory,
+  );
+}
 
 // 1. The folders' new files. Their names have a content hash, so one that is
 // there already is the same file.
@@ -126,7 +139,16 @@ console.log(`${added} new files copied, ${kept} were there already`);
 for (const { name } of pages) {
   await copyFile(path.join(source, name), path.join(shareRoot, name));
 }
-console.log(`${pages.map(({ name }) => name).join(', ')} updated`);
+for (const { name } of pageFolders) {
+  const to = path.join(shareRoot, name);
+  await fs.mkdir(to, { recursive: true });
+  for (const file of await fs.readdir(path.join(source, name))) {
+    await copyFile(path.join(source, name, file), path.join(to, file));
+  }
+}
+console.log(
+  `${[...pages.map(({ name }) => name), ...pageFolders.map(({ name }) => `${name}/`)].join(', ')} updated`,
+);
 
 // 3. What the site no longer uses.
 let removed = 0;

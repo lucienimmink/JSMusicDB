@@ -1,0 +1,237 @@
+/* JSMusicDB Cast receiver: the TV screen while music plays on a Cast device */
+:root {
+  color-scheme: dark;
+  --accent: #78aeed;
+  --background: #222226;
+  --text-color: #ffffff;
+  --dim: rgb(255 255 255 / 70%);
+  --font:
+    'Adwaita Sans', Cantarell, system-ui, 'Google Sans', Roboto, Helvetica,
+    Arial, sans-serif;
+  /* the TV's safe area: 5% on each side */
+  --safe-x: 5vw;
+  --safe-y: 5vh;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--background);
+  color: var(--text-color);
+  font-family: var(--font);
+}
+
+/* the art, large and blurred, behind everything; the accent without art */
+.backdrop {
+  position: fixed;
+  inset: -10vmax;
+  background:
+    linear-gradient(rgb(0 0 6 / 55%), rgb(0 0 6 / 75%)),
+    var(--art, none) center / cover,
+    color-mix(in srgb, var(--accent) 35%, var(--background));
+  filter: blur(6vmax) saturate(1.4);
+  transition: background 1s linear;
+}
+
+main {
+  position: fixed;
+  inset: var(--safe-y) var(--safe-x);
+  display: none;
+}
+
+/* idle: launched, nothing loaded */
+body[data-state='idle'] .idle {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2vh;
+  font-size: 4vh;
+  color: var(--dim);
+}
+
+.logo {
+  width: 18vh;
+  height: auto;
+}
+
+body:not([data-state='idle']) .playing {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: 1fr auto;
+  column-gap: 5vw;
+  align-items: center;
+}
+
+.art {
+  width: 60vh;
+  aspect-ratio: 1;
+  border-radius: 1.5vh;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--accent) 45%, var(--background))
+    url('../../public/assets/icons/v2/android-chrome-192x192.png') center / 30%
+    no-repeat;
+  box-shadow:
+    0 2vh 6vh rgb(0 0 6 / 50%),
+    0 0 0 1px rgb(255 255 255 / 8%);
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.info {
+  min-width: 0;
+
+  > * {
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.title {
+  font-size: 7vh;
+  font-weight: 800;
+  line-height: 1.15;
+  /* long titles get two lines */
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.artist {
+  margin-top: 1.5vh;
+  font-size: 4.5vh;
+}
+
+.album {
+  margin-top: 0.5vh;
+  font-size: 3.5vh;
+  color: var(--dim);
+}
+
+.progress {
+  margin-top: 6vh;
+  height: 0.8vh;
+  border-radius: 0.4vh;
+  background: rgb(255 255 255 / 20%);
+  overflow: hidden;
+}
+
+.bar {
+  height: 100%;
+  width: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  transform: scaleX(var(--progress, 0));
+  transition: transform 0.25s linear;
+}
+
+.times {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 1.5vh;
+  font-size: 3vh;
+  font-variant-numeric: tabular-nums;
+  color: var(--dim);
+}
+
+.state {
+  visibility: hidden;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 2.4vh;
+}
+
+.next {
+  grid-column: 1 / -1;
+  margin: 0;
+  justify-self: end;
+  font-size: 3vh;
+  color: var(--dim);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  span {
+    color: var(--text-color);
+  }
+}
+
+/* paused: dimmer, and drifting slowly against burn-in */
+body[data-state='paused'] {
+  .playing {
+    opacity: 0.6;
+    animation: drift 240s ease-in-out infinite alternate;
+  }
+
+  .state {
+    visibility: visible;
+  }
+}
+
+body[data-state='buffering'] .bar {
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+.playing {
+  transition: opacity 0.5s linear;
+}
+
+@keyframes drift {
+  0% {
+    translate: 0 0;
+  }
+  33% {
+    translate: 1.5vw -1.5vh;
+  }
+  66% {
+    translate: -1.5vw 1vh;
+  }
+  100% {
+    translate: 1vw 1.5vh;
+  }
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+/* load errors and, for ReplayGain later, whether Web Audio hears the music */
+.debug {
+  position: fixed;
+  top: var(--safe-y);
+  right: var(--safe-x);
+  max-width: 40vw;
+  padding: 1.5vh 1vw;
+  border-radius: 1vh;
+  background: rgb(0 0 6 / 75%);
+  font-size: 2vh;
+
+  &[hidden] {
+    display: none;
+  }
+
+  meter {
+    width: 100%;
+  }
+
+  ol {
+    margin: 1vh 0 0;
+    padding-left: 1.5em;
+  }
+}

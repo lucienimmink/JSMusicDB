@@ -57,8 +57,16 @@ await build({
     target: 'esnext',
     modulePreload: false,
     rollupOptions: {
-      input: resolve(root, 'index.html'),
-      output: { assetFileNames },
+      input: {
+        index: resolve(root, 'index.html'),
+        // the Cast receiver: what a Cast device shows while music plays on it
+        cast: resolve(root, 'cast/index.html'),
+      },
+      output: {
+        assetFileNames,
+        entryFileNames: 'js/[name]-[hash].js',
+        chunkFileNames: 'js/[name]-[hash].js',
+      },
     },
   },
 });
@@ -68,10 +76,11 @@ let page = await readFile(html, 'utf8');
 
 // Vite marks the stylesheet crossorigin, which is pointless for a same-origin
 // file and makes browsers refuse it when the page is opened from disk.
-page = page.replace(
-  /(<link rel="stylesheet")\s+crossorigin(?:="[^"]*")?/g,
-  '$1',
-);
+const sameOrigin = text =>
+  text.replace(/(<link rel="stylesheet")\s+crossorigin(?:="[^"]*")?/g, '$1');
+page = sameOrigin(page);
+const receiver = resolve(outDir, 'cast', 'index.html');
+await writeFile(receiver, sameOrigin(await readFile(receiver, 'utf8')));
 
 // Social cards and search engines need absolute URLs: Vite gives the social
 // card a relative one (./images/social-card-<hash>.jpg).

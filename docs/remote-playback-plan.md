@@ -7,8 +7,9 @@ JSMusicDB plays on them with Play on. Cast works end to end on a Google TV
 Streamer: JSMusicDB, node-mp3stream and the TV, with the controls; DLNA is
 tested against fake renderers only. Covers the API spec
 (node-mp3stream-openapi-spec), node-mp3stream and JSMusicDB. Builds on the
-remote-playback design that spec 7.0.0 already has. Next: a custom Cast
-receiver.
+remote-playback design that spec 7.0.0 already has. The custom Cast
+receiver is built and registered (app ID `9217E5EF`, unpublished), tested
+against fakes only; next is seeing it on the TV.
 
 ## Why
 
@@ -408,9 +409,19 @@ media. Seeking in a long file is tried with the Default Media Receiver.
 6. **Custom Cast receiver** (see [Custom Cast
    receiver](#custom-cast-receiver)):
    1. Register the app ID and the test device (you); the deploy script's sub
-      folders.
-   2. The receiver's screen, with the debug overlay, and `CAST_APP_ID` with the fall back to the
-      Default Media Receiver in node-mp3stream.
+      folders. Done: the app is _JSMusicDB_, `9217E5EF`, a Custom Receiver at
+      `https://www.arielext.org/cast/`, without guest mode or audio-only
+      devices (a speaker falls back to the Default Media Receiver). The deploy
+      script copies a folder with a page in it, such as `cast/`, whole.
+   2. The receiver's screen, with the debug overlay, and `CAST_APP_ID` with
+      the fall back to the Default Media Receiver in node-mp3stream. Done,
+      tested against fakes: `site-src/cast/` (art and its blurred backdrop,
+      the names, the progress, the next track, paused drifting against
+      burn-in); node-mp3stream sends the next track and a cue sheet's times
+      in `LOAD`'s `customData`, a changed next track on
+      `urn:x-cast:org.arielext.jsmusicdb`, and falls back for 15 minutes when
+      the app can't start. `CAST_DEBUG=true` shows the overlay. Still to do:
+      seeing it on the TV.
    3. Publish the receiver, and make it node-mp3stream's default.
    4. Nice to have: ReplayGain on the receiver (`gainDb` on the queue item,
       a minor spec version), if the debug level meter moves.

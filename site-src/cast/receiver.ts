@@ -1,0 +1,258 @@
+/**
+ * The JSMusicDB Cast receiver: what a Cast device (a Chromecast, a Google TV)
+ * shows while node-mp3stream plays music on it. node-mp3stream launches it by
+ * its app ID and loads each track as it would on the Default Media Receiver;
+ * this page shows the album art, the track and the next one.
+ *
+ * Built with the site (`pnpm site:build`) into site/cast/. See
+ * docs/remote-playback-plan.md, Custom Cast receiver.
+ */
+import { getDominantColorByURL } from '../../src/utils/colour';
+
+/** The parts of the Cast Web Receiver SDK this page uses. */
+declare namespace cast.framework {
+  class CastReceiverContext {
+    static getInstance(): CastReceiverContext;
+    getPlayerManager(): PlayerManager;
+    addCustomMessageListener(
+      namespace: string,
+      listener: (event: { data: unknown }) => void,
+    ): void;
+    start(options?: CastReceiverOptions): void;
+  }
+  class CastReceiverOptions {
+    customNamespaces?: Record<string, string>;
+    skipPlayersLoad?: boolean;
+    disableIdleTimeout?: boolean;
+  }
+  interface MediaInformation {
+    metadata?: {
+      title?: string;
+      artist?: string;
+      albumName?: string;
+      images?: { url: string }[];
+    };
+    customData?: unknown;
+  }
+  interface PlayerManager {
+    setMediaElement(element: HTMLMediaElement): void;
+    getMediaInformation(): MediaInformation | null;
+    getPlayerState(): string;
+    addEventListener(
+      type: string | string[],
+      listener: (event: { type: string; detailedErrorCode?: number }) => void,
+    ): void;
+  }
+  namespace events {
+    const EventType: Record<string, string>;
+  }
+  namespace system {
+    const MessageType: { JSON: string };
+  }
+}
+
+/** node-mp3stream's own messages to this page. */
+const NAMESPACE = 'urn:x-cast:org.arielext.jsmusicdb';
+
+/** What node-mp3stream sends with a track, in the media's `customData`. */
+interface TrackExtras {
+  /** For a track in a cue sheet: where it is in the file, in ms. */
+  segment?: { startMs: number; endMs?: number };
+  next?: NextTrack;
+}
+
+interface NextTrack {
+  title: string;
+  artist?: string;
+}
+
+const $ = <T extends Element>(selector: string) => {
+  const element = document.querySelector<T>(selector);
+  if (!element) throw new Error(`${selector} is not on the page`);
+  return element;
+};
+
+const audio = document.createElement('audio');
+const art = $<HTMLImageElement>('.art img');
+const title = $('.title');
+const artist = $('.artist');
+const album = $('.album');
+const progress = $<HTMLElement>('.progress');
+const position = $('.position');
+const duration = $('.duration');
+const next = $<HTMLElement>('.next');
+const debug = $<HTMLElement>('.debug');
+
+let segment: TrackExtras['segment'];
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;
+
+const asNext = (value: unknown): NextTrack | undefined =>
+  isRecord(value) && typeof value.title === 'string'
+    ? {
+        title: value.title,
+        ...(typeof value.artist === 'string' && { artist: value.artist }),
+      }
+    : undefined;
+
+const time = (seconds: number) => {
+  if (!Number.isFinite(seconds) || seconds < 0) return '';
+  const whole = Math.floor(seconds);
+  const hours = Math.floor(whole / 3600);
+  const minutes = Math.floor((whole % 3600) / 60);
+  const rest = String(whole % 60).padStart(2, '0');
+  return hours
+    ? `${hours}:${String(minutes).padStart(2, '0')}:${rest}`
+    : `${minutes}:${rest}`;
+};
+
+const log = (line: string) => {
+  const item = document.createElement('li');
+  item.textContent = `${new Date().toLocaleTimeString()} ${line}`;
+  const list = debug.querySelector('ol');
+  list?.prepend(item);
+  while (list && list.children.length > 8) list.lastElementChild?.remove();
+};
+
+const showNext = (track: NextTrack | undefined) => {
+  next.hidden = !track;
+  const name = next.querySelector('span');
+  if (name)
+    name.textContent = track
+      ? [track.title, track.artist].filter(Boolean).join(' · ')
+      : '';
+};
+
+const showArt = (url: string | undefined) => {
+  const root = document.documentElement.style;
+  art.hidden = !url;
+  if (!url) {
+    art.removeAttribute('src');
+    root.removeProperty('--art');
+    root.removeProperty('--accent');
+    return;
+  }
+  art.src = url;
+  root.setProperty('--art', `url("${CSS.escape(url)}")`);
+  // the accent from the art; without CORS on the art, the default stays
+  getDominantColorByURL(url, ({ r, g, b }) =>
+    root.setProperty('--accent', `rgb(${r} ${g} ${b})`),
+  );
+};
+
+/** The track's names and art, from what node-mp3stream loaded. */
+const showMedia = (media: cast.framework.MediaInformation | null) => {
+  const metadata = media?.metadata ?? {};
+  title.textContent = metadata.title ?? '';
+  artist.textContent = metadata.artist ?? '';
+  album.textContent = metadata.albumName ?? '';
+  showArt(metadata.images?.[0]?.url);
+  const extras = (isRecord(media?.customData) ? media.customData : {}) as {
+    segment?: unknown;
+    next?: unknown;
+  };
+  segment =
+    isRecord(extras.segment) && typeof extras.segment.startMs === 'number'
+      ? {
+          startMs: extras.segment.startMs,
+          ...(typeof extras.segment.endMs === 'number' && {
+            endMs: extras.segment.endMs,
+          }),
+        }
+      : undefined;
+  showNext(asNext(extras.next));
+  showTime();
+};
+
+/** The position in the track: in a cue sheet's track, from its start. */
+const showTime = () => {
+  const start = (segment?.startMs ?? 0) / 1000;
+  const end =
+    segment?.endMs !== undefined ? segment.endMs / 1000 : audio.duration;
+  const length = end - start;
+  const at = Math.min(Math.max(audio.currentTime - start, 0), length || 0);
+  position.textContent = time(at) || '0:00';
+  duration.textContent = time(length);
+  progress.style.setProperty(
+    '--progress',
+    String(length > 0 ? at / length : 0),
+  );
+};
+
+const STATES: Record<string, string> = {
+  PLAYING: 'playing',
+  PAUSED: 'paused',
+  BUFFERING: 'buffering',
+};
+
+const context = cast.framework.CastReceiverContext.getInstance();
+const player = context.getPlayerManager();
+player.setMediaElement(audio);
+
+const { EventType } = cast.framework.events;
+player.addEventListener(
+  [
+    EventType.PLAYER_LOAD_COMPLETE,
+    EventType.PLAYING,
+    EventType.PAUSE,
+    EventType.BUFFERING,
+    EventType.ENDED,
+    EventType.MEDIA_FINISHED,
+  ],
+  event => {
+    if (event.type === EventType.PLAYER_LOAD_COMPLETE)
+      showMedia(player.getMediaInformation());
+    const state = STATES[player.getPlayerState()];
+    document.body.dataset.state =
+      state ?? (player.getMediaInformation() ? 'paused' : 'idle');
+  },
+);
+player.addEventListener(EventType.ERROR, event => {
+  log(`Error ${event.detailedErrorCode ?? ''}`.trim());
+});
+audio.addEventListener('timeupdate', showTime);
+audio.addEventListener('durationchange', showTime);
+
+/** For ReplayGain later: does Web Audio hear the music? */
+const meter = () => {
+  // only with debug on: CORS mode could stop a file from playing at all
+  audio.crossOrigin = 'anonymous';
+  const audioContext = new AudioContext();
+  const analyser = audioContext.createAnalyser();
+  audioContext.createMediaElementSource(audio).connect(analyser);
+  analyser.connect(audioContext.destination);
+  const samples = new Float32Array(analyser.fftSize);
+  const level = debug.querySelector('meter');
+  const read = () => {
+    analyser.getFloatTimeDomainData(samples);
+    let peak = 0;
+    for (const sample of samples) peak = Math.max(peak, Math.abs(sample));
+    if (level) level.value = peak;
+    requestAnimationFrame(read);
+  };
+  read();
+  log('Level meter on: applies from the next track');
+};
+
+const showDebug = () => {
+  if (!debug.hidden) return;
+  debug.hidden = false;
+  meter();
+};
+
+context.addCustomMessageListener(NAMESPACE, ({ data }) => {
+  if (!isRecord(data)) return;
+  if (data.type === 'next') showNext(asNext(data.next));
+  if (data.type === 'debug') showDebug();
+});
+
+if (new URLSearchParams(location.search).has('debug')) showDebug();
+
+const options = new cast.framework.CastReceiverOptions();
+options.customNamespaces = {
+  [NAMESPACE]: cast.framework.system.MessageType.JSON,
+};
+// audio only: no need for the video players
+options.skipPlayersLoad = true;
+context.start(options);
