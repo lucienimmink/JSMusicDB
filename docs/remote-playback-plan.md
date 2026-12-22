@@ -1,13 +1,13 @@
 # Plan: remote playback with Cast and DLNA
 
 Status: in progress. The Cast-over-HTTP spike is done (2026-12-22, see [Cast
-over HTTP](#cast-over-http)), spec 8.0.0 has the changes below, node-mp3stream
-plays on DLNA renderers and Cast devices (tested against fake devices; Cast
-discovery and its connection also against a Google TV Streamer, but nothing
-played on a real device yet), and JSMusicDB plays on them with Play on (tested
-with fakes). Covers the API spec (node-mp3stream-openapi-spec), node-mp3stream
-and JSMusicDB. Builds on the remote-playback design that spec 7.0.0 already
-has.
+over HTTP](#cast-over-http)), spec 8.0.0 has the changes below and 8.1.0 the
+album art, node-mp3stream plays on DLNA renderers and Cast devices, and
+JSMusicDB plays on them with Play on. Cast works end to end on a Google TV
+Streamer: JSMusicDB, node-mp3stream and the TV, with the controls; DLNA is
+tested against fake renderers only. Covers the API spec
+(node-mp3stream-openapi-spec), node-mp3stream and JSMusicDB. Builds on the
+remote-playback design that spec 7.0.0 already has.
 
 ## Why
 
@@ -295,8 +295,8 @@ audio, and a target leaves the phone silent. So while a target plays,
    `remote-output.ts`, the devices in `TargetsService`, Play on in the player
    bar and on Now playing; the equalizer, balance and visualizers step aside
    while a device plays. Still to do: `host.player.target` for plugins, the
-   device's volume (the player has no volume slider yet), and trying it on a
-   real device; Safari on iOS may not start the silent loop, as it starts
+   device's volume (the player has no volume slider yet), and trying it with
+   a DLNA device; Safari on iOS may not start the silent loop, as it starts
    after the server answers rather than in the click.
 5. **node-mp3stream, Cast**: the Default Media Receiver over plain HTTP, as
    the spike did. Try seeking in a long file first. Done: `castv2.ts` (the
@@ -305,8 +305,14 @@ audio, and a target leaves the phone silent. So while a target plays,
    Google TV Streamer, which reports its volume as fixed. mDNS asks from port
    5353, shared with Avahi, so the answers come to the mDNS group: ufw drops
    answers sent straight back to another port. DLNA's SSDP answers come
-   straight back, so a firewall must let UDP from port 1900 in. Still to do:
-   playing a track on a real device, and seeking in a long file there.
+   straight back, so a firewall must let UDP from port 1900 in. Plays end to
+   end on the Google TV Streamer, with the controls.
+   **Album art** (spec 8.1.0): JSMusicDB sends the album's MusicBrainz ID and
+   key with each track; the server finds the art in its artwork cache, which
+   it serves without signing in, and gives the device its URL: Cast shows it
+   behind the track's names, DLNA gets it as `upnp:albumArtURI`. An album
+   without cached art plays without it. Still to do: seeking in a long file
+   on a real device.
 6. **Later**: a custom Cast receiver with ReplayGain and the equalizer
    (needs a Cast app ID, registered once); gapless; transcoding for formats a
    device can't play.

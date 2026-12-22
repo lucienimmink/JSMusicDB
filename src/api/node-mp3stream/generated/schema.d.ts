@@ -1223,6 +1223,16 @@ export interface components {
             title: string;
             artist?: string;
             album?: string;
+            /**
+             * @description The album's MusicBrainz release ID, when the collection has it. With `albumKey`, the server finds the album's art in its artwork cache and gives the device its URL: Cast shows it with the track, DLNA gets it as `upnp:albumArtURI`. New in 8.1.0.
+             * @example 8f2b7a4e-1c3d-4e5f-9a0b-1c2d3e4f5a6b
+             */
+            albumMbid?: string;
+            /**
+             * @description The album's key in the collection file, for its art when the album has no MusicBrainz ID. New in 8.1.0.
+             * @example 3f9a1c0d7e2b4a65
+             */
+            albumKey?: string;
             durationMs?: number;
             /** @example audio/flac */
             mimeType?: string;

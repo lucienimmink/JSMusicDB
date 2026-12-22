@@ -63,7 +63,11 @@ const track = (id: string) =>
     id,
     title: `Track ${id}`,
     credit: 'Opeth',
-    album: { name: 'Blackwater Park' },
+    album: {
+      name: 'Blackwater Park',
+      mbid: '8f2b7a4e-1c3d-4e5f-9a0b-1c2d3e4f5a6b',
+      key: '3f9a1c0d7e2b4a65',
+    },
     duration: 200_000,
     position: 0,
     source: { url: `Opeth/Blackwater Park/${id}.flac` },
@@ -111,6 +115,8 @@ describe('RemoteOutput', () => {
         title: 'Track a',
         artist: 'Opeth',
         album: 'Blackwater Park',
+        albumMbid: '8f2b7a4e-1c3d-4e5f-9a0b-1c2d3e4f5a6b',
+        albumKey: '3f9a1c0d7e2b4a65',
         durationMs: 200_000,
       },
     });

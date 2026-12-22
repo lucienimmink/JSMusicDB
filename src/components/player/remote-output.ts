@@ -38,6 +38,9 @@ export const queueItem = (
     title: track.title,
     ...(track.credit && { artist: track.credit }),
     ...(track.album?.name && { album: track.album.name }),
+    // for the server to find the album's art, which the device shows
+    ...(track.album?.mbid && { albumMbid: track.album.mbid }),
+    ...(track.album?.key && { albumKey: track.album.key }),
     ...(track.duration > 0 && { durationMs: Math.round(track.duration) }),
   },
 });
