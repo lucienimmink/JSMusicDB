@@ -10,10 +10,19 @@ export default css`
     color: var(--text-color);
     background: var(--background);
     /* between the header bar and, on phones, the view switcher bar;
-       --np-height is its height, which the parts below slide by */
-    --np-height: calc(100dvh - 50px - var(--switcher-height, 0px));
+       --np-height is its height, which the parts below slide by. On phones
+       it reaches 1px under the bar's top line: where the bar's height isn't
+       a whole number of device pixels, the page behind would show through
+       as a seam between the two. */
+    --np-overlap: 0px;
+    @media (max-width: 575.98px) {
+      --np-overlap: 1px;
+    }
+    --np-height: calc(
+      100dvh - 50px - var(--switcher-height, 0px) + var(--np-overlap)
+    );
     position: fixed;
-    inset: 50px 0 var(--switcher-height, 0px);
+    inset: 50px 0 calc(var(--switcher-height, 0px) - var(--np-overlap));
     z-index: 3;
     overflow: hidden;
   }
@@ -82,6 +91,10 @@ export default css`
     /* what .top leaves free once it has slid up */
     height: calc(var(--np-height) - 85px);
     transform: translateY(calc(var(--np-height) - 50px));
+    /* its bottom undershoot above the 1px under the view switcher bar */
+    &.undershoot::after {
+      bottom: var(--np-overlap);
+    }
     /* .playlist scrolls, so it clips what sticks out of its content: the
        padding gives the card's shadow room and the list some air */
     .playlist {
