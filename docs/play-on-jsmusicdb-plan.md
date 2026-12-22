@@ -53,7 +53,8 @@ phone (controller)                 node-mp3stream                     desktop ap
    `ClientRenderer.load`, which sends `playback.command` with a `requestId`
    to window k1 only, and waits up to 5 seconds for the answer.
 4. The window plays it and answers with a report: the result of the command
-   and its state (transport, position, duration). It reports again when its
+   and its state (transport, position, duration; positions in the track, also
+   for a track of a cue sheet, as Now playing shows them). It reports again when its
    state changes, and every 5 seconds while it plays.
 5. The session polls `status()` every second as for any renderer; for a
    window that is the last report, with the position moved on by the time
@@ -86,17 +87,17 @@ phone (controller)                 node-mp3stream                     desktop ap
 
 ## node-mp3stream
 
-| Module                            | What it does                                                                                                                                    |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/modules/sseClients.ts`       | Keeps each stream's client id next to its account; `sendToClient(account, clientId, …)`; says when a client's last stream closes.               |
-| `src/modules/playback/clients.ts` | The registered windows per account, and the 30-second grace after their stream closes.                                                          |
-| `src/modules/playback/client.ts`  | `ClientRenderer`: commands as `playback.command`, waiting for the report with the same `requestId`; `status()` from the last report; no volume. |
-| `src/modules/playback/service.ts` | Targets of an account: the devices for everyone, plus that account's windows. Windows come and go by registration, not by discovery rounds.     |
-| `src/app.ts`                      | The two `clients` routes, `clientId` on the event stream, and the account check on `jsmusicdb` targets.                                         |
+| Module                            | What it does                                                                                                                                                                                                                        |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/modules/sseClients.ts`       | Keeps each stream's client id next to its account; `hasClientStream` and `sendToClient(clientId, account, …)`.                                                                                                                      |
+| `src/modules/playback/client.ts`  | `ClientRenderer`: commands as `playback.command`, waiting for the report with the same `requestId`; `status()` from the last report, moved on by the time since; `start()` loads in one command; positions in the track; no volume. |
+| `src/modules/playback/service.ts` | Targets of an account: the devices for everyone, plus that account's windows, registered and removed 30 seconds after their last stream closes; not touched by discovery rounds. A window's events go to its account only.          |
+| `src/app.ts`                      | The two `clients` routes, `clientId` on the event stream, and the account check on `jsmusicdb` targets.                                                                                                                             |
 
-Media tokens: a window's token is made for the account, as a browser's, and
-ends like a renderer's (15 minutes after its last request, or at the next
-load).
+Media tokens: a window's token is a renderer's (it ends 15 minutes after its
+last request, or at the next load), and its URL is only the path,
+`/api/media/<token>`. The session uses a renderer's optional `start()` where
+it has one: one command in place of load, play and seek.
 
 ## JSMusicDB
 
@@ -147,8 +148,10 @@ shows neither.
    `PlaybackCommandEventData` (`load` carries `mediaPath`, `trackId`,
    `segment`, `next` ids, `positionMs`, `autoplay`), `reason` on
    `PlaybackStateEventData`, the errors `AUTOPLAY_BLOCKED` and `TAKEN_OVER`.
-2. **node-mp3stream**: client ids on the event stream, the registry,
-   `ClientRenderer`, the account check, tests with a fake window.
+2. **node-mp3stream**: done: client ids on the event stream, the windows in
+   `PlaybackService`, `ClientRenderer`, the account check, `X-Client-Name`
+   (also allowed by CORS), unit tests with a fake window and an HTTP test of
+   the whole loop.
 3. **JSMusicDB, being a target**: `ReceiverService`, the `remote` playlist,
    reports, the settings.
 4. **JSMusicDB, controlling one**: the list, the icon, the autoplay message.
