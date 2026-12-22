@@ -342,7 +342,8 @@ server answers `GET /targets` with something other than `501`.
 - node-mp3stream README: remote playback, the variables, Docker with host
   networking, and a firewall that lets the devices reach the server.
 - JSMusicDB `docs/PLUGINS.md`: `host.player.target` and `target-change`. Done.
-- JSMusicDB `docs/DOMAIN.md`: _target_, _output_, _play log_.
+- JSMusicDB `docs/DOMAIN.md`: _target_, _output_, _play log_. Done, with
+  _Play on_ and the _silent loop_.
 - The site: a "Play on your TV" section once it ships.
 
 ## Open questions
