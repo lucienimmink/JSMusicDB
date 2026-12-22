@@ -4,6 +4,14 @@
 
 [Open www.jsmusicdb.com](https://www.jsmusicdb.com) · [What's new](docs/CHANGELOG.md) · [Getting started](#getting-started)
 
+> **New in 5.2: your phone is the remote.** Play on lists the JSMusicDB app on your other devices, signed in to the same account: pick your desktop on your phone, and the desktop plays your whole playlist while the phone steers it. Since 5.1 Play on also sends the music to a TV, receiver or speaker on your network, by Cast or DLNA, through your node-mp3stream server. Both need an up-to-date node-mp3stream. See the [screenshots](#play-on) and the [changelog](docs/CHANGELOG.md).
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="public/assets/screenshot-played-from-device-dark.webp" /><img src="public/assets/screenshot-played-from-device-light.webp" width="480" alt="JSMusicDB on a desktop, played from a phone: the pill From Android phone, with an × to take the music back" /></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="public/assets/screenshot-play-on-dark-xs.webp" /><img src="public/assets/screenshot-play-on-light-xs.webp" width="160" alt="Play on in the Now playing menu on a phone: this device, the JSMusicDB app on a desktop and another phone, a TV and two speakers" /></picture>
+  <img src="public/assets/screenshot-cast-receiver.webp" width="480" alt="JSMusicDB on a Cast TV: the album art, the track, artist and album, how far it is, and the next track" />
+</p>
+
 > **New in 5.0: JSMusicDB needs node-mp3stream 7.0.0 or later.** It reads the collection in node-mp3stream 7's new format: update your server first. See the [changelog](docs/CHANGELOG.md).
 
 > **New in 4.15: visualizers are plugins.** Choose what moves with the music on Now playing: a spectrum, classic LEDs, a stereo spectrogram, or modern or classic VU meters, or [build your own](docs/PLUGINS.md#visualizers-hostnowplayingvisualizers). The spectrum and the LEDs moved out of the app, so **Now playing shows no visualisation until the owner of the server adds** the [Spectrum analyser](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/spectrum-analyser) or [VU meters](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/vu-meters) plugin in Preferences › Plugins and turns it on. See the [screenshots](#now-playing-with-vu-meters) and the [changelog](docs/CHANGELOG.md).

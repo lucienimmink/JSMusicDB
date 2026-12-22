@@ -56,6 +56,13 @@ const RESIZE = [
   ['screenshot-upload-dark.webp', 960],
   ['screenshot-plugin-history-light.webp', 960],
   ['screenshot-plugin-history-dark.webp', 960],
+  ['screenshot-played-from-device-light.webp', 960],
+  ['screenshot-played-from-device-dark.webp', 960],
+  ['screenshot-cast-receiver.webp', 960],
+  ['screenshot-play-on-light-xs.webp', 325],
+  ['screenshot-play-on-dark-xs.webp', 325],
+  ['screenshot-playing-on-device-light-xs.webp', 325],
+  ['screenshot-playing-on-device-dark-xs.webp', 325],
   ['screenshot-album-light-xs.webp', 325],
   ['screenshot-album-dark-xs.webp', 325],
 ];
