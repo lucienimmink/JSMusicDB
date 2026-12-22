@@ -77,7 +77,7 @@ does the same for any plugin folder, into `dist-plugins/`. Allowed files are `.j
 - `version`: a semantic version. Upload a new version to update a plugin.
 - `jsmusicdb`: the versions of JSMusicDB the plugin works with, such as
   `^4.7 || ^5.0`. The plugin API's version is always the app's own version
-  (`5.0.0` now), so name the release that added what the plugin uses. The
+  (`5.0.1` now), so name the release that added what the plugin uses. The
   app skips a plugin whose range does not include its version and says so in
   Preferences. A range such as `^4.7` stops before 5.0.0: add `|| ^5.0` once
   the plugin works with 5.0, which changed track ids and added track fields

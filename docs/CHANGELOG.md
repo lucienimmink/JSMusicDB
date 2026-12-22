@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.0.1] - 2026-12-22
+
 ### Added
 
 - The scan progress popover in the header bar says how long the update of
@@ -1540,7 +1542,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.0.0...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.0.1...HEAD
+[5.0.1]: https://github.com/lucienimmink/JSMusicDB/compare/v5.0.0...v5.0.1
 [5.0.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.17.0...v5.0.0
 [4.17.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.16.0...v4.17.0
 [4.16.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.15.1...v4.16.0
