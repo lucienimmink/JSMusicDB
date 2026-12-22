@@ -51,6 +51,30 @@ describe('TargetsService', () => {
     expect(changes).toHaveBeenCalledTimes(4);
   });
 
+  it('leaves out this window, and in a tab every JSMusicDB window', () => {
+    const window = (id: string, name: string) => ({
+      ...target(`jsmusicdb:${id}`, name),
+      type: 'jsmusicdb' as const,
+    });
+    const service = new TargetsService();
+    for (const added of [
+      target('tv', 'TV'),
+      window('own', 'Desktop'),
+      window('phone', 'Phone'),
+    ])
+      service.handle({ type: 'target-added', target: added });
+    service.setOwnWindow('own', true);
+    expect(service.targets.map(t => t.name)).toEqual(['Phone', 'TV']);
+    service.handle({ type: 'target-updated', target: window('own', 'Study') });
+    expect(service.targets.map(t => t.name)).toEqual(['Phone', 'TV']);
+
+    const tab = new TargetsService();
+    tab.setOwnWindow(undefined, false);
+    for (const added of [target('tv', 'TV'), window('phone', 'Phone')])
+      tab.handle({ type: 'target-added', target: added });
+    expect(tab.targets.map(t => t.name)).toEqual(['TV']);
+  });
+
   it('remembers the chosen device, and says when it goes away', async () => {
     stored.clear();
     const service = new TargetsService();

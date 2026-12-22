@@ -21,6 +21,7 @@ import motion from '../../styles/motion';
 import {
   playerContext,
   pluginContext,
+  receiverContext,
   settingsContext,
   targetsContext,
 } from '../../services/contexts';
@@ -102,6 +103,21 @@ export class NowPlaying extends LitElement {
       const update = () => (this.playingOn = targets.selected?.name);
       targets.on('selected-change', update, { signal });
       update();
+    },
+  );
+  /** The device that plays on this one; undefined while none does. */
+  @state()
+  private controlledBy: string | undefined;
+  private readonly receiver = new ServiceConsumer(
+    this,
+    receiverContext,
+    (receiver, signal) => {
+      this.controlledBy = receiver.controlledBy;
+      receiver.on(
+        'controlled-change',
+        ({ controlledBy }) => (this.controlledBy = controlledBy),
+        { signal },
+      );
     },
   );
   private readonly playback = new ServiceConsumer(
@@ -484,6 +500,8 @@ export class NowPlaying extends LitElement {
       playlist: this.playlist,
       isShuffled: this.isShuffled,
       playingOn: this.playingOn,
+      controlledBy: this.controlledBy,
+      onTakeOver: () => this.receiver.value?.takeOver(),
       artSwipe: this.artSwipe,
       controlsSwipe: this.controlsSwipe,
       onSeek: seconds => this.playback.value?.setPosition(seconds),

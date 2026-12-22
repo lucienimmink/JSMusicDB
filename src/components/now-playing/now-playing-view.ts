@@ -27,6 +27,7 @@ import type { Track } from '../musicdb';
 import { localArtUrl } from '../../utils/drop/art';
 import type { Playlist } from '../../utils/player';
 import {
+  renderControlledFrom,
   renderDroppedChip,
   renderPlayingOn,
   renderTrackLinks,
@@ -62,6 +63,9 @@ interface NowPlayingViewModel {
   isShuffled: boolean;
   /** The device on the network it plays on, by name. */
   playingOn: string | undefined;
+  /** The device that plays on this one ('' without a name); undefined while none does. */
+  controlledBy: string | undefined;
+  onTakeOver: () => void;
   artSwipe: SwipeRecognizer;
   controlsSwipe: SwipeRecognizer;
   onSeek: (seconds: number) => void;
@@ -170,7 +174,13 @@ const renderArt = (
   </div>`;
 
 const renderFloatingText = (
-  { titleKey, titleDirection, playingOn }: NowPlayingViewModel,
+  {
+    titleKey,
+    titleDirection,
+    playingOn,
+    controlledBy,
+    onTakeOver,
+  }: NowPlayingViewModel,
   track: Track,
 ) => html`
   <div class="floating-text-details frosted-glass">
@@ -179,6 +189,7 @@ const renderFloatingText = (
       html`<h4 class=${slideInClass(titleKey, titleDirection)}>
           ${track.title} ${renderDroppedChip(track)}
           ${renderPlayingOn(playingOn)}
+          ${renderControlledFrom(controlledBy, onTakeOver)}
         </h4>
         <h5 class=${slideInClass(titleKey, titleDirection)}>
           ${renderTrackLinks(track)}
@@ -198,7 +209,13 @@ const renderTimeControls = (player: PlayingViewModel) => html`
 `;
 
 const renderTextDetails = (
-  { titleKey, titleDirection, playingOn }: NowPlayingViewModel,
+  {
+    titleKey,
+    titleDirection,
+    playingOn,
+    controlledBy,
+    onTakeOver,
+  }: NowPlayingViewModel,
   track: Track,
 ) => html`
   <div class="text-details">
@@ -207,6 +224,7 @@ const renderTextDetails = (
       html`<h4 class=${slideInClass(titleKey, titleDirection)}>
           ${track.title} ${renderDroppedChip(track)}
           ${renderPlayingOn(playingOn)}
+          ${renderControlledFrom(controlledBy, onTakeOver)}
         </h4>
         <h5 class=${slideInClass(titleKey, titleDirection)}>
           ${renderTrackLinks(track)}

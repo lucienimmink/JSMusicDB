@@ -9,6 +9,9 @@ export type PlaybackTransport = Schemas['PlaybackTransportState'];
 export type PlaybackQueueItem = Schemas['PlaybackQueueItem'];
 export type PlaybackLogEntry = Schemas['PlaybackLogEntry'];
 export type LoadMediaResponse = Schemas['LoadMediaResponse'];
+export type PlaybackCommand = Schemas['PlaybackCommandEventData'];
+export type PlaybackClientRegistration = Schemas['PlaybackClientRegistration'];
+export type PlaybackClientReport = Schemas['PlaybackClientReport'];
 
 const clientFor = (server: string) =>
   createNodeMp3StreamClient({ baseUrl: server });
@@ -170,6 +173,61 @@ export const getPlaybackLog = async (
   return data?.entries ?? [];
 };
 
+const client = (clientId: string) => ({ params: { path: { clientId } } });
+
+/** Lets this window be played on from the account's other windows, or updates its name. */
+export const registerPlaybackClient = async (
+  server: string,
+  clientId: string,
+  registration: PlaybackClientRegistration,
+) => {
+  const { error, response } = await clientFor(server).PUT(
+    '/api/playback/clients/{clientId}',
+    { ...client(clientId), body: registration, parseAs: 'text' },
+  );
+  if (!response.ok)
+    throw await normalizeApiError(
+      response,
+      'Unable to let this window be played on',
+      error,
+    );
+};
+
+/** This window is no longer played on from elsewhere. */
+export const unregisterPlaybackClient = async (
+  server: string,
+  clientId: string,
+) => {
+  const { error, response } = await clientFor(server).DELETE(
+    '/api/playback/clients/{clientId}',
+    { ...client(clientId), parseAs: 'text' },
+  );
+  if (!response.ok && response.status !== 404 && response.status !== 501)
+    throw await normalizeApiError(
+      response,
+      'Unable to stop being played on',
+      error,
+    );
+};
+
+/** This window's answer to a command, or its state while it is controlled. */
+export const reportPlaybackClient = async (
+  server: string,
+  clientId: string,
+  report: PlaybackClientReport,
+) => {
+  const { error, response } = await clientFor(server).POST(
+    '/api/playback/clients/{clientId}/reports',
+    { ...client(clientId), body: report, parseAs: 'text' },
+  );
+  if (!response.ok)
+    throw await normalizeApiError(
+      response,
+      'Unable to report to the server',
+      error,
+    );
+};
+
 /** A `playback.*` event of the server's event stream. */
 export type PlaybackEvent =
   | { type: 'target-added' | 'target-updated'; target: PlaybackTarget }
@@ -198,6 +256,12 @@ export type PlaybackEvent =
       type: 'volume';
       targetId: string;
       data: { volume?: number; muted?: boolean };
+    }
+  | {
+      /** To this window only: another window plays on it. */
+      type: 'command';
+      targetId: string;
+      data: PlaybackCommand;
     };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -233,6 +297,14 @@ export const parsePlaybackEvent = (
     case 'volume':
       if (!targetId) throw new Error(`Malformed ${event.type} event`);
       return { type, targetId, data } as PlaybackEvent;
+    case 'command':
+      if (
+        !targetId ||
+        typeof data.requestId !== 'string' ||
+        typeof data.type !== 'string'
+      )
+        throw new Error(`Malformed ${event.type} event`);
+      return { type, targetId, data: data as PlaybackCommand };
     default:
       return undefined;
   }

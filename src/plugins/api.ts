@@ -116,12 +116,15 @@ export interface PlayerEvents {
   'target-change': { target: PluginTarget | undefined };
 }
 
-/** A device on the network that the music plays on: a TV, speaker, receiver. */
+/**
+ * A device on the network that the music plays on: a TV, speaker, receiver,
+ * or (since API 5.2, `jsmusicdb`) the JSMusicDB app on another device.
+ */
 export interface PluginTarget {
   id: string;
   /** As the device calls itself, such as "Living room". */
   name: string;
-  type: 'dlna' | 'cast';
+  type: 'dlna' | 'cast' | 'jsmusicdb';
 }
 
 /** Listening, as on the app's own services. Returns a function to stop. */

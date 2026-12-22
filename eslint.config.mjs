@@ -8,6 +8,8 @@ export default [
       'node_modules',
       'dist',
       'dev-dist',
+      // the built site
+      'site',
       'scripts',
       '.screenshots-profile',
     ],

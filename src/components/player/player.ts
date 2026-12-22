@@ -13,9 +13,17 @@ import {
   navigationContext,
   playerContext,
   pluginContext,
+  receiverContext,
   settingsContext,
   targetsContext,
 } from '../../services/contexts';
+import {
+  ReceiverError,
+  type LoadCommand,
+  type ReceiverState,
+} from '../../services/receiver-service';
+import musicdb from '../musicdb';
+import { findTrackById, findTracksByIds } from '../musicdb/track-ids';
 import { get as getStored, set as setStored } from 'idb-keyval';
 import type { PlaybackTarget } from '../../api/node-mp3stream/playback';
 import { ServiceConsumer } from '../../services/service-consumer';
@@ -161,6 +169,16 @@ export class Album extends LitElement {
   /** The device on the network the music plays on, by name. */
   @state()
   private playingOn: string | undefined;
+  /** The device that plays on this one, by name ('' without one); undefined while none does. */
+  @state()
+  private controlledBy: string | undefined;
+  /** A command from another device waits for the track to play. */
+  private remoteStart:
+    { resolve: () => void; reject: (error: Error) => void } | undefined;
+  /** A track played from another device ended: it waits for the next one. */
+  private remoteEnded = false;
+  /** Taking over the music from another device, until it is this one's own. */
+  private takingOver: Promise<void> = Promise.resolve();
   /**
    * What an output tells the player, while it is the output that plays: an
    * output that was switched away from may still be finishing.
@@ -182,7 +200,7 @@ export class Album extends LitElement {
       buffered: live((start, end) => this._onprogress(start, end)),
       loadStart: live(() => this._onloadstart()),
       seeked: live(position => this._onseeked(position)),
-      failed: live(() => this._handlePlaybackError()),
+      failed: live(error => this._handlePlaybackError(error)),
       reload: live(track => void this._play(0, track)),
     };
   }
@@ -239,6 +257,36 @@ export class Album extends LitElement {
       );
       if (!this.restoring)
         this.restoring = this._restore(playback.takePending());
+    },
+  );
+  /** Another device of the account plays on this one, through the server. */
+  private readonly receiver = new ServiceConsumer(
+    this,
+    receiverContext,
+    (receiver, signal) => {
+      this.controlledBy = receiver.controlledBy;
+      receiver.on(
+        'controlled-change',
+        ({ controlledBy }) => (this.controlledBy = controlledBy),
+        { signal },
+      );
+      receiver.attachController(
+        {
+          load: command => this._loadFromRemote(command),
+          play: () => this._remotePlay(),
+          pause: async () => this.output.pause(),
+          stop: async () => this._stop(),
+          seek: async positionMs => {
+            this.remoteEnded = false;
+            await this._play(positionMs / 1000, null, {
+              paused: !this.isPlaying,
+            });
+          },
+          state: () => this._receiverState(),
+          takeOver: keep => (this.takingOver = this._takeOver(keep)),
+        },
+        signal,
+      );
     },
   );
   /** Restoring the playlist, once, when the player starts. */
@@ -393,6 +441,8 @@ export class Album extends LitElement {
     const remote =
       this.output instanceof RemoteOutput ? this.output : undefined;
     if (target?.id === remote?.target.id) return;
+    // played from another device: it is this one's own from now on
+    if (target) await this._ownMusic();
     const position = this.output.position() ?? 0;
     const wasPlaying = this.isPlaying;
     const previous = this.output;
@@ -517,7 +567,121 @@ export class Album extends LitElement {
     }
     if (last !== since) await setStored(SCROBBLED_KEY, last).catch(() => {});
   }
+  /** Whether what plays was sent from another device. */
+  private get _isRemote() {
+    return this.playlist?.type === 'remote';
+  }
+  /**
+   * Plays a track another device sent, from this device's collection, as a
+   * playlist of its own that is not remembered; what played here stops.
+   */
+  private async _loadFromRemote({
+    trackId,
+    positionMs,
+    autoplay,
+    next,
+  }: LoadCommand) {
+    const mdb = await musicdb;
+    const track = await findTrackById(mdb, trackId);
+    if (!track)
+      throw new ReceiverError(
+        'MEDIA_NOT_FOUND',
+        'This track is not in the collection here.',
+      );
+    const following = await findTracksByIds(mdb, next);
+    // plays here, not on a device on the network
+    if (this.targets.value?.selected)
+      await this.targets.value.select(undefined);
+    const tracks = [track, ...following];
+    this.playlist = {
+      name: `Played from ${this.controlledBy || 'another device'}`,
+      type: 'remote',
+      tracks,
+      index: 0,
+      shuffledIndices: tracks.map((_track, index) => index),
+    };
+    this.position.held = true;
+    this.remoteEnded = false;
+    this.hasScrobbled = false;
+    if (!autoplay) {
+      await this._play(positionMs / 1000, track, { paused: true });
+      return;
+    }
+    const started = this._awaitRemoteStart();
+    await this._play(positionMs / 1000, track);
+    await started;
+  }
+  /** Plays on after a pause, for another device. */
+  private async _remotePlay() {
+    if (this.remoteEnded) return;
+    const started = this._awaitRemoteStart();
+    this.output.resume();
+    await started;
+  }
+  /** Resolves once the audio plays; fails as the browser refused it. */
+  private _awaitRemoteStart() {
+    this.remoteStart?.resolve();
+    return new Promise<void>((resolve, reject) => {
+      this.remoteStart = { resolve, reject };
+    });
+  }
+  private _remoteStarted(error?: unknown) {
+    const waiting = this.remoteStart;
+    if (!waiting) return;
+    this.remoteStart = undefined;
+    if (error === undefined) waiting.resolve();
+    else
+      waiting.reject(
+        error instanceof DOMException && error.name === 'NotAllowedError'
+          ? new ReceiverError(
+              'AUTOPLAY_BLOCKED',
+              'The browser plays sound only after a click in the app.',
+            )
+          : new ReceiverError(
+              'MEDIA_NOT_REACHABLE',
+              error instanceof Error ? error.message : String(error),
+            ),
+      );
+  }
+  /** What the player does, for the device that controls it; positions in the track. */
+  private _receiverState(): ReceiverState {
+    const track = this.track;
+    if (!track || this.isStopped) return { transport: 'stopped' };
+    const position = this.output.position();
+    return {
+      transport: this.remoteEnded
+        ? 'stopped'
+        : this.isPlaying
+          ? 'playing'
+          : 'paused',
+      trackId: track.id,
+      ...(position !== undefined && {
+        positionMs: Math.max(0, Math.round(position * 1000)),
+      }),
+      ...(track.duration > 0 && { durationMs: Math.round(track.duration) }),
+    };
+  }
+  /**
+   * Another device no longer plays on this one. With `keep` the music plays
+   * on as this one's own: remembered, and resumed from here.
+   */
+  private async _takeOver(keep: boolean) {
+    this.position.held = false;
+    const playlist = this.playlist;
+    if (!keep || playlist?.type !== 'remote') return;
+    playlist.type = 'playlist';
+    // the server's play log has it: the other device scrobbles it
+    this.hasScrobbled = true;
+    await setCurrentPlaylist(playlist);
+    this.position.save(this.output.position() ?? 0, true);
+  }
+  /** Something else plays here: the device that played on this one lets go. */
+  private _letGo() {
+    if (this.controlledBy !== undefined) this.receiver.value?.takeOver(false);
+    this.position.held = false;
+  }
   _startCurrentPlaylist() {
+    this._letGo();
     getCurrentPlaylist().then(playlist => {
       this.playlist = playlist;
       this._play(0);
@@ -525,6 +689,7 @@ export class Album extends LitElement {
   }
   /** Stops what plays, and readies the current playlist's track without playing it. */
   _loadCurrentPlaylist() {
+    this._letGo();
     this._stop();
     void this._readyCurrentPlaylist();
   }
@@ -600,7 +765,8 @@ export class Album extends LitElement {
     track.isLoved = this.isLoved;
   }
   /** The output could not play the track; it told why already. */
-  private _handlePlaybackError() {
+  private _handlePlaybackError(error?: unknown) {
+    this._remoteStarted(error ?? new Error('The track could not play.'));
     this.hasErrorWhilePlaying = true;
     this.playback.value?.setError(true);
   }
@@ -628,6 +794,13 @@ export class Album extends LitElement {
   /** The track ended; `atSegmentEnd` for a cue sheet's track, inside its file. */
   _onended(atSegmentEnd = false) {
     this.hasScrobbled = false;
+    if (this._isRemote) {
+      // the device that plays on this one sends the next track
+      this.output.pause();
+      this.remoteEnded = true;
+      this.receiver.value?.changed();
+      return;
+    }
     void this._next(atSegmentEnd);
   }
   /** Where the track is, in seconds; `duration` is its file's. */
@@ -653,6 +826,7 @@ export class Album extends LitElement {
       this.requestUpdate();
     }
     if (!this.hasScrobbled) this._scrobble();
+    this.receiver.value?.changed();
     if (duration) showPosition(time, trackLength(track, duration));
   }
   /** Near the end of a track, the next one loads, to follow without a pause. */
@@ -680,7 +854,8 @@ export class Album extends LitElement {
   }
   _scrobble() {
     const track = this.track;
-    if (!track || !shouldScrobble(track)) return;
+    // played from another device: that one scrobbles it, from the play log
+    if (!track || this._isRemote || !shouldScrobble(track)) return;
     this.hasScrobbled = true;
     void this._sendScrobble(track, this.listenbrainzToken, this.isLoved);
     // on a device: the play log need not scrobble it again
@@ -713,9 +888,15 @@ export class Album extends LitElement {
     this.isPlaying = true;
     track.isPlaying = true;
     track.isPaused = false;
-    announceNowPlaying(track);
-    if (this.listenbrainzToken) {
-      announceListenBrainzNowPlaying(this.listenbrainzToken, listenOf(track));
+    this._remoteStarted();
+    this.remoteEnded = false;
+    this.receiver.value?.changed();
+    // played from another device: that one says what plays
+    if (!this._isRemote) {
+      announceNowPlaying(track);
+      if (this.listenbrainzToken) {
+        announceListenBrainzNowPlaying(this.listenbrainzToken, listenOf(track));
+      }
     }
 
     this.playback.value?.publishTrackUpdate({
@@ -741,6 +922,7 @@ export class Album extends LitElement {
     // the end of a track: the next one follows, or _next stops
     if (ended) return;
     this.isPlaying = false;
+    this.receiver.value?.changed();
     // the pause that stopping causes: _stop already cleared the tracks
     if (this.isStopped) return;
     track.isPlaying = false;
@@ -766,6 +948,9 @@ export class Album extends LitElement {
     this.requestUpdate();
   }
   _togglePlayPause() {
+    // played from another device, which let go: it is this one's own now
+    if (this._isRemote && this.controlledBy === undefined)
+      void this._ownMusic();
     // a restored dropped file: this click lets the browser ask for access
     if (this.waitingForAccess !== undefined) {
       void this._play(this.waitingForAccess);
@@ -777,7 +962,16 @@ export class Album extends LitElement {
     }
     this.output.resume();
   }
+  /** Another track, chosen here: the music is this device's own from now on. */
+  private async _ownMusic() {
+    if (!this._isRemote) return;
+    // still controlled: the other device lets go; else it let go already
+    if (this.controlledBy !== undefined) this.receiver.value?.takeOver();
+    else this.takingOver = this._takeOver(true);
+    await this.takingOver;
+  }
   async _previous() {
+    await this._ownMusic();
     const playlist = await getCurrentPlaylist();
     this.playlist = playlist;
     if (!playlist) return;
@@ -795,6 +989,7 @@ export class Album extends LitElement {
     this._play(0, track);
   }
   async _next(atSegmentEnd = false) {
+    await this._ownMusic();
     const playlist = await getCurrentPlaylist();
     this.playlist = playlist;
     if (!playlist) return;
@@ -933,6 +1128,7 @@ export class Album extends LitElement {
       this.playback.value?.publishTrackChange({ track, type: PAUSE_PLAYER });
     }
     this.output.stop();
+    this.receiver.value?.changed();
     navigator.mediaSession.playbackState = 'none';
     playingAccentArt(null);
     this.playback.value?.stopped();
@@ -1034,6 +1230,8 @@ export class Album extends LitElement {
       isShuffled: this.isShuffled,
       hasErrorWhilePlaying: this.hasErrorWhilePlaying,
       playingOn: this.playingOn,
+      controlledBy: this.controlledBy,
+      onTakeOver: () => this.receiver.value?.takeOver(),
       onEnded: audio.ended,
       onTimeUpdate: audio.timeupdate,
       onPlay: audio.play,

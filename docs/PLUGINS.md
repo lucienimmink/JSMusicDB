@@ -161,8 +161,9 @@ State: `state`, `currentTrack()`, `currentTime()`, `target`.
 
 Since API 5.1, the music can play on a device on the network, such as a TV or
 a speaker, with **Play on**. `target` is that device, `{ id, name, type }`
-with `type` `cast` or `dlna`, or `undefined` while the music plays on this
-device. Everything else works the same while a device plays: the events, the
+with `type` `cast` or `dlna` (since API 5.2 also `jsmusicdb`: the JSMusicDB
+app on another device of the same account), or `undefined` while the music
+plays on this device. Everything else works the same while a device plays: the events, the
 state, `currentTime()` and the commands follow the device. Visualizers get no
 audio then, as when the music pauses.
 

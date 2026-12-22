@@ -3,6 +3,7 @@ import type { LibraryService } from './library-service';
 import type { NavigationService } from './navigation-service';
 import type { PlayerService } from './player-service';
 import type { PluginService } from './plugin-service';
+import type { ReceiverService } from './receiver-service';
 import type { SessionService } from './session-service';
 import type { SettingsService } from './settings-service';
 import type { TargetsService } from './targets-service';
@@ -29,6 +30,10 @@ export const updateContext = createContext<UpdateService>(
 /** The devices on the network the music can play on. */
 export const targetsContext = createContext<TargetsService>(
   Symbol('targets-service'),
+);
+/** This device as a place the account's other devices play on. */
+export const receiverContext = createContext<ReceiverService>(
+  Symbol('receiver-service'),
 );
 /** Undefined until the app has loaded it, once it is usable. */
 export const pluginContext = createContext<PluginService | undefined>(

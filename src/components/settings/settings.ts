@@ -29,6 +29,7 @@ import {
   setLinkedListenBrainzUser,
 } from '../../utils/listenbrainz-session';
 import { getServer, resetServer } from '../../utils/node-mp3stream';
+import { defaultDeviceName, runsAsApp } from '../../services/receiver-service';
 import type { PluginService } from '../../services/plugin-service';
 import {
   DEFAULT_SETTINGS,
@@ -190,7 +191,7 @@ export class PreferencesDialog extends AppDialog {
     }
     await this._save(prop, checked);
   }
-  private _setText(prop: 'feed', e: Event) {
+  private _setText(prop: 'feed' | 'deviceName', e: Event) {
     const input = e.target as HTMLInputElement;
     if (!input.checkValidity()) return;
     return this._save(prop, input.value.trim());
@@ -315,11 +316,17 @@ export class PreferencesDialog extends AppDialog {
       onChange: e => this._setNumber(setting, e),
     });
   }
-  private _entryRow(setting: 'feed', title: string, type: 'url' | 'password') {
+  private _entryRow(
+    setting: 'feed' | 'deviceName',
+    title: string,
+    type: 'text' | 'url' | 'password',
+    maxLength?: number,
+  ) {
     return entryRow({
       name: setting,
       title,
       type,
+      ...(maxLength !== undefined && { maxLength }),
       value: this.settings?.[setting] || '',
       onChange: e => this._setText(setting, e),
     });
@@ -421,6 +428,23 @@ export class PreferencesDialog extends AppDialog {
           PLAYLIST_SIZE,
         )}
       </div>`,
+    );
+  }
+  /** Played on from the account's other devices: the installed app only. */
+  private _renderPlayOn() {
+    if (!runsAsApp()) return nothing;
+    return group(
+      'play-on',
+      'Play on',
+      html`<div class="boxed-list">
+        ${this._switchRow(
+          'playHere',
+          'Play here from other devices',
+          'Your other devices can play music in this app, with Play on',
+        )}
+        ${this._entryRow('deviceName', "This device's name", 'text', 100)}
+      </div>`,
+      `Your other devices list this one by its name; without one, as ${defaultDeviceName()}.`,
     );
   }
   private _renderAppearance() {
@@ -544,7 +568,7 @@ export class PreferencesDialog extends AppDialog {
       case 'accounts':
         return html`${this._renderAccounts()} ${this._renderUpcomingReleases()}`;
       case 'playback':
-        return html`${this._renderPlayback()}
+        return html`${this._renderPlayback()} ${this._renderPlayOn()}
           <equalizer-preferences></equalizer-preferences>`;
       case 'appearance':
         return html`${this._renderAppearance()} ${this._renderLayout()}

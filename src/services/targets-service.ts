@@ -17,7 +17,7 @@ export interface TargetsEvents {
   /** What a device does: its state, position, end, error and volume. */
   playback: Exclude<
     PlaybackEvent,
-    { type: 'target-added' | 'target-updated' | 'target-removed' }
+    { type: 'target-added' | 'target-updated' | 'target-removed' | 'command' }
   >;
 }
 
@@ -30,6 +30,10 @@ export class TargetsService extends TypedEventTarget<TargetsEvents> {
   private _targets: PlaybackTarget[] = [];
   private _selectedId: string | undefined;
   private restored: Promise<void> | undefined;
+  /** This window's own target, left out of the list. */
+  private ownWindowId: string | undefined;
+  /** Whether other JSMusicDB windows are listed: in the installed app only. */
+  private listsWindows = true;
 
   get targets(): readonly PlaybackTarget[] {
     return this._targets;
@@ -69,6 +73,16 @@ export class TargetsService extends TypedEventTarget<TargetsEvents> {
     }
   }
 
+  /**
+   * Leaves this window out of the list, and in a tab every JSMusicDB
+   * window: only the installed app plays on another one.
+   */
+  setOwnWindow(clientId: string | undefined, isApp: boolean) {
+    this.ownWindowId = clientId && `jsmusicdb:${clientId}`;
+    this.listsWindows = isApp;
+    this.setTargets(this._targets);
+  }
+
   /** Asks the server to look for devices now; they come in as events. */
   async discover() {
     const server = await getServer();
@@ -105,6 +119,9 @@ export class TargetsService extends TypedEventTarget<TargetsEvents> {
           this._targets.filter(target => target.id !== event.targetId),
         );
         return;
+      case 'command':
+        // to this window, not about a device: the receiver takes it
+        return;
       default:
         this.emit('playback', event);
     }
@@ -112,7 +129,13 @@ export class TargetsService extends TypedEventTarget<TargetsEvents> {
 
   private setTargets(targets: PlaybackTarget[]) {
     const selected = this.selected;
-    this._targets = [...targets].sort((a, b) => a.name.localeCompare(b.name));
+    this._targets = targets
+      .filter(
+        target =>
+          target.type !== 'jsmusicdb' ||
+          (this.listsWindows && target.id !== this.ownWindowId),
+      )
+      .sort((a, b) => a.name.localeCompare(b.name));
     this.emit('targets-change', { targets: this._targets });
     // the chosen device came back, or went away
     if (this.selected !== selected)

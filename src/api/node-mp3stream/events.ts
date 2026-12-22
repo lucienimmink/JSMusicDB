@@ -90,8 +90,18 @@ export class NodeMp3StreamEventSource {
   private closed = false;
   private lostAt?: number;
 
-  constructor(private readonly server: string) {
+  /** `clientId` ties the stream to this window, for commands to it. */
+  constructor(
+    private readonly server: string,
+    private readonly clientId?: string,
+  ) {
     void this.open();
+  }
+
+  private get url() {
+    return this.clientId
+      ? `${this.server}/stream?clientId=${encodeURIComponent(this.clientId)}`
+      : `${this.server}/stream`;
   }
 
   close() {
@@ -112,7 +122,7 @@ export class NodeMp3StreamEventSource {
           Accept: 'text/event-stream',
           Authorization: `Bearer ${jwt}`,
         });
-        let response = await fetch(`${this.server}/stream`, {
+        let response = await fetch(this.url, {
           headers,
           signal: this.abortController.signal,
         });
@@ -120,7 +130,7 @@ export class NodeMp3StreamEventSource {
           const refreshedJwt = await refreshAccessToken(this.server, jwt);
           if (refreshedJwt) {
             headers.set('Authorization', `Bearer ${refreshedJwt}`);
-            response = await fetch(`${this.server}/stream`, {
+            response = await fetch(this.url, {
               headers,
               signal: this.abortController.signal,
             });

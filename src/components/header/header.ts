@@ -9,6 +9,7 @@ import {
   pluginContext,
   sessionContext,
   targetsContext,
+  receiverContext,
 } from '../../services/contexts';
 import type { NowPlayingTitle } from '../../services/navigation-service';
 import type { ScanStatus } from '../../services/library-service';
@@ -132,6 +133,7 @@ export class Header extends LitElement {
   );
   private readonly library = new ServiceConsumer(this, libraryContext);
   private readonly targets = new ServiceConsumer(this, targetsContext);
+  private readonly receiver = new ServiceConsumer(this, receiverContext);
   /** A plugin page's title comes from its manifest, which may come later. */
   private readonly plugins = new ServiceConsumer(
     this,
@@ -241,7 +243,11 @@ export class Header extends LitElement {
       { parseLibraryScanProgressEvent, parsePluginsChangedEvent },
       { parsePlaybackEvent },
     ] = await Promise.all([
-      setupStream(server, jwt),
+      // the app ties its stream to this device, for commands to it
+      this.receiver.value
+        ?.streamClientId()
+        .then(clientId => setupStream(server, jwt, clientId)) ??
+        setupStream(server, jwt),
       import('../../api/node-mp3stream/events'),
       import('../../api/node-mp3stream/playback'),
     ]);
@@ -260,7 +266,9 @@ export class Header extends LitElement {
         // the event names the plugin; the list says what changed
         if (parsePluginsChangedEvent(event)) void this.plugins.value?.refresh();
         const playback = parsePlaybackEvent(event);
-        if (playback) this.targets.value?.handle(playback);
+        if (playback?.type === 'command')
+          void this.receiver.value?.handle(playback.data);
+        else if (playback) this.targets.value?.handle(playback);
       } catch (error) {
         console.error(`Unable to parse ${event.type} event:`, error);
       }
@@ -271,10 +279,12 @@ export class Header extends LitElement {
       // events are not replayed: what changed while it was away
       if (opened) void this.plugins.value?.refresh();
       void this.targets.value?.refresh();
+      this.receiver.value?.streamOpened();
       opened = true;
     };
     stream.onerror = () => {
       this.library.value?.setSseConnected(false);
+      this.receiver.value?.streamClosed();
     };
   }
   _updateProgress = (progress: string | number | undefined, status: string) => {

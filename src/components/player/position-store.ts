@@ -11,10 +11,12 @@ export class PositionStore {
   private last: number | undefined;
   /** Closed with its close button: nothing stores a position any more. */
   closed = false;
+  /** Played from another device: the position of this one's own playlist stays. */
+  held = false;
 
   save(position: number, force = false) {
     // closed: the stored position stays reset
-    if (this.closed) return;
+    if (this.closed || this.held) return;
     if (
       !force &&
       this.last !== undefined &&

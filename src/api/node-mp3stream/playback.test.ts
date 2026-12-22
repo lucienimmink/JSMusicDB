@@ -33,6 +33,33 @@ describe('parsePlaybackEvent', () => {
     });
   });
 
+  it('reads a command to this window, and refuses one without its request', () => {
+    const data = {
+      requestId: 'r1',
+      type: 'load',
+      trackId: 't1',
+      from: 'Android phone',
+    };
+    expect(
+      parsePlaybackEvent(
+        message('playback.command', {
+          eventId: '3',
+          timestamp: 'now',
+          targetId: 'jsmusicdb:k1F3s9aQ',
+          data,
+        }),
+      ),
+    ).toEqual({ type: 'command', targetId: 'jsmusicdb:k1F3s9aQ', data });
+    expect(() =>
+      parsePlaybackEvent(
+        message('playback.command', {
+          targetId: 'jsmusicdb:k1F3s9aQ',
+          data: { type: 'play' },
+        }),
+      ),
+    ).toThrow();
+  });
+
   it('leaves other events alone, and refuses one without its device', () => {
     expect(
       parsePlaybackEvent(message('plugins.changed', { data: {} })),

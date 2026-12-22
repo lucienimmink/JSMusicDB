@@ -40,7 +40,9 @@ export type PlaylistType =
   | 'top'
   | 'weekly-jams'
   | 'playlist'
-  | 'dropped';
+  | 'dropped'
+  /** Played here from another device: not remembered. */
+  | 'remote';
 
 /** What a dropped playlist remembers besides its tracks. */
 export interface DroppedPlaylist {
@@ -85,7 +87,9 @@ export const getCurrentPlaylist = async () => {
     return playlist;
   }
 };
-export const setCurrentPlaylist = (playlist: Playlist) => {
+export const setCurrentPlaylist = async (playlist: Playlist) => {
+  // played from another device: the playlist of this one stays
+  if (playlist.type === 'remote') return;
   const before = currentDroppedPlaylist();
   if (before && before !== playlist) revokeLocalArt();
   const dropped = holdsDroppedFiles(playlist) ? playlist : undefined;

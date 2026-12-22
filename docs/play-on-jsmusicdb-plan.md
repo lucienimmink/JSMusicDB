@@ -22,7 +22,7 @@ account, and the server already has an event stream to each of them.
 | Its name              | **_This device's name_** in the same place, by default from the browser and system, such as _Chrome on Linux_ or _Android phone_, and a kind (computer or phone) for its icon.                                                                                                                                                                                                                                                     |
 | How it plays          | **As a renderer, through the server.** node-mp3stream gets a `ClientRenderer`: its commands go to that window over the event stream, and the window answers and reports its state over HTTP. The session, the upcoming tracks, the play log and the events stay as they are, for all targets.                                                                                                                                      |
 | What the window plays | **The track, from the collection.** It looks the track up by id in its own copy of the collection (same server, same collection), and plays it through its own player: Now playing, the album art, ReplayGain, its equalizer and balance, its visualizers.                                                                                                                                                                         |
-| Media address         | **The window's own server address**, not `RENDERER_BASE_URL`: the window may reach the server by HTTPS or from outside, where a LAN address would fail or be mixed content. The command carries the media token; the window builds the URL.                                                                                                                                                                                        |
+| Media address         | **The window's own**, as for anything it plays: its player asks its server for a media URL, at the address it uses for the server (HTTPS, or from outside), never `RENDERER_BASE_URL`. The `mediaPath` in the command goes unused and expires; the window's player keeps ReplayGain, cue sheets and gapless as they are.                                                                                                           |
 | Scrobbling            | **By the controller, from the play log**, as for every target. The window that plays doesn't scrobble while it is controlled, so nothing counts twice.                                                                                                                                                                                                                                                                             |
 | The controller's side | **Almost nothing new**: `RemoteOutput`, Play on, catching up after sleep and the lock screen work as they do for a TV. It sends its window's name with its calls, for the pill, and lets go when the window takes over.                                                                                                                                                                                                            |
 | Taking over           | **The last one wins.** A command to a window that plays something of its own stops that first. The controlled window shows a pill, _Controlled from Android phone_, with an × at its end: the × takes over. The music goes on there as the window's own, and the controller sees the target let go (`TAKEN_OVER`) and goes back to _This device_, paused. Playing something else in the controlled window takes over the same way. |
@@ -111,13 +111,18 @@ it has one: one command in place of load, play and seek.
 - A command plays through the player as a playlist of its own type
   (`remote`): the track from the collection, the upcoming ones as the
   command says. The player bar and Now playing show it as usual, with
-  the pill _Controlled from Android phone_ (the name of the window that sent
-  the last command) with an × at its end; the player doesn't scrobble it
+  the pill _From Android phone_ (the name of the window that sent the last
+  command; _another device_ without one) with an × at its end; the player doesn't scrobble it
   and doesn't remember it as the playlist to resume.
 - The × takes over: the track plays on from where it is as the window's own
   playlist (scrobbled, remembered), and the window reports `TAKEN_OVER` so
-  the server ends the session and the controller lets go. Starting
-  something else in the window does the same.
+  the server ends the session and the controller lets go. Next, Previous
+  and Play on in the window do the same; starting something else there
+  lets go without keeping the track. After the controller stopped, the
+  track becomes the window's own once it is played there.
+- At the end of a track the window waits: the server sends the next one.
+- A window that plays on a TV plays a command here: it switches to _This
+  device_ first.
 - Reports go to the server on each change of state and every 5 seconds while
   playing, from the player's own events.
 - Autoplay: a window the user hasn't touched may not start sound. The
@@ -135,7 +140,7 @@ shows neither.
 
 - `TargetsService` lists `jsmusicdb` targets with the rest, without the
   window's own client id, and only in the installed app: a tab leaves them
-  out.
+  out (done, with being a target: else the app lists itself).
 - Play on shows a computer or a phone icon by the target's `kind`, and the
   same reasons for what it can't play.
 - `RemoteOutput` sends `X-Client-Name` with its calls, and lets go on
@@ -152,8 +157,9 @@ shows neither.
    `PlaybackService`, `ClientRenderer`, the account check, `X-Client-Name`
    (also allowed by CORS), unit tests with a fake window and an HTTP test of
    the whole loop.
-3. **JSMusicDB, being a target**: `ReceiverService`, the `remote` playlist,
-   reports, the settings.
+3. **JSMusicDB, being a target**: done: `ReceiverService`, the `remote`
+   playlist, reports, the pill with its ×, the settings, the list without
+   the window itself. Plugins see `target.type` `jsmusicdb` (API 5.2).
 4. **JSMusicDB, controlling one**: the list, the icon, the autoplay message.
 5. **Later**: preloading the next track (gapless), handing over the whole
    playlist instead of the next three.

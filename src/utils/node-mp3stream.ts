@@ -78,11 +78,15 @@ export const lookUpMusicBrainzIds = async (server: string) => {
 };
 
 /** The server's live updates; their code loads once they are asked for. */
-export const setupStream = async (server: string, jwt: string) => {
+export const setupStream = async (
+  server: string,
+  jwt: string,
+  clientId?: string,
+) => {
   void jwt;
   const { NodeMp3StreamEventSource } =
     await import('../api/node-mp3stream/events');
-  return new NodeMp3StreamEventSource(server);
+  return new NodeMp3StreamEventSource(server, clientId);
 };
 
 export const resolveMediaResourceUrl = (mediaUrl: string, server: string) => {

@@ -283,6 +283,12 @@ export interface paths {
          *     JSMusicDB should consume this endpoint using Fetch and parse the
          *     returned `text/event-stream`.
          *
+         *     A JSMusicDB window passes its client id in `clientId`, so the
+         *     server can send it `playback.command` events when it is a target
+         *     (see `PUT /api/playback/clients/{clientId}`). The client id is not
+         *     a secret and carries no authority: the stream is tied to the
+         *     account of the Bearer token.
+         *
          *     Supported event names include:
          *
          *     - `library.scan-progress`
@@ -296,6 +302,7 @@ export interface paths {
          *     - `playback.volume`
          *     - `playback.ended`
          *     - `playback.error`
+         *     - `playback.command`, only to the window whose client id it names
          *
          *     - `plugins.changed`
          *
@@ -393,6 +400,9 @@ export interface paths {
          *     DLNA targets use their UPnP UDN/UUID as the basis for stable
          *     identity, Cast targets the `id` in their mDNS TXT record. IP
          *     addresses are not stable target identifiers.
+         *
+         *     `jsmusicdb` targets are listed only to their own account. A
+         *     window finds itself by its client id and leaves itself out.
          */
         get: operations["getPlaybackTargets"];
         put?: never;
@@ -433,6 +443,72 @@ export interface paths {
          *     - `playback.target-removed`
          */
         post: operations["discoverPlaybackTargets"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/playback/clients/{clientId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Let this JSMusicDB window be played on
+         * @description Makes the window a target, `jsmusicdb:<clientId>`, for its own
+         *     account, since 8.2.0. JSMusicDB calls it from the installed app
+         *     only, when _Play here from other devices_ is on, and again when the
+         *     name changes. The account's windows get `playback.target-added` or
+         *     `playback.target-updated`.
+         *
+         *     The client id must have an open event stream of the same account
+         *     (`GET /stream?clientId=…`); otherwise `409`. The target goes 30
+         *     seconds after the window's last stream closed, so a reload or a
+         *     short network gap doesn't drop it.
+         */
+        put: operations["registerPlaybackClient"];
+        post?: never;
+        /**
+         * Stop letting this JSMusicDB window be played on
+         * @description Removes the target at once, for example when _Play here from other
+         *     devices_ is turned off. A session on it ends. Removing one that
+         *     isn't there is no error.
+         */
+        delete: operations["unregisterPlaybackClient"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/playback/clients/{clientId}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer a command, or report the window's state
+         * @description A controlled window answers each `playback.command` with its
+         *     `requestId`, within 5 seconds, and reports its state on each change
+         *     and every 5 seconds while it plays. The server takes the last
+         *     report, moved on by the time since, as the target's state.
+         *
+         *     `error.code` `AUTOPLAY_BLOCKED` fails a command because the browser
+         *     won't start sound before the user touched the window.
+         *     `TAKEN_OVER` ends the session: the server sends `playback.state`
+         *     with `transport` `stopped` and `reason` `TAKEN_OVER`.
+         *
+         *     Only for a registered client id of the same account; `404`
+         *     otherwise.
+         */
+        post: operations["reportPlaybackClient"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1101,8 +1177,57 @@ export interface components {
             /** Format: date-time */
             expiresAt: string;
         };
-        /** @enum {string} */
-        PlaybackTargetType: "dlna" | "cast";
+        /**
+         * @description `jsmusicdb` is another JSMusicDB window of the same account
+         *     (8.2.0).
+         * @enum {string}
+         */
+        PlaybackTargetType: "dlna" | "cast" | "jsmusicdb";
+        /**
+         * @description A random id a JSMusicDB window keeps for itself. It names the
+         *     window, not the account, and is no secret.
+         * @example k1F3s9aQ
+         */
+        ClientId: string;
+        /**
+         * @description What kind of device the window runs on, for its icon.
+         * @enum {string}
+         */
+        ClientKind: "computer" | "phone";
+        PlaybackClientRegistration: {
+            /** @example Desktop */
+            name: string;
+            kind: components["schemas"]["ClientKind"];
+            /**
+             * @description The MIME types the window's browser plays.
+             * @example [
+             *       "audio/mpeg",
+             *       "audio/flac"
+             *     ]
+             */
+            formats?: string[];
+        };
+        /**
+         * @description A window's answer to a command (with its `requestId`) or a report of
+         *     its state: on each change, and every 5 seconds while it plays.
+         */
+        PlaybackClientReport: {
+            requestId?: string;
+            /**
+             * @description The command failed, or, with `TAKEN_OVER`, the window plays on
+             *     as its own: the session ends.
+             */
+            error?: {
+                code: components["schemas"]["PlaybackErrorCode"];
+                message: string;
+            };
+            state: {
+                transport: components["schemas"]["PlaybackTransportState"];
+                trackId?: string;
+                positionMs?: number;
+                durationMs?: number;
+            };
+        };
         /**
          * @description What the target can do. A Cast device whose volume is fixed, such as
          *     a TV that leaves the volume to its own remote, has `volume` and
@@ -1128,10 +1253,12 @@ export interface components {
             model?: string;
             available: boolean;
             capabilities: components["schemas"]["PlaybackCapabilities"];
+            kind?: components["schemas"]["ClientKind"];
             /**
              * @description The MIME types the target plays: for DLNA from
-             *     `ConnectionManager.GetProtocolInfo`, for Cast a fixed list.
-             *     Left out when the target does not say.
+             *     `ConnectionManager.GetProtocolInfo`, for Cast a fixed list, for
+             *     a JSMusicDB window what its browser said. Left out when the
+             *     target does not say.
              * @example [
              *       "audio/mpeg",
              *       "audio/mp4",
@@ -1292,7 +1419,7 @@ export interface components {
             muted?: boolean;
         } | unknown | unknown;
         /** @enum {string} */
-        PlaybackErrorCode: "TARGET_NOT_FOUND" | "TARGET_UNAVAILABLE" | "UNSUPPORTED_OPERATION" | "UNSUPPORTED_MEDIA" | "MEDIA_NOT_FOUND" | "MEDIA_NOT_REACHABLE" | "INVALID_POSITION" | "UPNP_ERROR" | "CAST_ERROR" | "COMMAND_TIMEOUT" | "AUTHENTICATION_REQUIRED" | "INTERNAL_ERROR";
+        PlaybackErrorCode: "TARGET_NOT_FOUND" | "TARGET_UNAVAILABLE" | "UNSUPPORTED_OPERATION" | "UNSUPPORTED_MEDIA" | "MEDIA_NOT_FOUND" | "MEDIA_NOT_REACHABLE" | "INVALID_POSITION" | "UPNP_ERROR" | "CAST_ERROR" | "COMMAND_TIMEOUT" | "AUTHENTICATION_REQUIRED" | "AUTOPLAY_BLOCKED" | "TAKEN_OVER" | "INTERNAL_ERROR";
         ApiError: {
             code: string;
             message: string;
@@ -1324,6 +1451,12 @@ export interface components {
             trackId?: string;
             positionMs?: number;
             durationMs?: number;
+            /**
+             * @description Why the session ended, with `transport` `stopped`: `TAKEN_OVER`
+             *     when the JSMusicDB window took the music over (8.2.0).
+             * @enum {string}
+             */
+            reason?: "TAKEN_OVER";
         };
         PlaybackPositionEventData: {
             mediaId?: string;
@@ -1344,6 +1477,42 @@ export interface components {
         };
         PlaybackTargetRemovedEventData: {
             targetId: string;
+        };
+        /**
+         * @description A command to a JSMusicDB window, sent only on the event stream with
+         *     its client id. The window answers with a report carrying the
+         *     `requestId` within 5 seconds.
+         */
+        PlaybackCommandEventData: {
+            requestId: string;
+            /** @enum {string} */
+            type: "load" | "play" | "pause" | "stop" | "seek";
+            /**
+             * @description The `X-Client-Name` of the call that caused the command; left
+             *     out when it had none.
+             */
+            from?: string;
+            /**
+             * @description For `load`: the media URL's path, which the window puts after
+             *     its own server address.
+             * @example /api/media/2f9c1d
+             */
+            mediaPath?: string;
+            /**
+             * @description For `load`: the `metadata.id`, which the window looks up in its
+             *     own copy of the collection.
+             */
+            trackId?: string;
+            segment?: components["schemas"]["PlaybackSegment"];
+            /**
+             * @description For `load`: the `metadata.id` of the upcoming tracks, as far as
+             *     the server knows them.
+             */
+            next?: string[];
+            /** @description For `load`, where to start; for `seek`, where to go. */
+            positionMs?: number;
+            /** @description For `load`: start playing once loaded. */
+            autoplay?: boolean;
         };
         PlaybackErrorEventData: {
             error: components["schemas"]["ApiError"];
@@ -2361,11 +2530,21 @@ export interface components {
     };
     parameters: {
         /**
+         * @description The name of the window that sends the call, URL-encoded, since
+         *     8.2.0. A controlled JSMusicDB window shows it (_Controlled from
+         *     Android phone_); a call without it is from _another device_.
+         */
+        ClientName: string;
+        /** @description The window's client id, as on its event stream. */
+        ClientIdPath: components["schemas"]["ClientId"];
+        /**
          * @description Stable remote playback target identifier.
          *
          *     DLNA target IDs are derived from the UPnP UDN/UUID rather than
          *     an IP address: `dlna:<UDN>`. Cast target IDs are `cast:<id>`, with
-         *     the `id` from the device's mDNS TXT record.
+         *     the `id` from the device's mDNS TXT record. A JSMusicDB window is
+         *     `jsmusicdb:<clientId>`; another account gets `404` for it, as if
+         *     it weren't there.
          * @example dlna:uuid:abc123
          */
         TargetId: string;
@@ -2685,7 +2864,10 @@ export interface operations {
     };
     subscribeToEvents: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The window's client id, since 8.2.0. */
+                clientId?: components["schemas"]["ClientId"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2852,17 +3034,107 @@ export interface operations {
             500: components["responses"]["ApiInternalError"];
         };
     };
-    loadPlaybackMedia: {
+    registerPlaybackClient: {
         parameters: {
             query?: never;
             header?: never;
+            path: {
+                /** @description The window's client id, as on its event stream. */
+                clientId: components["parameters"]["ClientIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaybackClientRegistration"];
+            };
+        };
+        responses: {
+            /** @description The window is a target. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ApiBadRequest"];
+            401: components["responses"]["ApiUnauthorized"];
+            409: components["responses"]["PlaybackConflict"];
+            500: components["responses"]["ApiInternalError"];
+        };
+    };
+    unregisterPlaybackClient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The window's client id, as on its event stream. */
+                clientId: components["parameters"]["ClientIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The window is no target. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["ApiUnauthorized"];
+            500: components["responses"]["ApiInternalError"];
+        };
+    };
+    reportPlaybackClient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The window's client id, as on its event stream. */
+                clientId: components["parameters"]["ClientIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaybackClientReport"];
+            };
+        };
+        responses: {
+            /** @description Report taken. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ApiBadRequest"];
+            401: components["responses"]["ApiUnauthorized"];
+            404: components["responses"]["PlaybackTargetNotFound"];
+            500: components["responses"]["ApiInternalError"];
+        };
+    };
+    loadPlaybackMedia: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description The name of the window that sends the call, URL-encoded, since
+                 *     8.2.0. A controlled JSMusicDB window shows it (_Controlled from
+                 *     Android phone_); a call without it is from _another device_.
+                 */
+                "X-Client-Name"?: components["parameters"]["ClientName"];
+            };
             path: {
                 /**
                  * @description Stable remote playback target identifier.
                  *
                  *     DLNA target IDs are derived from the UPnP UDN/UUID rather than
                  *     an IP address: `dlna:<UDN>`. Cast target IDs are `cast:<id>`, with
-                 *     the `id` from the device's mDNS TXT record.
+                 *     the `id` from the device's mDNS TXT record. A JSMusicDB window is
+                 *     `jsmusicdb:<clientId>`; another account gets `404` for it, as if
+                 *     it weren't there.
                  * @example dlna:uuid:abc123
                  */
                 targetId: components["parameters"]["TargetId"];
@@ -2897,14 +3169,23 @@ export interface operations {
     playPlaybackTarget: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /**
+                 * @description The name of the window that sends the call, URL-encoded, since
+                 *     8.2.0. A controlled JSMusicDB window shows it (_Controlled from
+                 *     Android phone_); a call without it is from _another device_.
+                 */
+                "X-Client-Name"?: components["parameters"]["ClientName"];
+            };
             path: {
                 /**
                  * @description Stable remote playback target identifier.
                  *
                  *     DLNA target IDs are derived from the UPnP UDN/UUID rather than
                  *     an IP address: `dlna:<UDN>`. Cast target IDs are `cast:<id>`, with
-                 *     the `id` from the device's mDNS TXT record.
+                 *     the `id` from the device's mDNS TXT record. A JSMusicDB window is
+                 *     `jsmusicdb:<clientId>`; another account gets `404` for it, as if
+                 *     it weren't there.
                  * @example dlna:uuid:abc123
                  */
                 targetId: components["parameters"]["TargetId"];
@@ -2931,14 +3212,23 @@ export interface operations {
     pausePlaybackTarget: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /**
+                 * @description The name of the window that sends the call, URL-encoded, since
+                 *     8.2.0. A controlled JSMusicDB window shows it (_Controlled from
+                 *     Android phone_); a call without it is from _another device_.
+                 */
+                "X-Client-Name"?: components["parameters"]["ClientName"];
+            };
             path: {
                 /**
                  * @description Stable remote playback target identifier.
                  *
                  *     DLNA target IDs are derived from the UPnP UDN/UUID rather than
                  *     an IP address: `dlna:<UDN>`. Cast target IDs are `cast:<id>`, with
-                 *     the `id` from the device's mDNS TXT record.
+                 *     the `id` from the device's mDNS TXT record. A JSMusicDB window is
+                 *     `jsmusicdb:<clientId>`; another account gets `404` for it, as if
+                 *     it weren't there.
                  * @example dlna:uuid:abc123
                  */
                 targetId: components["parameters"]["TargetId"];
@@ -2965,14 +3255,23 @@ export interface operations {
     stopPlaybackTarget: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /**
+                 * @description The name of the window that sends the call, URL-encoded, since
+                 *     8.2.0. A controlled JSMusicDB window shows it (_Controlled from
+                 *     Android phone_); a call without it is from _another device_.
+                 */
+                "X-Client-Name"?: components["parameters"]["ClientName"];
+            };
             path: {
                 /**
                  * @description Stable remote playback target identifier.
                  *
                  *     DLNA target IDs are derived from the UPnP UDN/UUID rather than
                  *     an IP address: `dlna:<UDN>`. Cast target IDs are `cast:<id>`, with
-                 *     the `id` from the device's mDNS TXT record.
+                 *     the `id` from the device's mDNS TXT record. A JSMusicDB window is
+                 *     `jsmusicdb:<clientId>`; another account gets `404` for it, as if
+                 *     it weren't there.
                  * @example dlna:uuid:abc123
                  */
                 targetId: components["parameters"]["TargetId"];
@@ -2999,14 +3298,23 @@ export interface operations {
     seekPlaybackTarget: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /**
+                 * @description The name of the window that sends the call, URL-encoded, since
+                 *     8.2.0. A controlled JSMusicDB window shows it (_Controlled from
+                 *     Android phone_); a call without it is from _another device_.
+                 */
+                "X-Client-Name"?: components["parameters"]["ClientName"];
+            };
             path: {
                 /**
                  * @description Stable remote playback target identifier.
                  *
                  *     DLNA target IDs are derived from the UPnP UDN/UUID rather than
                  *     an IP address: `dlna:<UDN>`. Cast target IDs are `cast:<id>`, with
-                 *     the `id` from the device's mDNS TXT record.
+                 *     the `id` from the device's mDNS TXT record. A JSMusicDB window is
+                 *     `jsmusicdb:<clientId>`; another account gets `404` for it, as if
+                 *     it weren't there.
                  * @example dlna:uuid:abc123
                  */
                 targetId: components["parameters"]["TargetId"];
@@ -3038,14 +3346,23 @@ export interface operations {
     setPlaybackTargetVolume: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /**
+                 * @description The name of the window that sends the call, URL-encoded, since
+                 *     8.2.0. A controlled JSMusicDB window shows it (_Controlled from
+                 *     Android phone_); a call without it is from _another device_.
+                 */
+                "X-Client-Name"?: components["parameters"]["ClientName"];
+            };
             path: {
                 /**
                  * @description Stable remote playback target identifier.
                  *
                  *     DLNA target IDs are derived from the UPnP UDN/UUID rather than
                  *     an IP address: `dlna:<UDN>`. Cast target IDs are `cast:<id>`, with
-                 *     the `id` from the device's mDNS TXT record.
+                 *     the `id` from the device's mDNS TXT record. A JSMusicDB window is
+                 *     `jsmusicdb:<clientId>`; another account gets `404` for it, as if
+                 *     it weren't there.
                  * @example dlna:uuid:abc123
                  */
                 targetId: components["parameters"]["TargetId"];
@@ -3077,14 +3394,23 @@ export interface operations {
     getPlaybackTargetState: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /**
+                 * @description The name of the window that sends the call, URL-encoded, since
+                 *     8.2.0. A controlled JSMusicDB window shows it (_Controlled from
+                 *     Android phone_); a call without it is from _another device_.
+                 */
+                "X-Client-Name"?: components["parameters"]["ClientName"];
+            };
             path: {
                 /**
                  * @description Stable remote playback target identifier.
                  *
                  *     DLNA target IDs are derived from the UPnP UDN/UUID rather than
                  *     an IP address: `dlna:<UDN>`. Cast target IDs are `cast:<id>`, with
-                 *     the `id` from the device's mDNS TXT record.
+                 *     the `id` from the device's mDNS TXT record. A JSMusicDB window is
+                 *     `jsmusicdb:<clientId>`; another account gets `404` for it, as if
+                 *     it weren't there.
                  * @example dlna:uuid:abc123
                  */
                 targetId: components["parameters"]["TargetId"];
@@ -3111,14 +3437,23 @@ export interface operations {
     setPlaybackTargetNext: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /**
+                 * @description The name of the window that sends the call, URL-encoded, since
+                 *     8.2.0. A controlled JSMusicDB window shows it (_Controlled from
+                 *     Android phone_); a call without it is from _another device_.
+                 */
+                "X-Client-Name"?: components["parameters"]["ClientName"];
+            };
             path: {
                 /**
                  * @description Stable remote playback target identifier.
                  *
                  *     DLNA target IDs are derived from the UPnP UDN/UUID rather than
                  *     an IP address: `dlna:<UDN>`. Cast target IDs are `cast:<id>`, with
-                 *     the `id` from the device's mDNS TXT record.
+                 *     the `id` from the device's mDNS TXT record. A JSMusicDB window is
+                 *     `jsmusicdb:<clientId>`; another account gets `404` for it, as if
+                 *     it weren't there.
                  * @example dlna:uuid:abc123
                  */
                 targetId: components["parameters"]["TargetId"];
@@ -3156,14 +3491,23 @@ export interface operations {
                  */
                 since?: string;
             };
-            header?: never;
+            header?: {
+                /**
+                 * @description The name of the window that sends the call, URL-encoded, since
+                 *     8.2.0. A controlled JSMusicDB window shows it (_Controlled from
+                 *     Android phone_); a call without it is from _another device_.
+                 */
+                "X-Client-Name"?: components["parameters"]["ClientName"];
+            };
             path: {
                 /**
                  * @description Stable remote playback target identifier.
                  *
                  *     DLNA target IDs are derived from the UPnP UDN/UUID rather than
                  *     an IP address: `dlna:<UDN>`. Cast target IDs are `cast:<id>`, with
-                 *     the `id` from the device's mDNS TXT record.
+                 *     the `id` from the device's mDNS TXT record. A JSMusicDB window is
+                 *     `jsmusicdb:<clientId>`; another account gets `404` for it, as if
+                 *     it weren't there.
                  * @example dlna:uuid:abc123
                  */
                 targetId: components["parameters"]["TargetId"];

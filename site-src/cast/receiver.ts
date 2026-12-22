@@ -9,7 +9,11 @@
  */
 import { getDominantColorByURL } from '../../src/utils/colour';
 
-/** The parts of the Cast Web Receiver SDK this page uses. */
+/**
+ * The parts of the Cast Web Receiver SDK this page uses: the SDK is the
+ * global `cast.framework`, which only a namespace describes.
+ */
+/* eslint-disable @typescript-eslint/no-namespace */
 declare namespace cast.framework {
   class CastReceiverContext {
     static getInstance(): CastReceiverContext;
@@ -50,6 +54,7 @@ declare namespace cast.framework {
     const MessageType: { JSON: string };
   }
 }
+/* eslint-enable @typescript-eslint/no-namespace */
 
 /** node-mp3stream's own messages to this page. */
 const NAMESPACE = 'urn:x-cast:org.arielext.jsmusicdb';

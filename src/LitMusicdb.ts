@@ -60,6 +60,7 @@ import {
   sessionContext,
   settingsContext,
   targetsContext,
+  receiverContext,
   updateContext,
 } from './services/contexts';
 import { LibraryService, libraryService } from './services/library-service';
@@ -71,6 +72,7 @@ import {
 } from './services/navigation-service';
 import { PlayerService, playerService } from './services/player-service';
 import { TargetsService, targetsService } from './services/targets-service';
+import { ReceiverService, receiverService } from './services/receiver-service';
 import type { PluginService } from './services/plugin-service';
 import {
   type Account,
@@ -151,6 +153,8 @@ export class LitMusicdb extends LitElement {
   updates: UpdateService = updateService;
   @provide({ context: targetsContext })
   targets: TargetsService = targetsService;
+  @provide({ context: receiverContext })
+  receiver: ReceiverService = receiverService;
   /** Undefined until the app is usable: see _loadPlugins(). */
   @provide({ context: pluginContext })
   plugins?: PluginService;
@@ -229,6 +233,7 @@ export class LitMusicdb extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
+    this._startReceiver();
     this._listen();
     void getSettingByName('browseColumns').then(
       on => (this.browseColumns = !!on),
@@ -253,6 +258,17 @@ export class LitMusicdb extends LitElement {
       });
     }
     this._init();
+  }
+  /** This device as a place to play on: the list leaves it out, and a tab leaves every app out. */
+  private receiverStarted = false;
+  private _startReceiver() {
+    if (this.receiverStarted) return;
+    this.receiverStarted = true;
+    this.receiver.watchSettings(this.settings);
+    const isApp = this.receiver.isApp;
+    void this.receiver
+      .streamClientId()
+      .then(clientId => this.targets.setOwnWindow(clientId, isApp));
   }
   disconnectedCallback() {
     super.disconnectedCallback();

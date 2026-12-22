@@ -31,6 +31,10 @@ interface PlayerViewModel {
   hasErrorWhilePlaying: boolean;
   /** The device on the network it plays on, by name. */
   playingOn: string | undefined;
+  /** The device that plays on this one ('' without a name); undefined while none does. */
+  controlledBy: string | undefined;
+  /** The music plays on here as this device's own. */
+  onTakeOver: () => void;
   /* events of the audio: the player tells its elements apart */
   onEnded: (event: Event) => void;
   onTimeUpdate: (event: Event) => void;
@@ -172,8 +176,36 @@ export const renderPlayingOn = (name: string | undefined) =>
       >`
     : nothing;
 
+/**
+ * The device that plays on this one, with an × to take the music over: it
+ * plays on here as this device's own.
+ */
+export const renderControlledFrom = (
+  from: string | undefined,
+  onTakeOver: () => void,
+) => {
+  if (from === undefined) return nothing;
+  const name = from || 'another device';
+  return html`<span class="tag controlled-from" title="Played from ${name}"
+    >From ${name}<button
+      class="take-over"
+      title="Play here as your own"
+      aria-label="Take over: play here as your own"
+      @click=${onTakeOver}
+    >
+      ${timesIcon}
+    </button></span
+  >`;
+};
+
 const renderDetails = (
-  { titleKey, titleDirection, playingOn }: PlayerViewModel,
+  {
+    titleKey,
+    titleDirection,
+    playingOn,
+    controlledBy,
+    onTakeOver,
+  }: PlayerViewModel,
   track: Track,
 ) => html`
   <div class="details">
@@ -182,6 +214,7 @@ const renderDetails = (
       html`<h4 class=${slideInClass(titleKey, titleDirection)}>
           <span>${track.title}</span>
           ${renderDroppedChip(track)} ${renderPlayingOn(playingOn)}
+          ${renderControlledFrom(controlledBy, onTakeOver)}
         </h4>
         <h5 class=${slideInClass(titleKey, titleDirection)}>
           ${renderTrackLinks(track, renderDisc(track))}
