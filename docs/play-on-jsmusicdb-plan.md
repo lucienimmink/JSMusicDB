@@ -145,8 +145,15 @@ it has one: one command in place of load, play and seek.
   controller sends it, else the next few. It stops after the last one. A
   `next` command changes what follows without touching the track.
 - It registers again every 20 seconds while its stream is open.
+- A track sent while nothing plays there shows the player first (it is
+  only there while something plays), without restoring the window's own
+  playlist, and waits up to 4 seconds for it.
 - Play on doesn't offer the device that plays on it (_Plays on this
-  device_): picking it would make each play on the other.
+  device_) while connected: picking it would make each play on the other.
+  Only a track (`load`) connects; a late `next` after a disconnect is
+  ignored, and a late play, pause or seek is answered `TAKEN_OVER`. The
+  controller sends stop to a JSMusicDB app also after its last track, so
+  _This device_ always disconnects it.
 - A window that plays on a TV plays a command here: it switches to _This
   device_ first.
 - Reports go to the server on each change of state and every 5 seconds while

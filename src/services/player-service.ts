@@ -59,7 +59,7 @@ export interface PlayerController {
 export class PlayerService extends TypedEventTarget<PlayerEvents> {
   private controller: PlayerController | undefined;
   /** A start or load asked for before the player was there, for it to do then. */
-  private pending: 'start' | 'load' | undefined;
+  private pending: 'start' | 'load' | 'remote' | undefined;
   private _active = false;
   private _isShuffled = false;
   private _hasError = false;
@@ -124,6 +124,14 @@ export class PlayerService extends TypedEventTarget<PlayerEvents> {
   loadCurrentPlaylist() {
     if (this.controller) this.controller.loadCurrentPlaylist?.();
     else this.pending = 'load';
+    this._setActive(true);
+  }
+  /**
+   * Shows the player for a track another device sends: it doesn't restore
+   * this device's own playlist, the track takes its place.
+   */
+  showForRemote() {
+    if (!this.controller) this.pending = 'remote';
     this._setActive(true);
   }
   /** What the player was asked to do before it was there; once. */

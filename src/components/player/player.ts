@@ -408,7 +408,9 @@ export class Album extends LitElement {
    * The player starts: it does what it was asked before it was there, or
    * resumes the playlist where it was. A drop asks it to load, and waits.
    */
-  private async _restore(pending: 'start' | 'load' | undefined) {
+  private async _restore(pending: 'start' | 'load' | 'remote' | undefined) {
+    // another device sends a track: that takes the place of the playlist
+    if (pending === 'remote') return;
     if (pending === 'start') return this._startCurrentPlaylist();
     if (pending === 'load') return this._readyCurrentPlaylist();
     this.playlist = await this._restored(await getCurrentPlaylist());

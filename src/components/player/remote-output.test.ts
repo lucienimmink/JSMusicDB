@@ -285,6 +285,40 @@ describe('RemoteOutput', () => {
     expect(host.paused).toHaveBeenCalledExactlyOnceWith(true);
   });
 
+  it('lets a JSMusicDB app go after its last track, and leaves a TV be', async () => {
+    const app = setup({
+      ...TARGET,
+      id: 'jsmusicdb:k1',
+      type: 'jsmusicdb',
+      name: 'Desktop',
+    } as PlaybackTarget);
+    await app.output.load(app.tracks[0], 0, { paused: false });
+    app.event('state', { transport: 'playing', mediaId: 'm1', trackId: 'a' });
+    app.event('ended', { mediaId: 'm1', trackId: 'a' });
+    app.output.stop();
+    await vi.waitFor(() =>
+      expect(api.sendPlaybackCommand).toHaveBeenCalledWith(
+        expect.anything(),
+        'jsmusicdb:k1',
+        'stop',
+      ),
+    );
+
+    vi.clearAllMocks();
+    api.loadPlaybackMedia.mockResolvedValue({
+      targetId: TARGET.id,
+      mediaId: 'm1',
+      state: 'transitioning',
+    });
+    const tv = setup();
+    await tv.output.load(tv.tracks[0], 0, { paused: false });
+    tv.event('state', { transport: 'playing', mediaId: 'm1', trackId: 'a' });
+    tv.event('ended', { mediaId: 'm1', trackId: 'a' });
+    tv.output.stop();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(api.sendPlaybackCommand).not.toHaveBeenCalled();
+  });
+
   it('refuses a dropped file', async () => {
     const { output, host } = setup();
     const dropped = { ...track('x'), local: { key: 'x' } } as unknown as Track;

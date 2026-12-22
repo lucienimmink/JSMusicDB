@@ -284,7 +284,9 @@ export class RemoteOutput implements PlayerOutput {
   stop() {
     this.loop.pause();
     this.queue = [];
-    if (this.mediaId && !this.endedMedia) void this.command('stop');
+    // a JSMusicDB app hears it after the last track too: it is let go
+    if (this.mediaId && (!this.endedMedia || this.target.type === 'jsmusicdb'))
+      void this.command('stop');
   }
 
   cancel() {

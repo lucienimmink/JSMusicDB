@@ -135,6 +135,7 @@ describe('ReceiverService', () => {
 
   it('answers with the error of a command it could not carry out', async () => {
     const { service, api, controller } = setup();
+    await service.handle(command({ type: 'load', trackId: 't1' }));
     vi.mocked(controller.play).mockRejectedValueOnce(
       new ReceiverError('AUTOPLAY_BLOCKED', 'Click once'),
     );
@@ -160,13 +161,15 @@ describe('ReceiverService', () => {
 
   it('a device without a name controls it as another device', async () => {
     const { service } = setup();
-    await service.handle(command({ type: 'pause' }));
+    await service.handle(command({ type: 'load', trackId: 't1' }));
     expect(service.controlledBy).toBe('');
   });
 
   it('is no longer controlled once stopped', async () => {
     const { service, controller } = setup();
-    await service.handle(command({ type: 'play', from: 'Phone' }));
+    await service.handle(
+      command({ type: 'load', trackId: 't1', from: 'Phone' }),
+    );
     await service.handle(command({ requestId: 'r2', type: 'stop' }));
     expect(controller.stop).toHaveBeenCalled();
     expect(service.controlledBy).toBeUndefined();
@@ -192,7 +195,7 @@ describe('ReceiverService', () => {
     // not controlled: nothing to report
     service.changed();
     expect(api.report).not.toHaveBeenCalled();
-    await service.handle(command({ type: 'play' }));
+    await service.handle(command({ type: 'load', trackId: 't1' }));
     api.report.mockClear();
     tick(1000);
     service.changed();
@@ -215,7 +218,9 @@ describe('ReceiverService', () => {
 
   it('takes the music over: the other device lets go', async () => {
     const { service, api, controller } = setup();
-    await service.handle(command({ type: 'play', from: 'Phone' }));
+    await service.handle(
+      command({ type: 'load', trackId: 't1', from: 'Phone' }),
+    );
     service.takeOver();
     await flush();
     expect(controller.takeOver).toHaveBeenCalledWith(true);
@@ -231,6 +236,66 @@ describe('ReceiverService', () => {
     api.report.mockClear();
     service.takeOver(false);
     expect(api.report).not.toHaveBeenCalled();
+  });
+
+  it('is played on again only by a track, not by a late command', async () => {
+    const { service, api, controller } = setup();
+    await service.handle(
+      command({ type: 'load', trackId: 't1', from: 'Phone' }),
+    );
+    service.takeOver();
+    await flush();
+    await service.handle(
+      command({ requestId: 'r2', type: 'next', from: 'Phone', next: ['t2'] }),
+    );
+    expect(controller.upcoming).not.toHaveBeenCalled();
+    await service.handle(
+      command({ requestId: 'r3', type: 'play', from: 'Phone' }),
+    );
+    expect(controller.play).not.toHaveBeenCalled();
+    expect(api.report).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.anything(),
+      expect.objectContaining({
+        requestId: 'r3',
+        error: expect.objectContaining({ code: 'TAKEN_OVER' }),
+      }),
+    );
+    expect(service.controlledBy).toBeUndefined();
+    await service.handle(
+      command({ requestId: 'r4', type: 'load', trackId: 't2', from: 'Phone' }),
+    );
+    expect(service.controlledBy).toBe('Phone');
+  });
+
+  it('shows the player for a track when nothing plays here, and waits for it', async () => {
+    const api = {
+      register: vi.fn(async () => {}),
+      unregister: vi.fn(async () => {}),
+      report: vi.fn(async () => {}),
+    };
+    const service = new ReceiverService({
+      api,
+      server: async () => 'https://music.example',
+      isApp: () => true,
+      clientId: async () => 'k1F3s9aQ',
+    });
+    const load = vi.fn(async () => {});
+    service.setShowPlayer(() =>
+      setTimeout(() =>
+        service.attachController(
+          { load, state: () => ({ transport: 'playing' }) } as never,
+          new AbortController().signal,
+        ),
+      ),
+    );
+    await service.handle(command({ type: 'load', trackId: 't1' }));
+    expect(load).toHaveBeenCalled();
+    expect(api.report).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.anything(),
+      expect.not.objectContaining({ error: expect.anything() }),
+    );
   });
 
   it('names its calls to a device in the installed app only', async () => {

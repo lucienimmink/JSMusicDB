@@ -25,6 +25,8 @@ const REPORT_EVERY_MS = 5000;
  * a window it hasn't heard from in 90 s, and asks for one every 30 s.
  */
 const HEARTBEAT_MS = 20_000;
+/** How long a track waits for the player to show: the server waits 5 seconds. */
+const PLAYER_WAIT_MS = 4000;
 const CLIENT_ID_KEY = 'client-id';
 
 /** A track another device asks this one to play. */
@@ -112,6 +114,10 @@ export interface ReceiverOptions {
   now?: () => number;
   /** How often it registers again while its stream is open. */
   heartbeatMs?: number;
+  /** Shows the player, which is only there while something plays. */
+  showPlayer?: () => void;
+  /** How long a track waits for the player to show. */
+  playerWaitMs?: number;
 }
 
 const AUDIO_TYPES = [
@@ -218,6 +224,8 @@ export class ReceiverService extends TypedEventTarget<ReceiverEvents> {
   private _controlledBy: string | undefined;
   private _fromTargetId: string | undefined;
   private heartbeat: ReturnType<typeof setInterval> | undefined;
+  /** Waiting for the player to show, for a track. */
+  private attached: (() => void) | undefined;
   /** Commands run one after the other, in the order they came. */
   private queue: Promise<void> = Promise.resolve();
   private lastSent: { state: ReceiverState; at: number } | undefined;
@@ -236,6 +244,8 @@ export class ReceiverService extends TypedEventTarget<ReceiverEvents> {
       setClientName,
       now: Date.now,
       heartbeatMs: HEARTBEAT_MS,
+      showPlayer: () => {},
+      playerWaitMs: PLAYER_WAIT_MS,
       ...options,
     };
   }
@@ -266,9 +276,15 @@ export class ReceiverService extends TypedEventTarget<ReceiverEvents> {
 
   attachController(controller: ReceiverController, signal: AbortSignal) {
     this.controller = controller;
+    this.attached?.();
     signal.addEventListener('abort', () => {
       if (this.controller === controller) this.controller = undefined;
     });
+  }
+
+  /** How it shows the player for a track, when nothing plays here. */
+  setShowPlayer(show: () => void) {
+    this.options.showPlayer = show;
   }
 
   /** Follows the settings that decide whether, and by what name, it is played on. */
@@ -369,9 +385,25 @@ export class ReceiverService extends TypedEventTarget<ReceiverEvents> {
     });
   }
 
+  /** The player, shown first for a track when nothing played here. */
+  private async player(command: PlaybackCommand) {
+    if (this.controller || command.type !== 'load') return this.controller;
+    const shown = new Promise<void>(resolve => {
+      this.attached = resolve;
+      setTimeout(resolve, this.options.playerWaitMs);
+    });
+    this.options.showPlayer();
+    await shown;
+    this.attached = undefined;
+    return this.controller;
+  }
+
   private async run(command: PlaybackCommand) {
-    const controller = this.controller;
-    if (command.type !== 'stop')
+    const controller = await this.player(command);
+    // only a track makes this device played on: a late command after it was
+    // taken over doesn't
+    const free = this._controlledBy === undefined;
+    if (command.type === 'load')
       this.control(command.from ?? '', command.fromTargetId);
     let error: PlaybackClientReport['error'];
     try {
@@ -380,7 +412,10 @@ export class ReceiverService extends TypedEventTarget<ReceiverEvents> {
           'TARGET_UNAVAILABLE',
           'The player is not ready.',
         );
-      await this.carryOut(controller, command);
+      if (free && command.type !== 'load' && command.type !== 'stop') {
+        if (command.type !== 'next')
+          throw new ReceiverError('TAKEN_OVER', 'Taken over on this device');
+      } else await this.carryOut(controller, command);
     } catch (thrown) {
       error =
         thrown instanceof ReceiverError
