@@ -1,12 +1,39 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
 import type { Track } from '../musicdb';
-import { cannotPlay } from './play-on-menu';
+import { cannotPlay, targetChoices } from './play-on-menu';
+import { castIcon } from '../icons/cast';
+import { computerIcon } from '../icons/computer';
+import { phoneIcon } from '../icons/phone';
 
 const device = (formats?: string[], available = true) =>
   ({ id: 'cast:tv', name: 'TV', type: 'cast', available, formats }) as never;
 const file = (url: string) =>
   ({ id: url, source: { url } }) as unknown as Track;
+
+describe('targetChoices', () => {
+  it('shows the JSMusicDB app by its kind, and other devices as something to cast to', () => {
+    const app = (id: string, kind: string) => ({
+      id: `jsmusicdb:${id}`,
+      name: id,
+      type: 'jsmusicdb',
+      kind,
+      available: true,
+    });
+    const service = {
+      targets: [
+        { id: 'cast:tv', name: 'TV', type: 'cast', available: true },
+        app('Desktop', 'computer'),
+        app('Phone', 'phone'),
+      ],
+      selected: undefined,
+    } as never;
+    const icons = targetChoices(service, file('a.flac'))
+      .slice(1)
+      .map(choice => choice.icon);
+    expect(icons).toEqual([castIcon, computerIcon, phoneIcon]);
+  });
+});
 
 describe('cannotPlay', () => {
   it('says why a device cannot play a track', () => {

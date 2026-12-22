@@ -463,6 +463,9 @@ export class Album extends LitElement {
         {
           ...this._outputEvents(() => this.output === remote),
           upcoming: () => this._upcomingTracks(NEXT_COUNT),
+          takenOver: () => {
+            if (this.output === remote) void this._takenOver(remote);
+          },
         },
         keyOf,
       );
@@ -476,6 +479,18 @@ export class Album extends LitElement {
       this.playingOn = undefined;
       this.playback.value?.setAudioSource(this.localOutput.audioSource);
     }
+  }
+  /**
+   * The JSMusicDB app that played took the music over: what it played is
+   * scrobbled from the log, and this one goes back to itself, paused.
+   */
+  private async _takenOver(remote: RemoteOutput) {
+    this.isPlaying = false;
+    this.dispatchEvent(
+      new ToastEvent(`${remote.target.name} plays the music now`),
+    );
+    await this._scrobblePlaysOn(remote);
+    await this.targets.value?.select(undefined);
   }
   /** The tracks after this one, as they play: for a device, to go on by itself. */
   private _upcomingTracks(count: number): Track[] {
@@ -767,6 +782,19 @@ export class Album extends LitElement {
   /** The output could not play the track; it told why already. */
   private _handlePlaybackError(error?: unknown) {
     this._remoteStarted(error ?? new Error('The track could not play.'));
+    // a JSMusicDB app that wasn't touched yet: a click there allows sound
+    if (
+      this.output instanceof RemoteOutput &&
+      (error as { code?: unknown } | undefined)?.code === 'AUTOPLAY_BLOCKED'
+    ) {
+      this.isPlaying = false;
+      this.dispatchEvent(
+        new ToastEvent(
+          `Click in JSMusicDB on ${this.output.target.name} once to allow sound there`,
+        ),
+      );
+      return;
+    }
     this.hasErrorWhilePlaying = true;
     this.playback.value?.setError(true);
   }

@@ -21,6 +21,8 @@ export const NEXT_COUNT = 3;
 export interface RemoteOutputHost extends OutputEvents {
   /** The tracks after this one, in the order they play: a few is enough. */
   upcoming(): Track[];
+  /** The JSMusicDB app that played took the music over: this one lets go. */
+  takenOver(): void;
 }
 
 /** Whether a device can play this track: dropped files are not on the server. */
@@ -378,6 +380,7 @@ export class RemoteOutput implements PlayerOutput {
     switch (event.type) {
       case 'state':
         this.onState(event.data);
+        if (event.data.reason === 'TAKEN_OVER') this.host.takenOver();
         return;
       case 'position': {
         const { mediaId, positionMs, durationMs } = event.data;

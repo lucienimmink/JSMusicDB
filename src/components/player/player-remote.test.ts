@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest';
 import { ReceiverError } from '../../services/receiver-service';
+import { RemoteOutput } from './remote-output';
 
 vi.mock('idb-keyval', () => ({
   get: async () => undefined,
@@ -196,5 +197,46 @@ describe('lit-player, played from another device', () => {
     const { player, receiver } = controlled();
     player._startCurrentPlaylist();
     expect(receiver.takeOver).toHaveBeenCalledWith(false);
+  });
+});
+
+describe('lit-player, playing on another JSMusicDB app', () => {
+  /** A player that plays on the app on Desktop. */
+  const onDesktop = () => {
+    const player = document.createElement('lit-player') as any;
+    const remote = Object.create(RemoteOutput.prototype);
+    Object.defineProperty(remote, 'target', {
+      value: { id: 'jsmusicdb:k1', name: 'Desktop' },
+    });
+    const select = vi.fn(async () => {});
+    Object.defineProperty(player, 'output', { value: remote, writable: true });
+    Object.defineProperty(player, 'targets', {
+      value: { value: { select } },
+    });
+    const toasts: string[] = [];
+    player.addEventListener('show-toast', (event: { title: string }) =>
+      toasts.push(event.title),
+    );
+    vi.spyOn(player, '_scrobblePlaysOn').mockResolvedValue(undefined);
+    return { player, remote, select, toasts };
+  };
+
+  it('goes back to this device, paused, once that app takes the music over', async () => {
+    const { player, remote, select, toasts } = onDesktop();
+    player.isPlaying = true;
+    await player._takenOver(remote);
+    expect(player.isPlaying).toBe(false);
+    expect(player._scrobblePlaysOn).toHaveBeenCalledWith(remote);
+    expect(select).toHaveBeenCalledWith(undefined);
+    expect(toasts).toEqual(['Desktop plays the music now']);
+  });
+
+  it('says to click in that app when it may not start sound yet', () => {
+    const { player, toasts } = onDesktop();
+    player._handlePlaybackError({ code: 'AUTOPLAY_BLOCKED' });
+    expect(toasts).toEqual([
+      'Click in JSMusicDB on Desktop once to allow sound there',
+    ]);
+    expect(player.hasErrorWhilePlaying).toBe(false);
   });
 });

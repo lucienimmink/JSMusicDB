@@ -58,6 +58,14 @@ export const cannotPlay = (
   return `Can't play ${extension.toUpperCase()}`;
 };
 
+/** A device on the network by what it is: the JSMusicDB app on a phone or computer, else something to cast to. */
+const targetIcon = (target: PlaybackTarget) =>
+  target.type !== 'jsmusicdb'
+    ? castIcon
+    : target.kind === 'phone'
+      ? phoneIcon
+      : computerIcon;
+
 /** One place to play: this device, or a device on the network. */
 export interface TargetChoice {
   icon: unknown;
@@ -92,7 +100,7 @@ export const targetChoices = (
     ...targets.map(target => {
       const reason = cannotPlay(target, track);
       return {
-        icon: castIcon,
+        icon: targetIcon(target),
         label: target.name,
         targetId: target.id,
         checked: selected?.id === target.id,

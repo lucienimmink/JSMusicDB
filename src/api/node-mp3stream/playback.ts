@@ -1,4 +1,5 @@
 import { createNodeMp3StreamClient } from './client';
+import { clientNameHeaders } from './client-name';
 import { normalizeApiError } from './errors';
 import type { components } from './generated/schema.js';
 
@@ -46,7 +47,11 @@ export const discoverPlaybackTargets = async (server: string) => {
     );
 };
 
-const target = (targetId: string) => ({ params: { path: { targetId } } });
+/** A call to a device, naming this one for a JSMusicDB app that plays. */
+const target = (targetId: string) => {
+  const headers = clientNameHeaders();
+  return { params: { path: { targetId } }, ...(headers && { headers }) };
+};
 
 /** Plays `item` on the device, with up to three tracks to follow it. */
 export const loadPlaybackMedia = async (

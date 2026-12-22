@@ -7,6 +7,7 @@ import type {
 import type { components } from '../api/node-mp3stream/generated/schema.js';
 import { getSettingByName } from '../utils/settings';
 import { getServer } from '../utils/node-mp3stream';
+import { setClientName } from '../api/node-mp3stream/client-name';
 import type { SettingsService } from './settings-service';
 import { TypedEventTarget } from './typed-event-target';
 
@@ -84,6 +85,8 @@ export interface ReceiverOptions {
   clientId?: () => Promise<string>;
   playHere?: () => Promise<boolean>;
   deviceName?: () => Promise<string>;
+  /** Names this device in its calls to a device, for an app that plays. */
+  setClientName?: (name: string | undefined) => void;
   now?: () => number;
 }
 
@@ -204,6 +207,7 @@ export class ReceiverService extends TypedEventTarget<ReceiverEvents> {
       deviceName: async () =>
         ((await getSettingByName('deviceName')) ?? '').trim() ||
         defaultDeviceName(),
+      setClientName,
       now: Date.now,
       ...options,
     };
@@ -237,10 +241,19 @@ export class ReceiverService extends TypedEventTarget<ReceiverEvents> {
 
   /** Follows the settings that decide whether, and by what name, it is played on. */
   watchSettings(settings: SettingsService) {
+    void this.updateName();
     settings.on('change', ({ setting }) => {
+      if (setting === 'deviceName') void this.updateName();
       if (setting === 'playHere' || setting === 'deviceName')
         void this.register();
     });
+  }
+
+  /** The name this device's calls to a device carry: in the installed app only. */
+  async updateName() {
+    this.options.setClientName(
+      this.isApp ? await this.options.deviceName() : undefined,
+    );
   }
 
   /** The event stream is open: the server knows this device again. */

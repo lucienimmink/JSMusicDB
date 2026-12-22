@@ -89,6 +89,7 @@ const setup = () => {
     failed: vi.fn(),
     reload: vi.fn(),
     upcoming: () => tracks.slice(index + 1),
+    takenOver: vi.fn(),
   };
   const output = new RemoteOutput(TARGET, targets, host, t => t.id);
   const event = (type: string, data: object) =>
@@ -146,6 +147,16 @@ describe('RemoteOutput', () => {
     expect(host.started).toHaveBeenCalledExactlyOnceWith(12);
     expect(host.playing).toHaveBeenCalledOnce();
     expect(output.paused).toBe(false);
+  });
+
+  it('lets go when the JSMusicDB app that plays takes the music over', async () => {
+    const { output, host, tracks, event } = setup();
+    await output.load(tracks[0], 0, { paused: false });
+    event('state', { transport: 'playing', mediaId: 'm1', trackId: 'a' });
+    expect(host.takenOver).not.toHaveBeenCalled();
+    event('state', { transport: 'stopped', reason: 'TAKEN_OVER' });
+    expect(host.paused).toHaveBeenCalledWith(false);
+    expect(host.takenOver).toHaveBeenCalledOnce();
   });
 
   it('readies a track paused, without the silence', async () => {

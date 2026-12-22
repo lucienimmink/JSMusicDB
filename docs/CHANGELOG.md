@@ -27,6 +27,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   gets it too, when node-mp3stream has the art in its cache. Plugins can
   tell where the music plays with `host.player.target` and the
   `target-change` event.
+- **Play on another device**: the installed app on your phone, tablet or
+  computer can play on the app on another of them, signed in to the same
+  account, with node-mp3stream 8.2: Play on lists it with a phone or
+  computer icon, so your phone becomes the remote for the app on your
+  desktop. The app that plays shows _From Android phone_ with an × that
+  takes the music over: it plays on there as its own, and the phone lets
+  go. The phone scrobbles what played. Preferences › Playback › _Play on_
+  turns it off, and names the device. A browser tab is left out. Plugins
+  see `target.type` `jsmusicdb`.
 
 ## [5.0.1] - 2026-12-22
 

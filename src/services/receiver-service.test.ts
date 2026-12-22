@@ -232,6 +232,17 @@ describe('ReceiverService', () => {
     expect(api.report).not.toHaveBeenCalled();
   });
 
+  it('names its calls to a device in the installed app only', async () => {
+    const named = vi.fn();
+    await setup({ setClientName: named }).service.updateName();
+    expect(named).toHaveBeenLastCalledWith('Desktop');
+    await setup({
+      setClientName: named,
+      isApp: () => false,
+    }).service.updateName();
+    expect(named).toHaveBeenLastCalledWith(undefined);
+  });
+
   it('answers that it is not ready without a player', async () => {
     const service = new ReceiverService({
       api: {

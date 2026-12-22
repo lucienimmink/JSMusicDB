@@ -1,6 +1,6 @@
 # Play on another JSMusicDB
 
-Status: planned. Covers the API spec (node-mp3stream-openapi-spec),
+Status: built, to try between two real devices. Covers the API spec (node-mp3stream-openapi-spec),
 node-mp3stream and JSMusicDB. Builds on remote playback (Play on, Cast and
 DLNA), which is done; its plan is in the git history
 (`docs/remote-playback-plan.md`, removed after 5.1).
@@ -160,7 +160,11 @@ shows neither.
 3. **JSMusicDB, being a target**: done: `ReceiverService`, the `remote`
    playlist, reports, the pill with its ×, the settings, the list without
    the window itself. Plugins see `target.type` `jsmusicdb` (API 5.2).
-4. **JSMusicDB, controlling one**: the list, the icon, the autoplay message.
+4. **JSMusicDB, controlling one**: done: `X-Client-Name` from the device's
+   name (the app only), letting go on `TAKEN_OVER` (scrobbling the log,
+   a toast, back to _This device_ paused), a phone or computer icon by
+   `kind`, and a toast for `AUTOPLAY_BLOCKED`. Still to do: trying it
+   between two real devices.
 5. **Later**: preloading the next track (gapless), handing over the whole
    playlist instead of the next three.
 
