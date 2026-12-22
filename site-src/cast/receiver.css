@@ -132,7 +132,9 @@ body:not([data-state='idle']) .playing {
 .bar {
   height: 100%;
   width: 100%;
-  background: var(--accent);
+  /* the art's average is often dull: lighter and more vivid, to stand out */
+  background: #ffffff;
+  background: oklch(from var(--accent) max(l, 0.82) max(c, 0.12) h);
   transform-origin: left;
   transform: scaleX(var(--progress, 0));
   transition: transform 0.25s linear;
@@ -141,6 +143,7 @@ body:not([data-state='idle']) .playing {
 .times {
   display: flex;
   justify-content: space-between;
+  align-items: baseline;
   margin-top: 1.5vh;
   font-size: 3vh;
   font-variant-numeric: tabular-nums;
