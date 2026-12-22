@@ -26,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - After the first scan of a new collection, it showed up only once the
   page was reloaded.
+- An update of a plugin that was turned on could stay at _Loading…_ in
+  Preferences › Plugins instead of running.
 
 ## [5.0.0] - 2026-12-22
 

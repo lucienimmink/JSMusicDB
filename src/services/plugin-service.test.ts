@@ -258,6 +258,27 @@ describe('PluginService', () => {
     expect(imported.at(-1)).toBe(`${SERVER}/plugins/lyrics/1.1.0/index.js`);
   });
 
+  it('runs an updated plugin when the list is read again while it loads', async () => {
+    const { service, modules, setList } = setup([plugin('lyrics')]);
+    modules.set('lyrics', { activate: vi.fn() });
+    await settled(service);
+
+    // the upload and the server's plugins.changed event both read the list
+    const loaded = Promise.withResolvers<void>();
+    modules.set('lyrics', { activate: () => loaded.promise });
+    setList({
+      canManage: true,
+      plugins: [plugin('lyrics', { version: '1.1.0' })],
+    });
+    await service.refresh();
+    expect(service.entry('lyrics')?.status).toBe('loading');
+    await service.refresh();
+    loaded.resolve();
+    await service.activateAll();
+
+    expect(service.entry('lyrics')?.status).toBe('active');
+  });
+
   it('stops and forgets a removed plugin', async () => {
     const { service, modules, setList } = setup([plugin('lyrics')]);
     const deactivate = vi.fn();

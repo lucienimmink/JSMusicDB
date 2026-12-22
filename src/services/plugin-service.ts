@@ -225,12 +225,13 @@ export class PluginService extends TypedEventTarget<PluginServiceEvents> {
         (old.plugin.manifest.version !== plugin.manifest.version ||
           old.plugin.baseUrl !== plugin.baseUrl);
       if (changed) await this.deactivate(id);
-      const entry: PluginEntry = {
-        plugin,
-        base: new URL(plugin.baseUrl, `${server}/`).href,
-        status: old && !changed ? old.status : 'idle',
-        error: old && !changed ? old.error : undefined,
-      };
+      const base = new URL(plugin.baseUrl, `${server}/`).href;
+      // the same version keeps its entry: a load in progress sets the
+      // status of that object when it is done, not of a copy
+      const entry: PluginEntry =
+        old && !changed
+          ? Object.assign(old, { plugin, base })
+          : { plugin, base, status: 'idle', error: undefined };
       this.entries.set(id, entry);
       await this.settle(entry);
     }
