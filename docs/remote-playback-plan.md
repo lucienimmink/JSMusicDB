@@ -4,8 +4,9 @@ Status: in progress. The Cast-over-HTTP spike is done (2026-12-22, see [Cast
 over HTTP](#cast-over-http)), spec 8.0.0 has the changes below and 8.1.0 the
 album art, node-mp3stream plays on DLNA renderers and Cast devices, and
 JSMusicDB plays on them with Play on. Cast works end to end on a Google TV
-Streamer: JSMusicDB, node-mp3stream and the TV, with the controls; DLNA is
-tested against fake renderers only. Covers the API spec
+Streamer: JSMusicDB, node-mp3stream and the TV, with the controls; DLNA
+works end to end too, on gmediarender (2026-12-22), with node-mp3stream in
+Docker on a Synology NAS. Covers the API spec
 (node-mp3stream-openapi-spec), node-mp3stream and JSMusicDB. Builds on the
 remote-playback design that spec 7.0.0 already has. The custom Cast
 receiver is built and registered (app ID `9217E5EF`, unpublished), tested
@@ -378,8 +379,14 @@ media. Seeking in a long file is tried with the Default Media Receiver.
    stop, seek, volume, state, events, upcoming tracks, segments, the log.
    Test with Kodi (UPnP renderer on) and BubbleUPnP Renderer on Android TV,
    and with an amplifier if there is one. Done, with tests against a fake
-   renderer; a real device is still to try. Without GENA: the session asks
-   the device for its state every second.
+   renderer, and played on gmediarender (gmrender-resurrect) on Linux,
+   with node-mp3stream in Docker (host networking) on a Synology NAS.
+   Without GENA: the session asks the device for its state every second.
+   On that NAS neither the M-SEARCH nor its unicast answers got across,
+   while the devices' own NOTIFY announcements to the multicast group did:
+   node-mp3stream also listens on port 1900 (next to DSM's UPnP), keeps each
+   MediaRenderer that announces itself until byebye or its max-age, and
+   starts a round when one comes or goes.
 3. **JSMusicDB, the output**: `LocalOutput`, with no change in behaviour.
    Done: `PlayerOutput` in `src/components/player/output.ts`, `LocalOutput`
    in `local-output.ts`, and the player tests use a fake output.
@@ -389,7 +396,7 @@ media. Seeking in a long file is tried with the Default Media Receiver.
    bar and on Now playing; the equalizer, balance and visualizers step aside
    while a device plays; plugins get `host.player.target` and
    `target-change` (API 5.1). The device's volume is not controlled from the
-   app: left to the device. Still to do: trying it with a DLNA device; Safari on iOS may not start the silent loop, as it starts
+   app: left to the device. Tried with Cast and DLNA devices. Still to do: Safari on iOS may not start the silent loop, as it starts
    after the server answers rather than in the click.
 5. **node-mp3stream, Cast**: the Default Media Receiver over plain HTTP, as
    the spike did. Try seeking in a long file first. Done: `castv2.ts` (the
