@@ -61,6 +61,16 @@ describe('loading the collection', () => {
     );
   });
 
+  it('keeps when the scan wrote the collection', async () => {
+    const generated = Date.UTC(2026, 11, 22, 13, 30);
+    serve(() => Response.json({ ...format2, generated }));
+    const { loadCollection, lastScanned } = await load();
+
+    expect(lastScanned()).toBeUndefined();
+    await loadCollection();
+    expect(lastScanned()).toEqual(new Date(generated));
+  });
+
   it('asks for a newer server when an old one has no such file', async () => {
     serve(() => new Response('Not found', { status: 404 }));
     version.mockImplementation(async () => '6.4.0');

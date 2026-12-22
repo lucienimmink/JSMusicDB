@@ -16,7 +16,9 @@ vi.mock('../../utils/node-mp3stream', () => ({
 vi.mock('../../utils/settings', () => ({
   getLastParsed: async () => undefined,
 }));
+const scanned = vi.hoisted(() => ({ at: undefined as Date | undefined }));
 vi.mock('../musicdb', () => ({
+  lastScanned: () => scanned.at,
   default: Promise.resolve({
     totals: {
       artists: 1,
@@ -48,6 +50,23 @@ describe('<collection-preferences>', () => {
   afterEach(() => {
     document.body.replaceChildren();
     vi.clearAllMocks();
+    scanned.at = undefined;
+  });
+
+  it('says when the server last scanned the collection', async () => {
+    scanned.at = new Date(2026, 11, 22, 14, 30);
+    const { element } = await mount();
+    await vi.waitFor(() =>
+      expect(element.shadowRoot!.textContent).toContain(
+        '2 albums • 3 tracks • scanned',
+      ),
+    );
+    element.shadowRoot!.querySelector<HTMLElement>('.statistics-row')!.click();
+    await element.updateComplete;
+    const text = element.shadowRoot!.textContent!;
+    expect(text).toContain('Last scanned');
+    expect(text).toContain('2026');
+    expect(text).toContain('Last loaded on this device');
   });
 
   it('starts a lookup of MusicBrainz IDs on the server', async () => {

@@ -2,8 +2,12 @@ import type { ScrobbleService } from '../../plugins/api.js';
 import { toPluginTrack } from '../../plugins/convert';
 import type { PluginService } from '../../services/plugin-service';
 import { isLastFmLinked, scrobbleTrack } from '../../utils/lastfm';
-import { scrobbleListenBrainzTrack } from '../../utils/listenbrainz';
+import {
+  scrobbleListenBrainzTrack,
+  type ListenBrainzTrack,
+} from '../../utils/listenbrainz';
 import type { Track } from '../musicdb';
+import { isLocalTrack } from '../musicdb/local';
 
 const ONE_MINUTE = 60 * 1000;
 const FOUR_MINUTES = 4 * ONE_MINUTE;
@@ -18,6 +22,29 @@ const SERVICES: readonly ScrobbleService[] = ['lastfm', 'listenbrainz'];
 export const shouldScrobble = (track: Track) =>
   track.duration > MIN_SCROBBLE_DURATION &&
   (track.position > FOUR_MINUTES || track.position > track.duration / 2);
+
+/**
+ * What ListenBrainz gets of a track: its names, and the MusicBrainz IDs the
+ * collection has, so the listen links to the right release and artists.
+ * The artists' IDs go only when each artist has one, as ListenBrainz takes
+ * the list as the whole credit.
+ */
+export const listenOf = (track: Track): ListenBrainzTrack => {
+  const artistMbids = (track.artists ?? []).map(artist => artist.mbid);
+  const recordingMbid = isLocalTrack(track)
+    ? track.local.recordingMbid
+    : undefined;
+  return {
+    artist: track.credit,
+    title: track.title,
+    album: track.album?.name ?? '',
+    durationMs: track.duration,
+    ...(track.album?.mbid && { releaseMbid: track.album.mbid }),
+    ...(artistMbids.length > 0 &&
+      artistMbids.every(Boolean) && { artistMbids }),
+    ...(recordingMbid && { recordingMbid }),
+  };
+};
 
 /**
  * Sends a play to Last.fm and ListenBrainz, except to the services a plugin
@@ -35,12 +62,7 @@ export const sendScrobble = async (
     if (services.includes('listenbrainz') && listenbrainzToken) {
       scrobbleListenBrainzTrack(
         listenbrainzToken,
-        {
-          artist: track.credit,
-          title: track.title,
-          album: track.album?.name ?? '',
-          durationMs: track.duration,
-        },
+        listenOf(track),
         Math.floor(Date.now()),
       );
     }

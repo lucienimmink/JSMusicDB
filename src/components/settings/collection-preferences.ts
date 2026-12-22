@@ -15,7 +15,7 @@ import {
 } from '../../utils/node-mp3stream';
 import { getLastParsed } from '../../utils/settings';
 import { formatDuration } from '../../utils/time';
-import musicdb from '../musicdb';
+import musicdb, { lastScanned } from '../musicdb';
 import { announceSubpage } from './subpage-event';
 import { actionRow, group, subpageRow } from './rows';
 
@@ -35,6 +35,9 @@ interface Statistics {
   tracks: number;
   playingTime: number;
   parsingTime: number;
+  /** When the server scanned the music files. */
+  scanned: Date | undefined;
+  /** When this device loaded the collection. */
   parsed: Date | undefined;
 }
 
@@ -87,6 +90,7 @@ export class CollectionPreferences extends LitElement {
       tracks: totals.tracks,
       playingTime: totals.playingTime,
       parsingTime: totals.parsingTime,
+      scanned: lastScanned(),
       parsed: await getLastParsed(),
     };
   }
@@ -135,11 +139,15 @@ export class CollectionPreferences extends LitElement {
     }
   }
 
-  /** The size of the collection and when it was loaded, in a line. */
+  /** The size of the collection and when it was scanned, in a line;
+   *  when it was loaded instead, for a collection that does not say. */
   private get summary() {
     const statistics = this.statistics;
     if (!statistics) return '…';
     const size = `${NUMBER.format(statistics.albums)} albums • ${NUMBER.format(statistics.tracks)} tracks`;
+    if (statistics.scanned) {
+      return `${size} • scanned ${SHORT_DATE.format(statistics.scanned)}`;
+    }
     return statistics.parsed
       ? `${size} • updated ${SHORT_DATE.format(statistics.parsed)}`
       : size;
@@ -170,7 +178,14 @@ export class CollectionPreferences extends LitElement {
             : undefined,
         )}
         ${this.property(
-          'Last updated',
+          'Last scanned',
+          statistics &&
+            (statistics.scanned
+              ? LONG_DATE.format(statistics.scanned)
+              : 'Unknown'),
+        )}
+        ${this.property(
+          'Last loaded on this device',
           statistics &&
             (statistics.parsed ? LONG_DATE.format(statistics.parsed) : 'Never'),
         )}

@@ -70,7 +70,7 @@ import { handlePlaybackKeys } from './playback-keys';
 import { renderPlayer } from './player-view';
 import { NextTrack, PRELOAD_SECONDS, release } from './next-track';
 import { PositionStore } from './position-store';
-import { sendScrobble, shouldScrobble } from './scrobbling';
+import { listenOf, sendScrobble, shouldScrobble } from './scrobbling';
 import { StreamRecovery } from './stream-recovery';
 import { telemetry } from '../../services/telemetry';
 import {
@@ -612,12 +612,7 @@ export class Album extends LitElement {
     track.isPaused = false;
     announceNowPlaying(track);
     if (this.listenbrainzToken) {
-      announceListenBrainzNowPlaying(this.listenbrainzToken, {
-        artist: track.credit,
-        title: track.title,
-        album: track.album?.name ?? '',
-        durationMs: track.duration,
-      });
+      announceListenBrainzNowPlaying(this.listenbrainzToken, listenOf(track));
     }
 
     this.playback.value?.publishTrackUpdate({

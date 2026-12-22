@@ -138,9 +138,14 @@ const notFound = async (server: string) =>
     ? new CollectionError('server-too-old', SERVER_TOO_OLD)
     : new CollectionError('not-found', 'music data file not found');
 
+/** When the server's scan wrote the collection; undefined when unknown. */
+let scanned: Date | undefined;
+export const lastScanned = () => scanned;
+
 const parse = (data: SourceCollection) => {
   try {
     mdb.parseSourceJson(data, true);
+    scanned = data.generated ? new Date(data.generated) : undefined;
   } catch (error) {
     if (error instanceof UnsupportedFormatError) {
       throw new CollectionError('server-too-old', SERVER_TOO_OLD);
