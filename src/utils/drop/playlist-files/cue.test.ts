@@ -98,6 +98,29 @@ describe('reading a cue sheet', () => {
     });
   });
 
+  it("keeps a data track's lines out of the album and the tracks", () => {
+    const sheet = parseCue(
+      [
+        'TITLE "Album"',
+        'FILE "disc.bin" BINARY',
+        '  TRACK 01 AUDIO',
+        '    TITLE "One"',
+        '    REM REPLAYGAIN_TRACK_GAIN -3 dB',
+        '    INDEX 01 00:00:00',
+        '  TRACK 02 MODE1/2352',
+        '    TITLE "Data"',
+        '    PERFORMER "Nobody"',
+        '    REM TITLE "Hidden"',
+        '    INDEX 01 05:00:00',
+      ].join('\n'),
+    );
+    expect(sheet.title).toBe('Album');
+    expect(sheet.performer).toBeUndefined();
+    expect(sheet.files[0].tracks).toEqual([
+      { number: 1, title: 'One', trackGain: -3, start: 0 },
+    ]);
+  });
+
   it('plays each track to the next one, with its pregap in the track before', () => {
     const segments = cueSegments(parseCue(EAC));
     expect(segments.map(s => [s.number, s.start, s.end])).toEqual([

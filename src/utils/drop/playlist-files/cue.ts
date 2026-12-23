@@ -56,96 +56,95 @@ const gainOf = (value: string | undefined) => {
   return Number.isFinite(gain) ? gain : undefined;
 };
 
+/** Where reading a cue sheet is: its file and track so far. */
+interface Reading {
+  sheet: CueSheet;
+  file?: CueFile;
+  track?: CueTrack;
+  /** Data tracks are skipped, with what follows them. */
+  skipping: boolean;
+}
+
+/** A line about the track or else the album: none for a data track. */
+const trackOrAlbum = (
+  reading: Reading,
+  field: 'title' | 'performer',
+  value: string,
+) => {
+  if (reading.skipping) return;
+  if (reading.track) reading.track[field] = value;
+  else reading.sheet[field] = value;
+};
+
+type Remark = (reading: Reading, remark: string) => void;
+
+/** REM lines: what rippers add to a cue sheet. */
+const REMARKS: Record<string, Remark> = {
+  GENRE: ({ sheet }, remark) => (sheet.genre = remark),
+  DATE: ({ sheet }, remark) => (sheet.date = remark),
+  DISCID: ({ sheet }, remark) => (sheet.discId = remark),
+  COMMENT: ({ sheet }, remark) => (sheet.comment = remark),
+  REPLAYGAIN_ALBUM_GAIN: ({ sheet }, remark) =>
+    (sheet.albumGain = gainOf(remark)),
+  MUSICBRAINZ_ALBUMID: ({ sheet }, remark) => (sheet.releaseMbid = remark),
+  REPLAYGAIN_TRACK_GAIN: ({ track }, remark) => {
+    if (track) track.trackGain = gainOf(remark);
+  },
+  // some rippers name the hidden track this way
+  TITLE: ({ track }, remark) => {
+    if (track) track.title ??= remark;
+  },
+};
+
+type Command = (reading: Reading, args: string[], value: string) => void;
+
+/** The commands of a cue sheet that say something of its audio. A track's
+ * lines go to the track being read, which is none for a data track. */
+const COMMANDS: Record<string, Command> = {
+  FILE: (reading, args) => {
+    reading.file = { name: args[0] ?? '', type: args[1], tracks: [] };
+    reading.sheet.files.push(reading.file);
+    reading.track = undefined;
+    reading.skipping = false;
+  },
+  TRACK: (reading, args) => {
+    const { file } = reading;
+    reading.skipping = (args[1] ?? '').toUpperCase() !== 'AUDIO';
+    reading.track =
+      reading.skipping || !file
+        ? undefined
+        : { number: Number(args[0]) || file.tracks.length + 1 };
+    if (reading.track) file?.tracks.push(reading.track);
+  },
+  TITLE: (reading, _, value) => trackOrAlbum(reading, 'title', value),
+  PERFORMER: (reading, _, value) => trackOrAlbum(reading, 'performer', value),
+  SONGWRITER: ({ track }, _, value) => {
+    if (track) track.songwriter = value;
+  },
+  ISRC: ({ track }, _, value) => {
+    if (track) track.isrc = value;
+  },
+  CATALOG: ({ sheet }, _, value) => (sheet.catalog = value),
+  INDEX: ({ track }, args) => {
+    const time = cueTime(args[1] ?? '');
+    if (!track || time === undefined) return;
+    if (Number(args[0]) === 0) track.pregap = time;
+    if (Number(args[0]) === 1) track.start = time;
+  },
+  REM: (reading, [key, ...rest]) =>
+    REMARKS[key?.toUpperCase() ?? '']?.(reading, rest.join(' ')),
+};
+
 /** Reads a cue sheet: the album, and each file with its audio tracks. */
 export const parseCue = (text: string): CueSheet => {
-  const sheet: CueSheet = { files: [] };
-  let file: CueFile | undefined;
-  let track: CueTrack | undefined;
-  /** Data tracks are skipped, with what follows them. */
-  let skipping = false;
+  const reading: Reading = { sheet: { files: [] }, skipping: false };
   for (const raw of lines(text)) {
     const line = raw.trim();
     if (!line) continue;
     const [command, ...args] = words(line);
-    const value = args.join(' ');
-    switch (command.toUpperCase()) {
-      case 'FILE':
-        file = { name: args[0] ?? '', type: args[1], tracks: [] };
-        sheet.files.push(file);
-        track = undefined;
-        skipping = false;
-        break;
-      case 'TRACK':
-        skipping = (args[1] ?? '').toUpperCase() !== 'AUDIO';
-        if (skipping || !file) {
-          track = undefined;
-          break;
-        }
-        track = { number: Number(args[0]) || file.tracks.length + 1 };
-        file.tracks.push(track);
-        break;
-      case 'TITLE':
-        if (skipping) break;
-        if (track) track.title = value;
-        else sheet.title = value;
-        break;
-      case 'PERFORMER':
-        if (skipping) break;
-        if (track) track.performer = value;
-        else sheet.performer = value;
-        break;
-      case 'SONGWRITER':
-        if (track && !skipping) track.songwriter = value;
-        break;
-      case 'ISRC':
-        if (track && !skipping) track.isrc = value;
-        break;
-      case 'CATALOG':
-        sheet.catalog = value;
-        break;
-      case 'INDEX': {
-        if (!track || skipping) break;
-        const time = cueTime(args[1] ?? '');
-        if (time === undefined) break;
-        if (Number(args[0]) === 0) track.pregap = time;
-        if (Number(args[0]) === 1) track.start = time;
-        break;
-      }
-      case 'REM': {
-        const [key, ...rest] = args;
-        const remark = rest.join(' ');
-        switch (key?.toUpperCase()) {
-          case 'GENRE':
-            sheet.genre = remark;
-            break;
-          case 'DATE':
-            sheet.date = remark;
-            break;
-          case 'DISCID':
-            sheet.discId = remark;
-            break;
-          case 'COMMENT':
-            sheet.comment = remark;
-            break;
-          case 'REPLAYGAIN_ALBUM_GAIN':
-            sheet.albumGain = gainOf(remark);
-            break;
-          case 'MUSICBRAINZ_ALBUMID':
-            sheet.releaseMbid = remark;
-            break;
-          case 'REPLAYGAIN_TRACK_GAIN':
-            if (track && !skipping) track.trackGain = gainOf(remark);
-            break;
-          case 'TITLE':
-            // some rippers name the hidden track this way
-            if (track && !skipping) track.title ??= remark;
-            break;
-        }
-        break;
-      }
-    }
+    COMMANDS[command.toUpperCase()]?.(reading, args, args.join(' '));
   }
-  return sheet;
+  return reading.sheet;
 };
 
 export interface CueSegment {
