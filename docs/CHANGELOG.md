@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.4.0] - 2026-12-23
+
+### Added
+
+- With node-mp3stream 8.5, the scan popover says what the lookup of
+  MusicBrainz IDs does: indexing the MusicBrainz data, once for each new
+  dump, or how many artists and albums are done and found, the one looked up
+  now and with which service, and the services skipped until the next
+  lookup. With an older server it shows as before.
+- A banner under the header bar says when your server can't be reached, or
+  when you're offline, after 5 seconds without a connection. Retry, or the
+  device coming back online, connects again at once.
+
+### Fixed
+
+- The connection to your server comes back by itself after the server, or
+  a proxy before it, answered with an error, such as while it restarts.
+  Until a reload, scans, plugin changes and playback on other devices did
+  not show.
+- The scan progress ring no longer stands still while the server sends a
+  percentage with decimals.
+
 ## [5.3.4] - 2026-12-23
 
 ### Fixed
@@ -1682,7 +1704,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.3.4...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.4.0...HEAD
+[5.4.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.3.4...v5.4.0
 [5.3.4]: https://github.com/lucienimmink/JSMusicDB/compare/v5.3.3...v5.3.4
 [5.3.3]: https://github.com/lucienimmink/JSMusicDB/compare/v5.3.2...v5.3.3
 [5.3.2]: https://github.com/lucienimmink/JSMusicDB/compare/v5.3.1...v5.3.2
