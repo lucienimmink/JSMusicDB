@@ -3,6 +3,7 @@ import { Encryption } from './encryption';
 import { fetchWithTimeout } from './fetch';
 import { SK } from './lastfm-session';
 import { artistName } from './album-info';
+import type { Track } from '../components/musicdb';
 
 export const LASTFMAPIKEY = import.meta.env.VITE_LASTFM_APIKEY;
 export const LASTFMSECRET = import.meta.env.VITE_LASTFM_SECRET;
@@ -12,126 +13,125 @@ const encryption = new Encryption();
 
 export { getSK, setSk } from './lastfm-session';
 
-export const getSimilairArtists = (artist: any, signal?: AbortSignal) => {
-  const params = new URLSearchParams();
-  params.set('api_key', LASTFMAPIKEY);
-  params.set('format', 'json');
-  params.set('limit', '20');
-  params.set('autocorrect', '1');
-  params.set('method', 'artist.getSimilar');
-  params.set('artist', artist);
-  return fetchWithTimeout(
-    `https://ws.audioscrobbler.com/2.0/?${params.toString()}`,
-    { signal },
-  )
-    .then(response => response.json().catch(e => e))
-    .catch(e => e);
+const API = 'https://ws.audioscrobbler.com/2.0/';
+
+/** What a Last.fm call needs of a track. */
+type LastFmTrack = Pick<Track, 'title' | 'credit'> & {
+  album: Pick<Track['album'], 'name' | 'artist'>;
 };
+
+/**
+ * Reads from Last.fm. It never rejects: when it can't read, it resolves with
+ * the error, whose `message` callers may show, and whose missing fields they
+ * treat as no data.
+ */
+const read = (
+  method: string,
+  query: Record<string, string>,
+  { signal, timeout }: { signal?: AbortSignal; timeout?: number } = {},
+) => {
+  const params = new URLSearchParams({
+    api_key: LASTFMAPIKEY,
+    format: 'json',
+    method,
+    ...query,
+  });
+  return fetchWithTimeout(`${API}?${params}`, {
+    signal,
+    ...(timeout && { timeout }),
+  })
+    .then(response => response.json().catch(error => error))
+    .catch(error => error);
+};
+
+/** Sends a form to Last.fm, as its write calls take it. */
+const post = (url: string, form: URLSearchParams, timeout?: number) =>
+  fetchWithTimeout(url, {
+    method: 'post',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: form,
+    ...(timeout && { timeout }),
+  });
+
+/** The session key of a linked account; none for a skipped one. */
+const sessionKey = async () => {
+  const sk = await get<string>(SK);
+  if (!sk) throw Error('No sign key');
+  return sk === 'dummy' ? undefined : sk;
+};
+
+/** Whether the user chose a Last.fm account, rather than to skip it. */
+const hasUsername = async () => {
+  const username = await get<string>(USERNAME);
+  return !!username && username !== 'mdb-skipped';
+};
+
+/** A signed call about one track, such as a scrobble or a love. */
+const trackCall = (
+  method: string,
+  sk: string,
+  fields: Record<string, string | undefined>,
+) => {
+  const form = new URLSearchParams({ method, api_key: LASTFMAPIKEY, sk });
+  for (const [name, value] of Object.entries(fields))
+    if (value !== undefined) form.set(name, value);
+  form.set('api_sig', _sign(form));
+  return form;
+};
+
+/** Seconds since the epoch, as Last.fm counts a play's time. */
+const seconds = (at: Date) => String(Math.floor(at.getTime() / 1000));
+
+export const getSimilairArtists = (artist: string, signal?: AbortSignal) =>
+  read(
+    'artist.getSimilar',
+    { limit: '20', autocorrect: '1', artist },
+    { signal },
+  );
 
 export const getArtistTopTracks = (
   artist: string,
   limit = 50,
   signal?: AbortSignal,
-) => {
-  const params = new URLSearchParams();
-  params.set('api_key', LASTFMAPIKEY);
-  params.set('format', 'json');
-  params.set('limit', limit.toString());
-  params.set('autocorrect', '1');
-  params.set('method', 'artist.getTopTracks');
-  params.set('artist', artist);
-  return fetchWithTimeout(
-    `https://ws.audioscrobbler.com/2.0/?${params.toString()}`,
+) =>
+  read(
+    'artist.getTopTracks',
+    { limit: String(limit), autocorrect: '1', artist },
     { signal },
-  )
-    .then(response => response.json().catch(e => e))
-    .catch(e => e);
-};
+  );
 
-export const getLovedTracks = (user: string, signal?: AbortSignal) => {
-  const params = new URLSearchParams();
-  params.set('api_key', LASTFMAPIKEY);
-  params.set('format', 'json');
-  params.set('limit', '1000');
-  params.set('method', 'user.getlovedtracks');
-  params.set('user', user);
-  return fetchWithTimeout(
-    `https://ws.audioscrobbler.com/2.0/?${params.toString()}`,
-    { timeout: 10000, signal },
-  )
-    .then(response => response.json().catch(e => e))
-    .catch(e => e);
-};
+export const getLovedTracks = (user: string, signal?: AbortSignal) =>
+  read(
+    'user.getlovedtracks',
+    { limit: '1000', user },
+    { signal, timeout: 10000 },
+  );
 
-export const getTrackInfo = (track: any, user: string) => {
-  const params = new URLSearchParams();
-  params.set('method', 'track.getInfo');
-  params.set('artist', artistName(track.album.artist));
-  params.set('album', track.album.name);
-  params.set('track', track.title);
-  params.set('api_key', LASTFMAPIKEY);
-  params.set('format', 'json');
-  params.set('user', user);
-  return fetchWithTimeout(
-    `https://ws.audioscrobbler.com/2.0/?${params.toString()}`,
-  )
-    .then(response => response.json().catch(e => e))
-    .catch(e => e);
-};
+export const getTrackInfo = (track: LastFmTrack, user: string) =>
+  read('track.getInfo', {
+    artist: artistName(track.album.artist),
+    album: track.album.name,
+    track: track.title,
+    user,
+  });
 
 export const getTopArtists = (
   user: string,
   period: string,
   signal?: AbortSignal,
-) => {
-  const params = new URLSearchParams();
-  params.set('api_key', LASTFMAPIKEY);
-  params.set('format', 'json');
-  params.set('limit', '50');
-  params.set('method', 'user.gettopartists');
-  params.set('period', period);
-  params.set('user', user);
-  return fetchWithTimeout(
-    `https://ws.audioscrobbler.com/2.0/?${params.toString()}`,
-    { signal },
-  )
-    .then(response => response.json().catch(e => e))
-    .catch(e => e);
-};
-export const getRecentlyListened = (user: string, limit = '6') => {
-  const params = new URLSearchParams();
-  params.set('api_key', LASTFMAPIKEY);
-  params.set('format', 'json');
-  params.set('limit', limit);
-  params.set('method', 'user.getrecenttracks');
-  params.set('extended', 'true');
-  params.set('user', user);
-  return fetchWithTimeout(
-    `https://ws.audioscrobbler.com/2.0/?${params.toString()}`,
-  )
-    .then(response => response.json().catch(e => e))
-    .catch(e => e);
-};
+) => read('user.gettopartists', { limit: '50', period, user }, { signal });
+
+export const getRecentlyListened = (user: string, limit = '6') =>
+  read('user.getrecenttracks', { limit, extended: 'true', user });
+
 export const getTopTracks = (
   user: string,
   max = 100,
   period = '3month',
   signal?: AbortSignal,
-) => {
-  const params = new URLSearchParams();
-  params.set('api_key', LASTFMAPIKEY);
-  params.set('format', 'json');
-  params.set('period', period);
-  params.set('limit', max.toString());
-  params.set('method', 'user.gettoptracks');
-  params.set('user', user);
-  return fetchWithTimeout(
-    `https://ws.audioscrobbler.com/2.0/?${params.toString()}`,
-    { signal },
-  )
-    .then(response => response.json().catch(e => e))
-    .catch(e => e);
-};
+) =>
+  read('user.gettoptracks', { period, limit: String(max), user }, { signal });
+
 export const getLastFMUserName = () => {
   return get(USERNAME);
 };
@@ -145,39 +145,21 @@ export const removeLastFMLink = async () => {
   return true;
 };
 
-export const toggleLoved = async (track: any, isLoved = true) => {
-  const sk: any = await get(SK);
-  if (!sk) {
-    throw Error('No sign key');
-  }
-  if (sk === 'dummy') return;
+/** Loves or unloves a track, under its album's artist. */
+export const toggleLoved = async (track: LastFmTrack, isLoved = true) => {
+  const sk = await sessionKey();
+  if (!sk) return;
   const method = isLoved ? 'track.love' : 'track.unlove';
-  const params = new URLSearchParams();
-  params.set('method', method);
-  params.set('api_key', LASTFMAPIKEY);
-  params.set(
-    'api_sig',
-    _signTrack(
-      artistName(track.album.artist),
-      track.album.name,
-      track.title,
-      null,
-      sk,
-      method,
-    ),
+  return post(
+    API,
+    trackCall(method, sk, {
+      artist: artistName(track.album.artist),
+      album: track.album.name,
+      track: track.title,
+    }),
   );
-  params.set('artist', artistName(track.album.artist));
-  params.set('album', track.album.name);
-  params.set('track', track.title);
-  params.set('sk', sk);
-  return fetchWithTimeout(`https://ws.audioscrobbler.com/2.0/`, {
-    method: 'post',
-    headers: {
-      'content-type': 'application/x-www-form-urlencoded',
-    },
-    body: params,
-  });
 };
+
 export const authenticate = async ({
   username,
   password,
@@ -185,118 +167,54 @@ export const authenticate = async ({
   username: string;
   password: string;
 }) => {
-  const params = new URLSearchParams();
-  params.set('api_key', LASTFMAPIKEY);
-  params.set('api_sig', _signAuthentication(username, password));
-  params.set('format', 'json');
-  params.set('username', username);
-  params.set('password', password);
-  return fetchWithTimeout(
-    `https://ws.audioscrobbler.com/2.0/?method=auth.getMobileSession`,
-    {
-      method: 'post',
-      headers: {
-        'content-type': 'application/x-www-form-urlencoded',
-      },
-      body: params,
-      timeout: 5000,
-    },
-  ).then(response => response.json().catch(e => e));
-};
-export const announceNowPlaying = async (track: any) => {
-  const username: any = await get(USERNAME);
-  if (!username || username === 'mdb-skipped') {
-    return;
-  }
-  const now = new Date();
-  const timestamp =
-    Date.UTC(
-      now.getFullYear(),
-      now.getMonth(),
-      now.getDate(),
-      now.getHours(),
-      now.getMinutes() + now.getTimezoneOffset(),
-      now.getSeconds(),
-    ) / 1000;
-  const sk: any = await get(SK);
-  if (!sk) {
-    throw Error('No sign key');
-  }
-  const params = new URLSearchParams();
-  params.set('method', 'track.updateNowPlaying');
-  params.set('api_key', LASTFMAPIKEY);
-  params.set(
-    'api_sig',
-    _signTrack(
-      track.credit,
-      track.album.name,
-      track.title,
-      timestamp,
-      sk,
-      'track.updateNowPlaying',
-    ),
+  const form = new URLSearchParams({
+    api_key: LASTFMAPIKEY,
+    method: 'auth.getMobileSession',
+    username,
+    password,
+  });
+  const signature = _sign(form);
+  // the method goes in the address, the rest in the form
+  const sent = new URLSearchParams({
+    api_key: LASTFMAPIKEY,
+    api_sig: signature,
+    format: 'json',
+    username,
+    password,
+  });
+  return post(`${API}?method=auth.getMobileSession`, sent, 5000).then(
+    response => response.json().catch(error => error),
   );
-  params.set('artist', track.credit);
-  params.set('album', track.album.name);
-  params.set('track', track.title);
-  params.set('timestamp', timestamp.toString());
-  params.set('sk', sk);
-  return fetchWithTimeout(`https://ws.audioscrobbler.com/2.0/`, {
-    method: 'post',
-    headers: {
-      'content-type': 'application/x-www-form-urlencoded',
-    },
-    body: params,
+};
+
+/** A play of a track, now or when it started, under its credit. */
+const play = async (method: string, track: LastFmTrack, at: Date) => {
+  if (!(await hasUsername())) return undefined;
+  const sk = await sessionKey();
+  if (!sk) return undefined;
+  return trackCall(method, sk, {
+    artist: track.credit,
+    album: track.album.name,
+    track: track.title,
+    timestamp: seconds(at),
   });
 };
-/** Scrobbles a play that started `at`: now, unless it played earlier. */
-export const scrobbleTrack = async (track: any, at = new Date()) => {
-  const username: any = await get(USERNAME);
-  if (!username || username === 'mdb-skipped') {
-    return;
-  }
-  const now = at;
-  const timestamp =
-    Date.UTC(
-      now.getFullYear(),
-      now.getMonth(),
-      now.getDate(),
-      now.getHours(),
-      now.getMinutes() + now.getTimezoneOffset(),
-      now.getSeconds(),
-    ) / 1000;
 
-  const sk: any = await get(SK);
-  if (!sk) {
-    throw Error('No sign key');
-  }
-  const params = new URLSearchParams();
-  params.set('method', 'track.scrobble');
-  params.set('api_key', LASTFMAPIKEY);
-  params.set(
-    'api_sig',
-    _signTrack(
-      track.credit,
-      track.album.name,
-      track.title,
-      timestamp,
-      sk,
-      'track.scrobble',
-    ),
+/** Tells Last.fm what plays now. */
+export const announceNowPlaying = async (track: LastFmTrack) => {
+  const form = await play('track.updateNowPlaying', track, new Date());
+  return form && post(API, form);
+};
+
+/** Scrobbles a play that started `at`: now, unless it played earlier. */
+export const scrobbleTrack = async (track: LastFmTrack, at = new Date()) => {
+  const form = await play('track.scrobble', track, at);
+  return (
+    form &&
+    post(API, form, 10000).then(response =>
+      response.json().catch(error => error),
+    )
   );
-  params.set('artist', track.credit);
-  params.set('album', track.album.name);
-  params.set('track', track.title);
-  params.set('timestamp', timestamp.toString());
-  params.set('sk', sk);
-  return fetchWithTimeout(`https://ws.audioscrobbler.com/2.0/`, {
-    method: 'post',
-    headers: {
-      'content-type': 'application/x-www-form-urlencoded',
-    },
-    body: params,
-    timeout: 10000,
-  }).then(response => response.json().catch(e => e));
 };
 
 /** Signs any Last.fm call: its parameters by name, then the secret. */
@@ -408,26 +326,4 @@ export const takeLegacyScrobbles = async (): Promise<BatchScrobble[]> => {
   });
   await del(LEGACY_SCROBBLES);
   return scrobbles;
-};
-
-const _signAuthentication = (user: string, password: string): string =>
-  encryption.hex_md5(
-    `api_key${LASTFMAPIKEY}methodauth.getMobileSessionpassword${password}username${user}${LASTFMSECRET}`,
-  );
-
-const _signTrack = (
-  artist: string,
-  album: string,
-  track: string,
-  timestamp: any,
-  sk: string,
-  method: string,
-): string => {
-  return timestamp
-    ? encryption.hex_md5(
-        `album${album}api_key${LASTFMAPIKEY}artist${artist}method${method}sk${sk}timestamp${timestamp}track${track}${LASTFMSECRET}`,
-      )
-    : encryption.hex_md5(
-        `album${album}api_key${LASTFMAPIKEY}artist${artist}method${method}sk${sk}track${track}${LASTFMSECRET}`,
-      );
 };

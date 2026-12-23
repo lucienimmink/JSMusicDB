@@ -206,22 +206,8 @@ export class NodeMp3StreamEventSource {
   }
 
   private dispatch(frame: string) {
-    if (frame === '' || frame.startsWith(':')) return;
-    const event: SseEvent = { event: 'message', data: '' };
-    const dataLines: string[] = [];
-
-    for (const line of frame.split(/\r?\n/)) {
-      if (line.startsWith(':')) continue;
-      const separator = line.indexOf(':');
-      const field = separator === -1 ? line : line.slice(0, separator);
-      const value =
-        separator === -1 ? '' : line.slice(separator + 1).replace(/^ /, '');
-      if (field === 'event') event.event = value;
-      if (field === 'id') event.id = value;
-      if (field === 'data') dataLines.push(value);
-    }
-
-    event.data = dataLines.join('\n');
+    const event = parseSseFrame(frame);
+    if (!event) return;
     this.onmessage?.(
       new MessageEvent(event.event, {
         data: event.data,

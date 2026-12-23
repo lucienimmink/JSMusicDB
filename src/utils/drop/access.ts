@@ -20,10 +20,6 @@ export const accessHandles = (tracks: Track[]) => [
   ),
 ];
 
-/** Whether a local track still has to be read from its handle. */
-export const needsFile = (track: Track | null | undefined) =>
-  isLocalTrack(track) && !track.local.file;
-
 const permission = async (
   handle: FileSystemHandle,
   ask: boolean,

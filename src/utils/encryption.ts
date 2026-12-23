@@ -15,14 +15,14 @@ export class Encryption {
       String.fromCharCode(byte),
     ).join('');
   }
-  private binl2rstr(input: any) {
+  private binl2rstr(input: number[]) {
     let output = '';
     for (let i = 0; i < input.length * 32; i += 8) {
       output += String.fromCharCode((input[i >> 5] >>> (i % 32)) & 0xff);
     }
     return output;
   }
-  private binl_md5(x: any, len: number) {
+  private binl_md5(x: number[], len: number) {
     x[len >> 5] |= 0x80 << (len % 32);
     x[(((len + 64) >>> 9) << 4) + 14] = len;
 
@@ -113,7 +113,7 @@ export class Encryption {
     return [a, b, c, d];
   }
   private rstr2binl(input: string) {
-    const output = Array(input.length >> 2);
+    const output: number[] = Array(input.length >> 2);
     for (let i = 0; i < output.length; i++) {
       output[i] = 0;
     }
@@ -123,27 +123,66 @@ export class Encryption {
     return output;
   }
 
-  private md5_cmn(q: any, a: any, b: any, x: any, s: any, t: any) {
+  private md5_cmn(
+    q: number,
+    a: number,
+    b: number,
+    x: number,
+    s: number,
+    t: number,
+  ) {
     return this.safe_add(
       this.bit_rol(this.safe_add(this.safe_add(a, q), this.safe_add(x, t)), s),
       b,
     );
   }
-  private md5_ff(a: any, b: any, c: any, d: any, x: any, s: any, t: any) {
+  private md5_ff(
+    a: number,
+    b: number,
+    c: number,
+    d: number,
+    x: number,
+    s: number,
+    t: number,
+  ) {
     return this.md5_cmn((b & c) | (~b & d), a, b, x, s, t);
   }
-  private md5_gg(a: any, b: any, c: any, d: any, x: any, s: any, t: any) {
+  private md5_gg(
+    a: number,
+    b: number,
+    c: number,
+    d: number,
+    x: number,
+    s: number,
+    t: number,
+  ) {
     return this.md5_cmn((b & d) | (c & ~d), a, b, x, s, t);
   }
 
-  private md5_hh(a: any, b: any, c: any, d: any, x: any, s: any, t: any) {
+  private md5_hh(
+    a: number,
+    b: number,
+    c: number,
+    d: number,
+    x: number,
+    s: number,
+    t: number,
+  ) {
     return this.md5_cmn(b ^ c ^ d, a, b, x, s, t);
   }
 
-  private md5_ii(a: any, b: any, c: any, d: any, x: any, s: any, t: any) {
+  private md5_ii(
+    a: number,
+    b: number,
+    c: number,
+    d: number,
+    x: number,
+    s: number,
+    t: number,
+  ) {
     return this.md5_cmn(c ^ (b | ~d), a, b, x, s, t);
   }
-  private safe_add(x: any, y: any) {
+  private safe_add(x: number, y: number) {
     const lsw = (x & 0xffff) + (y & 0xffff);
     const msw = (x >> 16) + (y >> 16) + (lsw >> 16);
     return (msw << 16) | (lsw & 0xffff);

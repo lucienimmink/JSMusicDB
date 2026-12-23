@@ -38,10 +38,6 @@ export const isBrowse = (route = '') =>
 /** The column browser needs a wide window (see the browse styles). */
 export const BROWSE_FITS = '(min-width: 1024px)';
 
-/** The column browser is on screen: its route, in a window wide enough. */
-export const showsColumnBrowser = (route = '') =>
-  isBrowse(route) && matchMedia(BROWSE_FITS).matches;
-
 /** Albums grouped by year, chosen in the Albums view's menu. */
 export const ALBUMS_BY_YEAR = '/albums/by-year';
 
