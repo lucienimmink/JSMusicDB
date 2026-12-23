@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.5.0] - 2026-12-23
+
+### Added
+
+- With node-mp3stream 8.2, Preferences › Collection has a switch for each
+  web service the server asks for missing MusicBrainz IDs: ListenBrainz,
+  MusicBrainz and Last.fm. Turn off one that is slow; the server then looks
+  IDs up without it, in every scan and lookup, until it is on again. A
+  service whose token or key the server lacks can't be switched. With an
+  older server there are no switches.
+
 ## [5.4.1] - 2026-12-23
 
 ### Fixed
@@ -1712,7 +1723,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.4.1...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.0...HEAD
+[5.5.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.4.1...v5.5.0
 [5.4.1]: https://github.com/lucienimmink/JSMusicDB/compare/v5.4.0...v5.4.1
 [5.4.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.3.4...v5.4.0
 [5.3.4]: https://github.com/lucienimmink/JSMusicDB/compare/v5.3.3...v5.3.4
