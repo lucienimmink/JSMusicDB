@@ -215,6 +215,12 @@ body[data-state='buffering'] .bar {
 }
 
 /* load errors and, for ReplayGain later, whether Web Audio hears the music */
+/* Cast's own player controls, which it adds to the page: they would show
+   over this screen for a few seconds with each new track */
+touch-controls {
+  display: none !important;
+}
+
 .debug {
   position: fixed;
   top: var(--safe-y);

@@ -244,8 +244,12 @@ player.addEventListener(
     EventType.MEDIA_FINISHED,
   ],
   event => {
-    if (event.type === EventType.PLAYER_LOAD_COMPLETE)
+    if (event.type === EventType.PLAYER_LOAD_COMPLETE) {
       showMedia(player.getMediaInformation());
+      if (!debug.hidden)
+        for (const after of [100, 1500, 4000])
+          setTimeout(() => describePage(after), after);
+    }
     const state = STATES[player.getPlayerState()];
     document.body.dataset.state =
       state ?? (player.getMediaInformation() ? 'paused' : 'idle');
@@ -332,6 +336,24 @@ const frameworkLog = () => {
   console.log = copy(console.log.bind(console), false);
   console.debug = copy(console.debug.bind(console), false);
   log('Cast log on');
+};
+
+/**
+ * In the debug log: what is on the page besides our own, such as a player
+ * screen Cast adds, and what lies on top in the middle of the screen.
+ */
+const describePage = (after: number) => {
+  const ours = new Set(['DIV', 'MAIN', 'ASIDE', 'SCRIPT', 'LINK', 'AUDIO']);
+  const others = [...document.body.children]
+    .filter(element => !ours.has(element.tagName))
+    .map(element => element.tagName.toLowerCase());
+  const media = [...document.querySelectorAll('video, audio, iframe')].map(
+    element => element.tagName.toLowerCase(),
+  );
+  const top = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+  log(
+    `Page ${after}ms: other elements [${others.join(', ')}], media [${media.join(', ')}], on top ${top?.tagName.toLowerCase()}.${top?.className}`,
+  );
 };
 
 const showDebug = () => {

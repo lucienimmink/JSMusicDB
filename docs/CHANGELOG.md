@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The JSMusicDB Cast receiver no longer shows Cast's own player controls
+  over its screen for a few seconds with each new track.
+
 ## [5.3.0] - 2026-12-23
 
 ### Added
