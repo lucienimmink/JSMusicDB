@@ -216,6 +216,10 @@ const [artist, album, track] = await host.library.match([
 ]);
 ```
 
+Since 5.5.2 a track is also found as a guest on a compilation, and without its
+accents, punctuation or a suffix such as "(Remastered)". Give an `album` along
+with the `track` to pick between several.
+
 ### Pages: `host.pages`
 
 A page is a custom element whose name starts with the plugin's id:
