@@ -1,5 +1,6 @@
 import { css } from 'lit';
 import dialogBackdrop from './dialog-backdrop';
+import { flatButton } from './flat-button';
 
 /* AdwDialog: a modal <dialog> over the window, with a header bar of its own
    and a round close button at its end. On phones it fills the screen, as an
@@ -106,28 +107,8 @@ export default css`
     }
   }
   /* the round, flat buttons of a dialog's header bar */
+  ${flatButton('.header-button', { round: true, size: '2.25rem' })}
   .header-button {
-    display: grid;
-    place-items: center;
-    width: 2.25rem;
-    height: 2.25rem;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: none;
-    color: inherit;
-    cursor: pointer;
-    transition: var(--colour-transition);
-    &:hover {
-      background-color: var(--hover-bg);
-    }
-    &:active {
-      background-color: var(--active-bg);
-    }
-    &:focus-visible {
-      outline: 2px solid var(--focus-ring);
-      outline-offset: 2px;
-    }
     svg {
       width: 1.125rem;
       height: 1.125rem;

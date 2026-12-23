@@ -4,6 +4,7 @@ import { navigationContext } from '../../services/contexts';
 import type { MenuAction } from '../../services/navigation-service';
 import { ServiceConsumer } from '../../services/service-consumer';
 import forms from '../../styles/forms';
+import { flatButton } from '../../styles/flat-button';
 import { searchIcon } from '../icons/search';
 import { timesIcon } from '../icons/times';
 
@@ -108,29 +109,8 @@ export class SearchBar extends LitElement {
           display: none;
         }
       }
+      ${flatButton('button')}
       button {
-        display: flex;
-        flex: none;
-        align-items: center;
-        justify-content: center;
-        width: 36px;
-        height: 36px;
-        padding: 0;
-        border: 0;
-        border-radius: var(--radius-small);
-        background: none;
-        color: inherit;
-        cursor: pointer;
-        &:hover {
-          background: var(--hover-bg);
-        }
-        &:active {
-          background: var(--active-bg);
-        }
-        &:focus-visible {
-          outline: 2px solid var(--focus-ring);
-          outline-offset: 2px;
-        }
         svg {
           width: 16px;
         }

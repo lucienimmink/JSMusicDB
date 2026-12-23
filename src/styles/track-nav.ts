@@ -1,4 +1,5 @@
 import { css } from 'lit';
+import { flatButton } from './flat-button';
 
 /* A track row as an activatable AdwActionRow: the number as a prefix, the
    title over a dimmed subtitle, the time and a menu button as suffixes, all
@@ -149,31 +150,8 @@ export default css`
   /* view-more-symbolic at the end of the row, as in a song row of GNOME
      Music: a flat, circular button opening the track's menu. It sits above
      the row's stretched button. */
+  ${flatButton('.menu-button', { round: true, size: '2.25rem' })}
   .menu-button {
-    position: relative;
-    flex: 0 0 auto;
-    display: grid;
-    place-items: center;
-    width: 2.25rem;
-    height: 2.25rem;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: none;
-    color: inherit;
-    cursor: pointer;
-    transition: var(--colour-transition);
-    &:hover {
-      background-color: color-mix(in srgb, currentColor 10%, transparent);
-    }
-    &:active,
-    &:has(+ :popover-open) {
-      background-color: color-mix(in srgb, currentColor 20%, transparent);
-    }
-    &:focus-visible {
-      outline: 2px solid var(--focus-ring);
-      outline-offset: 2px;
-    }
     svg {
       width: 1rem;
       height: 1rem;

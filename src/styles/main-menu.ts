@@ -1,4 +1,5 @@
 import { css } from 'lit';
+import { flatButton } from './flat-button';
 import popoverMenu from './popover-menu';
 import toggleGroup from './toggle-group';
 
@@ -7,36 +8,14 @@ import toggleGroup from './toggle-group';
 export default [
   popoverMenu,
   toggleGroup,
+  flatButton('.menu-button'),
   css`
     :host {
       display: inline-flex;
       app-region: no-drag;
     }
     .menu-button {
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 36px;
-      height: 36px;
-      padding: 0;
-      border: 0;
-      border-radius: var(--radius-small);
-      background: none;
       color: var(--text-color);
-      font-family: inherit;
-      cursor: pointer;
-      &:hover {
-        background: var(--hover-bg);
-      }
-      &:active,
-      &:has(+ :popover-open) {
-        background: var(--active-bg);
-      }
-      &:focus-visible {
-        outline: 2px solid var(--focus-ring);
-        outline-offset: 2px;
-      }
       svg {
         width: 20px;
       }

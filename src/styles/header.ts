@@ -1,4 +1,5 @@
 import { css } from 'lit';
+import { flatButton } from './flat-button';
 
 /* A libadwaita header bar: a back button at the start of a pushed page; the
    view switcher in the centre on wide screens, or on phones the page's
@@ -59,30 +60,9 @@ export default css`
   app-link {
     app-region: no-drag;
   }
+  ${flatButton('button')}
   button {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    padding: 0;
-    border: 0;
-    border-radius: var(--radius-small);
-    background: none;
     color: var(--text-color);
-    font-family: inherit;
-    cursor: pointer;
-    &:hover {
-      background: var(--hover-bg);
-    }
-    &:active,
-    &.pressed {
-      background: var(--active-bg);
-    }
-    &:focus-visible {
-      outline: 2px solid var(--focus-ring);
-      outline-offset: 2px;
-    }
   }
   svg {
     width: 20px;
