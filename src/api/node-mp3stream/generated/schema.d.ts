@@ -1378,6 +1378,12 @@ export interface components {
              * @example 3f9a1c0d7e2b4a65
              */
             albumKey?: string;
+            /**
+             * Format: uri
+             * @description The album art the client shows for the track, at a public https address a device can fetch without signing in, such as a cover from the Cover Art Archive. A Cast device shows it in place of the art from the server's artwork cache. A DLNA device keeps the cache's address, which it reaches over the local network, and gets this one only when the cache has no art for the album. Art that exists only on the client, such as a picture the user chose, has no such address: leave it out. New in 8.4.0.
+             * @example https://coverartarchive.org/release/8f2b7a4e-1c3d-4e5f-9a0b-1c2d3e4f5a6b/front-500
+             */
+            artUrl?: string;
             durationMs?: number;
             /** @example audio/flac */
             mimeType?: string;

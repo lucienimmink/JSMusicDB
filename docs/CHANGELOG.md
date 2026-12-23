@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- With node-mp3stream 8.4, a Cast device shows the same album art as the
+  app, also for albums the server has no art for in its cache. A DLNA
+  device gets it when the server has none. Art you chose yourself stays in
+  this browser, and the device shows the server's art instead.
+
 ### Fixed
 
 - The JSMusicDB Cast receiver no longer shows Cast's own player controls

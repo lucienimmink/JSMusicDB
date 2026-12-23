@@ -15,8 +15,10 @@ vi.mock('../../api/node-mp3stream/playback', () => api);
 vi.mock('../../utils/node-mp3stream', () => ({
   getServer: async () => 'https://music.example',
 }));
+const db = vi.hoisted(() => new Map<string, unknown>());
 vi.mock('idb-keyval', () => ({
-  get: async () => undefined,
+  createStore: () => ({}),
+  get: async (key: string) => db.get(key),
   set: async () => {},
   del: async () => {},
 }));
@@ -66,6 +68,7 @@ const track = (id: string) =>
     credit: 'Opeth',
     album: {
       name: 'Blackwater Park',
+      artist: { name: 'Opeth' },
       mbid: '8f2b7a4e-1c3d-4e5f-9a0b-1c2d3e4f5a6b',
       key: '3f9a1c0d7e2b4a65',
     },
@@ -123,6 +126,42 @@ describe('RemoteOutput', () => {
         durationMs: 200_000,
       },
     });
+  });
+
+  it('sends the art the app shows, as the app found it', async () => {
+    const cover =
+      'https://coverartarchive.org/release/8f2b7a4e-1c3d-4e5f-9a0b-1c2d3e4f5a6b/front';
+    db.set('Opeth-Blackwater Park', 'https://res.cloudinary.com/x/fetch/cover');
+    db.set('remoteURL-Opeth-Blackwater Park', cover);
+    try {
+      const { output, tracks } = setup();
+      await output.load(tracks[0], 0, { paused: false });
+      const [, , item, options] = api.loadPlaybackMedia.mock.calls[0];
+      expect(item.metadata.artUrl).toBe(cover);
+      expect(options.next[0].metadata.artUrl).toBe(cover);
+    } finally {
+      db.clear();
+    }
+  });
+
+  it("sends no art that exists only in this browser, or that it hasn't found", async () => {
+    db.set('Opeth-Blackwater Park', 'data:image/jpeg;base64,AAAA');
+    db.set('remoteURL-Opeth-Blackwater Park', 'https://example.com/old.jpg');
+    try {
+      const { output, tracks } = setup();
+      await output.load(tracks[0], 0, { paused: false });
+      expect(
+        api.loadPlaybackMedia.mock.calls[0][2].metadata,
+      ).not.toHaveProperty('artUrl');
+    } finally {
+      db.clear();
+    }
+    api.loadPlaybackMedia.mockClear();
+    const { output, tracks } = setup();
+    await output.load(tracks[0], 0, { paused: false });
+    expect(api.loadPlaybackMedia.mock.calls[0][2].metadata).not.toHaveProperty(
+      'artUrl',
+    );
   });
 
   it('loads the track with the next three, and plays the silence along', async () => {

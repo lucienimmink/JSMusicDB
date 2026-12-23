@@ -11,6 +11,8 @@ import type {
   TargetsService,
 } from '../../services/targets-service';
 import { getServer } from '../../utils/node-mp3stream';
+import { artistName } from '../../utils/album-info';
+import { shownArtUrl } from '../album-art/art-store';
 import type { Track } from '../musicdb';
 import { isLocalTrack } from '../musicdb/local';
 import type { Advance, LoadResult, OutputEvents, PlayerOutput } from './output';
@@ -57,6 +59,21 @@ export const queueItem = (
     ...(track.duration > 0 && { durationMs: Math.round(track.duration) }),
   },
 });
+
+/**
+ * As queueItem, with the art the app shows for the album: a Cast device
+ * shows that rather than the server's cached art.
+ */
+export const queueItemWithArt = async (
+  track: Track,
+  keyOf: (track: Track) => string,
+): Promise<PlaybackQueueItem> => {
+  const item = queueItem(track, keyOf);
+  const artUrl =
+    track.album?.name &&
+    (await shownArtUrl(artistName(track.album.artist), track.album.name));
+  return artUrl ? { ...item, metadata: { ...item.metadata, artUrl } } : item;
+};
 
 /**
  * Silence, as a WAV file of a few seconds. Chrome on Android shows the
@@ -200,22 +217,21 @@ export class RemoteOutput implements PlayerOutput {
     this.durationMs = undefined;
     this.setPosition(position * 1000);
     this.host.loadStart();
-    const next = this.nextItems();
+    const [item, next] = await Promise.all([
+      queueItemWithArt(track, this.keyOf),
+      this.nextItems(),
+    ]);
+    if (generation !== this.generation) return 'superseded';
     const playlist = this.handoverPlaylist();
     const { loadPlaybackMedia } =
       await import('../../api/node-mp3stream/playback');
     try {
-      const loaded = await loadPlaybackMedia(
-        server,
-        this.target.id,
-        queueItem(track, this.keyOf),
-        {
-          positionMs: Math.round(position * 1000),
-          autoplay: !paused,
-          next,
-          ...(playlist && { playlist }),
-        },
-      );
+      const loaded = await loadPlaybackMedia(server, this.target.id, item, {
+        positionMs: Math.round(position * 1000),
+        autoplay: !paused,
+        next,
+        ...(playlist && { playlist }),
+      });
       if (generation !== this.generation) return 'superseded';
       this.mediaId = loaded.mediaId;
       this.queue = next.map(item => item.metadata.id);
@@ -470,13 +486,15 @@ export class RemoteOutput implements PlayerOutput {
     this.positionAt = performance.now();
   }
 
-  private nextItems(): PlaybackQueueItem[] {
-    const next: PlaybackQueueItem[] = [];
+  private nextItems(): Promise<PlaybackQueueItem[]> {
+    const tracks: Track[] = [];
     for (const track of this.host.upcoming()) {
-      if (next.length === NEXT_COUNT || !playsOnTarget(track)) break;
-      next.push(queueItem(track, this.keyOf));
+      if (tracks.length === NEXT_COUNT || !playsOnTarget(track)) break;
+      tracks.push(track);
     }
-    return next;
+    return Promise.all(
+      tracks.map(track => queueItemWithArt(track, this.keyOf)),
+    );
   }
 
   /**
@@ -508,7 +526,7 @@ export class RemoteOutput implements PlayerOutput {
 
   private async sendNext() {
     if (!this.mediaId || this.endedMedia) return;
-    const next = this.nextItems();
+    const next = await this.nextItems();
     const keys = next.map(item => item.metadata.id);
     const playlist = this.handoverPlaylist();
     const sent = playlistKey(playlist);
