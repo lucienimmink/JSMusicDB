@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The Albums jump list opens at the letter you were at, as Artists and
+  Years already did.
 - The JSMusicDB Cast receiver no longer shows Cast's own player controls
   over its screen for a few seconds with each new track.
 

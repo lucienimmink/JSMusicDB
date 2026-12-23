@@ -142,10 +142,7 @@ export default (controller: LitMusicdb) =>
       path: ALBUMS_BY_YEAR,
       render: () => {
         return renderCallback(
-          html`<years-nav
-            exportparts="album-art"
-            .hasVisiblePlayer=${controller.showPlayer}
-          ></years-nav>`,
+          html`<years-nav exportparts="album-art"></years-nav>`,
           ALBUMS_BY_YEAR,
           controller,
         );
@@ -160,9 +157,7 @@ export default (controller: LitMusicdb) =>
       path: '/artists',
       render: () => {
         return renderCallback(
-          html`<artists-nav
-            .hasVisiblePlayer=${controller.showPlayer}
-          ></artists-nav>`,
+          html`<artists-nav></artists-nav>`,
           '/artists',
           controller,
         );
@@ -177,10 +172,7 @@ export default (controller: LitMusicdb) =>
       path: '/albums',
       render: () => {
         return renderCallback(
-          html`<albums-nav
-            exportparts="album-art"
-            .hasVisiblePlayer=${controller.showPlayer}
-          ></albums-nav>`,
+          html`<albums-nav exportparts="album-art"></albums-nav>`,
           '/albums',
           controller,
         );
