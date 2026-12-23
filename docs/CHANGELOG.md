@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.5.1] - 2026-12-23
+
+### Fixed
+
+- The popover of a MusicBrainz ID lookup keeps its size, whatever the name
+  of the artist or album it looks up: the name has a line of its own, and is
+  cut off when it is too long.
+
 ## [5.5.0] - 2026-12-23
 
 ### Added
@@ -1723,7 +1731,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.0...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.1...HEAD
+[5.5.1]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.0...v5.5.1
 [5.5.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.4.1...v5.5.0
 [5.4.1]: https://github.com/lucienimmink/JSMusicDB/compare/v5.4.0...v5.4.1
 [5.4.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.3.4...v5.4.0
