@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.3.4] - 2026-12-23
+
 ### Fixed
 
 - Now playing, and the plugin panels on it, start right under the header
@@ -1680,7 +1682,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.3.3...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.3.4...HEAD
+[5.3.4]: https://github.com/lucienimmink/JSMusicDB/compare/v5.3.3...v5.3.4
 [5.3.3]: https://github.com/lucienimmink/JSMusicDB/compare/v5.3.2...v5.3.3
 [5.3.2]: https://github.com/lucienimmink/JSMusicDB/compare/v5.3.1...v5.3.2
 [5.3.1]: https://github.com/lucienimmink/JSMusicDB/compare/v5.3.0...v5.3.1
