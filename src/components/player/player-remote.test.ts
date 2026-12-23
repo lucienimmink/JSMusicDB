@@ -49,11 +49,12 @@ const tracks = vi.hoisted(
       ]),
     ),
 );
-vi.mock('../musicdb', () => ({ default: Promise.resolve({}) }));
-vi.mock('../musicdb/track-ids', () => ({
-  findTrackById: async (_mdb: unknown, id: string) => tracks.get(id),
-  findTracksByIds: async (_mdb: unknown, ids: string[]) =>
-    ids.map(id => tracks.get(id)).filter(Boolean),
+vi.mock('../musicdb', () => ({
+  default: Promise.resolve({
+    findTrackById: async (id: string) => tracks.get(id),
+    findTracksByIds: async (ids: string[]) =>
+      ids.map(id => tracks.get(id)).filter(Boolean),
+  }),
 }));
 vi.stubGlobal('MediaMetadata', class {});
 Object.defineProperty(navigator, 'mediaSession', {

@@ -1,5 +1,5 @@
 import {
-  musicdbcore,
+  MusicDBCore,
   trackIdFromV1,
   UnsupportedFormatError,
   type SourceCollection,
@@ -48,20 +48,20 @@ const collection = (): SourceCollection => ({
 });
 
 const parse = () => {
-  const core = new musicdbcore();
+  const core = new MusicDBCore();
   core.parseSourceJson(collection(), true);
   return core;
 };
 
-describe('@addasoft/musicdbcore 4 (TypeScript source)', () => {
+describe('@addasoft/musicdbcore 5 (TypeScript source)', () => {
   it('links tracks, albums, artists and letters', () => {
     const core = parse();
     const found = core.getTrackById('t1');
 
-    expect(found.album?.name).toBe('Abbey Road');
-    expect(found.album?.artist?.name).toBe('The Beatles');
-    expect(found.artist?.letter?.letter).toBe('B');
-    expect(found.source?.url).toBe('beatles/abbey/t1.mp3');
+    expect(found?.album?.name).toBe('Abbey Road');
+    expect(found?.album?.artist?.name).toBe('The Beatles');
+    expect(found?.artist?.letter?.letter).toBe('B');
+    expect(found?.source?.url).toBe('beatles/abbey/t1.mp3');
     expect(core.totals).toMatchObject({ artists: 2, albums: 3, tracks: 4 });
     expect(core.totals.playingTime).toBe(4 * 180 * 1000);
   });
@@ -89,21 +89,17 @@ describe('@addasoft/musicdbcore 4 (TypeScript source)', () => {
     expect(core.years['1969'].albums).toHaveLength(1);
   });
 
-  it('returns undefined for unknown artists and searches typed models', async () => {
+  it('returns undefined for unknown artists and searches typed models', () => {
     const core = parse();
 
     expect(core.getArtistByName('Nobody')).toBeUndefined();
-    expect((await core.searchTrack('come together')).map(t => t.id)).toContain(
-      't1',
-    );
-    expect((await core.searchAlbum('abbey')).map(a => a.name)).toContain(
-      'Abbey Road',
-    );
+    expect(core.searchTrack('come together').map(t => t.id)).toContain('t1');
+    expect(core.searchAlbum('abbey').map(a => a.name)).toContain('Abbey Road');
   });
 
   it('groups artists under their first letter without its accent', () => {
     const names = ['Émilie Simon', 'Øystein Sevåg', 'Ærosmith'];
-    const core = new musicdbcore();
+    const core = new MusicDBCore();
     core.parseSourceJson(
       {
         version: 2,
@@ -133,12 +129,12 @@ describe('@addasoft/musicdbcore 4 (TypeScript source)', () => {
     const help = core.albums['BEATLES|HELP!'];
     const abbey = core.albums['BEATLES|ABBEY%20ROAD'];
 
-    expect(core.getNextAlbum(help).name).toBe('Abbey Road');
-    expect(core.getNextAlbum(abbey).artist?.name).not.toBe('The Beatles');
+    expect(core.getNextAlbum(help)?.name).toBe('Abbey Road');
+    expect(core.getNextAlbum(abbey)?.artist?.name).not.toBe('The Beatles');
   });
 
   it('lists a collab under each album artist, with credits for album and track', () => {
-    const core = new musicdbcore();
+    const core = new MusicDBCore();
     core.parseSourceJson(
       {
         version: 2,
@@ -177,7 +173,7 @@ describe('@addasoft/musicdbcore 4 (TypeScript source)', () => {
       },
       true,
     );
-    const album = core.albumsByKey.theory;
+    const [album] = core.sortedAlbums;
     const [first, solo] = album.tracks;
 
     expect(album.credit).toBe('Ayreon & Guest');
@@ -198,7 +194,7 @@ describe('@addasoft/musicdbcore 4 (TypeScript source)', () => {
   });
 
   it('refuses a collection in format 1', () => {
-    const core = new musicdbcore();
+    const core = new MusicDBCore();
     expect(() =>
       core.parseSourceJson([] as unknown as SourceCollection, true),
     ).toThrow(UnsupportedFormatError);

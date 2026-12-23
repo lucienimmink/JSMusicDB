@@ -21,7 +21,7 @@ export class Artist extends LitElement {
       const found = (await musicdb).artists[artist];
       return {
         name: found ? artistName(found) : '',
-        albums: found?.sortAndReturnAlbumsBy('year', 'asc') ?? [],
+        albums: found?.albums ?? [],
         // what plugins' buttons get, made once per artist
         subject: found ? toPluginArtist(found) : undefined,
       };

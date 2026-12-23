@@ -25,7 +25,6 @@ import {
   type ReceiverState,
 } from '../../services/receiver-service';
 import musicdb from '../musicdb';
-import { findTrackById, findTracksByIds } from '../musicdb/track-ids';
 import { get as getStored, set as setStored } from 'idb-keyval';
 import type { PlaybackTarget } from '../../api/node-mp3stream/playback';
 import { ServiceConsumer } from '../../services/service-consumer';
@@ -650,7 +649,7 @@ export class Album extends LitElement {
     playlist,
   }: LoadCommand) {
     const mdb = await musicdb;
-    const track = await findTrackById(mdb, trackId);
+    const track = await mdb.findTrackById(trackId);
     if (!track)
       throw new ReceiverError(
         'MEDIA_NOT_FOUND',
@@ -693,7 +692,7 @@ export class Album extends LitElement {
     const mdb = await musicdb;
     if (playlist) {
       const found = await Promise.all(
-        playlist.trackIds.map(id => findTrackById(mdb, id)),
+        playlist.trackIds.map(id => mdb.findTrackById(id)),
       );
       const tracks: Track[] = [];
       let index = -1;
@@ -705,7 +704,7 @@ export class Album extends LitElement {
       });
       if (index >= 0) return { tracks, index };
     }
-    return { tracks: [track, ...(await findTracksByIds(mdb, next))], index: 0 };
+    return { tracks: [track, ...(await mdb.findTracksByIds(next))], index: 0 };
   }
   /** What plays after the track changed on the device that plays here. */
   private async _remoteUpcoming({ next, playlist }: UpcomingCommand) {
@@ -1018,7 +1017,8 @@ export class Album extends LitElement {
     void this._sendScrobble(track, this.listenbrainzToken, this.isLoved);
     // on a device: the play log need not scrobble it again
     if (this.output instanceof RemoteOutput) {
-      const startedAt = Date.now() - track.position + LIVE_SCROBBLE_MARGIN_MS;
+      const startedAt =
+        Date.now() - (track.position ?? 0) + LIVE_SCROBBLE_MARGIN_MS;
       void setStored(SCROBBLED_KEY, startedAt).catch(() => {});
     }
   }
@@ -1100,8 +1100,7 @@ export class Album extends LitElement {
   _onprogress(start: number, end: number) {
     const track = this.track;
     if (!track) return;
-    track.buffered.start = start;
-    track.buffered.end = end;
+    track.buffered = { start, end };
     this.playback.value?.publishTrackUpdate({ track: track });
     this.requestUpdate();
   }

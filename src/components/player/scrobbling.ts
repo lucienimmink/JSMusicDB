@@ -19,9 +19,9 @@ const SERVICES: readonly ScrobbleService[] = ['lastfm', 'listenbrainz'];
  * Whether a play counts, as Last.fm has it: a track longer than 30 seconds,
  * played for half its length or four minutes, whichever comes first.
  */
-export const shouldScrobble = (track: Track) =>
-  track.duration > MIN_SCROBBLE_DURATION &&
-  (track.position > FOUR_MINUTES || track.position > track.duration / 2);
+export const shouldScrobble = ({ duration, position = 0 }: Track) =>
+  duration > MIN_SCROBBLE_DURATION &&
+  (position > FOUR_MINUTES || position > duration / 2);
 
 /**
  * What ListenBrainz gets of a track: its names, and the MusicBrainz IDs the

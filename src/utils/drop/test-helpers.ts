@@ -91,7 +91,6 @@ export const collection = (
       tracks[id] = made;
     }
   }
-  const none = { id: '' } as Track;
   return {
     tracks,
     getArtistByName: (name: string) => artists.get(key(name)),
@@ -99,7 +98,6 @@ export const collection = (
       artists
         .get(key(name))
         ?.albums.flatMap(album => album.tracks)
-        .find(track => track.title.toLowerCase() === title.toLowerCase()) ??
-      none,
+        .find(track => track.title.toLowerCase() === title.toLowerCase()),
   } as unknown as MusicDB;
 };

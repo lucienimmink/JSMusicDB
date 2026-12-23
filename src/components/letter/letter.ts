@@ -17,9 +17,7 @@ export class Letter extends LitElement {
   letter = '';
   private readonly artists = new Task(this, {
     task: async ([letter]) =>
-      (await musicdb).letters[
-        decodeURIComponent(letter)
-      ]?.sortAndReturnArtistsBy('sortName', 'asc') ?? [],
+      (await musicdb).letters[decodeURIComponent(letter)]?.artists ?? [],
     args: () => [this.letter],
   });
 

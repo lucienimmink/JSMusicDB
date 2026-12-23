@@ -29,7 +29,6 @@ const collection = vi.hoisted(() => {
   const letter = (name: string, artists: object[]) => ({
     letter: name,
     artists,
-    sortAndReturnArtistsBy: () => artists,
   });
   return {
     sortedLetters: [letter('A', [anathema, ayreon]), letter('O', [opeth])],

@@ -34,18 +34,14 @@ export class TracksInAlbum extends LitElement {
       const albumDetails: Album | undefined = (await musicdb).albums[
         `${artist}|${album}`
       ];
-      const discs = albumDetails?.discs ?? {};
-      const sortedDiscs = Object.keys(discs)
-        .sort((a, b) => (a.substring(5) < b.substring(5) ? -1 : 1))
-        .map(name => discs[name]);
       this.trackIdToScroll = trackId;
       this.albumRendered = true;
-      return { albumDetails, sortedDiscs };
+      return albumDetails;
     },
     args: () => [this.artist, this.album],
   });
   get albumDetails(): Album | undefined {
-    return this.tracks.value?.albumDetails;
+    return this.tracks.value;
   }
   get sortedDiscs(): Track[][] {
     return this.tracks.value?.sortedDiscs ?? [];

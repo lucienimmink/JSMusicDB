@@ -201,7 +201,7 @@ const renderFloatingText = (
 const renderTimeControls = (player: PlayingViewModel) => html`
   <div class="time-controls">
     <span class="time start"
-      >${formatClock(player.track.position, player.track.duration)}</span
+      >${formatClock(player.track.position ?? 0, player.track.duration)}</span
     >
     ${renderSeekBar({ track: player.track, onSeek: player.onSeek })}
     <span class="time stop">${formatClock(player.track.duration)}</span>

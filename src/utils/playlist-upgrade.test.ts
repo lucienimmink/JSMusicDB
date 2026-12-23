@@ -1,5 +1,5 @@
 import {
-  musicdbcore,
+  MusicDBCore,
   trackIdFromV1,
   type SourceCollection,
 } from '@addasoft/musicdbcore';
@@ -31,7 +31,7 @@ const collection = async () => {
       },
     },
   };
-  const mdb = new musicdbcore();
+  const mdb = new MusicDBCore();
   mdb.parseSourceJson(source, true);
   return { mdb: mdb as unknown as MusicDB, one: one!, two: two! };
 };

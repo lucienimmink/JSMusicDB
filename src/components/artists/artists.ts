@@ -22,7 +22,7 @@ export class ArtistsNav extends GroupedList<Artist> {
           count: letter.artists.length,
           jumpTo: letter.letter,
         },
-        ...letter.sortAndReturnArtistsBy('sortName', 'asc'),
+        ...letter.artists,
       ]),
     };
   }

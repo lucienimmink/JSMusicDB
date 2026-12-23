@@ -12,8 +12,6 @@ export const closeInLength = (a: number, b: number) =>
 const same = (a = '', b = '') =>
   a.toLowerCase().trim() === b.toLowerCase().trim();
 
-const found = (track: Track | undefined): track is Track => !!track?.id;
-
 /** What a dropped track says of itself, before any match. */
 export interface MatchQuery {
   title: string;
@@ -54,7 +52,7 @@ const inAlbum = (album: Album, query: MatchQuery) => {
     album.tracks.find(track => same(track.title, query.title)),
   ];
   return candidates.find(
-    track => found(track) && closeInLength(track.duration, query.duration),
+    track => track && closeInLength(track.duration, query.duration),
   );
 };
 
@@ -92,7 +90,7 @@ export const findInCollection = (
   for (const name of new Set([query.credit, query.albumArtist])) {
     if (!name) continue;
     const track = mdb.getTrackByArtistAndName(name, query.title);
-    if (found(track) && closeInLength(track.duration, query.duration)) {
+    if (track && closeInLength(track.duration, query.duration)) {
       return track;
     }
   }
