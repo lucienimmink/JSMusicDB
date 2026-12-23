@@ -1,0 +1,174 @@
+import type {
+  PageActionPoint,
+  PluginService,
+} from '../services/plugin-service';
+import type {
+  PluginAlbum,
+  PluginArtist,
+  PluginHost,
+  PluginManifest,
+  PluginPageActions,
+} from './api.js';
+
+type Registry = NonNullable<ReturnType<PluginService['registry']>>;
+
+/**
+ * What a plugin adds to the app: pages, panels, actions and the like, each
+ * only as listed in its manifest. `register` changes the plugin's registry
+ * and tells the app.
+ */
+export const contributionsApi = (
+  service: PluginService,
+  manifest: PluginManifest,
+  signal: AbortSignal,
+) => {
+  const { id, contributes = {} } = manifest;
+  // what a plugin adds, only as listed in its manifest
+  const declared = (
+    point:
+      | 'homePanels'
+      | 'nowPlayingActions'
+      | 'nowPlayingOverlays'
+      | 'nowPlayingVisualizers'
+      | 'playlistSources'
+      | 'settingsPages'
+      | PageActionPoint,
+    item: string,
+  ) => {
+    if (!contributes[point]?.some(contribution => contribution.id === item)) {
+      throw new Error(`${item} is not in contributes.${point} of plugin.json`);
+    }
+  };
+  const register = (change: (registry: Registry) => void) => {
+    const registry = service.registry(id, signal);
+    if (!registry) return;
+    change(registry);
+    service.contributionsChanged();
+  };
+
+  const pageActions = <T>(point: PageActionPoint): PluginPageActions<T> => ({
+    define(action, value) {
+      declared(point, action);
+      register(registry =>
+        (registry[point] as Map<string, unknown>).set(action, value),
+      );
+    },
+    setHidden(action, hidden) {
+      declared(point, action);
+      const key = `${point}:${action}`;
+      register(registry =>
+        hidden ? registry.hidden.add(key) : registry.hidden.delete(key),
+      );
+    },
+  });
+
+  const api: Pick<
+    PluginHost,
+    | 'pages'
+    | 'homePanels'
+    | 'nowPlayingActions'
+    | 'nowPlayingOverlays'
+    | 'nowPlayingVisualizers'
+    | 'playlistSources'
+    | 'artistActions'
+    | 'albumActions'
+    | 'settingsPages'
+  > = {
+    pages: {
+      define(path, page) {
+        if (
+          !contributes.pages?.some(contribution => contribution.path === path)
+        ) {
+          throw new Error(`${path} is not in contributes.pages of plugin.json`);
+        }
+        if (!page?.element?.startsWith(`${id}-`)) {
+          throw new Error(`A page element's name starts with "${id}-"`);
+        }
+        register(registry => registry.pages.set(path, page));
+      },
+    },
+    homePanels: {
+      define(panel, render, { link } = {}) {
+        declared('homePanels', panel);
+        if (link && !/^\/(?!\/)/.test(link.path)) {
+          throw new Error("A panel's link takes a path in the app");
+        }
+        register(registry =>
+          registry.panels.set(panel, {
+            render,
+            ...(link && {
+              link: { path: link.path, title: String(link.title) },
+            }),
+          }),
+        );
+      },
+      setHidden(panel, hidden) {
+        declared('homePanels', panel);
+        const key = `homePanels:${panel}`;
+        register(registry =>
+          hidden ? registry.hidden.add(key) : registry.hidden.delete(key),
+        );
+      },
+    },
+    nowPlayingActions: {
+      define(action, value) {
+        declared('nowPlayingActions', action);
+        register(registry => registry.actions.set(action, value));
+      },
+      setHidden(action, hidden) {
+        declared('nowPlayingActions', action);
+        register(registry =>
+          hidden ? registry.hidden.add(action) : registry.hidden.delete(action),
+        );
+      },
+    },
+    nowPlayingOverlays: {
+      define(overlay, render) {
+        declared('nowPlayingOverlays', overlay);
+        register(registry => registry.overlays.set(overlay, render));
+      },
+      setHidden(overlay, hidden) {
+        declared('nowPlayingOverlays', overlay);
+        const key = `nowPlayingOverlays:${overlay}`;
+        register(registry =>
+          hidden ? registry.hidden.add(key) : registry.hidden.delete(key),
+        );
+      },
+    },
+    nowPlayingVisualizers: {
+      define(visualizer, render) {
+        declared('nowPlayingVisualizers', visualizer);
+        register(registry => registry.visualizers.set(visualizer, render));
+      },
+    },
+    playlistSources: {
+      define(source, render) {
+        declared('playlistSources', source);
+        register(registry => registry.playlistSources.set(source, render));
+      },
+      setHidden(source, hidden) {
+        declared('playlistSources', source);
+        const key = `playlistSources:${source}`;
+        register(registry =>
+          hidden ? registry.hidden.add(key) : registry.hidden.delete(key),
+        );
+      },
+    },
+    artistActions: pageActions<PluginArtist>('artistActions'),
+    albumActions: pageActions<PluginAlbum>('albumActions'),
+    settingsPages: {
+      define(page, value) {
+        declared('settingsPages', page);
+        if (!value?.element?.startsWith(`${id}-`)) {
+          throw new Error(`A page element's name starts with "${id}-"`);
+        }
+        register(registry => registry.settingsPages.set(page, value));
+      },
+      setSubtitle(page, subtitle) {
+        declared('settingsPages', page);
+        register(registry => registry.subtitles.set(page, String(subtitle)));
+      },
+    },
+  };
+  return { api, register };
+};
