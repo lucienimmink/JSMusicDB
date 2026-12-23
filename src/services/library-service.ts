@@ -13,6 +13,8 @@ export interface LibraryEvents {
   'scan-written': Record<string, never>;
   'scan-finished': Record<string, never>;
   'sse-change': { connected: boolean };
+  /** Someone asked to connect to the server again now. */
+  'sse-retry': Record<string, never>;
 }
 
 export class LibraryService extends TypedEventTarget<LibraryEvents> {
@@ -43,6 +45,10 @@ export class LibraryService extends TypedEventTarget<LibraryEvents> {
   setSseConnected(connected: boolean) {
     this._sseConnected = connected;
     this.emit('sse-change', { connected });
+  }
+  /** Connects to the server again now, without waiting for the next try. */
+  retryConnection() {
+    this.emit('sse-retry', {});
   }
 }
 

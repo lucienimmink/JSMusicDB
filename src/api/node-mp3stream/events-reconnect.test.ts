@@ -47,4 +47,53 @@ describe('node-mp3stream event stream reconnect', () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
+
+  it('tries again when the server or a proxy before it answers with an error', async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response('Bad Gateway', { status: 502 }))
+      .mockResolvedValueOnce(
+        new Response(
+          new ReadableStream({
+            start(controller) {
+              controller.close();
+            },
+          }),
+          { headers: { 'Content-Type': 'text/event-stream' } },
+        ),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const stream = new NodeMp3StreamEventSource('https://music.example');
+    let errors = 0;
+    let opened = false;
+    stream.onerror = () => errors++;
+    stream.onopen = () => {
+      opened = true;
+      stream.close();
+    };
+
+    await vi.waitFor(() => expect(errors).toBe(1));
+    await vi.advanceTimersByTimeAsync(3000);
+    await vi.waitFor(() => expect(opened).toBe(true));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('stops when the server refuses the account', async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(new Response('Forbidden', { status: 403 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const stream = new NodeMp3StreamEventSource('https://music.example');
+    let errors = 0;
+    stream.onerror = () => errors++;
+
+    await vi.waitFor(() => expect(errors).toBe(1));
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    stream.close();
+  });
 });

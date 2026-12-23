@@ -7,7 +7,10 @@ export default css`
      --app-bottom is the height of the fixed bars below it: the player while
      something plays, and on phones the view switcher bar. */
   main {
-    --app-top: var(--headerbar-height);
+    /* the fixed bars, and the connection banner under them while shown */
+    --top-bars: var(--headerbar-height);
+    --banner-height: 0px;
+    --app-top: calc(var(--top-bars) + var(--banner-height));
     --player-height: 0px;
     --player-gap: 16px;
     /* the floating player's card: its album art, and 1px borders */
@@ -16,6 +19,9 @@ export default css`
     --switcher-height: 0px;
     --app-bottom: calc(var(--player-height) + var(--switcher-height));
     touch-action: pan-y pinch-zoom;
+    &:has(> connection-banner[lost]) {
+      --banner-height: 3rem;
+    }
     &:has(> lit-player) {
       /* the floating player, with its gap below and above it */
       --player-height: calc(var(--player-card) + 2 * var(--player-gap));
@@ -31,7 +37,7 @@ export default css`
     }
     @media (min-width: 1024px) {
       &:not(.no-letter-nav) {
-        --app-top: calc(2 * var(--headerbar-height));
+        --top-bars: calc(2 * var(--headerbar-height));
       }
     }
   }
@@ -89,6 +95,14 @@ export default css`
     @media (min-width: 1024px) {
       display: block;
     }
+  }
+  /* AdwBanner: under the top bars, which it moves the page below */
+  connection-banner {
+    position: fixed;
+    inset-inline: 0;
+    top: calc(env(titlebar-area-y, 0px) + var(--top-bars));
+    z-index: 3;
+    view-transition-name: connection-banner;
   }
   #outlet {
     display: block;

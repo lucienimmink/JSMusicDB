@@ -1,7 +1,13 @@
 // @vitest-environment happy-dom
 import { ContextProvider } from '@lit/context';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { navigationContext, updateContext } from '../../services/contexts';
+import {
+  libraryContext,
+  navigationContext,
+  updateContext,
+} from '../../services/contexts';
+import { LibraryService } from '../../services/library-service';
+import { getJwt } from '../../utils/node-mp3stream';
 import { NavigationService } from '../../services/navigation-service';
 import { UpdateService } from '../../services/update-service';
 import './header';
@@ -10,7 +16,7 @@ import type { ViewSwitcher } from '../view-switcher/view-switcher';
 
 vi.mock('../musicdb', () => ({ default: Promise.resolve({}) }));
 vi.mock('../../utils/node-mp3stream', () => ({
-  getJwt: async () => undefined,
+  getJwt: vi.fn(async () => undefined),
   getServer: async () => undefined,
   setupStream: () => undefined,
 }));
@@ -29,12 +35,14 @@ const mount = async (route = '/') => {
     context: updateContext,
     initialValue: new UpdateService(),
   });
+  const library = new LibraryService();
+  new ContextProvider(root, { context: libraryContext, initialValue: library });
   document.body.append(root);
   const header = document.createElement('main-header') as Header;
   header.route = route;
   root.attachShadow({ mode: 'open' }).append(header);
   await header.updateComplete;
-  return { header, navigation };
+  return { header, navigation, library };
 };
 
 describe('<main-header>', () => {
@@ -180,6 +188,21 @@ describe('<main-header>', () => {
     expect(shown.detail).toBe(
       '40% done. Your collection can be used meanwhile.',
     );
+  });
+
+  it('connects again when asked while the connection is gone', async () => {
+    const { library } = await mount('/');
+    const connects = vi.mocked(getJwt);
+    await vi.waitFor(() => expect(connects).toHaveBeenCalled());
+    const before = connects.mock.calls.length;
+    library.setSseConnected(false);
+    library.retryConnection();
+    await vi.waitFor(() => expect(connects.mock.calls.length).toBe(before + 1));
+    // connected: nothing to do
+    library.setSseConnected(true);
+    library.retryConnection();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(connects.mock.calls.length).toBe(before + 1);
   });
 
   it('has a search button that toggles the search bar and shows its state', async () => {

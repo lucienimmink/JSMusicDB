@@ -181,7 +181,22 @@ export class Header extends LitElement {
       });
     },
   );
-  private readonly library = new ServiceConsumer(this, libraryContext);
+  private readonly library = new ServiceConsumer(
+    this,
+    libraryContext,
+    (library, signal) => {
+      // the connection banner's Retry, or the device back online
+      library.on(
+        'sse-retry',
+        () => {
+          if (library.sseConnected) return;
+          this._stopProgressUpdates();
+          void this._startProgressUpdates();
+        },
+        { signal },
+      );
+    },
+  );
   private readonly targets = new ServiceConsumer(this, targetsContext);
   private readonly receiver = new ServiceConsumer(this, receiverContext);
   /** A plugin page's title comes from its manifest, which may come later. */

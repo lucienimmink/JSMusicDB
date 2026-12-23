@@ -26,6 +26,7 @@ import { launchQueue } from './utils/launch-queue';
 import { DropZone } from './utils/drop/drop-zone';
 import { cdIcon } from './components/icons/cd';
 import { disconnectIcon } from './components/icons/disconnect';
+import './components/alerts/connection-banner';
 import { getJwt } from './utils/node-mp3stream';
 import {
   CLOSE_LOGIN_PREVIEW,
@@ -722,6 +723,7 @@ export class LitMusicdb extends LitElement {
                   .viewRoutes=${this.viewRoutes}
                 ></main-header>
                 <search-bar route="${this.route}"></search-bar>
+                <connection-banner></connection-banner>
                 ${
                   letterBar
                     ? html`<letter-nav letter="${this.letter}"></letter-nav>`

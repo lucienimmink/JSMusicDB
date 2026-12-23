@@ -158,7 +158,8 @@ export class NodeMp3StreamEventSource {
             });
           }
         }
-        if (!response.ok || !response.body) {
+        if (response.status === 401 || response.status === 403) {
+          // signed out, or no longer allowed: trying again changes nothing
           telemetry.problem({
             kind: 'events',
             message: `Event stream refused: ${response.status}`,
@@ -167,13 +168,18 @@ export class NodeMp3StreamEventSource {
           this.onerror?.(new Event('error'));
           return;
         }
-
-        this.reportBack();
-        this.onopen?.(new Event('open'));
-        await this.consume(response.body);
-        if (this.closed) return;
-        this.reportLost('closed by the server');
-        this.onerror?.(new Event('error'));
+        if (!response.ok || !response.body) {
+          // a server that restarts, or a proxy before it (502, 503): it comes back
+          this.reportLost(`refused: ${response.status}`);
+          this.onerror?.(new Event('error'));
+        } else {
+          this.reportBack();
+          this.onopen?.(new Event('open'));
+          await this.consume(response.body);
+          if (this.closed) return;
+          this.reportLost('closed by the server');
+          this.onerror?.(new Event('error'));
+        }
       } catch (error) {
         if (this.closed) return;
         this.reportLost(error instanceof Error ? error.message : String(error));
