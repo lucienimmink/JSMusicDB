@@ -18,7 +18,7 @@ export class AlbumsNav extends GroupedList<Album> {
     return {
       labels: letters.map(({ letter }) => letter),
       items: letters.flatMap(letter =>
-        letter.sortAndReturnArtistsBy('sortName', 'asc').flatMap(artist => [
+        letter.artists.flatMap(artist => [
           {
             header: artistName(artist),
             count: artist.albums.length,

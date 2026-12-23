@@ -123,7 +123,6 @@ export const standInArtist = (name: string, mbid = ''): Artist => {
   const sort = sortName(name);
   return {
     name,
-    art: '',
     albums: [],
     letter: undefined as unknown as Letter,
     sortName: sort,
@@ -152,11 +151,10 @@ export const standInAlbum = (
     tracks: [],
     discs: {},
     sortedDiscs: [],
+    duration: 0,
     year: details.year ? String(details.year) : undefined,
-    art: '',
     modified: 0,
     type: '',
-    isContinues: false,
     albumGain: details.albumGain ?? 0,
     mbid: details.mbid ?? '',
   } as unknown as Album;

@@ -40,7 +40,7 @@ import forms from '../../styles/forms';
 import '../plugins/plugin-playlist-source';
 import type { PlaylistSourceItem } from '../plugins/plugin-playlist-source';
 import { renderPlaylists } from './playlists-view';
-import type { Artist, Letter, Track } from '../musicdb';
+import type { Artist, Track } from '../musicdb';
 import type { Playlist } from '../../utils/player';
 
 @customElement('playlists-nav')
@@ -265,14 +265,7 @@ export class LetterNav extends LitElement {
 
   _populateArtists = () => {
     musicdb.then(mdb => {
-      const letters = mdb.sortedLetters;
-      letters.forEach((letter: Letter) => {
-        letter
-          .sortAndReturnArtistsBy('sortName', 'asc')
-          .forEach((artist: Artist) => {
-            this.artists.push(artist);
-          });
-      });
+      this.artists.push(...mdb.sortedLetters.flatMap(({ artists }) => artists));
       this.requestUpdate();
     });
   };

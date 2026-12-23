@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Search is faster, and finds words in any order: "zeppelin led" finds Led
+  Zeppelin. Every word has to be there; only when nothing has them all, a
+  word may have a typo.
+- Loved tracks, most played tracks, Weekly Jams and plugins find more of the
+  collection: tracks as a guest on a compilation, and names that differ in
+  accents, punctuation or a suffix such as "(Remastered)". A live version is
+  never taken for the studio track.
+- "The A Team" is listed under A, no longer under T as "TEAM". Bookmarks of
+  such an artist no longer work.
+
+### Fixed
+
+- An artist whose name starts with an emoji no longer keeps the whole
+  collection from loading.
+- An album with ten or more discs has them in order.
+- Playing on from album to album no longer keeps going round the same few
+  after an album of several artists. Such an album plays with its first
+  artist.
+
 ## [5.5.1] - 2026-12-23
 
 ### Fixed

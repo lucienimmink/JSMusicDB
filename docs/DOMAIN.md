@@ -19,8 +19,8 @@ collection from it in memory. A server too old to have it gets a page asking
 to update node-mp3stream. It is never edited from the app: to change
 it, change the files on the server and run a **rescan**.
 
-In code, the collection is the `MusicDB` object from `@addasoft/musicdbcore`,
-loaded by [`src/components/musicdb/index.ts`](../src/components/musicdb/index.ts).
+In code, the collection is a `MusicDBCore` from `@addasoft/musicdbcore`, typed
+as `MusicDB` and loaded by [`src/components/musicdb/index.ts`](../src/components/musicdb/index.ts).
 Most code reaches it with `await musicdb`. "Library" means the same thing; the
 service that announces changes to it is the `LibraryService`.
 

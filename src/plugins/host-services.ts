@@ -9,7 +9,6 @@ import {
   lastfmRead,
 } from '../components/album-art/provider/metainfo';
 import musicdb, { type MusicDB } from '../components/musicdb';
-import { findTrackById } from '../components/musicdb/track-ids';
 import boxedList from '../styles/boxed-list';
 import buttons from '../styles/buttons';
 import container from '../styles/container';
@@ -52,20 +51,21 @@ const LASTFM_READ = /^[a-z]+\.(get[a-z]*|search)$/i;
 /** Parameters the host sets itself, never the plugin. */
 const LASTFM_OWN = new Set(['api_key', 'sk', 'api_sig', 'format', 'method']);
 
-/**
- * An artist, album or track by name, as a plain copy. The collection answers
- * with an empty album or track, not with nothing, for one it does not have.
- */
+/** An artist, album or track by name, as a plain copy. */
 const findByName = (mdb: MusicDB, { artist, album, track }: LibraryQuery) => {
   if (track !== undefined) {
-    const found = mdb.getTrackByArtistAndName(String(artist), String(track));
-    return found?.title ? toPluginTrack(found) : undefined;
+    const found = mdb.matchTrack({
+      artist: String(artist),
+      title: String(track),
+      ...(album !== undefined && { album: String(album) }),
+    });
+    return found && toPluginTrack(found);
   }
   const owner = mdb.getArtistByName(String(artist));
   if (!owner) return undefined;
   if (album === undefined) return toPluginArtist(owner);
   const found = mdb.getAlbumByArtistAndName(owner, String(album));
-  return found?.name ? toPluginAlbum(found) : undefined;
+  return found && toPluginAlbum(found);
 };
 
 /** Reading whose accounts are linked, not only that they are. */
@@ -84,15 +84,10 @@ export const accountUser = async (service: ScrobbleService) => {
 export const libraryApi = (): PluginHost['library'] => ({
   async search(query) {
     const mdb = await musicdb;
-    const [artists, albums, tracks] = await Promise.all([
-      mdb.searchArtist(query),
-      mdb.searchAlbum(query),
-      mdb.searchTrack(query),
-    ]);
     return {
-      artists: artists.map(toPluginArtist),
-      albums: albums.map(toPluginAlbum),
-      tracks: tracks.map(toPluginTrack),
+      artists: mdb.searchArtist(query).map(toPluginArtist),
+      albums: mdb.searchAlbum(query).map(toPluginAlbum),
+      tracks: mdb.searchTrack(query).map(toPluginTrack),
     };
   },
   artists: async () => (await musicdb).artistsList().map(toPluginArtist),
@@ -109,7 +104,7 @@ export const libraryApi = (): PluginHost['library'] => ({
     const mdb = await musicdb;
     const artist = mdb.getArtistByName(artistName);
     const album = artist && mdb.getAlbumByArtistAndName(artist, name);
-    return album?.name ? toPluginAlbum(album) : undefined;
+    return album && toPluginAlbum(album);
   },
   async tracks(artistName, albumName) {
     const mdb = await musicdb;
@@ -118,7 +113,7 @@ export const libraryApi = (): PluginHost['library'] => ({
     return (album?.tracks ?? []).map(toPluginTrack);
   },
   async track(trackId) {
-    const track = await findTrackById(await musicdb, trackId);
+    const track = await (await musicdb).findTrackById(trackId);
     return track ? toPluginTrack(track) : undefined;
   },
   async match(queries) {

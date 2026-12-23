@@ -1,6 +1,5 @@
 import type { MusicDB, Track } from '../components/musicdb';
 import { isLocalTrack, type LocalTrack } from '../components/musicdb/local';
-import { findTrackById } from '../components/musicdb/track-ids';
 import type { Playlist } from './player';
 
 /**
@@ -26,7 +25,7 @@ export const needsUpgrade = (playlist: Playlist | undefined) =>
 
 /** A dropped track with its match found again, or without one. */
 const upgradeMatch = async (track: LocalTrack, mdb: MusicDB) => {
-  const match = await findTrackById(mdb, track.local.match!.id);
+  const match = await mdb.findTrackById(track.local.match!.id);
   return {
     ...track,
     id: match?.id ?? `local:${track.local.key}`,
@@ -46,7 +45,7 @@ export const upgradePlaylist = async (
 ): Promise<Playlist> => {
   const found = await Promise.all(
     playlist.tracks.map(async (track): Promise<Track | undefined> => {
-      if (isFormat1(track)) return findTrackById(mdb, track.id);
+      if (isFormat1(track)) return mdb.findTrackById(track.id);
       if (hasFormat1Match(track)) {
         return upgradeMatch(track as LocalTrack, mdb);
       }

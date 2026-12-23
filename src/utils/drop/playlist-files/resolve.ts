@@ -115,7 +115,7 @@ export const resolveInCollection = (
   if (byPathFound) return byPathFound;
   if (!entry.artist || !entry.title) return undefined;
   const track = mdb.getTrackByArtistAndName(entry.artist, entry.title);
-  if (!track?.id) return undefined;
+  if (!track) return undefined;
   if (
     entry.duration &&
     Math.abs(track.duration - entry.duration * 1000) > DURATION_TOLERANCE

@@ -78,6 +78,7 @@ const makeAlbum = (
     year,
     mbid: '',
     discs: { 'disc-1': [] },
+    duration: tracks.length * 60000,
     artist,
     url: () => `/letter/X/artist/X/album/${name}`,
   };

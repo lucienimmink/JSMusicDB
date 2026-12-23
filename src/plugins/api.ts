@@ -178,9 +178,11 @@ export interface PluginLibrary {
   track(id: string): Promise<PluginTrack | undefined>;
   /**
    * Finds many at once, by name as the collection matches names. Each answer
-   * is at the place of its question: a PluginTrack for one with a `track`
-   * (its `album` is not looked at), else a PluginAlbum for one with an
-   * `album`, else a PluginArtist, and undefined for what is not there.
+   * is at the place of its question: a PluginTrack for one with a `track`,
+   * else a PluginAlbum for one with an `album`, else a PluginArtist, and
+   * undefined for what is not there. A track is also found as a guest on a
+   * compilation, and without its accents, punctuation or a suffix such as
+   * "(Remastered)"; its `album` picks between several.
    */
   match(
     queries: readonly LibraryQuery[],

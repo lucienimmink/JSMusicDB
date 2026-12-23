@@ -216,7 +216,7 @@ export const getNewPlaylistForRadioPref = async (
   const topArtists = [
     ...new Set(
       (topartists?.artist ?? [])
-        .map(({ name }: { name: string }) => mdb.artists[_getSortName(name)])
+        .map(({ name }: { name: string }) => mdb.getArtistByName(name))
         .filter(Boolean) as Artist[],
     ),
   ].slice(0, MEDIUM_ROTATION_ARTISTS);
@@ -406,15 +406,15 @@ const _getSimilarRadioTrack = async (
 const _addCollectionTracks = (
   mdb: MusicDB,
   namedTracks: { name?: string; artist?: { name?: string } }[] | undefined,
-  isPlayable: (track: Track) => boolean,
 ) => {
   const tracks: Track[] = [];
   for (const track of namedTracks ?? []) {
-    const coretrack = mdb.getTrackByArtistAndName(
-      track?.artist?.name ?? '',
-      track?.name ?? '',
-    );
-    if (coretrack && isPlayable(coretrack)) {
+    const coretrack = mdb.matchTrack({
+      artist: track?.artist?.name ?? '',
+      title: track?.name ?? '',
+    });
+    // two names can be one track here, such as with and without "(Remastered)"
+    if (coretrack && !tracks.includes(coretrack)) {
       tracks.push(coretrack);
       playerService.setPlaylistLength(tracks.length);
     }
@@ -432,11 +432,7 @@ export const getNewPlaylistForLovedTracks = async (
   signal?.throwIfAborted();
   return {
     name: `${playlist.username} loved tracks on Last.FM`,
-    tracks: _addCollectionTracks(
-      mdb,
-      lovedtracks?.track,
-      track => track.id !== '',
-    ),
+    tracks: _addCollectionTracks(mdb, lovedtracks?.track),
     type: 'loved',
     username: playlist.username,
   };
@@ -462,16 +458,17 @@ export const getTopTracksForUser = async (
   }[] = toptracks?.track ?? [];
   const playcounts: Record<string, number> = {};
   for (const { name, artist, playcount } of lastFmTracks) {
-    const track = mdb.getTrackByArtistAndName(artist?.name ?? '', name ?? '');
-    if (track?.id && playcount) playcounts[track.id] = Number(playcount);
+    const track = mdb.matchTrack({
+      artist: artist?.name ?? '',
+      title: name ?? '',
+    });
+    if (track && playcount) {
+      playcounts[track.id] = (playcounts[track.id] ?? 0) + Number(playcount);
+    }
   }
   return {
     name: `Most played tracks by ${playlist.username} in the last 3 months`,
-    tracks: _addCollectionTracks(
-      mdb,
-      lastFmTracks,
-      track => !!(track.artist && track.album && track.title),
-    ),
+    tracks: _addCollectionTracks(mdb, lastFmTracks),
     type: 'top',
     username: playlist.username,
     playcounts,
@@ -495,7 +492,6 @@ export const getNewPlaylistForWeeklyJams = async (
         name: title,
         artist: { name: creator },
       })),
-      track => track.id !== '',
     ),
     type: 'weekly-jams',
   };
@@ -506,6 +502,7 @@ const _getNewPlaylistForAlbum = async (
   const mdb = await musicdb;
   if (!playlist.album) throw new Error('Album playlist without an album');
   const nextAlbum = mdb.getNextAlbum(playlist.album);
+  if (!nextAlbum) throw new Error('No album follows this one');
   return {
     name: `${albumArtistName(nextAlbum)} • ${nextAlbum.name}`,
     tracks: nextAlbum.tracks,
@@ -533,19 +530,6 @@ const _shuffle = <T>(list: T[]): T[] => {
   return shuffled;
 };
 export const shuffle = _shuffle;
-const _getSortName = (artistname: string) =>
-  encodeURIComponent(_stripFromName(artistname, ['the ', '"', 'a ']));
-const _stripFromName = (name: string, strip: string[]) => {
-  let f = name ? name.toUpperCase() : '';
-  f = f.trim();
-  strip.forEach(str => {
-    const s = str.toUpperCase();
-    if (f.indexOf(s) === 0) {
-      f = f.substring(s.length);
-    }
-  });
-  return f;
-};
 const _getNextSimilarArtist = async (
   artist: Artist,
   mdb: MusicDB,

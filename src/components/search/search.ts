@@ -50,15 +50,10 @@ export class SearchNav extends LitElement {
     task: async ([query]): Promise<SearchState | undefined> => {
       if (!query) return this.results.value;
       const mdb = await musicdb;
-      const [artists, albums, tracks] = await Promise.all([
-        mdb.searchArtist(query),
-        mdb.searchAlbum(query),
-        mdb.searchTrack(query),
-      ]);
       return {
-        artists: this._spliceList(artists, MAX),
-        albums: this._spliceList(albums, MAX),
-        tracks: this._spliceList(tracks, MAX),
+        artists: this._spliceList(mdb.searchArtist(query), MAX),
+        albums: this._spliceList(mdb.searchAlbum(query), MAX),
+        tracks: this._spliceList(mdb.searchTrack(query), MAX),
       };
     },
     args: () => [this.query],
@@ -253,7 +248,7 @@ export class SearchNav extends LitElement {
                 <span class="time"
                   >${formatClock(track.duration)} <br />
                   ${
-                    track.position > 0 && (track.isPlaying || track.isPaused)
+                    track.position && (track.isPlaying || track.isPaused)
                       ? html`
                           <span class="small muted"
                             >${formatClock(track.position, track.duration)}</span

@@ -1,8 +1,8 @@
 import {
-  musicdbcore,
+  MusicDBCore,
   UnsupportedFormatError,
   type SourceCollection,
-  type Totals,
+  type TrackQuery,
 } from '@addasoft/musicdbcore';
 import type CoreAlbum from '@addasoft/musicdbcore/models/Album';
 import type CoreArtist from '@addasoft/musicdbcore/models/Artist';
@@ -18,20 +18,12 @@ import {
 } from '../../utils/node-mp3stream';
 import { setLastParsed } from '../../utils/settings';
 
-export interface Letter extends Omit<
-  CoreLetter,
-  'artists' | 'sortAndReturnArtistsBy'
-> {
+export interface Letter extends Omit<CoreLetter, 'artists'> {
   artists: Artist[];
-  sortAndReturnArtistsBy(sortkey?: string, direction?: string): Artist[];
 }
-export interface Artist extends Omit<
-  CoreArtist,
-  'letter' | 'albums' | 'sortAndReturnAlbumsBy'
-> {
+export interface Artist extends Omit<CoreArtist, 'letter' | 'albums'> {
   letter: Letter;
   albums: Album[];
-  sortAndReturnAlbumsBy(sortkey?: string, direction?: string): Album[];
 }
 export interface Album extends Omit<
   CoreAlbum,
@@ -43,7 +35,21 @@ export interface Album extends Omit<
   discs: Record<string, Track[]>;
   sortedDiscs: Track[][];
 }
-export interface Track extends Omit<CoreTrack, 'artist' | 'artists' | 'album'> {
+/**
+ * What the player keeps on a track once it plays, or its loved state is
+ * known. The collection knows nothing of it.
+ */
+export interface PlayerState {
+  isPlaying?: boolean;
+  isPaused?: boolean;
+  isLoved?: boolean;
+  /** Where in the track it is, in ms. */
+  position?: number;
+  /** What of the file has loaded, in ms. */
+  buffered?: { start: number; end: number };
+}
+export interface Track
+  extends Omit<CoreTrack, 'artist' | 'artists' | 'album'>, PlayerState {
   artist: Artist;
   artists: Artist[];
   album: Album;
@@ -52,52 +58,34 @@ export interface Year extends Omit<CoreYear, 'albums'> {
   albums: Album[];
 }
 
-type CoreLookups =
-  | 'artists'
-  | 'albums'
-  | 'tracks'
-  | 'letters'
-  | 'years'
-  | 'sortedLetters'
-  | 'sortedAlbums'
-  | 'getTrackByArtistAndName'
-  | 'getTrackById'
-  | 'getArtistByName'
-  | 'getAlbumByArtistAndName'
-  | 'getTrackByAlbumAndName'
-  | 'artistsList'
-  | 'trackList'
-  | 'getLatestAdditions'
-  | 'getNextAlbum'
-  | 'getNextArtist'
-  | 'getNextLetter'
-  | 'searchArtist'
-  | 'searchAlbum'
-  | 'searchTrack';
-
-export interface MusicDB extends Omit<musicdbcore, CoreLookups> {
+/** The collection, with its models as this app types them. */
+export interface MusicDB extends Pick<
+  MusicDBCore,
+  'parseSourceJson' | 'totals'
+> {
   artists: Record<string, Artist>;
   albums: Record<string, Album>;
   tracks: Record<string, Track>;
   letters: Record<string, Letter>;
   years: Record<string, Year>;
-  totals: Totals;
   sortedLetters: Letter[];
   sortedAlbums: Album[];
-  getTrackByArtistAndName(artistName: string, trackName: string): Track;
-  getTrackById(id: string): Track;
+  getTrackByArtistAndName(
+    artistName: string,
+    trackName: string,
+  ): Track | undefined;
+  matchTrack(query: TrackQuery): Track | undefined;
+  getTrackById(id: string): Track | undefined;
+  findTrackById(id: unknown): Promise<Track | undefined>;
+  findTracksByIds(ids: readonly unknown[]): Promise<Track[]>;
   getArtistByName(artistName: string): Artist | undefined;
-  getAlbumByArtistAndName(artist: Artist, albumName: string): Album;
-  getTrackByAlbumAndName(album: Album, trackName: string): Track;
+  getAlbumByArtistAndName(artist: Artist, albumName: string): Album | undefined;
   artistsList(): Artist[];
-  trackList(): Track[];
   getLatestAdditions(amount?: number): Album[];
-  getNextAlbum(album: Album): Album;
-  getNextArtist(artist: Artist): Artist;
-  getNextLetter(letter: Letter): Letter;
-  searchArtist(query: string): Promise<Artist[]>;
-  searchAlbum(query: string): Promise<Album[]>;
-  searchTrack(query: string): Promise<Track[]>;
+  getNextAlbum(album: Album): Album | undefined;
+  searchArtist(query: string): Artist[];
+  searchAlbum(query: string): Album[];
+  searchTrack(query: string): Track[];
 }
 
 /** Why the collection could not be loaded. */
@@ -124,7 +112,7 @@ const COLLECTION_TIMEOUT = 60_000;
 export const COLLECTION_FILE = 'node-music.v2.json';
 const COLLECTION = (server: string) => `${server}/data/${COLLECTION_FILE}`;
 
-const mdb = new musicdbcore() as unknown as MusicDB;
+const mdb = new MusicDBCore() as unknown as MusicDB;
 
 /** A server older than node-mp3stream 7 serves no format 2 collection. */
 const isServerTooOld = async (server: string) => {

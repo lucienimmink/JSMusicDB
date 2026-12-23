@@ -55,8 +55,8 @@ describe('loading the collection', () => {
     await loadCollection();
     const mdb = await musicdb;
     expect(fetch.mock.calls[0]![0]).toBe(`${server}/data/node-music.v2.json`);
-    expect(mdb.getTrackById('0123456789abcdef').title).toBe('Bleak');
-    expect(mdb.getTrackById('0123456789abcdef').source?.url).toBe(
+    expect(mdb.getTrackById('0123456789abcdef')?.title).toBe('Bleak');
+    expect(mdb.getTrackById('0123456789abcdef')?.source?.url).toBe(
       'Opeth/Blackwater Park/02.flac',
     );
   });
@@ -117,6 +117,6 @@ describe('loading the collection', () => {
     scanned = true;
     await module.updateAndRefresh();
     const mdb = await module.default;
-    expect(mdb.getTrackById('0123456789abcdef').title).toBe('Bleak');
+    expect(mdb.getTrackById('0123456789abcdef')?.title).toBe('Bleak');
   });
 });

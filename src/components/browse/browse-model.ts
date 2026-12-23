@@ -4,7 +4,7 @@
  * No rendering and no state, so it can be read and tested on its own.
  */
 import type { BrowseArtist } from '../../utils/browse-index';
-import { countOf, totalDuration } from '../../utils/album-info';
+import { countOf } from '../../utils/album-info';
 import { formatDuration } from '../../utils/time';
 import { formatFileType } from '../../utils/file-type';
 import { sortAlbumTracks } from '../../utils/player';
@@ -85,7 +85,7 @@ export const albumFacts = (album: Album): string[] => {
     year ? String(year) : '',
     countOf(album.tracks.length, 'track'),
     discs > 1 ? `${discs} discs` : '',
-    formatDuration(totalDuration(album.tracks)),
+    formatDuration(album.duration),
     formatFileType(album.type),
     Number.isFinite(album.albumGain) ? `Gain ${album.albumGain} dB` : '',
   ].filter(Boolean);

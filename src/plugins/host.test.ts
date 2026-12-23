@@ -212,9 +212,9 @@ describe('reading accounts and outside sources', () => {
       getArtistByName: (name: string) =>
         name === 'artist' ? artist : undefined,
       getAlbumByArtistAndName: (_: unknown, name: string) =>
-        name === 'album' ? album : {},
-      getTrackByArtistAndName: (_: string, title: string) =>
-        title === 'song' ? song : {},
+        name === 'album' ? album : undefined,
+      matchTrack: ({ title }: { title: string }) =>
+        title === 'song' ? song : undefined,
     });
     const host = await demoHost();
     const found = await host.library.match([
@@ -240,12 +240,14 @@ describe('reading accounts and outside sources', () => {
   });
 
   it('finds a track by an id saved before format 2, with its new id', async () => {
-    const { trackIdFromV1 } = await import('@addasoft/musicdbcore');
+    const { MusicDBCore, trackIdFromV1 } =
+      await import('@addasoft/musicdbcore');
     const oldId = btoa('Opeth|Blackwater Park|1|2|Bleak');
     const newId = (await trackIdFromV1(oldId))!;
     const song = track(newId);
     Object.assign(library, {
-      getTrackById: (id: string) => (id === newId ? song : { id: '' }),
+      getTrackById: (id: string) => (id === newId ? song : undefined),
+      findTrackById: MusicDBCore.prototype.findTrackById,
     });
     const host = await demoHost();
 

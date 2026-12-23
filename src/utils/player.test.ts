@@ -11,6 +11,12 @@ const mdb = vi.hoisted(() => ({
       (track: any) => track.title === name,
     );
   },
+  matchTrack({ artist, title }: { artist: string; title: string }): any {
+    return this.getTrackByArtistAndName(
+      artist,
+      title.replace(' (Remastered)', ''),
+    );
+  },
   getArtistByName(name: string) {
     return this.artists[name.toUpperCase()];
   },
@@ -351,6 +357,30 @@ describe('most played tracks', () => {
       [second.id]: 12,
       [first.id]: 1,
     });
+  });
+
+  it('has a track once, with all its plays, when last.fm lists two names of it', async () => {
+    mdb.artists = {};
+    const artist = addArtist('band', [3]);
+    const [song] = artist.albums[0].tracks;
+    Object.assign(song, { artist, title: 'one' });
+    lastfm.getTopTracks.mockResolvedValueOnce({
+      toptracks: {
+        track: [
+          { name: 'one', artist: { name: 'band' }, playcount: '12' },
+          {
+            name: 'one (Remastered)',
+            artist: { name: 'band' },
+            playcount: '3',
+          },
+        ],
+      },
+    });
+
+    const playlist = await getTopTracksForUser({ username: 'listener' });
+
+    expect(playlist.tracks).toEqual([song]);
+    expect(playlist.playcounts).toEqual({ [song.id]: 15 });
   });
 });
 

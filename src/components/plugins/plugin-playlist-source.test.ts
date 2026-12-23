@@ -12,15 +12,22 @@ vi.mock('idb-keyval', () => ({
   delMany: async () => {},
   keys: async () => [],
 }));
-/* a collection of two tracks, which answers an empty track for others; 'c'
-   is the track of a format 1 id */
+/* a collection of two tracks; 'c' is the track of a format 1 id */
 const ids = vi.hoisted(() => ({ c: '' }));
-vi.mock('../musicdb', () => ({
-  default: Promise.resolve({
-    getTrackById: (id: string) =>
-      ['a', 'b', ids.c].includes(id) ? { id, title: id.toUpperCase() } : {},
-  }),
-}));
+vi.mock('../musicdb', async () => {
+  const { MusicDBCore } = await import('@addasoft/musicdbcore');
+  const { findTrackById, findTracksByIds } = MusicDBCore.prototype;
+  return {
+    default: Promise.resolve({
+      getTrackById: (id: string) =>
+        ['a', 'b', ids.c].includes(id)
+          ? { id, title: id.toUpperCase() }
+          : undefined,
+      findTrackById,
+      findTracksByIds,
+    }),
+  };
+});
 
 const { PluginService } = await import('../../services/plugin-service');
 await import('./plugin-playlist-source');

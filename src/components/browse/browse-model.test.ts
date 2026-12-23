@@ -34,8 +34,8 @@ const album = (details: object): any => {
   };
   return result;
 };
-const track = (disc: number, number: number, duration = 60000) =>
-  ({ id: `${disc}-${number}`, disc, number, duration }) as any;
+const track = (disc: number, number: number) =>
+  ({ id: `${disc}-${number}`, disc, number }) as any;
 
 describe('browse model', () => {
   it('puts a heading with its count before each letter', () => {
@@ -64,7 +64,9 @@ describe('browse model', () => {
 
   it('sums up an album, leaving out what it does not know', () => {
     expect(
-      albumFacts(album({ tracks: [track(1, 1), track(1, 2, 90000)] })),
+      albumFacts(
+        album({ tracks: [track(1, 1), track(1, 2)], duration: 150000 }),
+      ),
     ).toEqual([
       '1976',
       '2 tracks',
@@ -80,6 +82,7 @@ describe('browse model', () => {
           albumGain: undefined,
           discs: { a: [], b: [] },
           tracks: [track(1, 1)],
+          duration: 60000,
         }),
       ),
     ).toEqual(['1 track', '2 discs', formatDuration(60000)]);

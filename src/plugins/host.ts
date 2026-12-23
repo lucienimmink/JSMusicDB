@@ -1,5 +1,4 @@
 import musicdb from '../components/musicdb';
-import { findTracksByIds } from '../components/musicdb/track-ids';
 import { ToastEvent } from '../components/toast/toast-event';
 import { navigationService } from '../services/navigation-service';
 import { playerService } from '../services/player-service';
@@ -70,7 +69,7 @@ export async function createHost(
 
   // ids saved before format 2 find their track, which has the new id
   const tracksById = async (ids: string[]) =>
-    findTracksByIds(await musicdb, ids);
+    (await musicdb).findTracksByIds(ids);
 
   const settingsEvents = () => {
     // the host listens for `settings-change`, the plugin for `change`
