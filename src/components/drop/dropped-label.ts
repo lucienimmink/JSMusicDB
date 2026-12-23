@@ -7,6 +7,7 @@ import {
   betterCopy,
   compareCopies,
 } from '../../utils/drop/compare';
+import { compareTable, compareTableStyles } from './compare-table';
 import { currentDroppedPlaylist } from '../../utils/drop/current';
 import type { Track } from '../musicdb';
 import { isLocalTrack, type LocalTrack } from '../musicdb/local';
@@ -31,6 +32,7 @@ export class DroppedLabel extends LitElement {
   static styles = [
     buttons,
     dropped,
+    compareTableStyles,
     css`
       :host {
         display: inline-flex;
@@ -70,15 +72,11 @@ export class DroppedLabel extends LitElement {
         opacity: var(--dim-opacity);
       }
       table {
-        width: 100%;
         margin-bottom: 0.75rem;
-        border-collapse: collapse;
-        font-variant-numeric: tabular-nums;
       }
       th,
       td {
         padding: 0.25rem 0.375rem;
-        text-align: start;
       }
       thead th {
         opacity: var(--dim-opacity);
@@ -90,17 +88,6 @@ export class DroppedLabel extends LitElement {
       }
       tbody tr + tr {
         border-top: 1px solid var(--border-colour);
-      }
-      .better {
-        font-weight: 700;
-      }
-      .sr-only {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
       }
       label {
         display: flex;
@@ -196,37 +183,7 @@ export class DroppedLabel extends LitElement {
                 : 'This track is in your collection. The dropped file plays.'
           }
         </p>
-        <table>
-          <thead>
-            <tr>
-              <td></td>
-              <th scope="col">Dropped file</th>
-              <th scope="col">Collection</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${rows.map(
-              row =>
-                html`<tr>
-                  <th scope="row">${row.label}</th>
-                  <td class=${row.better === 'dropped' ? 'better' : ''}>
-                    ${row.dropped}${
-                      row.better === 'dropped'
-                        ? html`<span class="sr-only"> (better)</span>`
-                        : nothing
-                    }
-                  </td>
-                  <td class=${row.better === 'collection' ? 'better' : ''}>
-                    ${row.collection}${
-                      row.better === 'collection'
-                        ? html`<span class="sr-only"> (better)</span>`
-                        : nothing
-                    }
-                  </td>
-                </tr>`,
-            )}
-          </tbody>
-        </table>
+        ${compareTable(rows)}
         ${
           mates.length > 1
             ? html`<label>

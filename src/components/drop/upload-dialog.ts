@@ -12,6 +12,7 @@ import dialog from '../../styles/dialog';
 import expander from '../../styles/expander';
 import tag from '../../styles/tag';
 import { compareCopies } from '../../utils/drop/compare';
+import { compareTable, compareTableStyles } from './compare-table';
 import {
   leftBehind,
   planReplacement,
@@ -135,6 +136,7 @@ export class UploadDialog extends AppDialog {
     boxedList,
     buttons,
     dialog,
+    compareTableStyles,
     expander,
     tag,
     css`
@@ -209,16 +211,10 @@ export class UploadDialog extends AppDialog {
         color: var(--warning-color, var(--text-color));
       }
       table {
-        width: 100%;
-        border-collapse: collapse;
         font-size: 0.875rem;
         th,
         td {
           padding: 0.125rem 0.5rem 0.125rem 0;
-          text-align: start;
-        }
-        .better {
-          font-weight: 700;
         }
       }
       progress {
@@ -419,30 +415,7 @@ export class UploadDialog extends AppDialog {
     const track = item.tracks[0];
     const match = track?.local.match;
     if (!match) return nothing;
-    const rows = compareCopies(track.local.audio, match);
-    return html`<table>
-      <thead>
-        <tr>
-          <td></td>
-          <th scope="col">Dropped file</th>
-          <th scope="col">Collection</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${rows.map(
-          row =>
-            html`<tr>
-              <th scope="row">${row.label}</th>
-              <td class=${row.better === 'dropped' ? 'better' : ''}>
-                ${row.dropped}
-              </td>
-              <td class=${row.better === 'collection' ? 'better' : ''}>
-                ${row.collection}
-              </td>
-            </tr>`,
-        )}
-      </tbody>
-    </table>`;
+    return compareTable(compareCopies(track.local.audio, match));
   }
 
   /** A file: its row says what happens to it in short, and opens for the rest. */
