@@ -5,6 +5,7 @@ import type { PluginService } from '../../services/plugin-service';
 import { ServiceConsumer } from '../../services/service-consumer';
 import boxedList from '../../styles/boxed-list';
 import buttons from '../../styles/buttons';
+import frostedGlass from '../../styles/frosted-glass';
 import smallMuted from '../../styles/small-muted';
 import type { PanelRenderer } from '../../plugins/api.js';
 import { telemetry } from '../../services/telemetry';
@@ -41,6 +42,7 @@ export class PluginOverlay extends LitElement {
     buttons,
     boxedList,
     smallMuted,
+    frostedGlass,
     css`
       :host {
         display: none;
@@ -51,18 +53,11 @@ export class PluginOverlay extends LitElement {
         box-sizing: border-box;
         padding: 0.5rem;
       }
-      /* a panel of frosted glass, as the controls. The layer under the glass
-         dims the art, so text reads on any cover */
+      /* a panel of frosted glass (.frosted-glass), as the track's details */
       .plugin-overlay,
       .failed {
         box-sizing: border-box;
         border-radius: var(--radius-large);
-        color: var(--text-color);
-        background:
-          var(--panel-info-background),
-          color-mix(in srgb, var(--background) 60%, transparent);
-        backdrop-filter: blur(24px) saturate(1.5);
-        box-shadow: 0 2px 8px rgb(0 0 0 / 0.2);
       }
       .plugin-overlay {
         height: 100%;
@@ -140,7 +135,7 @@ export class PluginOverlay extends LitElement {
     if (!item) return;
     const { key, title, render } = item;
     const container = document.createElement('div');
-    container.className = 'plugin-overlay';
+    container.className = 'plugin-overlay frosted-glass';
     const controller = new AbortController();
     const shown = { key, title, render, container, controller };
     this.shown = shown;
@@ -183,7 +178,7 @@ export class PluginOverlay extends LitElement {
   render() {
     if (!this.shown) return nothing;
     if (this.failed) {
-      return html`<p class="failed" role="status">
+      return html`<p class="failed frosted-glass" role="status">
         ${this.shown.title} could not be shown.
       </p>`;
     }
