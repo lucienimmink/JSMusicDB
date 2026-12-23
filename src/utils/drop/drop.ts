@@ -236,20 +236,37 @@ class Drop {
    * M3U file orders it when its entries are all in it; several are not used.
    */
   private async plan() {
-    const files = this.source.files;
-    const playlists = files.filter(file => this.kind(file) === 'playlist');
+    this.planPlaylists();
+    // read the playlist files: what they claim is not added again
     const claimed = new Set<DroppedFile>();
+    for (const unit of [...this.units]) {
+      if (unit.kind === 'cue') await this.claimForCue(unit, claimed);
+      else if (unit.kind === 'm3u') await this.claimForM3u(unit, claimed);
+    }
+    this.planPlain(claimed);
+    this.units.sort(unitOrder(this.source.folders));
+  }
+
+  /** Dropped loose, or a folder of a drop of files: not a folder of its own. */
+  private isLoose(folder: string) {
+    return !folder || this.source.folders.length === 0;
+  }
+
+  private isAudio(file: DroppedFile) {
+    const kind = this.kind(file);
+    return kind === 'playable' || kind === 'unplayable';
+  }
+
+  /** A unit for each cue sheet, and for each M3U file that may order its
+   * folder. */
+  private planPlaylists() {
     const byFolder = new Map<string, DroppedFile[]>();
-    for (const file of playlists) {
+    for (const file of this.source.files) {
+      if (this.kind(file) !== 'playlist') continue;
       const folder = folderOf(file.path);
       byFolder.set(folder, [...(byFolder.get(folder) ?? []), file]);
     }
-    const audio = (file: DroppedFile) => {
-      const kind = this.kind(file);
-      return kind === 'playable' || kind === 'unplayable';
-    };
     for (const [folder, inFolder] of byFolder) {
-      const loose = !folder || this.source.folders.length === 0;
       const cues = inFolder
         .filter(file => extension(file.path) === 'cue')
         .sort((a, b) => naturalCompare(a.path, b.path));
@@ -264,7 +281,7 @@ class Drop {
           tracks: [],
         });
       });
-      const usable = loose
+      const usable = this.isLoose(folder)
         ? m3us
         : m3us.length === 1 && !cues.length
           ? m3us
@@ -280,50 +297,60 @@ class Drop {
         });
       }
     }
-    // read the playlist files: what they claim is not added again
-    for (const unit of [...this.units]) {
-      if (unit.kind === 'cue') {
-        unit.sheet = parseCue(await readText(unit.cue));
-        for (const { name } of unit.sheet.files) {
-          const found = resolveCueFile(name, unit.folder, files, audio);
-          unit.audio.set(name, found);
-          if (found) claimed.add(found);
-        }
-      } else if (unit.kind === 'm3u') {
-        const parsed = parseM3u(await readText(unit.playlist));
-        unit.name =
-          parsed.name ?? withoutExtension(baseName(unit.playlist.path));
-        unit.entries = parsed.entries;
-        unit.found = parsed.entries.map(entry =>
-          resolveInDrop(entry.location, entry.absolute, unit.folder, files),
-        );
-        const loose = !unit.folder || this.source.folders.length === 0;
-        const inFolder = unit.found.every(
-          found =>
-            !!found &&
-            !('id' in found) &&
-            folderOf(found.path).startsWith(unit.folder),
-        );
-        if (!loose && !inFolder) {
-          // its entries are not all in its folder: the tags order it
-          this.units.splice(this.units.indexOf(unit), 1);
-          continue;
-        }
-        for (const found of unit.found) {
-          if (found && !('id' in found)) claimed.add(found as DroppedFile);
-        }
-        if (!loose) {
-          // the M3U order replaces the tag order: the rest is left out
-          for (const file of files) {
-            if (folderOf(file.path) === unit.folder && audio(file)) {
-              claimed.add(file);
-            }
-          }
-        }
+  }
+
+  /** A cue sheet claims the audio files it plays. */
+  private async claimForCue(unit: CueUnit, claimed: Set<DroppedFile>) {
+    unit.sheet = parseCue(await readText(unit.cue));
+    for (const { name } of unit.sheet.files) {
+      const found = resolveCueFile(name, unit.folder, this.source.files, file =>
+        this.isAudio(file),
+      );
+      unit.audio.set(name, found);
+      if (found) claimed.add(found);
+    }
+  }
+
+  /**
+   * An M3U file claims its entries, and in a folder of its own all of that
+   * folder's audio: its order replaces the tags'. One whose entries are not
+   * all in its folder is not used.
+   */
+  private async claimForM3u(unit: M3uUnit, claimed: Set<DroppedFile>) {
+    const files = this.source.files;
+    const parsed = parseM3u(await readText(unit.playlist));
+    unit.name = parsed.name ?? withoutExtension(baseName(unit.playlist.path));
+    unit.entries = parsed.entries;
+    unit.found = parsed.entries.map(entry =>
+      resolveInDrop(entry.location, entry.absolute, unit.folder, files),
+    );
+    const loose = this.isLoose(unit.folder);
+    const inFolder = unit.found.every(
+      found =>
+        !!found &&
+        !('id' in found) &&
+        folderOf(found.path).startsWith(unit.folder),
+    );
+    if (!loose && !inFolder) {
+      // its entries are not all in its folder: the tags order it
+      this.units.splice(this.units.indexOf(unit), 1);
+      return;
+    }
+    for (const found of unit.found) {
+      if (found && !('id' in found)) claimed.add(found as DroppedFile);
+    }
+    if (loose) return;
+    for (const file of files) {
+      if (folderOf(file.path) === unit.folder && this.isAudio(file)) {
+        claimed.add(file);
       }
     }
+  }
+
+  /** What no playlist file claimed: a unit per folder, its tags order it. */
+  private planPlain(claimed: Set<DroppedFile>) {
     const plain = new Map<string, DroppedFile[]>();
-    for (const file of files) {
+    for (const file of this.source.files) {
       const kind = this.kind(file);
       if (kind === 'unplayable' && !claimed.has(file)) this.skipped++;
       if (kind !== 'playable' || claimed.has(file)) continue;
@@ -338,7 +365,6 @@ class Drop {
         tracks: [],
       });
     }
-    this.units.sort(unitOrder(this.source.folders));
   }
 
   /* ----- reading ----- */
