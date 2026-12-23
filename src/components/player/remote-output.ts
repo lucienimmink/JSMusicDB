@@ -33,6 +33,10 @@ export interface RemoteOutputHost extends OutputEvents {
 }
 
 /** A playlist as sent, to tell whether it changed. */
+/** The art sent with the next tracks: sent again once more of it is found. */
+const artKey = (items: PlaybackQueueItem[]) =>
+  items.map(item => item.metadata.artUrl ?? '').join('\n');
+
 const playlistKey = (playlist: PlaybackHandoverPlaylist | undefined) =>
   playlist
     ? `${playlist.name ?? ''}\n${playlist.index}\n${playlist.trackIds.join('\n')}`
@@ -173,6 +177,9 @@ export class RemoteOutput implements PlayerOutput {
   private queue: string[] = [];
   /** The playlist the JSMusicDB app that plays has, as sent: its ids and index. */
   private sentPlaylist = '';
+  private sentArt = '';
+  /** The latest sendNext: an earlier one, still looking up art, gives way. */
+  private nextCall = 0;
   /** What the device said of a track the player has not moved to yet. */
   private ahead?: StateData;
   /** Counts up with each load: an older one's answer is late. */
@@ -231,6 +238,7 @@ export class RemoteOutput implements PlayerOutput {
     const [item, next] = await Promise.all([
       // the track that plays has its art, also before the app showed it
       queueItemWithArt(track, this.keyOf, { find: true }),
+      // the next ones with the art the app has: sendNext looks the rest up
       this.nextItems(),
     ]);
     if (generation !== this.generation) return 'superseded';
@@ -247,6 +255,7 @@ export class RemoteOutput implements PlayerOutput {
       if (generation !== this.generation) return 'superseded';
       this.mediaId = loaded.mediaId;
       this.queue = next.map(item => item.metadata.id);
+      this.sentArt = artKey(next);
       this.sentPlaylist = playlistKey(playlist);
       this.onState({
         transport: loaded.state,
@@ -260,6 +269,7 @@ export class RemoteOutput implements PlayerOutput {
     }
     // at once, in the click that asked for it: a browser lets audio start then
     if (!paused) this.loop.play();
+    void this.sendNext();
     return paused ? 'ready' : 'playing';
   }
 
@@ -498,14 +508,14 @@ export class RemoteOutput implements PlayerOutput {
     this.positionAt = performance.now();
   }
 
-  private nextItems(): Promise<PlaybackQueueItem[]> {
+  private nextItems({ find = false } = {}): Promise<PlaybackQueueItem[]> {
     const tracks: Track[] = [];
     for (const track of this.host.upcoming()) {
       if (tracks.length === NEXT_COUNT || !playsOnTarget(track)) break;
       tracks.push(track);
     }
     return Promise.all(
-      tracks.map(track => queueItemWithArt(track, this.keyOf)),
+      tracks.map(track => queueItemWithArt(track, this.keyOf, { find })),
     );
   }
 
@@ -538,13 +548,25 @@ export class RemoteOutput implements PlayerOutput {
 
   private async sendNext() {
     if (!this.mediaId || this.endedMedia) return;
-    const next = await this.nextItems();
+    // the art of the next tracks is looked up now, so that it is there when
+    // the device moves on to them
+    const call = ++this.nextCall;
+    const media = this.mediaId;
+    const next = await this.nextItems({ find: true });
+    if (call !== this.nextCall || this.mediaId !== media || this.endedMedia)
+      return;
     const keys = next.map(item => item.metadata.id);
+    const art = artKey(next);
     const playlist = this.handoverPlaylist();
     const sent = playlistKey(playlist);
-    if (keys.join('\n') === this.queue.join('\n') && sent === this.sentPlaylist)
+    if (
+      keys.join('\n') === this.queue.join('\n') &&
+      art === this.sentArt &&
+      sent === this.sentPlaylist
+    )
       return;
     this.queue = keys;
+    this.sentArt = art;
     this.sentPlaylist = sent;
     const server = await getServer();
     if (!server) return;
@@ -558,6 +580,7 @@ export class RemoteOutput implements PlayerOutput {
         error,
       );
       this.queue = [];
+      this.sentArt = '';
       this.sentPlaylist = '';
     }
   }

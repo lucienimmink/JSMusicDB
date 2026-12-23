@@ -24,6 +24,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A Cast device shows the album art of a track that plays before the app
   has shown its art, such as after Next to another album. The app looks the
   art up before it starts the track, for two seconds at most.
+- A Cast device also has the art of the next three tracks when it moves on
+  to them: the app looks it up as soon as they are queued, and sends them
+  again once it has found it.
 
 ## [5.3.2] - 2026-12-23
 

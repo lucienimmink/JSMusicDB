@@ -181,8 +181,27 @@ describe('RemoteOutput', () => {
     expect(fetchArt.fetchArtForAlbum).toHaveBeenCalledWith(
       expect.objectContaining({ artist: 'Opeth', album: 'Blackwater Park' }),
     );
-    // the tracks after it are not looked up
+    // the tracks after it are not waited for
     expect(options.next[0].metadata).not.toHaveProperty('artUrl');
+  });
+
+  it('looks up the art of the next tracks after the load, and sends them again with it', async () => {
+    const cover = 'https://coverartarchive.org/release/abc/front';
+    fetchArt.fetchArtForAlbum.mockResolvedValue(cover);
+    const { output, tracks } = setup();
+    await output.load(tracks[0], 0, { paused: false });
+    await vi.waitFor(() => expect(api.setPlaybackNext).toHaveBeenCalled());
+    const next = (api.setPlaybackNext.mock.calls[0] as any[])[2];
+    expect(next.map((item: any) => item.metadata.artUrl)).toEqual([
+      cover,
+      cover,
+      cover,
+    ]);
+    // found once: it isn't sent again
+    output.preload();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(api.setPlaybackNext).toHaveBeenCalledOnce();
+    fetchArt.fetchArtForAlbum.mockResolvedValue('');
   });
 
   it('loads the track with the next three, and plays the silence along', async () => {
