@@ -35,11 +35,13 @@ export interface Artist extends Omit<
 }
 export interface Album extends Omit<
   CoreAlbum,
-  'artist' | 'artists' | 'tracks'
+  'artist' | 'artists' | 'tracks' | 'discs' | 'sortedDiscs'
 > {
   artist: Artist;
   artists: Artist[];
   tracks: Track[];
+  discs: Record<string, Track[]>;
+  sortedDiscs: Track[][];
 }
 export interface Track extends Omit<CoreTrack, 'artist' | 'artists' | 'album'> {
   artist: Artist;

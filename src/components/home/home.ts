@@ -22,7 +22,7 @@ import { getSettingByName } from '../../utils/settings';
 import { albumPlaceholder } from '../album-art/defaultart';
 import { lovedHeartIcon } from '../icons/heart';
 import { hqIcon } from '../icons/hq';
-import musicdb from '../musicdb';
+import musicdb, { type Album, type Track } from '../musicdb';
 
 import '../album/album-in-grid';
 import '../plugins/plugin-home-panels';
@@ -39,12 +39,12 @@ const DATE_TIME_FORMATTER = new Intl.DateTimeFormat(LOCALE, {
 @customElement('home-nav')
 export class HomeNav extends LitElement {
   @state()
-  recentAdded: Array<any> = [];
+  recentAdded: Album[] = [];
   @state()
   newReleases: Release[] = [];
   private feedRequest = 0;
   @state()
-  currentTrack: any = null;
+  currentTrack: Track | null = null;
   private readonly recent = new RecentlyPlayedController(this);
 
   private readonly LATEST_ADDITIONS = 12;
@@ -138,10 +138,11 @@ export class HomeNav extends LitElement {
     ]);
     return parseReleaseFeed(feed, mdb);
   }
-  _formatDate(dateString: string, track: any = null) {
+  /** When a track played; '0' is now, playing or paused. */
+  _formatDate(dateString: string, playing = true) {
     const date = new Date(Number(dateString) * 1000);
     if (dateString === '0') {
-      const state = !track || track.isPlaying ? 'Playing' : 'Paused';
+      const state = playing ? 'Playing' : 'Paused';
       return html`<span class="playing">${state}</span>
         <span class="small muted">right now</span>`;
     }
@@ -175,7 +176,9 @@ export class HomeNav extends LitElement {
         >
         <span class="small muted">${this.currentTrack?.album?.name}</span>
       </span>
-      <span class="time">${this._formatDate('0', this.currentTrack)}</span>
+      <span class="time"
+        >${this._formatDate('0', !this.currentTrack || this.currentTrack.isPlaying)}</span
+      >
     </li>`;
   }
   private _renderRecentTrack(track: RecentTrack) {
@@ -211,7 +214,7 @@ export class HomeNav extends LitElement {
         <span class="small muted">${track.album}</span>
       </span>
       <span class="time">
-        ${this._formatDate(String(track.listenedAt || 0), track)}
+        ${this._formatDate(String(track.listenedAt || 0), false)}
       </span>
     </li>`;
   }
@@ -261,7 +264,7 @@ export class HomeNav extends LitElement {
               <h2 class="header">Recently added</h2>
               <div class="grid">
                 ${this.recentAdded?.map(
-                  (album: any) => html`
+                  album => html`
                     <album-in-grid
                       .album=${album}
                       home

@@ -22,7 +22,7 @@ import '../replaygain/replaygain-action';
 import musicdb from '../musicdb';
 import '../track/track';
 import { styleMap } from 'lit/directives/style-map.js';
-import type { Track } from '../musicdb';
+import type { Album, Track } from '../musicdb';
 import { formatDuration } from '../../utils/time';
 import { formatFileType } from '../../utils/file-type';
 import {
@@ -31,11 +31,17 @@ import {
   totalDuration,
 } from '../../utils/album-info';
 
-const DUMMY_ALBUM = {
+/** An album as the header shows it: a placeholder until the real one is known. */
+type ShownAlbum = Omit<Partial<Album>, 'artist'> & {
+  artist?: { name?: string };
+  dummy?: boolean;
+};
+
+const DUMMY_ALBUM: ShownAlbum = {
   dummy: true,
   artist: { name: 'Dummy' },
   name: 'Dummy',
-  year: 2000,
+  year: '2000',
   tracks: [],
   type: 'dummy',
 };
@@ -54,7 +60,7 @@ export class AlbumDetails extends LitElement {
       (await musicdb).albums[`${artist}|${album}`] ?? null,
     args: () => [this.artist, this.album],
   });
-  get albumDetails(): any {
+  get albumDetails(): ShownAlbum {
     return this.details.value === undefined ? DUMMY_ALBUM : this.details.value;
   }
   @state()
@@ -110,7 +116,7 @@ export class AlbumDetails extends LitElement {
       animation.play();
     }
   }
-  calculateLength(tracks: Track[]) {
+  calculateLength(tracks: Track[] = []) {
     return tracks ? formatDuration(totalDuration(tracks)) : 0;
   }
   _playAlbum(e: Event) {

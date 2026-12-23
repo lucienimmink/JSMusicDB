@@ -9,7 +9,7 @@ const fetchArt = async ({
   artist: string;
   album: string;
 }) => {
-  const server: any = await getServer();
+  const server = (await getServer()) ?? '';
   const remote = `https://api.deezer.com/search/album?q=artist:"${encodeURIComponent(artist)}" album:"${encodeURIComponent(album)}"`;
   const response = await useCorsProxy(server, '', remote);
   if (response.status === 200) {

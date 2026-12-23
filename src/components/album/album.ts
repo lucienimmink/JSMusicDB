@@ -18,7 +18,7 @@ import musicdb from '../musicdb';
 import '../track/track';
 import './album-details';
 import type { AlbumDetails } from './album-details';
-import type { Track } from '../musicdb';
+import type { Album, Track } from '../musicdb';
 
 @customElement('tracks-in-album')
 export class TracksInAlbum extends LitElement {
@@ -31,9 +31,11 @@ export class TracksInAlbum extends LitElement {
     task: async ([artist, album]) => {
       const trackId = new URLSearchParams(location.search).get('id');
       this.trackIdToScroll = null;
-      const albumDetails: any = (await musicdb).albums[`${artist}|${album}`];
+      const albumDetails: Album | undefined = (await musicdb).albums[
+        `${artist}|${album}`
+      ];
       const discs = albumDetails?.discs ?? {};
-      const sortedDiscs: any[] = Object.keys(discs)
+      const sortedDiscs = Object.keys(discs)
         .sort((a, b) => (a.substring(5) < b.substring(5) ? -1 : 1))
         .map(name => discs[name]);
       this.trackIdToScroll = trackId;
@@ -42,10 +44,10 @@ export class TracksInAlbum extends LitElement {
     },
     args: () => [this.artist, this.album],
   });
-  get albumDetails(): any {
-    return this.tracks.value?.albumDetails ?? {};
+  get albumDetails(): Album | undefined {
+    return this.tracks.value?.albumDetails;
   }
-  get sortedDiscs(): any[] {
+  get sortedDiscs(): Track[][] {
     return this.tracks.value?.sortedDiscs ?? [];
   }
 
@@ -123,7 +125,7 @@ export class TracksInAlbum extends LitElement {
     if (this.followTrack) this._scrollToCurrentTrack();
   }
   async _setPlaylist(_event: Event, track?: Track) {
-    await playAlbum(this.albumDetails, track);
+    if (this.albumDetails) await playAlbum(this.albumDetails, track);
   }
   async _appendPlaylist(e: Event) {
     e.preventDefault();
@@ -131,7 +133,10 @@ export class TracksInAlbum extends LitElement {
     await setCurrentPlaylist({
       ...currentPlaylist,
       name: 'Queued albums',
-      tracks: [...(currentPlaylist?.tracks ?? []), ...this.albumDetails.tracks],
+      tracks: [
+        ...(currentPlaylist?.tracks ?? []),
+        ...(this.albumDetails?.tracks ?? []),
+      ],
       index: currentPlaylist?.index || 0,
       type: 'playlist',
       album: undefined,
@@ -149,7 +154,7 @@ export class TracksInAlbum extends LitElement {
       data-id="${track.id}"
     ></track-in-list>`;
   }
-  private _renderDisc(disc: any) {
+  private _renderDisc(disc: Track[]) {
     return html`
       <div class="album-details">
         ${
@@ -158,7 +163,7 @@ export class TracksInAlbum extends LitElement {
             : nothing
         }
         <div class="track-list">
-          ${disc.map((track: Track) => this._renderTrack(track))}
+          ${disc.map(track => this._renderTrack(track))}
         </div>
       </div>
     `;
@@ -172,7 +177,7 @@ export class TracksInAlbum extends LitElement {
         @queue=${(e: Event) => this._appendPlaylist(e)}
       ></album-details>
       <div class="container">
-        ${this.sortedDiscs.map((disc: any) => this._renderDisc(disc))}
+        ${this.sortedDiscs.map(disc => this._renderDisc(disc))}
       </div>`;
   }
 }

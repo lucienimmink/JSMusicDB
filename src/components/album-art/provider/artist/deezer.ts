@@ -3,7 +3,7 @@ import { useCorsProxy, getServer } from '../../../../utils/node-mp3stream';
 import { SLEEPTIMER } from '../../album-art';
 
 const fetchArt = async (artist: string) => {
-  const server: any = await getServer();
+  const server = (await getServer()) ?? '';
   const remote = `https://api.deezer.com/search/artist?q=artist:"${encodeURIComponent(artist)}"`;
   const response = await useCorsProxy(server, '', remote);
   if (response.status === 200) {

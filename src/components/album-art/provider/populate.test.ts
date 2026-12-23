@@ -10,7 +10,7 @@ describe('artwork providers', () => {
           await new Promise(resolve => setTimeout(resolve, 5));
           return `https://images.example/${mbid}.jpg`;
         },
-        key: 'mbid',
+        key: 'mbid' as const,
       },
     ];
 
@@ -43,7 +43,7 @@ describe('artwork providers', () => {
           await new Promise(resolve => setTimeout(resolve, 5));
           return `https://server.example/${mbid}.jpg`;
         },
-        key: 'mbid',
+        key: 'mbid' as const,
       },
       { provider: other },
     ];

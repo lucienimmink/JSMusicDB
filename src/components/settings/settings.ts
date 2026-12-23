@@ -112,12 +112,12 @@ export class PreferencesDialog extends AppDialog {
   private wide = { nowPlaying: true, browse: true };
   private stopWatchingWidth?: () => void;
   @state()
-  lastFMUsername: any = '';
+  lastFMUsername: string | null = '';
   /** The linked user, 'skipped', or null while not set up. */
   @state()
   listenBrainz: string | null = null;
   @state()
-  mp3stream: any = '';
+  mp3stream: string | null = '';
 
   static styles = [buttons, forms, boxedList, dialog, settings];
   private readonly settingsService = new ServiceConsumer(this, settingsContext);
@@ -172,7 +172,7 @@ export class PreferencesDialog extends AppDialog {
     this.settings = await getSettings();
     this.lastFMUsername = await getLastFMUserName();
     void this._loadListenBrainz(this.settings.listenbrainzToken);
-    this.mp3stream = await getServer();
+    this.mp3stream = (await getServer()) ?? null;
   }
   private async _save<K extends SettingName>(prop: K, value: Settings[K]) {
     await this.settingsService.value?.set(prop, value, this);

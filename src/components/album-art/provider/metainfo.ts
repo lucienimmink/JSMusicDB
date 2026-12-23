@@ -62,13 +62,20 @@ export const lastfmRead = (
   return answer;
 };
 
+/** What Last.fm says of an artist or an album that is used here: the
+ * MusicBrainz ID, and an album's images, the largest last. */
+export interface MetaInfo {
+  artist?: { mbid?: string };
+  album?: { mbid?: string; image?: { '#text'?: string }[] };
+}
+
 const getMetaInfo = async ({
   artist,
   album,
 }: {
   artist: string;
   album: string;
-}): Promise<any> => {
+}): Promise<MetaInfo> => {
   if (album) {
     return lastfmRead('album.getinfo', { artist, album, autocorrect: '1' });
   }

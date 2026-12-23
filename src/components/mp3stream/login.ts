@@ -17,7 +17,10 @@ import {
 
 const GET_STARTED_URL = 'https://www.arielext.org/';
 
-const encrypt = async (user: { name: string; password: string }, key: any) => {
+const encrypt = async (
+  user: { name: string; password: string },
+  key: JsonWebKey,
+) => {
   const encryptionKey = await crypto.subtle.importKey(
     'jwk',
     key,

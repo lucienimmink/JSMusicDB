@@ -6,9 +6,19 @@ import {
   fetchReleaseGroupArt as coverartarchiveReleaseGroup,
 } from './coverartarchive';
 import { fetchArt as fanart } from './fanart';
+import type { ArtProvider } from '../populate';
+
+/** What album art is looked up by. */
+export type AlbumArtId = {
+  artist: string;
+  album: string;
+  mbid: string;
+  /** The album's key in the collection, for the server's art. */
+  key: string;
+};
 
 /** The server first, on its own; then the others at once (see findArt). */
-const config = [
+const config: ArtProvider<AlbumArtId>[] = [
   {
     provider: mp3stream,
   },
@@ -28,7 +38,7 @@ const config = [
  * Asked at once when none of the above has art. They need the release group,
  * which takes a MusicBrainz call, and those are limited to one a second.
  */
-const fallbackConfig = [
+const fallbackConfig: ArtProvider<AlbumArtId>[] = [
   {
     provider: coverartarchiveReleaseGroup,
     key: 'mbid',
