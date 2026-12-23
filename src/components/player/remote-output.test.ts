@@ -22,6 +22,12 @@ vi.mock('idb-keyval', () => ({
   set: async () => {},
   del: async () => {},
 }));
+// the art the app looks up when it has none yet
+const fetchArt = vi.hoisted(() => ({
+  fetchArtForAlbum: vi.fn(async (): Promise<string> => ''),
+  fetchArtForArtist: vi.fn(async () => ''),
+}));
+vi.mock('../album-art/fetchArt', () => fetchArt);
 // the silent loop: no audio in tests
 const audio = vi.hoisted(() => ({ play: vi.fn(), pause: vi.fn() }));
 vi.stubGlobal(
@@ -162,6 +168,21 @@ describe('RemoteOutput', () => {
     expect(api.loadPlaybackMedia.mock.calls[0][2].metadata).not.toHaveProperty(
       'artUrl',
     );
+  });
+
+  it("looks up the art of the track that plays when the app hasn't shown it", async () => {
+    const cover = 'https://coverartarchive.org/release/abc/front';
+    fetchArt.fetchArtForAlbum.mockResolvedValueOnce(cover);
+    const { output, tracks } = setup();
+    await output.load(tracks[0], 0, { paused: false });
+    const [, , item, options] = api.loadPlaybackMedia.mock.calls[0];
+    expect(item.metadata.artUrl).toBe(cover);
+    expect(fetchArt.fetchArtForAlbum).toHaveBeenCalledOnce();
+    expect(fetchArt.fetchArtForAlbum).toHaveBeenCalledWith(
+      expect.objectContaining({ artist: 'Opeth', album: 'Blackwater Park' }),
+    );
+    // the tracks after it are not looked up
+    expect(options.next[0].metadata).not.toHaveProperty('artUrl');
   });
 
   it('loads the track with the next three, and plays the silence along', async () => {

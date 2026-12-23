@@ -3,13 +3,13 @@ import { LitElement, PropertyValues, html } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import albumArt from '../../styles/album-art';
-import { artStore } from './art-store';
+import { artStore, findAlbumArtUrl } from './art-store';
 import {
   albumPlaceholder,
   artistPlaceholder,
   defaultPixel,
 } from './defaultart';
-import { fetchArtForAlbum, fetchArtForArtist } from './fetchArt';
+import { fetchArtForArtist } from './fetchArt';
 import sharedCache from './shared-cache';
 import {
   cloudinaryImageUrl,
@@ -388,29 +388,12 @@ export class AlbumArt extends LitElement {
       }
     } else {
       try {
-        let remoteURL = await get(
-          `remoteURL-${artist}-${album}`,
-          this.customStore,
-        );
-        if (!remoteURL) {
-          remoteURL = await fetchArtForAlbum({
-            artist,
-            album,
-            id: mbid,
-            key: albumKey,
-          });
-          if (remoteURL) {
-            try {
-              await set(
-                `remoteURL-${artist}-${album}`,
-                remoteURL,
-                this.customStore,
-              );
-            } catch (error) {
-              console.error('Unable to cache album artwork URL:', error);
-            }
-          }
-        }
+        const remoteURL = await findAlbumArtUrl({
+          artist,
+          album,
+          mbid,
+          key: albumKey,
+        });
         if (remoteURL) {
           art = cloudinaryImageUrl(remoteURL, this.ARTBASE, dimension, true);
         }

@@ -12,7 +12,7 @@ import type {
 } from '../../services/targets-service';
 import { getServer } from '../../utils/node-mp3stream';
 import { artistName } from '../../utils/album-info';
-import { shownArtUrl } from '../album-art/art-store';
+import { artUrlForDevice, shownArtUrl } from '../album-art/art-store';
 import type { Track } from '../musicdb';
 import { isLocalTrack } from '../musicdb/local';
 import type { Advance, LoadResult, OutputEvents, PlayerOutput } from './output';
@@ -62,16 +62,27 @@ export const queueItem = (
 
 /**
  * As queueItem, with the art the app shows for the album: a Cast device
- * shows that rather than the server's cached art.
+ * shows that rather than the server's cached art. `find` looks the art up
+ * when the app has yet to show it, for the track that is to play.
  */
 export const queueItemWithArt = async (
   track: Track,
   keyOf: (track: Track) => string,
+  { find = false } = {},
 ): Promise<PlaybackQueueItem> => {
   const item = queueItem(track, keyOf);
-  const artUrl =
-    track.album?.name &&
-    (await shownArtUrl(artistName(track.album.artist), track.album.name));
+  const album = track.album;
+  const artist = artistName(album?.artist);
+  const artUrl = !album?.name
+    ? undefined
+    : find
+      ? await artUrlForDevice({
+          artist,
+          album: album.name,
+          mbid: album.mbid,
+          key: album.key,
+        })
+      : await shownArtUrl(artist, album.name);
   return artUrl ? { ...item, metadata: { ...item.metadata, artUrl } } : item;
 };
 
@@ -218,7 +229,8 @@ export class RemoteOutput implements PlayerOutput {
     this.setPosition(position * 1000);
     this.host.loadStart();
     const [item, next] = await Promise.all([
-      queueItemWithArt(track, this.keyOf),
+      // the track that plays has its art, also before the app showed it
+      queueItemWithArt(track, this.keyOf, { find: true }),
       this.nextItems(),
     ]);
     if (generation !== this.generation) return 'superseded';

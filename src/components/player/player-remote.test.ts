@@ -10,6 +10,10 @@ vi.mock('idb-keyval', () => ({
   createStore: () => ({}),
 }));
 vi.mock('../album-art/album-art', () => ({}));
+vi.mock('../album-art/fetchArt', () => ({
+  fetchArtForAlbum: async () => '',
+  fetchArtForArtist: async () => '',
+}));
 const announced = vi.hoisted(() => vi.fn());
 vi.mock('../../utils/lastfm', async importOriginal => ({
   ...(await importOriginal<typeof import('../../utils/lastfm')>()),
