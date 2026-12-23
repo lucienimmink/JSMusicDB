@@ -68,21 +68,15 @@ export const lookupHeading = (lookup: LookupProgress | undefined): string => {
   return 'Looking up MusicBrainz IDs…';
 };
 
-/** What the lookup does, for the scan popover: how far it is, what it asks
- * and what it left out. */
-export const lookupDetail = (
-  lookup: LookupProgress | undefined,
-  percent: number | undefined,
-): string => {
+/** What the lookup does, for the scan popover: what it asks and what it
+ * left out. The percentage is below the bar, so this text doesn't rewrap
+ * as it counts up. */
+export const lookupDetail = (lookup: LookupProgress | undefined): string => {
   const meanwhile = 'Your collection can be used meanwhile.';
-  const done = percent === undefined ? '' : `${percent}% `;
-  if (!lookup) return `${done ? `${done}done. ` : ''}${meanwhile}`;
-  if (lookup.step === 'indexing') {
-    return `${done ? `${done}read. ` : ''}This happens once for each new dump, and makes the next lookups fast. ${meanwhile}`;
+  if (lookup?.step === 'indexing') {
+    return `This happens once for each new dump, and makes the next lookups fast. ${meanwhile}`;
   }
-  if (lookup.step === 'reading') {
-    return `${done ? `${done}read. ` : ''}${meanwhile}`;
-  }
+  if (!lookup || lookup.step === 'reading') return meanwhile;
   const parts = [
     `${COUNT.format(lookup.done)} of ${COUNT.format(lookup.total)} artists and albums done, ${COUNT.format(lookup.found)} found.`,
   ];
@@ -419,7 +413,7 @@ export class Header extends LitElement {
     if (this.scanStatus === 'looking-up') {
       return html`<scan-progress
         .heading=${lookupHeading(this.lookup)}
-        .detail=${lookupDetail(this.lookup, known ? this.progressInt : undefined)}
+        .detail=${lookupDetail(this.lookup)}
         .progress=${known ? this.progressInt : undefined}
       ></scan-progress>`;
     }
@@ -438,9 +432,7 @@ export class Header extends LitElement {
       : undefined;
     return html`<scan-progress
       heading="Uploading to your collection"
-      .detail=${
-        percent === undefined ? upload.label : `${upload.label}, ${percent}%`
-      }
+      .detail=${upload.label}
       .progress=${percent}
     ></scan-progress>`;
   }

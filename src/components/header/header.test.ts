@@ -160,7 +160,7 @@ describe('<main-header>', () => {
     });
     let shown = await ring();
     expect(shown.heading).toBe('Indexing the MusicBrainz data…');
-    expect(shown.detail).toContain('37% read.');
+    expect(shown.detail).not.toContain('37%');
     expect(shown.detail).toContain('once for each new dump');
 
     header._updateProgress(24.91, 'looking-up', {
@@ -185,9 +185,7 @@ describe('<main-header>', () => {
     header._updateProgress(40, 'looking-up');
     shown = await ring();
     expect(shown.heading).toBe('Looking up MusicBrainz IDs…');
-    expect(shown.detail).toBe(
-      '40% done. Your collection can be used meanwhile.',
-    );
+    expect(shown.detail).toBe('Your collection can be used meanwhile.');
   });
 
   it('connects again when asked while the connection is gone', async () => {

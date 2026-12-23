@@ -158,6 +158,19 @@ export class ScanProgress extends PopoverMenu {
     </svg>`;
   }
 
+  /* How far it is and how long it takes yet, below the bar: the text
+     above it stays put as the numbers change. */
+  private _renderEstimate() {
+    const parts = [
+      ...(this.known ? [`${this.progress ?? 0}%`] : []),
+      ...(this.remaining === undefined
+        ? []
+        : [formatRemaining(this.remaining)]),
+    ];
+    return parts.length
+      ? html`<p class="estimate">${parts.join(' · ')}</p>`
+      : nothing;
+  }
   render() {
     return html`
       <button
@@ -184,7 +197,7 @@ export class ScanProgress extends PopoverMenu {
           ${
             this.detail ??
             (this.known
-              ? `${this.progress}% done. New music shows once it is finished.`
+              ? 'New music shows once it is finished.'
               : 'Your server is looking for new music.')
           }
         </p>
@@ -193,11 +206,7 @@ export class ScanProgress extends PopoverMenu {
           value=${this.known ? (this.progress ?? 0) : nothing}
           aria-labelledby="scan-title"
         ></progress>
-        ${
-          this.remaining === undefined
-            ? nothing
-            : html`<p class="estimate">${formatRemaining(this.remaining)}</p>`
-        }
+        ${this._renderEstimate()}
       </div>
     `;
   }

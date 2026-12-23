@@ -24,7 +24,7 @@ describe('<scan-progress>', () => {
       '58',
     );
     expect(root.querySelector('progress')!.getAttribute('value')).toBe('42');
-    expect(root.querySelector('.subtitle')!.textContent).toContain('42% done');
+    expect(root.querySelector('.estimate')!.textContent).toBe('42%');
     element.remove();
   });
 
@@ -47,22 +47,23 @@ describe('<scan-progress>', () => {
     const estimate = (element: ScanProgress) =>
       element.shadowRoot!.querySelector('.estimate')?.textContent ?? null;
 
-    it('shows once the pace is known, and starts over on a new run', async () => {
+    it('shows with the percentage once the pace is known, and starts over on a new run', async () => {
       vi.useFakeTimers({ toFake: ['Date'] });
       vi.setSystemTime(0);
       const element = await mount(40);
-      expect(estimate(element)).toBeNull();
+      // the percentage alone, until the pace is known
+      expect(estimate(element)).toBe('40%');
 
       vi.setSystemTime(60_000);
       element.progress = 50;
       await element.updateComplete;
-      expect(estimate(element)).toBe('About 5 minutes left');
+      expect(estimate(element)).toBe('50% · About 5 minutes left');
 
       // the next run starts from 0%: no pace yet
       vi.setSystemTime(120_000);
       element.progress = 2;
       await element.updateComplete;
-      expect(estimate(element)).toBeNull();
+      expect(estimate(element)).toBe('2%');
 
       element.progress = undefined;
       await element.updateComplete;
