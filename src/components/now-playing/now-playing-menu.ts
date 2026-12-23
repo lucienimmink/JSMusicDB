@@ -1,4 +1,4 @@
-import { css, html, nothing } from 'lit';
+import { html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import {
   navigationContext,
@@ -8,7 +8,7 @@ import {
 } from '../../services/contexts';
 import { ServiceConsumer } from '../../services/service-consumer';
 import { uploadService } from '../../services/upload-service';
-import mainMenu from '../../styles/main-menu';
+import playerMenu from '../../styles/player-menu';
 import pluginIcon from '../../styles/plugin-icon';
 import { UploadWatch } from '../../utils/drop/upload-watch';
 import type { Playlist } from '../../utils/player';
@@ -87,49 +87,7 @@ export class NowPlayingMenu extends PopoverMenu {
   );
   protected readonly uploads = new UploadWatch(this);
 
-  static styles = [
-    mainMenu,
-    pluginIcon,
-    targetChoiceStyles,
-    css`
-      .menu-button {
-        width: var(--menu-button-size, 36px);
-        height: var(--menu-button-size, 36px);
-        border-radius: 50%;
-      }
-      [popover] {
-        text-shadow: none;
-      }
-      .icon {
-        display: flex;
-        flex: 0 0 auto;
-        margin-inline-end: 12px;
-        svg,
-        .plugin-icon {
-          width: 16px;
-          height: 16px;
-        }
-      }
-      .tick {
-        display: flex;
-        margin-inline-start: auto;
-        padding-inline-start: 1.5rem;
-        visibility: hidden;
-        svg {
-          width: 16px;
-        }
-      }
-      [aria-checked='true'] .tick {
-        visibility: visible;
-      }
-      .heading {
-        padding: 6px 12px 2px;
-        font-size: 0.8em;
-        font-weight: 700;
-        opacity: 0.7;
-      }
-    `,
-  ];
+  static styles = [playerMenu, pluginIcon, targetChoiceStyles];
 
   /** On its button, as when an overlay that it opened closes. */
   focus(options?: FocusOptions) {
@@ -220,7 +178,7 @@ export class NowPlayingMenu extends PopoverMenu {
           places.length
             ? html`<div role="separator"></div>
                 <div role="group" aria-labelledby="play-on-heading">
-                  <div id="play-on-heading" class="heading">Play on</div>
+                  <div id="play-on-heading" class="section-label">Play on</div>
                   ${places.map(place => renderTargetChoice(place, playOn))}
                 </div>`
             : nothing

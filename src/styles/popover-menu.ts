@@ -72,6 +72,30 @@ export default css`
       padding: 0;
     }
   }
+  /* an icon before an item's label */
+  [role^='menuitem'] > .icon {
+    display: flex;
+    flex: 0 0 auto;
+    margin-inline-end: 12px;
+    svg,
+    .plugin-icon {
+      width: 16px;
+      height: 16px;
+    }
+  }
+  /* a choice with icons: a tick after the chosen one */
+  [role^='menuitem'] > .tick {
+    display: flex;
+    margin-inline-start: auto;
+    padding-inline-start: 1.5rem;
+    visibility: hidden;
+    svg {
+      width: 16px;
+    }
+  }
+  [aria-checked='true'] > .tick {
+    visibility: visible;
+  }
   /* a radio item: a dot before the chosen one */
   .check {
     flex: 0 0 auto;

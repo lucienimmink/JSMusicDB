@@ -4,7 +4,7 @@ import type { PlaybackTarget } from '../../api/node-mp3stream/playback';
 import { targetsContext } from '../../services/contexts';
 import type { TargetsService } from '../../services/targets-service';
 import { ServiceConsumer } from '../../services/service-consumer';
-import mainMenu from '../../styles/main-menu';
+import playerMenu from '../../styles/player-menu';
 import { castIcon } from '../icons/cast';
 import { checkIcon } from '../icons/check';
 import { computerIcon } from '../icons/computer';
@@ -192,43 +192,14 @@ export class PlayOnMenu extends PopoverMenu {
   );
 
   static styles = [
-    mainMenu,
+    playerMenu,
     targetChoiceStyles,
     css`
       :host(:not([hidden])) {
         display: contents;
       }
-      .menu-button {
-        width: var(--menu-button-size, 36px);
-        height: var(--menu-button-size, 36px);
-        border-radius: 50%;
-      }
       .menu-button.remote {
         color: var(--primary, currentColor);
-      }
-      [popover] {
-        text-shadow: none;
-      }
-      .icon {
-        display: flex;
-        flex: 0 0 auto;
-        margin-inline-end: 12px;
-        svg {
-          width: 16px;
-          height: 16px;
-        }
-      }
-      .tick {
-        display: flex;
-        margin-inline-start: auto;
-        padding-inline-start: 1.5rem;
-        visibility: hidden;
-        svg {
-          width: 16px;
-        }
-      }
-      [aria-checked='true'] .tick {
-        visibility: visible;
       }
     `,
   ];
