@@ -2,7 +2,7 @@ import { css, html, LitElement, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { uploadService } from '../../services/upload-service';
 import buttons from '../../styles/buttons';
-import { refreshUploadCapabilities } from '../../utils/drop/upload-capabilities';
+import { UploadWatch } from '../../utils/drop/upload-watch';
 import { canCalculateAlbum } from '../../utils/replaygain/eligible';
 import type { Album } from '../musicdb';
 import { calculateReplayGain } from './calculate';
@@ -26,28 +26,12 @@ export class ReplayGainAction extends LitElement {
     `,
   ];
 
-  private stopWatching: (() => void)[] = [];
+  protected readonly uploads = new UploadWatch(this);
 
   constructor() {
     super();
     // applied: the album has its gain now, and the button goes
     this.addEventListener('replaygain', () => this.requestUpdate());
-  }
-
-  connectedCallback() {
-    super.connectedCallback();
-    const update = () => this.requestUpdate();
-    this.stopWatching = [
-      uploadService.on('capabilities', update),
-      uploadService.on('change', update),
-    ];
-    if (!uploadService.capabilities) void refreshUploadCapabilities();
-  }
-
-  disconnectedCallback() {
-    for (const stop of this.stopWatching) stop();
-    this.stopWatching = [];
-    super.disconnectedCallback();
   }
 
   private _calculate() {

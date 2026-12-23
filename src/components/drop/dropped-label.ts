@@ -11,6 +11,7 @@ import { currentDroppedPlaylist } from '../../utils/drop/current';
 import type { Track } from '../musicdb';
 import { isLocalTrack, type LocalTrack } from '../musicdb/local';
 import { uploadService } from '../../services/upload-service';
+import { UploadWatch } from '../../utils/drop/upload-watch';
 
 /**
  * The label of a dropped track in a list: _Not in collection_, or, for a
@@ -116,20 +117,11 @@ export class DroppedLabel extends LitElement {
     `,
   ];
 
-  private stopWatching?: () => void;
-
-  connectedCallback() {
-    super.connectedCallback();
-    // _Replace in collection_ shows once the server says this account may upload
-    this.stopWatching = uploadService.on('capabilities', () =>
-      this.requestUpdate(),
-    );
-  }
-
-  disconnectedCallback() {
-    super.disconnectedCallback();
-    this.stopWatching?.();
-  }
+  // _Replace in collection_ shows once the server says this account may upload
+  protected readonly uploads = new UploadWatch(this, {
+    events: ['capabilities'],
+    ask: false,
+  });
 
   private async _replace(mates: LocalTrack[]) {
     const track = this.track;

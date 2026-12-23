@@ -2,7 +2,7 @@ import { css, html, LitElement, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { uploadService } from '../../services/upload-service';
 import buttons from '../../styles/buttons';
-import { refreshUploadCapabilities } from '../../utils/drop/upload-capabilities';
+import { UploadWatch } from '../../utils/drop/upload-watch';
 import type { Playlist } from '../../utils/player';
 import { cloudUploadIcon } from '../icons/cloudUpload';
 import { isLocalTrack } from '../musicdb/local';
@@ -45,23 +45,7 @@ export class UploadAction extends LitElement {
     `,
   ];
 
-  private stopWatching: (() => void)[] = [];
-
-  connectedCallback() {
-    super.connectedCallback();
-    const update = () => this.requestUpdate();
-    this.stopWatching = [
-      uploadService.on('capabilities', update),
-      uploadService.on('change', update),
-    ];
-    if (!uploadService.capabilities) refreshUploadCapabilities();
-  }
-
-  disconnectedCallback() {
-    for (const stop of this.stopWatching) stop();
-    this.stopWatching = [];
-    super.disconnectedCallback();
-  }
+  protected readonly uploads = new UploadWatch(this);
 
   private readonly _upload = () => showUpload(this.playlist);
 

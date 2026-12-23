@@ -13,7 +13,7 @@ import settings from '../../styles/settings';
 import { currentDroppedPlaylist } from '../../utils/drop/current';
 import { preview, SAMPLE } from '../../utils/drop/naming';
 import { metadataOf } from '../../utils/drop/upload';
-import { refreshUploadCapabilities } from '../../utils/drop/upload-capabilities';
+import { UploadWatch } from '../../utils/drop/upload-watch';
 import { getServer } from '../../utils/node-mp3stream';
 import { checkIcon } from '../icons/check';
 import { confirmAction } from '../dialog/alert-dialog';
@@ -60,7 +60,10 @@ export class NamingSchemePreferences extends LitElement {
   private announced: string | undefined;
   /** Back from the sub-page: its row gets the focus again. */
   private focusRow = false;
-  private stopWatching?: () => void;
+  protected readonly uploads = new UploadWatch(this, {
+    events: ['capabilities'],
+    onChange: () => void this.load(),
+  });
 
   static styles = [
     buttons,
@@ -111,15 +114,7 @@ export class NamingSchemePreferences extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
-    this.stopWatching = uploadService.on('capabilities', () => this.load());
     if (uploadService.capabilities) void this.load();
-    else void refreshUploadCapabilities();
-  }
-
-  disconnectedCallback() {
-    this.stopWatching?.();
-    this.stopWatching = undefined;
-    super.disconnectedCallback();
   }
 
   private open() {

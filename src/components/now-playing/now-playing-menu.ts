@@ -10,7 +10,7 @@ import { ServiceConsumer } from '../../services/service-consumer';
 import { uploadService } from '../../services/upload-service';
 import mainMenu from '../../styles/main-menu';
 import pluginIcon from '../../styles/plugin-icon';
-import { refreshUploadCapabilities } from '../../utils/drop/upload-capabilities';
+import { UploadWatch } from '../../utils/drop/upload-watch';
 import type { Playlist } from '../../utils/player';
 import { showUpload, uploadable } from '../drop/upload-action';
 import { checkIcon } from '../icons/check';
@@ -85,7 +85,7 @@ export class NowPlayingMenu extends PopoverMenu {
       this.requestUpdate();
     },
   );
-  private stopWatching: (() => void)[] = [];
+  protected readonly uploads = new UploadWatch(this);
 
   static styles = [
     mainMenu,
@@ -130,21 +130,6 @@ export class NowPlayingMenu extends PopoverMenu {
       }
     `,
   ];
-
-  connectedCallback() {
-    super.connectedCallback();
-    const update = () => this.requestUpdate();
-    this.stopWatching = [
-      uploadService.on('capabilities', update),
-      uploadService.on('change', update),
-    ];
-    if (!uploadService.capabilities) void refreshUploadCapabilities();
-  }
-  disconnectedCallback() {
-    for (const stop of this.stopWatching) stop();
-    this.stopWatching = [];
-    super.disconnectedCallback();
-  }
 
   /** On its button, as when an overlay that it opened closes. */
   focus(options?: FocusOptions) {

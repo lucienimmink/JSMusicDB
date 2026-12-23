@@ -14,10 +14,8 @@ import {
 import type { NowPlayingTitle } from '../../services/navigation-service';
 import type { ScanStatus } from '../../services/library-service';
 import { ServiceConsumer } from '../../services/service-consumer';
-import {
-  uploadService,
-  type UploadProgress,
-} from '../../services/upload-service';
+import { uploadService } from '../../services/upload-service';
+import { UploadWatch } from '../../utils/drop/upload-watch';
 import { getJwt, getServer, setupStream } from '../../utils/node-mp3stream';
 import { topLevelView, type ViewId } from '../../utils/views';
 import { chevronLeftIcon } from '../icons/chevron-left';
@@ -113,9 +111,10 @@ export class Header extends LitElement {
   dynamicTitle = '';
   @state()
   private searchOpen = false;
-  @state()
-  private upload: UploadProgress | undefined = uploadService.progress;
-  private stopUploadWatch?: () => void;
+  protected readonly uploads = new UploadWatch(this, {
+    events: ['change'],
+    ask: false,
+  });
   private progressStream: NodeMp3StreamEventSource | undefined;
   private progressGeneration = 0;
   private readonly navigation = new ServiceConsumer(
@@ -174,17 +173,12 @@ export class Header extends LitElement {
       );
     }
     void this._startProgressUpdates();
-    this.stopUploadWatch = uploadService.on('change', ({ progress }) => {
-      this.upload = progress;
-    });
   }
   disconnectedCallback() {
     super.disconnectedCallback();
     this.stopScanPreview?.();
     this.stopScanPreview = undefined;
     this._stopProgressUpdates();
-    this.stopUploadWatch?.();
-    this.stopUploadWatch = undefined;
     if (navigator.windowControlsOverlay) {
       navigator.windowControlsOverlay.removeEventListener(
         'geometrychange',
@@ -360,7 +354,7 @@ export class Header extends LitElement {
   }
   /* An upload that runs, also once its dialog closed. */
   private _renderUploading() {
-    const upload = this.upload;
+    const upload = uploadService.progress;
     // once saved, the scan's own ring takes over
     if (!upload || this.isReloading) return nothing;
     void loadScanProgress();
