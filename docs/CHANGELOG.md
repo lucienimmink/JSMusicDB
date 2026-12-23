@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Plugin panels on Now playing use the same frosted glass as the track's
+  details.
+- In the Now playing menu, the Play on heading looks like the section
+  headings of the main menu.
+- Flat icon buttons look and behave the same everywhere: a track row's menu
+  button takes the app's hover and pressed shades, and the buttons of the
+  header bar and the search bar fade between them as the others do.
+- The release alert on an artist page reloads the release feed only when
+  the feed changes, not with every change in Preferences.
+
+### Fixed
+
+- The Replace in collection dialog tells a screen reader which copy is
+  better for each value, as the label of a dropped file already did.
+
 ## [5.3.1] - 2026-12-23
 
 ### Changed
