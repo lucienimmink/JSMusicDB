@@ -7,44 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.3.0] - 2026-12-23
+
 ### Added
 
 - A tap on the version in About, or under About › Troubleshooting, checks
-  for a new version right away, and a toast says what it found. What's New, the
-  changelog, is a link in About now.
+  for a new version right away, and a toast says what it found. What's New,
+  the changelog, is a link in About now.
 - About › Troubleshooting says when this version was built.
-
-- Listens sent to ListenBrainz carry the MusicBrainz IDs of the album and
-  its artists, when the collection has them, so ListenBrainz links each
-  listen to the right release and artists instead of guessing from names.
-- Preferences › Library › Statistics says when the server last scanned the
-  collection. _Last updated_ is now _Last loaded on this device_, and the
-  summary line gives the scan date.
-- **Play on**: with node-mp3stream 8 and a DLNA renderer on your network
-  (a TV, receiver or speaker), a button in the player bar and on Now
-  playing plays the music there. The track moves along at its position, and
-  back again. The device gets the next few tracks, so the music goes on
-  while your phone is locked; when the app comes back it follows the device
-  and scrobbles what played meanwhile, with the time each play started. The
-  lock screen keeps its controls. While a device plays, the equalizer,
-  balance and visualizers step aside: the device gets the music as it is.
-  A Cast device shows the album's art with the track, and a DLNA device
-  gets it too, when node-mp3stream has the art in its cache. Plugins can
-  tell where the music plays with `host.player.target` and the
-  `target-change` event.
-- **Play on another device**: the installed app on your phone, tablet or
-  computer can play on the app on another of them, signed in to the same
-  account, with node-mp3stream 8.2: Play on lists it with a phone or
-  computer icon, so your phone becomes the remote for the app on your
-  desktop. The app that plays shows _From Android phone_ with an × that
-  takes the music over: it plays on there as its own, and the phone lets
-  go. The phone scrobbles what played. Preferences › Playback › _Play on_
-  turns it off, and names the device. A browser tab is left out. Plugins
-  see `target.type` `jsmusicdb`. With node-mp3stream 8.3 the app that
-  plays gets your whole playlist and plays on through it by itself,
-  without a gap between tracks, and Play on there doesn't offer the phone
-  that plays on it. A device that drops off the network leaves the list
-  within 90 seconds.
+- **Play on another device**, with node-mp3stream 8.3: the app that plays
+  gets your whole playlist and plays on through it by itself, without a gap
+  between tracks, and Play on there doesn't offer the phone that plays on
+  it. A device that drops off the network leaves the list within 90
+  seconds.
 
 ### Fixed
 
@@ -57,6 +32,53 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   track at once (error 905), because its audio element wasn't on the page.
   With the debug overlay on, it also shows Cast's own log, and sends its log
   lines to the app that cast to it.
+- On phones, no seam shows between Now playing and the bar at the bottom.
+
+## [5.2.0] - 2026-12-22
+
+### Added
+
+- **Play on another device**: the installed app on your phone, tablet or
+  computer can play on the app on another of them, signed in to the same
+  account, with node-mp3stream 8.2: Play on lists it with a phone or
+  computer icon, so your phone becomes the remote for the app on your
+  desktop. The app that plays shows _From Android phone_ with an × that
+  takes the music over: it plays on there as its own, and the phone lets
+  go. The phone scrobbles what played. Preferences › Playback › _Play on_
+  turns it off, and names the device. A browser tab is left out. Plugins
+  see `target.type` `jsmusicdb`.
+- A Cast device can show JSMusicDB's own screen while it plays: the album
+  art large, the track, its progress and the next track, in the colours of
+  the art. node-mp3stream launches it with `CAST_APP_ID`.
+
+### Changed
+
+- Play on has a cast icon, as do the devices on the network in its list;
+  _This device_ is a computer, or a phone on narrow screens. On narrow
+  screens Play on is in the player's menu.
+
+## [5.1.0] - 2026-12-22
+
+### Added
+
+- Listens sent to ListenBrainz carry the MusicBrainz IDs of the album and
+  its artists, when the collection has them, so ListenBrainz links each
+  listen to the right release and artists instead of guessing from names.
+- Preferences › Library › Statistics says when the server last scanned the
+  collection. _Last updated_ is now _Last loaded on this device_, and the
+  summary line gives the scan date.
+- **Play on**: with node-mp3stream 8 and a DLNA renderer or Cast device on
+  your network (a TV, receiver or speaker), a button in the player bar and
+  on Now playing plays the music there. The track moves along at its
+  position, and back again. The device gets the next few tracks, so the
+  music goes on while your phone is locked; when the app comes back it
+  follows the device and scrobbles what played meanwhile, with the time
+  each play started. The lock screen keeps its controls. While a device
+  plays, the equalizer, balance and visualizers step aside: the device gets
+  the music as it is. A Cast device shows the album's art with the track,
+  and a DLNA device gets it too, when node-mp3stream has the art in its
+  cache. Plugins can tell where the music plays with `host.player.target`
+  and the `target-change` event.
 
 ## [5.0.1] - 2026-12-22
 
@@ -1595,7 +1617,10 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.0.1...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.3.0...HEAD
+[5.3.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.2.0...v5.3.0
+[5.2.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.1.0...v5.2.0
+[5.1.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.0.1...v5.1.0
 [5.0.1]: https://github.com/lucienimmink/JSMusicDB/compare/v5.0.0...v5.0.1
 [5.0.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.17.0...v5.0.0
 [4.17.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.16.0...v4.17.0
