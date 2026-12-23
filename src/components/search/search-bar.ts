@@ -75,7 +75,7 @@ export class SearchBar extends LitElement {
         justify-content: center;
         gap: 6px;
         box-sizing: border-box;
-        height: 50px;
+        height: var(--headerbar-height);
         padding: 0 7px;
         background: var(--headerbar-bg);
         color: var(--text-color);

@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Closer to Adwaita: secondary text is dimmer, the focus ring is the accent
+  at half strength, and header bars are 47px high.
+- Destructive buttons, such as unlinking an account, are red with white
+  text, as Adwaita's.
+- The album art viewer's close button is a small dark round button over the
+  art, as on an image in Adwaita apps.
+- On phones, dialogs are a bottom sheet, as Adwaita's: the width of the
+  screen at its bottom, with rounded top corners, sliding up. They used to
+  fill the screen.
+
 ### Fixed
 
 - A Cast device shows the album art of a track that plays before the app

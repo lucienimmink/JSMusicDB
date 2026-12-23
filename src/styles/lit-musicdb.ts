@@ -7,7 +7,7 @@ export default css`
      --app-bottom is the height of the fixed bars below it: the player while
      something plays, and on phones the view switcher bar. */
   main {
-    --app-top: 50px;
+    --app-top: var(--headerbar-height);
     --player-height: 0px;
     --player-gap: 16px;
     /* the floating player's card: its album art, and 1px borders */
@@ -31,12 +31,12 @@ export default css`
     }
     @media (min-width: 1024px) {
       &:not(.no-letter-nav) {
-        --app-top: 100px;
+        --app-top: calc(2 * var(--headerbar-height));
       }
     }
   }
   main-header {
-    height: 50px;
+    height: var(--headerbar-height);
     margin: 0;
     padding: 0;
     position: fixed;
@@ -82,7 +82,7 @@ export default css`
   letter-nav {
     position: fixed;
     inset-inline: 0;
-    top: 50px;
+    top: var(--headerbar-height);
     z-index: 2;
     display: none;
     view-transition-name: letter-nav;

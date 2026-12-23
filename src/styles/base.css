@@ -77,8 +77,12 @@
   --button-bg: color-mix(in srgb, currentColor 10%, transparent);
   --button-hover-bg: color-mix(in srgb, currentColor 15%, transparent);
   --button-active-bg: color-mix(in srgb, currentColor 30%, transparent);
-  --focus-ring: var(--primary);
-  --dim-opacity: 0.7;
+  /* Adwaita's focus ring: the accent at half strength */
+  --focus-ring: color-mix(in srgb, var(--primary) 50%, transparent);
+  /* Adwaita's .dim-label */
+  --dim-opacity: 0.55;
+  /* Adwaita's header bar */
+  --headerbar-height: 47px;
 
   /* every colour change animates the same way; append to a transition list */
   --colour-transition:

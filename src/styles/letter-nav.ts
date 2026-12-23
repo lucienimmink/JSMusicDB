@@ -13,7 +13,7 @@ export default css`
     align-items: center;
     gap: 2px;
     box-sizing: border-box;
-    height: 50px;
+    height: var(--headerbar-height);
     margin-block: 0;
     padding: 0 0.5rem 6px;
     list-style: none;

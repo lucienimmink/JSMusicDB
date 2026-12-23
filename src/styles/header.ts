@@ -24,7 +24,7 @@ export default css`
     align-items: center;
     gap: 6px;
     box-sizing: border-box;
-    height: 50px;
+    height: var(--headerbar-height);
     margin: 0;
     /* room for the window controls of an installed app */
     padding-inline: 7px

@@ -3,8 +3,9 @@ import dialogBackdrop from './dialog-backdrop';
 import { flatButton } from './flat-button';
 
 /* AdwDialog: a modal <dialog> over the window, with a header bar of its own
-   and a round close button at its end. On phones it fills the screen, as an
-   AdwDialog becomes a bottom sheet there. --dialog-width sets its width.
+   and a round close button at its end. On phones it is a bottom sheet, as
+   an AdwDialog is there: the width of the screen, at its bottom, with
+   rounded top corners, sliding up. --dialog-width sets its width.
    The dialog closes on Escape, on its close button and, with
    closedby="any", on a click outside it. */
 export default css`
@@ -49,13 +50,33 @@ export default css`
       transition: none;
     }
   }
-  /* phones: the whole screen */
+  /* phones: a bottom sheet */
   @media (max-width: 575.98px) {
     dialog {
       width: 100%;
-      height: 100%;
-      max-height: none;
-      border-radius: 0;
+      max-height: calc(100dvh - 2.5rem);
+      margin: auto 0 0;
+      border-radius: var(--radius-large) var(--radius-large) 0 0;
+      opacity: 1;
+      scale: 1;
+      translate: 0 100%;
+      transition:
+        translate 0.25s ease-out,
+        overlay 0.25s allow-discrete,
+        display 0.25s allow-discrete;
+      &[open] {
+        opacity: 1;
+        scale: 1;
+        translate: 0 0;
+        @starting-style {
+          opacity: 1;
+          scale: 1;
+          translate: 0 100%;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        transition: none;
+      }
     }
   }
 

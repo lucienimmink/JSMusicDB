@@ -16,7 +16,7 @@ export default css`
       outline-offset: 2px;
     }
     & + .btn {
-      margin-left: 1rem;
+      margin-inline-start: 0.75rem;
     }
     &.disabled,
     &[disabled] {
@@ -53,16 +53,16 @@ export default css`
       background-color: var(--button-active-bg);
     }
   }
-  /* neutral, with red text: unlink, clear, delete */
+  /* Adwaita's .destructive-action: unlink, clear, delete */
   .btn-destructive {
     border: 1px solid transparent;
-    background-color: var(--button-bg);
-    color: var(--error-color);
+    background-color: var(--error-bg);
+    color: #fff;
     &:hover {
-      background-color: var(--button-hover-bg);
+      background-color: color-mix(in srgb, var(--error-bg), currentColor 10%);
     }
     &:active {
-      background-color: var(--button-active-bg);
+      background-color: color-mix(in srgb, var(--error-bg), black 20%);
     }
   }
   .btn-transparent,
@@ -94,38 +94,39 @@ export default css`
       height: 1rem;
     }
   }
+  /* Adwaita's .osd.circular button, over an image */
   .btn-close {
     position: absolute;
-    top: 0.5rem;
-    right: 0.5rem;
+    top: 0.75rem;
+    inset-inline-end: 0.75rem;
     box-sizing: border-box;
-    width: 3rem;
-    height: 3rem;
+    width: 2.25rem;
+    height: 2.25rem;
     padding: 0;
+    border: 0;
     border-radius: 50%;
-    background-color: var(--background2-seethrough);
-    color: var(--primary);
+    background-color: rgb(0 0 6 / 65%);
+    color: #fff;
     display: flex;
     justify-content: center;
     align-items: center;
     cursor: pointer;
-    border: 0;
-    outline: none;
+    transition: var(--colour-transition);
     svg {
       display: block;
       flex: none;
-      width: 2rem;
-      height: 2rem;
+      width: 1rem;
+      height: 1rem;
     }
     &:hover {
-      background-color: var(--background3);
+      background-color: rgb(0 0 6 / 75%);
+    }
+    &:active {
+      background-color: rgb(0 0 6 / 85%);
     }
     &:focus-visible {
       outline: 2px solid var(--focus-ring);
       outline-offset: 2px;
-    }
-    &:active {
-      background-color: var(--background2);
     }
   }
 `;

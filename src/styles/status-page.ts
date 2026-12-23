@@ -9,7 +9,7 @@ export default css`
     justify-items: center;
     align-content: center;
     gap: 0.75rem;
-    min-height: calc(100dvh - var(--app-top, 50px) - 14rem);
+    min-height: calc(100dvh - var(--app-top, var(--headerbar-height)) - 14rem);
     padding: 2rem 0.75rem;
     text-align: center;
   }

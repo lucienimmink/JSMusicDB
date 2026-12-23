@@ -19,7 +19,7 @@ export default css`
     }
     .sidebar {
       position: fixed;
-      top: var(--app-top, 50px);
+      top: var(--app-top, var(--headerbar-height));
       bottom: 0;
       inset-inline-start: 0;
       z-index: 1;
@@ -40,7 +40,7 @@ export default css`
       width: var(--pane-width);
     }
     .split-view::before {
-      top: var(--app-top, 50px);
+      top: var(--app-top, var(--headerbar-height));
     }
     .sidebar ~ * {
       margin-inline-start: var(--pane-width);

@@ -36,15 +36,6 @@ export class AlertDialog extends AppDialog {
       dialog {
         --dialog-width: 22rem;
       }
-      /* not the whole screen on phones, as other dialogs are */
-      @media (max-width: 575.98px) {
-        dialog {
-          width: min(100% - 2rem, var(--dialog-width));
-          height: fit-content;
-          max-height: 90dvh;
-          border-radius: var(--radius-large);
-        }
-      }
       .body {
         display: grid;
         gap: 0.5rem;
