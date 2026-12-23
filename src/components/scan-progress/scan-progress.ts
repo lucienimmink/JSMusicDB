@@ -26,6 +26,13 @@ export class ScanProgress extends PopoverMenu {
   /** The popover's text below the title; by default the scan's. */
   @property()
   detail: string | undefined;
+  /** What it is at now, on a line of its own that is cut off when too long;
+   * empty keeps the line's room, undefined shows no line. */
+  @property()
+  current: string | undefined;
+  /** Where `current` is looked up; stays readable when the name is cut off. */
+  @property()
+  source: string | undefined;
   /** How long it will still take, at the pace so far; undefined until known. */
   @state()
   private remaining: number | undefined;
@@ -77,10 +84,26 @@ export class ScanProgress extends PopoverMenu {
         font-weight: 700;
       }
       .subtitle,
+      .current,
       .estimate {
         margin: 0.25rem 0 0.75rem;
         font-size: 0.875rem;
         opacity: var(--dim-opacity);
+      }
+      /* one line, whatever the name: the popover keeps its size */
+      .current {
+        display: flex;
+        min-height: 1lh;
+        margin-top: -0.5rem;
+        white-space: nowrap;
+        .name {
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .source {
+          flex: none;
+          white-space: pre;
+        }
       }
       .estimate {
         margin: 0.5rem 0 0;
@@ -171,6 +194,24 @@ export class ScanProgress extends PopoverMenu {
       ? html`<p class="estimate">${parts.join(' · ')}</p>`
       : nothing;
   }
+
+  private _renderCurrent() {
+    if (this.current === undefined) return nothing;
+    return html`<p class="current">
+      ${
+        this.current
+          ? html`<span class="name" title=${this.current}
+                >Now: ${this.current}</span
+              >${
+                this.source
+                  ? html`<span class="source"> · ${this.source}</span>`
+                  : nothing
+              }`
+          : nothing
+      }
+    </p>`;
+  }
+
   render() {
     return html`
       <button
@@ -201,6 +242,7 @@ export class ScanProgress extends PopoverMenu {
               : 'Your server is looking for new music.')
           }
         </p>
+        ${this._renderCurrent()}
         <progress
           max="100"
           value=${this.known ? (this.progress ?? 0) : nothing}

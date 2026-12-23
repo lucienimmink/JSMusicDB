@@ -69,8 +69,8 @@ export const lookupHeading = (lookup: LookupProgress | undefined): string => {
 };
 
 /** What the lookup does, for the scan popover: what it asks and what it
- * left out. The percentage is below the bar, so this text doesn't rewrap
- * as it counts up. */
+ * left out. The percentage is below the bar and the current name has its own
+ * line, so this text doesn't rewrap as it counts up. */
 export const lookupDetail = (lookup: LookupProgress | undefined): string => {
   const meanwhile = 'Your collection can be used meanwhile.';
   if (lookup?.step === 'indexing') {
@@ -80,13 +80,6 @@ export const lookupDetail = (lookup: LookupProgress | undefined): string => {
   const parts = [
     `${COUNT.format(lookup.done)} of ${COUNT.format(lookup.total)} artists and albums done, ${COUNT.format(lookup.found)} found.`,
   ];
-  if (lookup.current) {
-    parts.push(
-      lookup.source
-        ? `Now: ${lookup.current}, with ${lookup.source}.`
-        : `Now: ${lookup.current}.`,
-    );
-  }
   const left = lookup.unavailable ?? [];
   if (left.length) {
     parts.push(
@@ -414,6 +407,12 @@ export class Header extends LitElement {
       return html`<scan-progress
         .heading=${lookupHeading(this.lookup)}
         .detail=${lookupDetail(this.lookup)}
+        .current=${
+          this.lookup?.step === 'searching'
+            ? (this.lookup.current ?? '')
+            : undefined
+        }
+        .source=${this.lookup?.source}
         .progress=${known ? this.progressInt : undefined}
       ></scan-progress>`;
     }

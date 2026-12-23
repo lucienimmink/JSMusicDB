@@ -176,16 +176,31 @@ describe('<main-header>', () => {
     expect(shown.heading).toBe('Looking up MusicBrainz IDs…');
     expect(shown.detail).toBe(
       '812 of 3,260 artists and albums done, 640 found. ' +
-        'Now: Opeth – Damnation, with ListenBrainz. ' +
         'MusicBrainz is skipped until the next lookup. ' +
         'Your collection can be used meanwhile.',
     );
+    // on a line of its own, which is cut off when too long
+    const current = () => shown.shadowRoot!.querySelector('.current');
+    expect(current()!.textContent!.trim()).toBe(
+      'Now: Opeth – Damnation · ListenBrainz',
+    );
+
+    // between two names the line keeps its room
+    header._updateProgress(25, 'looking-up', {
+      step: 'searching',
+      done: 813,
+      total: 3260,
+      found: 640,
+    });
+    shown = await ring();
+    expect(current()!.textContent!.trim()).toBe('');
 
     // a server without the details: as before
     header._updateProgress(40, 'looking-up');
     shown = await ring();
     expect(shown.heading).toBe('Looking up MusicBrainz IDs…');
     expect(shown.detail).toBe('Your collection can be used meanwhile.');
+    expect(current()).toBeNull();
   });
 
   it('connects again when asked while the connection is gone', async () => {
