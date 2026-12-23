@@ -7,6 +7,8 @@ import {
   proxyImage,
   startLibraryScan,
   startMusicBrainzLookup,
+  getLookupServices,
+  setLookupServices,
   getJwt,
   getServer,
   getRefreshToken,
@@ -16,6 +18,7 @@ import {
   resetServer,
   onSessionExpired,
 } from '../api/node-mp3stream';
+import type { LookupService } from '../api/node-mp3stream';
 import { sessionService } from '../services/session-service';
 
 export const MINIMALSTREAMVERSION = '7.0.0';
@@ -76,6 +79,17 @@ export const getRescan = async (server: string, jwt: string) => {
 export const lookUpMusicBrainzIds = async (server: string) => {
   await startMusicBrainzLookup(server);
 };
+
+/** The web services the server's lookup asks; null when it cannot say. */
+export const lookupServices = async (server: string) =>
+  getLookupServices(server);
+
+/** Turns a web service of the server's lookup on or off. */
+export const turnLookupService = async (
+  server: string,
+  id: LookupService['id'],
+  enabled: boolean,
+) => setLookupServices(server, { [id]: enabled });
 
 /** The server's live updates; their code loads once they are asked for. */
 export const setupStream = async (

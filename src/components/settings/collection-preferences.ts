@@ -1,5 +1,6 @@
-import { html, LitElement } from 'lit';
+import { html, LitElement, nothing } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
+import type { LookupService } from '../../api/node-mp3stream';
 import { libraryContext } from '../../services/contexts';
 import type { ScanStatus } from '../../services/library-service';
 import { ServiceConsumer } from '../../services/service-consumer';
@@ -12,12 +13,15 @@ import {
   getRescan,
   getServer,
   lookUpMusicBrainzIds,
+  lookupServices,
+  turnLookupService,
 } from '../../utils/node-mp3stream';
 import { getLastParsed } from '../../utils/settings';
 import { formatDuration } from '../../utils/time';
 import musicdb, { lastScanned } from '../musicdb';
+import { ToastEvent } from '../toast/toast-event';
 import { announceSubpage } from './subpage-event';
-import { actionRow, group, subpageRow } from './rows';
+import { actionRow, group, subpageRow, switchRow } from './rows';
 
 const NUMBER = new Intl.NumberFormat(LOCALE);
 const SHORT_DATE = new Intl.DateTimeFormat(LOCALE, {
@@ -45,7 +49,9 @@ interface Statistics {
  * Preferences › Library › Collection: its statistics, as a row with the
  * size of the collection that opens all of them on a sub-page; Rescan,
  * which lets the server scan all music files again; and a lookup of the
- * MusicBrainz IDs artists and albums miss. Rescan is in the main menu too.
+ * MusicBrainz IDs artists and albums miss, with the web services that
+ * lookup asks, each turned on or off for the server. Rescan is in the main
+ * menu too.
  */
 @customElement('collection-preferences')
 export class CollectionPreferences extends LitElement {
@@ -54,6 +60,12 @@ export class CollectionPreferences extends LitElement {
   /** What the server's scanner does; undefined when it does nothing. */
   @state()
   private scanStatus: ScanStatus | undefined;
+  /** The web services the server's lookup asks; undefined when it cannot say. */
+  @state()
+  private services: LookupService[] | undefined;
+  /** A web service whose switch is being saved. */
+  @state()
+  private turning: LookupService['id'] | undefined;
   /** The statistics sub-page is open. */
   @state()
   private open = false;
@@ -80,6 +92,48 @@ export class CollectionPreferences extends LitElement {
   connectedCallback() {
     super.connectedCallback();
     void this.load();
+    void this.loadServices();
+  }
+
+  private async loadServices() {
+    const server = await getServer();
+    if (!server) return;
+    try {
+      this.services = (await lookupServices(server)) ?? undefined;
+    } catch (error) {
+      console.error('Unable to read the lookup services:', error);
+    }
+  }
+
+  private async turn(service: LookupService, input: HTMLInputElement) {
+    const enabled = input.checked;
+    const server = await getServer();
+    if (!server || this.turning) {
+      input.checked = !enabled;
+      return;
+    }
+    this.turning = service.id;
+    try {
+      this.services = await turnLookupService(server, service.id, enabled);
+      this.dispatchEvent(
+        new ToastEvent(
+          enabled
+            ? `${service.name} is asked for MusicBrainz IDs`
+            : `${service.name} is not asked for MusicBrainz IDs`,
+        ),
+      );
+    } catch (error) {
+      console.error('Unable to save the lookup services:', error);
+      // the switch goes back
+      input.checked = !enabled;
+      this.dispatchEvent(
+        new ToastEvent(
+          `Unable to turn ${service.name} ${enabled ? 'on' : 'off'}`,
+        ),
+      );
+    } finally {
+      this.turning = undefined;
+    }
   }
 
   private async load() {
@@ -193,8 +247,43 @@ export class CollectionPreferences extends LitElement {
     </section>`;
   }
 
+  private serviceSubtitle(service: LookupService) {
+    if (!service.available)
+      return service.id === 'listenbrainz'
+        ? 'Needs a ListenBrainz token on the server'
+        : 'Needs a Last.fm API key on the server';
+    return service.enabled ? 'Asked for missing IDs' : 'Not asked';
+  }
+
+  /** A switch for each web service the lookup asks, in its order. */
+  private renderServices() {
+    if (!this.services?.length) return nothing;
+    return group(
+      'lookup-services',
+      'Web services',
+      html`<div class="boxed-list">
+        ${this.services.map(service =>
+          switchRow({
+            name: service.id,
+            title: service.name,
+            subtitle: this.serviceSubtitle(service),
+            checked: service.enabled,
+            disabled: !service.available || !!this.turning,
+            onChange: (event: Event) =>
+              void this.turn(service, event.target as HTMLInputElement),
+          }),
+        )}
+      </div>`,
+      'Where the server looks up the MusicBrainz IDs the MusicBrainz canonical data on its disk does not have. Turn off a service that is slow: it is asked again once it is on.',
+    );
+  }
+
   render() {
     if (this.open) return this.renderStatistics();
+    return html`${this.renderCollection()}${this.renderServices()}`;
+  }
+
+  private renderCollection() {
     return group(
       'collection',
       'Collection',

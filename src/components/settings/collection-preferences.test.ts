@@ -7,7 +7,25 @@ import { LibraryService } from '../../services/library-service';
 const api = vi.hoisted(() => ({
   getRescan: vi.fn(async () => {}),
   lookUpMusicBrainzIds: vi.fn(async () => {}),
+  lookupServices: vi.fn(async (): Promise<Service[] | null> => SERVICES),
+  turnLookupService: vi.fn(
+    async (_server: string, id: string, enabled: boolean) =>
+      SERVICES.map(service =>
+        service.id === id ? { ...service, enabled } : service,
+      ),
+  ),
 }));
+type Service = {
+  id: 'listenbrainz' | 'musicbrainz' | 'lastfm';
+  name: string;
+  available: boolean;
+  enabled: boolean;
+};
+const SERVICES = vi.hoisted((): Service[] => [
+  { id: 'listenbrainz', name: 'ListenBrainz', available: true, enabled: true },
+  { id: 'musicbrainz', name: 'MusicBrainz', available: true, enabled: true },
+  { id: 'lastfm', name: 'Last.fm', available: false, enabled: true },
+]);
 vi.mock('../../utils/node-mp3stream', () => ({
   getJwt: async () => 'jwt',
   getServer: async () => 'https://music.example',
@@ -104,6 +122,57 @@ describe('<collection-preferences>', () => {
     await element.updateComplete;
     expect(button('Rescan').disabled).toBe(false);
     expect(button('Look up').disabled).toBe(false);
+  });
+
+  it('turns the web services of the lookup on and off', async () => {
+    const { element } = await mount();
+    const toggle = (id: string) =>
+      element.shadowRoot!.querySelector<HTMLInputElement>(
+        `input[role=switch][name=${id}]`,
+      )!;
+    await vi.waitFor(() => expect(toggle('musicbrainz')).toBeTruthy());
+    expect(toggle('musicbrainz').checked).toBe(true);
+    // a service without its token or key on the server cannot be turned on or off
+    expect(toggle('lastfm').disabled).toBe(true);
+    expect(element.shadowRoot!.textContent).toContain(
+      'Needs a Last.fm API key on the server',
+    );
+
+    toggle('musicbrainz').click();
+    await vi.waitFor(() =>
+      expect(api.turnLookupService).toHaveBeenCalledWith(
+        'https://music.example',
+        'musicbrainz',
+        false,
+      ),
+    );
+    await element.updateComplete;
+    expect(toggle('musicbrainz').checked).toBe(false);
+    expect(element.shadowRoot!.textContent).toContain('Not asked');
+  });
+
+  it('puts a switch back that could not be saved', async () => {
+    api.turnLookupService.mockRejectedValueOnce(new Error('offline'));
+    const { element } = await mount();
+    const toggle = () =>
+      element.shadowRoot!.querySelector<HTMLInputElement>(
+        'input[role=switch][name=listenbrainz]',
+      )!;
+    await vi.waitFor(() => expect(toggle()).toBeTruthy());
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    toggle().click();
+    await vi.waitFor(() => expect(api.turnLookupService).toHaveBeenCalled());
+    await vi.waitFor(() => expect(toggle().disabled).toBe(false));
+    expect(toggle().checked).toBe(true);
+  });
+
+  it('shows no web services for a server that cannot say', async () => {
+    api.lookupServices.mockResolvedValueOnce(null);
+    const { element } = await mount();
+    await new Promise(resolve => setTimeout(resolve));
+    await element.updateComplete;
+    expect(element.shadowRoot!.querySelector('input[role=switch]')).toBeNull();
+    expect(element.shadowRoot!.textContent).not.toContain('Web services');
   });
 
   it('knows a scan that runs when it opens', async () => {

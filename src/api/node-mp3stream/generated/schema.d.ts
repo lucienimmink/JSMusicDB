@@ -243,6 +243,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/lookup/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the web services the lookup asks
+         * @description The web services the MusicBrainz ID lookup asks, in the order it
+         *     asks them, after the MetaBrainz canonical data on the server's
+         *     disk: whether each can be asked (its token or key is set on the
+         *     server) and whether it is turned on. The server stores the choice
+         *     for the whole library, and every scan and lookup follows it,
+         *     including the scans that uploads start. New in 8.6.0.
+         */
+        get: operations["getLookupServices"];
+        /**
+         * Turn web services of the lookup on or off
+         * @description Turns each web service named on or off; one not named keeps its
+         *     choice. A service that is turned off is not asked until it is
+         *     turned on again; then it is asked about the names it was not asked
+         *     about. It takes effect at the next scan or lookup. New in 8.6.0.
+         */
+        put: operations["setLookupServices"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/progress": {
         parameters: {
             query?: never;
@@ -1201,6 +1233,47 @@ export interface components {
              *     ]
              */
             unavailable?: string[];
+        };
+        /**
+         * @description - `listenbrainz`: the ListenBrainz MBID mapper, with the server's
+         *       `LISTENBRAINZ_TOKEN`.
+         *     - `musicbrainz`: MusicBrainz search.
+         *     - `lastfm`: Last.fm, with the server's `LASTFM_API_KEY`.
+         * @enum {string}
+         */
+        LookupServiceId: "listenbrainz" | "musicbrainz" | "lastfm";
+        LookupService: {
+            id: components["schemas"]["LookupServiceId"];
+            /**
+             * @description The name to show, as `LookupProgress.source` gives it.
+             * @example ListenBrainz
+             */
+            name: string;
+            /**
+             * @description Whether it can be asked: its token or key is set on the server.
+             *     MusicBrainz needs none.
+             */
+            available: boolean;
+            /**
+             * @description Whether it is turned on. A service that is not available is not
+             *     asked either way.
+             */
+            enabled: boolean;
+        };
+        LookupServices: {
+            /** @description Every web service, in the order the lookup asks them. */
+            services: components["schemas"]["LookupService"][];
+        };
+        /**
+         * @description Whether to ask each web service named.
+         * @example {
+         *       "musicbrainz": false
+         *     }
+         */
+        LookupServiceChoices: {
+            listenbrainz?: boolean;
+            musicbrainz?: boolean;
+            lastfm?: boolean;
         };
         /** @enum {string} */
         MediaPurpose: "browser" | "renderer";
@@ -2929,6 +3002,55 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             500: components["responses"]["InternalServerError"];
+        };
+    };
+    getLookupServices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The web services. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LookupServices"];
+                };
+            };
+            401: components["responses"]["ApiUnauthorized"];
+            500: components["responses"]["ApiInternalError"];
+        };
+    };
+    setLookupServices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LookupServiceChoices"];
+            };
+        };
+        responses: {
+            /** @description The web services, as saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LookupServices"];
+                };
+            };
+            400: components["responses"]["ApiBadRequest"];
+            401: components["responses"]["ApiUnauthorized"];
+            500: components["responses"]["ApiInternalError"];
         };
     };
     getScanProgress: {

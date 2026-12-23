@@ -21,6 +21,9 @@ export type UploadCommit = components['schemas']['UploadCommit'];
 export type UploadCommitFile = components['schemas']['UploadCommitFile'];
 export type UploadProgressEvent =
   components['schemas']['UploadProgressEventData'];
+export type LookupService = components['schemas']['LookupService'];
+export type LookupServiceChoices =
+  components['schemas']['LookupServiceChoices'];
 export type NamingScheme = components['schemas']['NamingScheme'];
 export type NamingSchemeSettings =
   components['schemas']['NamingSchemeSettings'];
@@ -100,6 +103,45 @@ export const startMusicBrainzLookup = async (server: string) => {
       'Unable to start the MusicBrainz lookup',
       error,
     );
+};
+
+/** The web services the lookup asks; null for a server before 8.6.0. */
+export const getLookupServices = async (
+  server: string,
+): Promise<LookupService[] | null> => {
+  const { data, error, response } = await clientFor(server).GET(
+    '/api/lookup/services',
+  );
+  if (response.status === 404) return null;
+  if (!response.ok)
+    throw await normalizeApiError(
+      response,
+      'Unable to read the lookup services',
+      error,
+    );
+  if (!data)
+    throw await normalizeApiError(response, 'Malformed lookup services');
+  return data.services;
+};
+
+/** Turns the web services named on or off. */
+export const setLookupServices = async (
+  server: string,
+  choices: LookupServiceChoices,
+): Promise<LookupService[]> => {
+  const { data, error, response } = await clientFor(server).PUT(
+    '/api/lookup/services',
+    { body: choices },
+  );
+  if (!response.ok)
+    throw await normalizeApiError(
+      response,
+      'Unable to save the lookup services',
+      error,
+    );
+  if (!data)
+    throw await normalizeApiError(response, 'Malformed lookup services');
+  return data.services;
 };
 
 export const findCachedImage = async (server: string, mbid?: string) => {
