@@ -10,7 +10,7 @@ export interface UpdateEvents {
  */
 export class UpdateService extends TypedEventTarget<UpdateEvents> {
   private apply: (() => void) | undefined;
-  private checker: (() => Promise<void>) | undefined;
+  private checker: (() => Promise<boolean | undefined>) | undefined;
 
   get available() {
     return this.apply !== undefined;
@@ -29,13 +29,18 @@ export class UpdateService extends TypedEventTarget<UpdateEvents> {
   }
 
   /** Set once the service worker is registered; until then a check does nothing. */
-  setChecker(check: (() => Promise<void>) | undefined) {
+  setChecker(check: (() => Promise<boolean | undefined>) | undefined) {
     this.checker = check;
   }
 
-  /** Asks the server for a new version. A found update is announced as usual. */
-  async checkForUpdate() {
-    await this.checker?.();
+  /**
+   * Asks the server for a new version. A found update is announced as usual.
+   * Resolves with whether it found one; undefined when it couldn't ask, such
+   * as offline or without a service worker.
+   */
+  async checkForUpdate(): Promise<boolean | undefined> {
+    if (this.available) return true;
+    return this.checker?.();
   }
 }
 

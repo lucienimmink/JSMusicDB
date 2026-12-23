@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A tap on the version in About, or under About › Troubleshooting, checks
+  for a new version right away, and a toast says what it found. What's New, the
+  changelog, is a link in About now.
+- About › Troubleshooting says when this version was built.
+
 - Listens sent to ListenBrainz carry the MusicBrainz IDs of the album and
   its artists, when the collection has them, so ListenBrainz links each
   listen to the right release and artists instead of guessing from names.
@@ -43,6 +48,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A toast shows above an open dialog, such as Preferences or About, instead
+  of behind it.
 - When a device you choose under Play on doesn't play the music, it goes
   back to the device it played on before, and a toast says so, instead of
   stopping with an error.

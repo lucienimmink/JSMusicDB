@@ -10,6 +10,10 @@ export default defineConfig(({ mode }) => {
       : 'http://localhost:5173/';
   const scope = id;
   return {
+    // when this version was built, for Preferences › About › Troubleshooting
+    define: {
+      'import.meta.env.BUILD_TIME': JSON.stringify(new Date().toISOString()),
+    },
     server: {
       watch: {
         ignored: ['**/.screenshots-profile/**'],

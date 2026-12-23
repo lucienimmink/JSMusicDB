@@ -60,7 +60,7 @@ describe('<update-alert> update check', () => {
   it('checks for a new version each time the preferences dialog opens', async () => {
     const root = new TestRoot();
     const updates = new UpdateService();
-    const check = vi.fn(async () => {});
+    const check = vi.fn(async () => false);
     updates.setChecker(check);
     new ContextProvider(root, {
       context: updateContext,
@@ -84,5 +84,22 @@ describe('<update-alert> update check', () => {
 describe('UpdateService.checkForUpdate', () => {
   it('does nothing before the service worker is registered', async () => {
     await expect(new UpdateService().checkForUpdate()).resolves.toBeUndefined();
+  });
+
+  it('says whether the check found a new version', async () => {
+    const updates = new UpdateService();
+    updates.setChecker(async () => false);
+    await expect(updates.checkForUpdate()).resolves.toBe(false);
+    updates.setChecker(async () => true);
+    await expect(updates.checkForUpdate()).resolves.toBe(true);
+  });
+
+  it('has found one when an update already waits', async () => {
+    const updates = new UpdateService();
+    const check = vi.fn(async () => false);
+    updates.setChecker(check);
+    updates.setAvailable(() => {});
+    await expect(updates.checkForUpdate()).resolves.toBe(true);
+    expect(check).not.toHaveBeenCalled();
   });
 });

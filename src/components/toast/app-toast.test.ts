@@ -26,6 +26,16 @@ describe('<app-toast>', () => {
     document.body.replaceChildren();
   });
 
+  it('rises above an open dialog with each toast', async () => {
+    const toast = await mount();
+    const show = vi.fn();
+    Object.assign(toast, { showPopover: show, hidePopover: vi.fn() });
+    expect(toast.popover).toBe('manual');
+    window.dispatchEvent(new ToastEvent('Saved'));
+    window.dispatchEvent(new ToastEvent('Saved again'));
+    expect(show).toHaveBeenCalledTimes(2);
+  });
+
   it('shows a toast in a live region, and hides it after a while', async () => {
     const toast = await mount();
     window.dispatchEvent(new ToastEvent('Saved'));

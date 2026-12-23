@@ -27,9 +27,17 @@ export class AppToast extends LitElement {
     :host {
       position: fixed;
       z-index: 10;
-      inset-inline: 0;
-      bottom: calc(var(--app-bottom, 0px) + 0.75rem);
+      inset: auto 0 calc(var(--app-bottom, 0px) + 0.75rem);
       display: flex;
+      /* not a popover's box: it is one only to be above an open dialog */
+      width: auto;
+      height: auto;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      overflow: visible;
+      background: none;
+      color: inherit;
       justify-content: center;
       pointer-events: none;
     }
@@ -122,6 +130,8 @@ export class AppToast extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
+    // in the top layer when it shows a toast: above a dialog that is open
+    this.popover = 'manual';
     this.listeners = new AbortController();
     window.addEventListener(ToastEvent.eventName, this._show, {
       signal: this.listeners.signal,
@@ -138,6 +148,7 @@ export class AppToast extends LitElement {
     clearTimeout(this.timer);
     const { title, pending, failure, actions } = event;
     this.toast = { title, busy: !!pending, actions };
+    this._toTop();
     // a toast with a button waits for the user
     if (actions.length) return;
     if (!pending) {
@@ -155,6 +166,16 @@ export class AppToast extends LitElement {
         this._dismissLater(shown);
       });
   };
+  /** Above everything, also a dialog opened after it last showed. */
+  private _toTop() {
+    if (!this.isConnected || typeof this.showPopover !== 'function') return;
+    try {
+      if (this.matches(':popover-open')) this.hidePopover();
+      this.showPopover();
+    } catch {
+      // a browser without popovers: it stays where it is
+    }
+  }
   private _dismissLater(shown: number) {
     this.timer = setTimeout(() => {
       if (shown === this.shown) this.toast = undefined;

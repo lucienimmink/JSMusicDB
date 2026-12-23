@@ -95,11 +95,13 @@ export class PwaReloadScheduler {
   }
 }
 
+/** Whether a new version was found, now installing or waiting; undefined when it couldn't ask. */
 const checkForUpdate = async (
   swUrl: string,
   registration: ServiceWorkerRegistration,
-) => {
-  if (registration.installing || !navigator.onLine) return;
+): Promise<boolean | undefined> => {
+  if (registration.installing) return true;
+  if (!navigator.onLine) return undefined;
   // Skip the update when the server is unreachable, so an offline-ish app does
   // not throw on every check.
   try {
@@ -107,9 +109,12 @@ const checkForUpdate = async (
       cache: 'no-store',
       headers: { cache: 'no-store', 'cache-control': 'no-cache' },
     });
-    if (response.status === 200) await registration.update();
+    if (response.status !== 200) return undefined;
+    await registration.update();
+    return !!(registration.installing || registration.waiting);
   } catch {
     // Ignore network failures; the next check will try again.
+    return undefined;
   }
 };
 

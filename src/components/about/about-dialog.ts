@@ -3,7 +3,10 @@ import { customElement, state } from 'lit/decorators.js';
 import boxedList from '../../styles/boxed-list';
 import dialog from '../../styles/dialog';
 import dialogRows from '../../styles/dialog-rows';
+import { updateContext } from '../../services/contexts';
+import { ServiceConsumer } from '../../services/service-consumer';
 import { telemetry } from '../../services/telemetry';
+import { ToastEvent } from '../toast/toast-event';
 import { getServer, getVersion } from '../../utils/node-mp3stream';
 import { chevronLeftIcon } from '../icons/chevron-left';
 import { chevronRightIcon } from '../icons/chevron-right';
@@ -11,12 +14,13 @@ import { externalLinkIcon } from '../icons/external-link';
 import { AppDialog, DIALOG_ID, dialogHeader } from '../dialog/app-dialog';
 
 const REPOSITORY = 'https://github.com/lucienimmink/JSMusicDB';
+const CHANGELOG = `${REPOSITORY}/blob/main/docs/CHANGELOG.md`;
 const LINKS = [
   { title: 'Website', href: 'https://www.jsmusicdb.com' },
+  { title: "What's New", href: CHANGELOG },
   { title: 'Source Code', href: REPOSITORY },
   { title: 'Report an Issue', href: `${REPOSITORY}/issues` },
 ] as const;
-const CHANGELOG = `${REPOSITORY}/blob/main/docs/CHANGELOG.md`;
 const LICENSE = `${REPOSITORY}/blob/main/LICENSE`;
 
 const PAGES = [
@@ -25,6 +29,19 @@ const PAGES = [
   { id: 'troubleshooting', title: 'Troubleshooting' },
 ] as const;
 type SubPage = (typeof PAGES)[number];
+
+/** When this version was built, in the reader's own format. */
+const BUILT = (() => {
+  const built = new Date(import.meta.env.BUILD_TIME ?? '');
+  return Number.isNaN(built.getTime())
+    ? undefined
+    : built.toLocaleString(undefined, {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      });
+})();
+
+const CHECKING = 'Checking for a new version…';
 
 /**
  * AdwAboutDialog: the app icon, name, developer and version, links to the
@@ -41,6 +58,9 @@ export class AboutDialog extends AppDialog {
   private serverVersion: string | undefined;
   @state()
   private reportsProblems = false;
+  @state()
+  private checking = false;
+  private readonly updates = new ServiceConsumer(this, updateContext);
 
   static styles = [
     boxedList,
@@ -82,7 +102,10 @@ export class AboutDialog extends AppDialog {
       .version {
         margin-top: 0.5rem;
         padding: 0.25rem 0.75rem;
+        border: 0;
         border-radius: 9999px;
+        font: inherit;
+        cursor: pointer;
         background: var(--button-bg);
         color: var(--primary);
         font-weight: 700;
@@ -93,6 +116,9 @@ export class AboutDialog extends AppDialog {
         }
         &:active {
           background: var(--button-active-bg);
+        }
+        &:disabled {
+          cursor: progress;
         }
         &:focus-visible {
           outline: 2px solid var(--focus-ring);
@@ -127,6 +153,28 @@ export class AboutDialog extends AppDialog {
       dd {
         margin: 0;
       }
+      /* the version: a tap looks for a new one */
+      .check {
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--primary);
+        font: inherit;
+        text-decoration: underline dotted;
+        text-underline-offset: 0.2em;
+        cursor: pointer;
+        &:hover {
+          text-decoration-style: solid;
+        }
+        &:disabled {
+          cursor: progress;
+        }
+        &:focus-visible {
+          outline: 2px solid var(--focus-ring);
+          outline-offset: 2px;
+          border-radius: 0.25rem;
+        }
+      }
     `,
   ];
 
@@ -146,6 +194,26 @@ export class AboutDialog extends AppDialog {
     } catch {
       this.serverVersion = undefined;
     }
+  }
+  /**
+   * A tap on the version: the service worker looks for a new one now, and a
+   * toast says what it found, so the dialog keeps its size.
+   */
+  private _checkForUpdate() {
+    if (this.checking) return;
+    this.checking = true;
+    const result = (async () => {
+      try {
+        const found = await this.updates.value?.checkForUpdate();
+        if (found === undefined) return "Couldn't check for a new version";
+        return found
+          ? 'A new version is installing: the app updates when it may'
+          : 'This is the latest version';
+      } finally {
+        this.checking = false;
+      }
+    })();
+    this.dispatchEvent(new ToastEvent(CHECKING, { pending: result }));
   }
   private _open(page: SubPage | null) {
     const from = this.page;
@@ -178,14 +246,15 @@ export class AboutDialog extends AppDialog {
         <img src="/assets/icons/v2/android-chrome-192x192.png" alt="" />
         <h2 id="about-title">JSMusicDB</h2>
         <p>Lucien Immink</p>
-        <a
+        <button
+          type="button"
           class="version"
-          href=${CHANGELOG}
-          target="_blank"
-          rel="noopener"
-          title="What's new in version ${version}"
-          >${version}</a
+          title="Check for a new version"
+          ?disabled=${this.checking}
+          @click=${() => this._checkForUpdate()}
         >
+          ${version}
+        </button>
       </div>
       <ul class="boxed-list">
         ${LINKS.map(({ title, href }) => this._external(title, href))}
@@ -247,7 +316,21 @@ export class AboutDialog extends AppDialog {
         return html`<section class="group" aria-labelledby="versions">
           <h3 id="versions">Versions</h3>
           <dl class="boxed-list">
-            ${this._property('JSMusicDB', import.meta.env.PACKAGE_VERSION)}
+            <div class="row property">
+              <dt class="row-title">JSMusicDB</dt>
+              <dd class="row-subtitle">
+                <button
+                  type="button"
+                  class="check"
+                  title="Check for a new version"
+                  ?disabled=${this.checking}
+                  @click=${() => this._checkForUpdate()}
+                >
+                  ${import.meta.env.PACKAGE_VERSION}
+                </button>
+              </dd>
+            </div>
+            ${this._property('Built', BUILT)}
             ${this._property(
               'node-mp3stream',
               this.server ? this.serverVersion : 'Not connected',
