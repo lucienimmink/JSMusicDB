@@ -1,7 +1,7 @@
 import { html } from 'lit';
 import { customElement } from 'lit/decorators.js';
 import { authenticate, setLastFMUserName, setSk } from '../../utils/lastfm';
-import { LoginError, LoginStep, entryRow } from '../login/login-step';
+import { LoginError, LoginStep, credentialRows } from '../login/login-step';
 
 @customElement('lastfm-login')
 export class LastFmLogin extends LoginStep {
@@ -28,20 +28,7 @@ export class LastFmLogin extends LoginStep {
     await setLastFMUserName('mdb-skipped');
   }
   protected renderFields() {
-    return html`<div class="boxed-list">
-      ${entryRow({
-        id: 'username',
-        name: 'name',
-        label: 'Username',
-        autocomplete: 'username',
-      })}
-      ${entryRow({
-        id: 'password',
-        label: 'Password',
-        type: 'password',
-        autocomplete: 'current-password',
-      })}
-    </div>`;
+    return html`<div class="boxed-list">${credentialRows()}</div>`;
   }
   protected renderInfo() {
     return html`<p>

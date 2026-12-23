@@ -15,6 +15,7 @@ import { preview, SAMPLE } from '../../utils/drop/naming';
 import { metadataOf } from '../../utils/drop/upload';
 import { UploadWatch } from '../../utils/drop/upload-watch';
 import { getServer } from '../../utils/node-mp3stream';
+import { entryRow } from '../entry-row/entry-row';
 import { checkIcon } from '../icons/check';
 import { confirmAction } from '../dialog/alert-dialog';
 import { isLocalTrack, type LocalTrack } from '../musicdb/local';
@@ -306,42 +307,33 @@ export class NamingSchemePreferences extends LitElement {
   }
 
   private renderEntry(pattern: Pattern, title: string) {
-    return html`<div class="entry-row">
-        <input
-          id=${pattern}
-          name=${pattern}
-          type="text"
-          placeholder=" "
-          spellcheck="false"
-          autocomplete="off"
-          aria-describedby="${pattern}-preview"
-          aria-invalid=${this.problems(pattern).length ? 'true' : 'false'}
-          .value=${this.draft?.[pattern] ?? ''}
-          @input=${(event: Event) =>
-            this.edit({
-              [pattern]: (event.target as HTMLInputElement).value,
-            })}
-          @keydown=${(event: KeyboardEvent) => {
-            if (event.key === 'Enter') this.apply(pattern);
-          }}
-        />
-        <label for=${pattern}>${title}</label>
-        ${
-          this.changed(pattern)
-            ? html`<button
-                type="button"
-                class="btn btn-primary apply"
-                aria-label="Apply ${title}"
-                title="Apply"
-                ?disabled=${this.problems(pattern).length > 0 || this.saving}
-                @click=${() => this.apply(pattern)}
-              >
-                ${checkIcon}
-              </button>`
-            : nothing
-        }
-      </div>
-      ${this.renderPreview(pattern)}`;
+    return html`${entryRow({
+      id: pattern,
+      label: title,
+      value: this.draft?.[pattern] ?? '',
+      describedby: `${pattern}-preview`,
+      invalid: this.problems(pattern).length > 0,
+      onInput: event =>
+        this.edit({
+          [pattern]: (event.target as HTMLInputElement).value,
+        }),
+      onKeydown: event => {
+        if (event.key === 'Enter') this.apply(pattern);
+      },
+      suffix: this.changed(pattern)
+        ? html`<button
+            type="button"
+            class="btn btn-primary apply"
+            aria-label="Apply ${title}"
+            title="Apply"
+            ?disabled=${this.problems(pattern).length > 0 || this.saving}
+            @click=${() => this.apply(pattern)}
+          >
+            ${checkIcon}
+          </button>`
+        : nothing,
+    })}
+    ${this.renderPreview(pattern)}`;
   }
 
   render() {

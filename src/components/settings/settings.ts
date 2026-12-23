@@ -47,14 +47,8 @@ import { playIcon } from '../icons/play';
 import { pluginIcon } from '../icons/plugin';
 import { AppDialog, DIALOG_ID, dialogHeader } from '../dialog/app-dialog';
 import '../alerts/update-alert';
-import {
-  actionRow,
-  choiceRow,
-  entryRow,
-  group,
-  numberRow,
-  switchRow,
-} from './rows';
+import { entryRow } from '../entry-row/entry-row';
+import { actionRow, choiceRow, group, numberRow, switchRow } from './rows';
 
 /** The visualizers by key, with their plugin's name when a title is not
  * theirs alone. */
@@ -323,8 +317,8 @@ export class PreferencesDialog extends AppDialog {
     maxLength?: number,
   ) {
     return entryRow({
-      name: setting,
-      title,
+      id: setting,
+      label: title,
       type,
       ...(maxLength !== undefined && { maxLength }),
       value: this.settings?.[setting] || '',

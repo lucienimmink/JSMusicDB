@@ -1,6 +1,5 @@
 import { LitElement, html, nothing, type TemplateResult } from 'lit';
 import { property, state } from 'lit/decorators.js';
-import { ifDefined } from 'lit/directives/if-defined.js';
 import { sessionContext } from '../../services/contexts';
 import { ServiceConsumer } from '../../services/service-consumer';
 import type { Account } from '../../services/session-service';
@@ -12,6 +11,7 @@ import dialog from '../../styles/dialog';
 import forms from '../../styles/forms';
 import login from '../../styles/login';
 import { DIALOG_ID, dialogHeader } from '../dialog/app-dialog';
+import { entryRow, type EntryRowOptions } from '../entry-row/entry-row';
 import { infoIcon } from '../icons/info';
 
 /** An error whose message is shown to the user as it is. */
@@ -20,43 +20,24 @@ export class LoginError extends Error {}
 /** Saves what a step checked; run only when the step is not a preview. */
 export type SaveLogin = () => Promise<unknown>;
 
-type EntryRow = {
-  id: string;
-  label: string;
-  type?: 'text' | 'password';
-  name?: string;
-  autocomplete?: string;
-  inputmode?: 'url';
-  describedby?: string;
-  value?: string;
-};
+/** A field of a sign-in step: each must be filled in. */
+export const loginRow = (options: EntryRowOptions) =>
+  entryRow({ required: true, ...options });
 
-/* AdwEntryRow / AdwPasswordEntryRow */
-export const entryRow = ({
-  id,
-  label,
-  type = 'text',
-  name = id,
-  autocomplete,
-  inputmode,
-  describedby,
-  value,
-}: EntryRow) =>
-  html`<div class="entry-row">
-    <input
-      type=${type}
-      placeholder=" "
-      required
-      id=${id}
-      name=${name}
-      autocomplete=${ifDefined(autocomplete)}
-      inputmode=${ifDefined(inputmode)}
-      spellcheck="false"
-      aria-describedby=${ifDefined(describedby)}
-      .value=${value ?? ''}
-    />
-    <label for=${id}>${label}</label>
-  </div>`;
+/** The username and password of an account, for the browser to fill in. */
+export const credentialRows = () =>
+  html`${loginRow({
+    id: 'username',
+    name: 'name',
+    label: 'Username',
+    autocomplete: 'username',
+  })}
+  ${loginRow({
+    id: 'password',
+    label: 'Password',
+    type: 'password',
+    autocomplete: 'current-password',
+  })}`;
 
 /**
  * One step of the sign-in flow: node-mp3stream, Last.fm or ListenBrainz.

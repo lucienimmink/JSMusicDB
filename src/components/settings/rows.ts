@@ -112,30 +112,6 @@ export const numberRow = (options: {
     />
   </label>`;
 
-/** AdwEntryRow / AdwPasswordEntryRow: its title floats above what is typed. */
-export const entryRow = (options: {
-  name: string;
-  title: string;
-  type: 'text' | 'url' | 'password';
-  value: string;
-  maxLength?: number;
-  onChange: Change;
-}) =>
-  html`<div class="entry-row">
-    <input
-      id=${options.name}
-      name=${options.name}
-      type=${options.type}
-      placeholder=" "
-      maxlength=${ifDefined(options.maxLength)}
-      spellcheck="false"
-      autocomplete="off"
-      .value=${options.value}
-      @change=${options.onChange}
-    />
-    <label for=${options.name}>${options.title}</label>
-  </div>`;
-
 /**
  * AdwPreferencesGroup: rows under a title and description. A group that
  * only repeats its page's title has none.

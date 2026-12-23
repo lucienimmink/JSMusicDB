@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sessionContext } from '../../services/contexts';
 import { SessionService } from '../../services/session-service';
 import { CLOSE_LOGIN_PREVIEW } from '../../utils/login-preview';
-import { LoginError, LoginStep, entryRow } from './login-step';
+import { LoginError, LoginStep, loginRow } from './login-step';
 
 const calls: string[] = [];
 let outcome: 'ok' | 'rejected' | 'broken' = 'ok';
@@ -27,7 +27,7 @@ class TestLoginStep extends LoginStep {
     calls.push('skip');
   }
   protected renderFields() {
-    return entryRow({ id: 'token', label: 'Token', value: 'abc' });
+    return loginRow({ id: 'token', label: 'Token', value: 'abc' });
   }
   protected renderInfo() {
     return html`<p>Info</p>`;

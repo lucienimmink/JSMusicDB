@@ -5,7 +5,7 @@ import {
   linkListenBrainz,
   skipListenBrainz,
 } from '../../utils/listenbrainz-session';
-import { LoginError, LoginStep, entryRow } from '../login/login-step';
+import { LoginError, LoginStep, loginRow } from '../login/login-step';
 
 const SETTINGS_URL = 'https://listenbrainz.org/settings/';
 
@@ -37,7 +37,7 @@ export class ListenBrainzLogin extends LoginStep {
   }
   protected renderFields() {
     return html`<div class="boxed-list">
-        ${entryRow({
+        ${loginRow({
           id: 'token',
           label: 'User token',
           type: 'password',

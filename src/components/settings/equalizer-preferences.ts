@@ -45,6 +45,7 @@ import {
 import './eq-preset-menu';
 import type { PresetActionEvent } from './eq-preset-menu';
 import { announceSubpage } from './subpage-event';
+import { entryRow } from '../entry-row/entry-row';
 import { group, numberRow, subpageRow, switchRow } from './rows';
 
 const TYPE_LABELS: Record<BandType, string> = {
@@ -634,20 +635,14 @@ export class EqualizerPreferences extends LitElement {
         ${
           flat
             ? nothing
-            : html`<div class="entry-row">
-                <input
-                  id="preset-name"
-                  type="text"
-                  placeholder=" "
-                  maxlength="100"
-                  spellcheck="false"
-                  autocomplete="off"
-                  required
-                  .value=${preset.name}
-                  @change=${this.rename}
-                />
-                <label for="preset-name">Name</label>
-              </div>`
+            : entryRow({
+                id: 'preset-name',
+                label: 'Name',
+                maxLength: 100,
+                required: true,
+                value: preset.name,
+                onChange: this.rename,
+              })
         }
       </div>
       ${

@@ -24,7 +24,8 @@ import { pluginIcon } from '../icons/plugin';
 import { ToastEvent } from '../toast/toast-event';
 import { confirmAction } from '../dialog/alert-dialog';
 import type { SettingValue } from '../../plugins/api.js';
-import { entryRow, numberRow, rowText, switchRow } from './rows';
+import { entryRow } from '../entry-row/entry-row';
+import { numberRow, rowText, switchRow } from './rows';
 
 const STATUS: Record<PluginStatus, string> = {
   off: 'Turned off on the server',
@@ -267,9 +268,8 @@ export class PluginsPreferences extends LitElement {
         </label>`;
       case 'text':
         return entryRow({
-          name,
-          title: setting.title,
-          type: 'text',
+          id: name,
+          label: setting.title,
           maxLength: setting.maxLength ?? 1000,
           value: String(value ?? ''),
           onChange: change,

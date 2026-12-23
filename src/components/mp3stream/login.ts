@@ -8,7 +8,12 @@ import {
   setAuthenticationTokens,
   setServer,
 } from '../../utils/node-mp3stream';
-import { LoginError, LoginStep, entryRow } from '../login/login-step';
+import {
+  LoginError,
+  LoginStep,
+  credentialRows,
+  loginRow,
+} from '../login/login-step';
 
 const GET_STARTED_URL = 'https://www.arielext.org/';
 
@@ -80,19 +85,8 @@ export class Mp3streamLogin extends LoginStep {
   }
   protected renderFields() {
     return html`<div class="boxed-list">
-        ${entryRow({
-          id: 'username',
-          name: 'name',
-          label: 'Username',
-          autocomplete: 'username',
-        })}
-        ${entryRow({
-          id: 'password',
-          label: 'Password',
-          type: 'password',
-          autocomplete: 'current-password',
-        })}
-        ${entryRow({
+        ${credentialRows()}
+        ${loginRow({
           id: 'server',
           label: 'Server',
           autocomplete: 'url',
