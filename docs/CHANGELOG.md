@@ -41,6 +41,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that plays on it. A device that drops off the network leaves the list
   within 90 seconds.
 
+### Fixed
+
+- When a device you choose under Play on doesn't play the music, it goes
+  back to the device it played on before, and a toast says so, instead of
+  stopping with an error.
+- The JSMusicDB Cast receiver plays with its debug overlay on: the level
+  meter no longer stops music that comes over http (error 905).
+
 ## [5.0.1] - 2026-12-22
 
 ### Added

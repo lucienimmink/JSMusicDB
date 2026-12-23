@@ -38,8 +38,15 @@ declare namespace cast.framework {
     };
     customData?: unknown;
   }
+  interface LoadRequestData {
+    media: { contentId?: string; contentUrl?: string };
+  }
   interface PlayerManager {
     setMediaElement(element: HTMLMediaElement): void;
+    setMessageInterceptor(
+      type: string,
+      interceptor: (request: LoadRequestData) => LoadRequestData,
+    ): void;
     getMediaInformation(): MediaInformation | null;
     getPlayerState(): string;
     addEventListener(
@@ -49,6 +56,9 @@ declare namespace cast.framework {
   }
   namespace events {
     const EventType: Record<string, string>;
+  }
+  namespace messages {
+    const MessageType: { LOAD: string };
   }
   namespace system {
     const MessageType: { JSON: string };
@@ -219,9 +229,16 @@ player.addEventListener(EventType.ERROR, event => {
 audio.addEventListener('timeupdate', showTime);
 audio.addEventListener('durationchange', showTime);
 
-/** For ReplayGain later: does Web Audio hear the music? */
+/**
+ * For ReplayGain later: does Web Audio hear the music? Only for music over
+ * https: Web Audio hears a file from another site only in CORS mode, and
+ * in CORS mode the device refuses http music on this https page (error 905),
+ * where it plays it as plain media. Once on, the audio stays in CORS mode.
+ */
+let metering = false;
 const meter = () => {
-  // only with debug on: CORS mode could stop a file from playing at all
+  if (metering) return;
+  metering = true;
   audio.crossOrigin = 'anonymous';
   const audioContext = new AudioContext();
   const analyser = audioContext.createAnalyser();
@@ -237,14 +254,25 @@ const meter = () => {
     requestAnimationFrame(read);
   };
   read();
-  log('Level meter on: applies from the next track');
+  log('Level meter on');
 };
 
 const showDebug = () => {
   if (!debug.hidden) return;
   debug.hidden = false;
-  meter();
+  log('Debug on');
 };
+
+player.setMessageInterceptor(
+  cast.framework.messages.MessageType.LOAD,
+  request => {
+    if (debug.hidden) return request;
+    const url = request.media.contentUrl ?? request.media.contentId ?? '';
+    if (url.startsWith('https:')) meter();
+    else if (!metering) log('Level meter off: the music comes over http');
+    return request;
+  },
+);
 
 context.addCustomMessageListener(NAMESPACE, ({ data }) => {
   if (!isRecord(data)) return;

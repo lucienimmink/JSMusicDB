@@ -284,4 +284,37 @@ describe('lit-player, playing on another JSMusicDB app', () => {
     ]);
     expect(player.hasErrorWhilePlaying).toBe(false);
   });
+
+  it('goes back to the device it played on when the one chosen fails to play', async () => {
+    const { player, select, toasts } = onDesktop();
+    player.switching = {
+      from: { id: 'dlna:uuid:tv', name: 'Living room TV' },
+      wasPlaying: true,
+    };
+    player._handlePlaybackError(new Error('Playback target did not respond.'));
+    await vi.waitFor(() => expect(select).toHaveBeenCalledWith('dlna:uuid:tv'));
+    expect(player.isPlaying).toBe(true);
+    expect(player.hasErrorWhilePlaying).toBe(false);
+    expect(toasts).toEqual([
+      "Desktop didn't play the music: back to Living room TV",
+    ]);
+  });
+
+  it('goes back to this device when it played here before', async () => {
+    const { player, select, toasts } = onDesktop();
+    player.switching = { from: undefined, wasPlaying: false };
+    player._handlePlaybackError(new Error('Playback target did not respond.'));
+    await vi.waitFor(() => expect(select).toHaveBeenCalledWith(undefined));
+    expect(toasts).toEqual([
+      "Desktop didn't play the music: back to this device",
+    ]);
+  });
+
+  it('shows the error when a track fails later on', () => {
+    const { player, select, toasts } = onDesktop();
+    player._handlePlaybackError(new Error('The track could not play.'));
+    expect(player.hasErrorWhilePlaying).toBe(true);
+    expect(select).not.toHaveBeenCalled();
+    expect(toasts).toEqual([]);
+  });
 });

@@ -179,6 +179,9 @@ export class Album extends LitElement {
     { resolve: () => void; reject: (error: Error) => void } | undefined;
   /** A track played from another device ended: it waits for the next one. */
   private remoteEnded = false;
+  /** Switching to a device: where the music played before, to go back if it fails. */
+  private switching:
+    { from: PlaybackTarget | undefined; wasPlaying: boolean } | undefined;
   /** Taking over the music from another device, until it is this one's own. */
   private takingOver: Promise<void> = Promise.resolve();
   /**
@@ -457,7 +460,27 @@ export class Album extends LitElement {
     if (previous !== this.localOutput) previous.detach();
     const track = this.track;
     if (!track) return;
-    await this._play(position, track, { paused: !wasPlaying });
+    this.switching = target && { from: remote?.target, wasPlaying };
+    try {
+      await this._play(position, track, { paused: !wasPlaying });
+    } finally {
+      this.switching = undefined;
+    }
+  }
+  /** The device chosen didn't play: the music goes back to where it played. */
+  private async _switchBack(
+    failed: PlaybackTarget,
+    { from, wasPlaying }: NonNullable<typeof this.switching>,
+  ) {
+    this.hasErrorWhilePlaying = false;
+    this.playback.value?.setError(false);
+    this.isPlaying = wasPlaying;
+    this.dispatchEvent(
+      new ToastEvent(
+        `${failed.name} didn't play the music: back to ${from?.name ?? 'this device'}`,
+      ),
+    );
+    await this.targets.value?.select(from?.id);
   }
   private _useOutput(target: PlaybackTarget | undefined) {
     const targets = this.targets.value;
@@ -887,6 +910,13 @@ export class Album extends LitElement {
           `Click in JSMusicDB on ${this.output.target.name} once to allow sound there`,
         ),
       );
+      return;
+    }
+    // just switched to it: back to where the music played
+    const { switching } = this;
+    if (this.output instanceof RemoteOutput && switching) {
+      this.switching = undefined;
+      void this._switchBack(this.output.target, switching);
       return;
     }
     this.hasErrorWhilePlaying = true;
