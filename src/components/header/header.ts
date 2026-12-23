@@ -25,7 +25,11 @@ import '../main-menu/main-menu';
 import '../view-switcher/view-switcher';
 import { initScanPreview, type ScanPreview } from '../../utils/scan-preview';
 import musicdb from '../musicdb';
-import type { NodeMp3StreamEventSource } from '../../api/node-mp3stream/events';
+import type {
+  LookupProgress,
+  NodeMp3StreamEventSource,
+} from '../../api/node-mp3stream/events';
+import { LOCALE } from '../../utils/date';
 import './../app-link/app-link';
 import type { Album, Artist } from '../musicdb';
 import { albumArtistName, artistName } from '../../utils/album-info';
@@ -54,6 +58,50 @@ const PAGE_TITLES: [RegExp, string][] = [
   [/^\/playing/, 'Now playing'],
   [/^\/plugins\/?$/, 'Plugins'],
 ];
+
+const COUNT = new Intl.NumberFormat(LOCALE);
+
+/** The scan popover's title while the server looks up MusicBrainz IDs. */
+export const lookupHeading = (lookup: LookupProgress | undefined): string => {
+  if (lookup?.step === 'indexing') return 'Indexing the MusicBrainz data…';
+  if (lookup?.step === 'reading') return 'Reading the MusicBrainz data…';
+  return 'Looking up MusicBrainz IDs…';
+};
+
+/** What the lookup does, for the scan popover: how far it is, what it asks
+ * and what it left out. */
+export const lookupDetail = (
+  lookup: LookupProgress | undefined,
+  percent: number | undefined,
+): string => {
+  const meanwhile = 'Your collection can be used meanwhile.';
+  const done = percent === undefined ? '' : `${percent}% `;
+  if (!lookup) return `${done ? `${done}done. ` : ''}${meanwhile}`;
+  if (lookup.step === 'indexing') {
+    return `${done ? `${done}read. ` : ''}This happens once for each new dump, and makes the next lookups fast. ${meanwhile}`;
+  }
+  if (lookup.step === 'reading') {
+    return `${done ? `${done}read. ` : ''}${meanwhile}`;
+  }
+  const parts = [
+    `${COUNT.format(lookup.done)} of ${COUNT.format(lookup.total)} artists and albums done, ${COUNT.format(lookup.found)} found.`,
+  ];
+  if (lookup.current) {
+    parts.push(
+      lookup.source
+        ? `Now: ${lookup.current}, with ${lookup.source}.`
+        : `Now: ${lookup.current}.`,
+    );
+  }
+  const left = lookup.unavailable ?? [];
+  if (left.length) {
+    parts.push(
+      `${new Intl.ListFormat(LOCALE).format(left)} ${left.length === 1 ? 'is' : 'are'} skipped until the next lookup.`,
+    );
+  }
+  parts.push(meanwhile);
+  return parts.join(' ');
+};
 
 @customElement('main-header')
 export class Header extends LitElement {
@@ -107,6 +155,9 @@ export class Header extends LitElement {
   /** What the scanner does while `isReloading`. */
   @state()
   scanStatus: ScanStatus = 'scanning';
+  /** What the MusicBrainz ID lookup does, when the server says. */
+  @state()
+  lookup: LookupProgress | undefined;
   @state()
   dynamicTitle = '';
   @state()
@@ -255,7 +306,11 @@ export class Header extends LitElement {
       try {
         const scanEvent = parseLibraryScanProgressEvent(event);
         if (scanEvent) {
-          this._updateProgress(scanEvent.progress, scanEvent.status);
+          this._updateProgress(
+            scanEvent.progress,
+            scanEvent.status,
+            scanEvent.lookup,
+          );
         }
         // the event names the plugin; the list says what changed
         if (parsePluginsChangedEvent(event)) void this.plugins.value?.refresh();
@@ -281,7 +336,12 @@ export class Header extends LitElement {
       this.receiver.value?.streamClosed();
     };
   }
-  _updateProgress = (progress: string | number | undefined, status: string) => {
+  _updateProgress = (
+    progress: string | number | undefined,
+    status: string,
+    lookup?: LookupProgress,
+  ) => {
+    this.lookup = status === 'looking-up' ? lookup : undefined;
     if (status !== 'ready' && status !== 'error') {
       this.isReloading = true;
       this.scanStatus = status === 'looking-up' ? 'looking-up' : 'scanning';
@@ -343,8 +403,8 @@ export class Header extends LitElement {
     const known = this.progress.endsWith('%');
     if (this.scanStatus === 'looking-up') {
       return html`<scan-progress
-        heading="Looking up MusicBrainz IDs…"
-        .detail=${`${known ? `${this.progressInt}% done. ` : ''}Your collection can be used meanwhile.`}
+        .heading=${lookupHeading(this.lookup)}
+        .detail=${lookupDetail(this.lookup, known ? this.progressInt : undefined)}
         .progress=${known ? this.progressInt : undefined}
       ></scan-progress>`;
     }

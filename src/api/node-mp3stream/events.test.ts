@@ -62,6 +62,49 @@ describe('SSE parsing', () => {
     });
   });
 
+  it('reads what the lookup does, and a percentage with decimals', () => {
+    const lookup = {
+      step: 'searching',
+      done: 812,
+      total: 3260,
+      found: 640,
+      source: 'ListenBrainz',
+      current: 'Opeth – Damnation',
+      unavailable: ['MusicBrainz'],
+    };
+    const event = new MessageEvent('library.scan-progress', {
+      data: JSON.stringify({
+        eventId: '25',
+        timestamp: '2026-12-01T10:06:00.000Z',
+        data: { progress: 24.91, status: 'looking-up', lookup },
+      }),
+    });
+
+    expect(parseLibraryScanProgressEvent(event)).toEqual({
+      progress: 24.91,
+      status: 'looking-up',
+      lookup,
+    });
+  });
+
+  it('refuses lookup details it does not know', () => {
+    const event = new MessageEvent('library.scan-progress', {
+      data: JSON.stringify({
+        eventId: '26',
+        timestamp: '2026-12-01T10:07:00.000Z',
+        data: {
+          progress: 10,
+          status: 'looking-up',
+          lookup: { step: 'guessing', done: 1, total: 2, found: 0 },
+        },
+      }),
+    });
+
+    expect(() => parseLibraryScanProgressEvent(event)).toThrow(
+      'Malformed library scan progress event',
+    );
+  });
+
   it('ignores other named SSE events', () => {
     const event = new MessageEvent('playback.state', {
       data: JSON.stringify({ data: { transport: 'playing' } }),

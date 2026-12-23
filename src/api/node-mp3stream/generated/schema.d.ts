@@ -233,7 +233,8 @@ export interface paths {
          *     waiting, isn't started again (still `202`).
          *
          *     Progress is reported through `/progress` and through the
-         *     `library.scan-progress` SSE event, with status `looking-up`.
+         *     `library.scan-progress` SSE event, with status `looking-up` and,
+         *     since 8.5.0, what the lookup does in `lookup`.
          */
         post: operations["startMusicBrainzLookup"];
         delete?: never;
@@ -1138,9 +1139,12 @@ export interface components {
         ScanProgress: {
             /**
              * @description The percentage of the current phase, as the scanner wrote it
-             *     (a string such as `"42"` or `"42.50"`) or as a number.
+             *     (a string such as `"42"` or `"42.50"`) or as a number. While
+             *     looking up, the percentage of the lookup's current step (see
+             *     `lookup.step`): it starts from 0 again at each step.
              */
             progress?: string | number;
+            lookup?: components["schemas"]["LookupProgress"];
             /**
              * @description - `ready`: no scanner runs; the collection is complete.
              *     - `scanning`: the scanner reads the music folder, or a scan
@@ -1154,6 +1158,49 @@ export interface components {
              * @enum {string}
              */
             status: "ready" | "scanning" | "looking-up" | "error";
+        };
+        /**
+         * @description What the MusicBrainz ID lookup does, with status `looking-up`
+         *     while the scanner reports it. Left out before the lookup starts
+         *     and once it ends. New in 8.5.0.
+         */
+        LookupProgress: {
+            /**
+             * @description - `indexing`: the scanner indexes the MetaBrainz canonical
+             *       data, once for each dump; `progress` is how much of it is
+             *       read.
+             *     - `reading`: the scanner reads the canonical data whole, as
+             *       it cannot index it; `progress` is how much of it is read.
+             *     - `searching`: the scanner looks up each artist and album;
+             *       `progress` is how many are done.
+             * @enum {string}
+             */
+            step: "indexing" | "reading" | "searching";
+            /**
+             * @description What IDs are looked up with now, such as `canonical data`,
+             *     `ListenBrainz`, `MusicBrainz` or `Last.fm`.
+             * @example ListenBrainz
+             */
+            source?: string;
+            /** @description Artists and albums looked up so far. */
+            done: number;
+            /** @description Artists and albums without an ID, to look up. */
+            total: number;
+            /** @description IDs found so far. */
+            found: number;
+            /**
+             * @description The artist, or the album as `artist – album`, looked up now.
+             * @example Opeth – Damnation
+             */
+            current?: string;
+            /**
+             * @description Web services that are left out until the next lookup: busy,
+             *     unreachable, or refusing their token or key.
+             * @example [
+             *       "MusicBrainz"
+             *     ]
+             */
+            unavailable?: string[];
         };
         /** @enum {string} */
         MediaPurpose: "browser" | "renderer";

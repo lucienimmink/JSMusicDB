@@ -35,20 +35,42 @@ export const parseLibraryScanProgressEvent = (
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
+export type LookupProgress = components['schemas']['LookupProgress'];
+
+const isCount = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 0;
+
+/** What the MusicBrainz ID lookup does, as node-mp3stream 8.5 sends it. */
+const isLookupProgress = (value: unknown): value is LookupProgress =>
+  isRecord(value) &&
+  (value.step === 'indexing' ||
+    value.step === 'reading' ||
+    value.step === 'searching') &&
+  isCount(value.done) &&
+  isCount(value.total) &&
+  isCount(value.found) &&
+  (value.source === undefined || typeof value.source === 'string') &&
+  (value.current === undefined || typeof value.current === 'string') &&
+  (value.unavailable === undefined ||
+    (Array.isArray(value.unavailable) &&
+      value.unavailable.every(entry => typeof entry === 'string')));
+
 const isLibraryScanEventData = (
   value: unknown,
 ): value is LibraryScanEventData =>
   isRecord(value) &&
   (value.progress === undefined ||
     typeof value.progress === 'string' ||
+    // the scanner writes two decimals when the whole percentage stays
     (typeof value.progress === 'number' &&
-      Number.isInteger(value.progress) &&
+      Number.isFinite(value.progress) &&
       value.progress >= 0 &&
       value.progress <= 100)) &&
   (value.status === 'ready' ||
     value.status === 'scanning' ||
     value.status === 'looking-up' ||
-    value.status === 'error');
+    value.status === 'error') &&
+  (value.lookup === undefined || isLookupProgress(value.lookup));
 
 export type PluginsChangedEventData =
   components['schemas']['PluginsChangedEventData'];

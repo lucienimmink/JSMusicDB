@@ -127,6 +127,61 @@ describe('<main-header>', () => {
     expect(root.querySelector('scan-progress')).toBeNull();
   });
 
+  it('tells what the lookup does', async () => {
+    const { header } = await mount('/');
+    const root = header.shadowRoot!;
+    const ring = async () => {
+      await header.updateComplete;
+      await vi.waitFor(() =>
+        expect(customElements.get('scan-progress')).toBeDefined(),
+      );
+      const element = root.querySelector('scan-progress') as HTMLElement & {
+        heading: string;
+        detail?: string;
+        updateComplete: Promise<boolean>;
+      };
+      await element.updateComplete;
+      return element;
+    };
+    header._updateProgress(37, 'looking-up', {
+      step: 'indexing',
+      done: 0,
+      total: 3260,
+      found: 0,
+      source: 'canonical data',
+    });
+    let shown = await ring();
+    expect(shown.heading).toBe('Indexing the MusicBrainz data…');
+    expect(shown.detail).toContain('37% read.');
+    expect(shown.detail).toContain('once for each new dump');
+
+    header._updateProgress(24.91, 'looking-up', {
+      step: 'searching',
+      done: 812,
+      total: 3260,
+      found: 640,
+      source: 'ListenBrainz',
+      current: 'Opeth – Damnation',
+      unavailable: ['MusicBrainz'],
+    });
+    shown = await ring();
+    expect(shown.heading).toBe('Looking up MusicBrainz IDs…');
+    expect(shown.detail).toBe(
+      '812 of 3,260 artists and albums done, 640 found. ' +
+        'Now: Opeth – Damnation, with ListenBrainz. ' +
+        'MusicBrainz is skipped until the next lookup. ' +
+        'Your collection can be used meanwhile.',
+    );
+
+    // a server without the details: as before
+    header._updateProgress(40, 'looking-up');
+    shown = await ring();
+    expect(shown.heading).toBe('Looking up MusicBrainz IDs…');
+    expect(shown.detail).toBe(
+      '40% done. Your collection can be used meanwhile.',
+    );
+  });
+
   it('has a search button that toggles the search bar and shows its state', async () => {
     const { header, navigation } = await mount();
     const button = header.shadowRoot!.querySelector<HTMLButtonElement>(
