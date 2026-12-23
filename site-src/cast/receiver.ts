@@ -23,6 +23,12 @@ declare namespace cast.framework {
       listener: (event: { data: unknown }) => void,
     ): void;
     start(options?: CastReceiverOptions): void;
+    setLoggerLevel(level: number): void;
+    sendCustomMessage(
+      namespace: string,
+      senderId: string | undefined,
+      data: unknown,
+    ): void;
   }
   class CastReceiverOptions {
     customNamespaces?: Record<string, string>;
@@ -39,7 +45,7 @@ declare namespace cast.framework {
     customData?: unknown;
   }
   interface LoadRequestData {
-    media: { contentId?: string; contentUrl?: string };
+    media: { contentId?: string; contentUrl?: string; contentType?: string };
   }
   interface PlayerManager {
     setMediaElement(element: HTMLMediaElement): void;
@@ -51,7 +57,12 @@ declare namespace cast.framework {
     getPlayerState(): string;
     addEventListener(
       type: string | string[],
-      listener: (event: { type: string; detailedErrorCode?: number }) => void,
+      listener: (event: {
+        type: string;
+        detailedErrorCode?: number;
+        reason?: string;
+        error?: unknown;
+      }) => void,
     ): void;
   }
   namespace events {
@@ -63,6 +74,7 @@ declare namespace cast.framework {
   namespace system {
     const MessageType: { JSON: string };
   }
+  const LoggerLevel: { DEBUG: number; INFO: number };
 }
 /* eslint-enable @typescript-eslint/no-namespace */
 
@@ -88,6 +100,9 @@ const $ = <T extends Element>(selector: string) => {
 };
 
 const audio = document.createElement('audio');
+// on the page: Cast's player on a Google TV refuses one that isn't (error 905)
+audio.hidden = true;
+document.body.append(audio);
 const art = $<HTMLImageElement>('.art img');
 const title = $('.title');
 const artist = $('.artist');
@@ -122,12 +137,25 @@ const time = (seconds: number) => {
     : `${minutes}:${rest}`;
 };
 
+let sending = false;
 const log = (line: string) => {
   const item = document.createElement('li');
   item.textContent = `${new Date().toLocaleTimeString()} ${line}`;
+  // and to whoever cast to it, to read the log away from the TV; not what
+  // Cast logs about sending it, or each line would log another
+  if (!sending) {
+    sending = true;
+    try {
+      context.sendCustomMessage(NAMESPACE, undefined, { type: 'log', line });
+    } catch {
+      // not started yet, or no sender connected
+    } finally {
+      sending = false;
+    }
+  }
   const list = debug.querySelector('ol');
   list?.prepend(item);
-  while (list && list.children.length > 8) list.lastElementChild?.remove();
+  while (list && list.children.length > 24) list.lastElementChild?.remove();
 };
 
 const showNext = (track: NextTrack | undefined) => {
@@ -223,8 +251,33 @@ player.addEventListener(
       state ?? (player.getMediaInformation() ? 'paused' : 'idle');
   },
 );
+/** What Cast says about an error, such as a player's error code. */
+const detail = (error: unknown) => {
+  if (error === undefined || error === null) return '';
+  if (typeof error === 'string') return error;
+  if (error instanceof Error) return error.message;
+  try {
+    return JSON.stringify(error).slice(0, 200);
+  } catch {
+    return String(error);
+  }
+};
 player.addEventListener(EventType.ERROR, event => {
-  log(`Error ${event.detailedErrorCode ?? ''}`.trim());
+  log(
+    [
+      `Error ${event.detailedErrorCode ?? ''}`.trim(),
+      event.reason,
+      detail(event.error),
+    ]
+      .filter(Boolean)
+      .join(': '),
+  );
+});
+// why the audio element refused it, such as an address it may not fetch
+audio.addEventListener('error', () => {
+  const { error } = audio;
+  if (!debug.hidden && error)
+    log(`Audio error ${error.code}: ${error.message || 'no message'}`);
 });
 audio.addEventListener('timeupdate', showTime);
 audio.addEventListener('durationchange', showTime);
@@ -257,10 +310,35 @@ const meter = () => {
   log('Level meter on');
 };
 
+/**
+ * The Cast framework's own log in the overlay: its warnings and errors, and
+ * what it says about loading, such as why it gave up on a track.
+ */
+const frameworkLog = () => {
+  context.setLoggerLevel(cast.framework.LoggerLevel.DEBUG);
+  const copy =
+    (write: (...args: unknown[]) => void, always: boolean) =>
+    (...args: unknown[]) => {
+      write(...args);
+      const line = args.map(detail).join(' ');
+      // not Cast's lines about sending the log on: each would send another
+      if (line.includes(NAMESPACE) || line.includes('"type":"log"')) return;
+      if (always || /error|fail|load|media|player/i.test(line))
+        log(line.slice(0, 300));
+    };
+  console.error = copy(console.error.bind(console), true);
+  console.warn = copy(console.warn.bind(console), true);
+  console.info = copy(console.info.bind(console), false);
+  console.log = copy(console.log.bind(console), false);
+  console.debug = copy(console.debug.bind(console), false);
+  log('Cast log on');
+};
+
 const showDebug = () => {
   if (!debug.hidden) return;
   debug.hidden = false;
   log('Debug on');
+  frameworkLog();
 };
 
 player.setMessageInterceptor(
@@ -268,6 +346,11 @@ player.setMessageInterceptor(
   request => {
     if (debug.hidden) return request;
     const url = request.media.contentUrl ?? request.media.contentId ?? '';
+    // the address without its token: where the device fetches the music
+    const type = request.media.contentType ?? '';
+    log(
+      `Load ${url.replace(/[^/]+$/, '…')} ${type} (can play: ${audio.canPlayType(type) || 'no'})`,
+    );
     if (url.startsWith('https:')) meter();
     else if (!metering) log('Level meter off: the music comes over http');
     return request;

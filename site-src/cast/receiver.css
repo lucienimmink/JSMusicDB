@@ -219,11 +219,12 @@ body[data-state='buffering'] .bar {
   position: fixed;
   top: var(--safe-y);
   right: var(--safe-x);
-  max-width: 40vw;
+  max-width: 60vw;
   padding: 1.5vh 1vw;
   border-radius: 1vh;
   background: rgb(0 0 6 / 75%);
-  font-size: 2vh;
+  font-size: 1.6vh;
+  overflow-wrap: anywhere;
 
   &[hidden] {
     display: none;

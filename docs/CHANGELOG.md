@@ -46,8 +46,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - When a device you choose under Play on doesn't play the music, it goes
   back to the device it played on before, and a toast says so, instead of
   stopping with an error.
-- The JSMusicDB Cast receiver plays with its debug overlay on: the level
-  meter no longer stops music that comes over http (error 905).
+- The JSMusicDB Cast receiver plays music on a Google TV: it refused every
+  track at once (error 905), because its audio element wasn't on the page.
+  With the debug overlay on, it also shows Cast's own log, and sends its log
+  lines to the app that cast to it.
 
 ## [5.0.1] - 2026-12-22
 
