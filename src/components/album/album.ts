@@ -1,24 +1,19 @@
 import { Task } from '@lit/task';
+import { SettingWatch } from '../../services/setting-watch';
 import { LitElement, html, nothing } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
 import album from '../../styles/album';
 import container from '../../styles/container';
 import headers from '../../styles/headers';
 import trackList from '../../styles/track-list';
-import {
-  libraryContext,
-  playerContext,
-  settingsContext,
-} from '../../services/contexts';
+import { libraryContext, playerContext } from '../../services/contexts';
 import type { PlayerTrackUpdate } from '../../services/player-service';
 import { ServiceConsumer } from '../../services/service-consumer';
-import type { SettingChange } from '../../services/settings-service';
 import {
   getCurrentPlaylist,
   playAlbum,
   setCurrentPlaylist,
 } from '../../utils/player';
-import { getSettingByName } from '../../utils/settings';
 import musicdb from '../musicdb';
 import '../track/track';
 import './album-details';
@@ -77,20 +72,17 @@ export class TracksInAlbum extends LitElement {
       library.on('refresh', () => void this.tracks.run(), { signal });
     },
   );
-  protected readonly settingsService = new ServiceConsumer(
+  protected readonly followSetting = new SettingWatch(
     this,
-    settingsContext,
-    (settings, signal) => {
-      settings.on('change', this._toggleSetting, { signal });
+    'followTrack',
+    followTrack => {
+      this.followTrack = !!followTrack;
+      if (this.followTrack) this._scrollToCurrentTrack();
     },
   );
   connectedCallback() {
     super.connectedCallback();
     this.currentTrackId = this.playback.value?.currentTrack?.id ?? null;
-    void getSettingByName('followTrack').then(followTrack => {
-      this.followTrack = !!followTrack;
-      if (this.followTrack) this._scrollToCurrentTrack();
-    });
   }
   private _updatePlayer = ({ track }: PlayerTrackUpdate) => {
     if (!track?.id) return;
@@ -99,11 +91,6 @@ export class TracksInAlbum extends LitElement {
     if (this.followTrack && isNewTrack && (track.isPlaying || track.isPaused)) {
       this._scrollToCurrentTrack();
     }
-  };
-  private _toggleSetting = ({ setting, value }: SettingChange) => {
-    if (setting !== 'followTrack') return;
-    this.followTrack = value;
-    if (this.followTrack) this._scrollToCurrentTrack();
   };
   private _scrollToCurrentTrack() {
     if (!this.currentTrackId) return;

@@ -1,10 +1,9 @@
 import { Task } from '@lit/task';
+import { SettingWatch } from '../../services/setting-watch';
 import { LitElement, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import alert from '../../styles/alert';
-import { settingsContext } from '../../services/contexts';
-import { ServiceConsumer } from '../../services/service-consumer';
 import { getJwt, getRSSFeed, getServer } from '../../utils/node-mp3stream';
 import { parseReleaseFeed, type Release } from '../../utils/release-feed';
 import { getSettingByName } from '../../utils/settings';
@@ -20,12 +19,11 @@ export default class ReleaseAlert extends LitElement {
     onError: error => console.error('Unable to load the release feed:', error),
   });
   static styles = [alert];
-  protected readonly settingsService = new ServiceConsumer(
+  protected readonly feedSetting = new SettingWatch(
     this,
-    settingsContext,
-    (settings, signal) => {
-      settings.on('change', () => void this.releases.run(), { signal });
-    },
+    'feed',
+    () => void this.releases.run(),
+    { read: false },
   );
   private async _fetchReleases(artistName?: string): Promise<Release[]> {
     const feedURL = await getSettingByName('feed');

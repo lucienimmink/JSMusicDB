@@ -1,13 +1,13 @@
-import type { LitElement, ReactiveController } from 'lit';
-import { playerContext, settingsContext } from '../../services/contexts';
+import type { LitElement } from 'lit';
+import { SettingWatch } from '../../services/setting-watch';
+import { playerContext } from '../../services/contexts';
 import type {
   PlayerService,
   PlayerTrackUpdate,
 } from '../../services/player-service';
-import type { SettingChange } from '../../services/settings-service';
 import { ServiceConsumer } from '../../services/service-consumer';
 import { followScroll } from '../../utils/follow-scroll';
-import { DEFAULT_SETTINGS, getSettingByName } from '../../utils/settings';
+import { DEFAULT_SETTINGS } from '../../utils/settings';
 import musicdb, { type Track } from '../musicdb';
 import type { Selection } from './pending-focus';
 
@@ -31,7 +31,7 @@ export interface FollowTrackOptions {
  * track are all in view. Opening the page jumps there; a change of track
  * scrolls smoothly.
  */
-export class FollowTrack implements ReactiveController {
+export class FollowTrack {
   private enabled: boolean = DEFAULT_SETTINGS.followTrack;
   /** The playing track to show once its album is selected and rendered. */
   private pending?: Selection & { id: string; smooth: boolean };
@@ -42,7 +42,6 @@ export class FollowTrack implements ReactiveController {
     private readonly host: LitElement,
     private readonly options: FollowTrackOptions,
   ) {
-    host.addController(this);
     this.playback = new ServiceConsumer(
       host,
       playerContext,
@@ -50,27 +49,15 @@ export class FollowTrack implements ReactiveController {
         playback.on('track-change', this.trackChanged, { signal });
       },
     );
-    new ServiceConsumer(host, settingsContext, (settings, signal) => {
-      settings.on('change', this.settingChanged, { signal });
-    });
-  }
-
-  hostConnected() {
-    void getSettingByName('followTrack').then(followTrack => {
+    new SettingWatch(host, 'followTrack', (followTrack, opening) => {
       this.enabled = !!followTrack;
       if (!this.enabled) return;
+      // opening the page jumps there; turning it on follows from now
+      if (!opening) this.followedId = undefined;
       const track = this.playback.value?.currentTrack;
-      void this.follow(track, { opening: true });
+      void this.follow(track, opening ? { opening } : undefined);
     });
   }
-
-  private settingChanged = ({ setting, value }: SettingChange) => {
-    if (setting !== 'followTrack') return;
-    this.enabled = !!value;
-    if (!this.enabled) return;
-    this.followedId = undefined;
-    void this.follow(this.playback.value?.currentTrack);
-  };
 
   private trackChanged = ({ track }: PlayerTrackUpdate) => {
     if (!this.enabled || !track?.id || track.id === this.followedId) return;

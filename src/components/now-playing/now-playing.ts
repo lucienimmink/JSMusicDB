@@ -1,4 +1,5 @@
 import dropped from '../../styles/dropped';
+import { SettingWatch } from '../../services/setting-watch';
 import { LitElement } from 'lit';
 import {
   customElement,
@@ -22,13 +23,11 @@ import {
   playerContext,
   pluginContext,
   receiverContext,
-  settingsContext,
   targetsContext,
 } from '../../services/contexts';
 import type { PlayerTrackUpdate } from '../../services/player-service';
 import type { PluginService } from '../../services/plugin-service';
 import { ServiceConsumer } from '../../services/service-consumer';
-import type { SettingChange } from '../../services/settings-service';
 import { type SlideDirection } from '../../utils/animations';
 import {
   PAUSE_PLAYER,
@@ -37,7 +36,6 @@ import {
   setCurrentPlaylist,
   type Playlist,
 } from '../../utils/player';
-import { getSettingByName } from '../../utils/settings';
 import { isFling, SwipeRecognizer, type SwipeEnd } from '../../utils/swipe';
 import type { AlbumArt } from '../album-art/album-art';
 import { startViewTransition } from '../../utils/view-transitions';
@@ -158,14 +156,20 @@ export class NowPlaying extends LitElement {
       plugins.on('change', () => this._syncVisualizers(plugins), { signal });
     },
   );
-  protected readonly settingsService = new ServiceConsumer(
+  protected readonly visualSetting = new SettingWatch(
     this,
-    settingsContext,
-    (settings, signal) => {
-      settings.on('change', change => this._doToggleSetting(change), {
-        signal,
-      });
-    },
+    'visual',
+    visual => (this.hasCanvas = !!visual),
+  );
+  protected readonly visualizerSetting = new SettingWatch(
+    this,
+    'visualizer',
+    visualizer => (this.visualizer = visualizer),
+  );
+  protected readonly smallArtSetting = new SettingWatch(
+    this,
+    'smallArt',
+    smallArt => (this.smallArt = !!smallArt),
   );
 
   static styles = [
@@ -184,15 +188,6 @@ export class NowPlaying extends LitElement {
   ];
   constructor() {
     super();
-    Promise.all([
-      getSettingByName('visual'),
-      getSettingByName('visualizer'),
-      getSettingByName('smallArt'),
-    ]).then(([hasVisual, visualizer, smallArt]) => {
-      this.hasCanvas = !!hasVisual;
-      this.visualizer = visualizer;
-      this.smallArt = !!smallArt;
-    });
     this._updatePlaylist();
   }
   disconnectedCallback() {
@@ -216,17 +211,6 @@ export class NowPlaying extends LitElement {
   private get hasVisualizer() {
     // a device on the network plays it: no audio here to show, so the art
     return this.hasCanvas && this.canVisualize && !this.playingOn;
-  }
-  _doToggleSetting(setting: SettingChange) {
-    if (setting.setting === 'smallArt') {
-      this.smallArt = setting.value;
-    }
-    if (setting.setting === 'visual') {
-      this.hasCanvas = setting.value;
-    }
-    if (setting.setting === 'visualizer') {
-      this.visualizer = setting.value;
-    }
   }
   async _updatePlaylist() {
     const playlist = (await getCurrentPlaylist()) ?? null;

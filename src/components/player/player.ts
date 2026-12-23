@@ -1,4 +1,5 @@
 import { LitElement } from 'lit';
+import { SettingWatch } from '../../services/setting-watch';
 import { customElement, property, state } from 'lit/decorators.js';
 import buttons from '../../styles/buttons';
 import controls from '../../styles/controls';
@@ -14,7 +15,6 @@ import {
   playerContext,
   pluginContext,
   receiverContext,
-  settingsContext,
   targetsContext,
 } from '../../services/contexts';
 import {
@@ -29,7 +29,6 @@ import { findTrackById, findTracksByIds } from '../musicdb/track-ids';
 import { get as getStored, set as setStored } from 'idb-keyval';
 import type { PlaybackTarget } from '../../api/node-mp3stream/playback';
 import { ServiceConsumer } from '../../services/service-consumer';
-import type { SettingChange } from '../../services/settings-service';
 import type { SlideDirection } from '../../utils/animations';
 import { clearAccentArt, playingAccentArt } from '../../utils/colour';
 import {
@@ -299,14 +298,41 @@ export class Album extends LitElement {
   private restoring: Promise<void> | undefined;
   private readonly navigation = new ServiceConsumer(this, navigationContext);
   private readonly plugins = new ServiceConsumer(this, pluginContext);
-  protected readonly settingsService = new ServiceConsumer(
+  protected readonly dynamicThemeSetting = new SettingWatch(
     this,
-    settingsContext,
-    (settings, signal) => {
-      settings.on('change', change => void this._toggleSetting(change), {
-        signal,
-      });
+    'dynamicTheme',
+    (dynamicTheme, initial) => {
+      this.useDynamicAccentColor = !!dynamicTheme;
+      if (initial) return;
+      if (this.useDynamicAccentColor) this._setDynamicAccentColor();
+      else clearAccentArt();
     },
+  );
+  protected readonly replayGainSetting = new SettingWatch(
+    this,
+    'replaygain',
+    () => void this._setGain(),
+    { read: false },
+  );
+  protected readonly followSetting = new SettingWatch(
+    this,
+    'followTrack',
+    followTrack => (this.doNavigateToAlbum = !!followTrack),
+  );
+  protected readonly listenBrainzSetting = new SettingWatch(
+    this,
+    'listenbrainzToken',
+    token => (this.listenbrainzToken = token ?? ''),
+  );
+  // a change carries its value: the equalizer page sends changes before
+  // it stores them, so they are heard at once
+  protected readonly eqSetting = new SettingWatch(this, 'eq', eq =>
+    this._setEq(eq),
+  );
+  protected readonly balanceSetting = new SettingWatch(
+    this,
+    'balance',
+    balance => this.localOutput.setBalance(sanitizeBalance(balance)),
   );
 
   static styles = [
@@ -322,23 +348,6 @@ export class Album extends LitElement {
   ];
   constructor() {
     super();
-    getSettingByName('dynamicTheme').then(dynamicTheme => {
-      this.useDynamicAccentColor = !!dynamicTheme;
-    });
-
-    getSettingByName('followTrack').then(followTrack => {
-      this.doNavigateToAlbum = !!followTrack;
-    });
-
-    getSettingByName('listenbrainzToken').then(listenbrainzToken => {
-      this.listenbrainzToken = listenbrainzToken ?? '';
-    });
-
-    void getSettingByName('eq').then(eq => this._setEq(eq));
-    void getSettingByName('balance').then(balance =>
-      this.localOutput.setBalance(sanitizeBalance(balance)),
-    );
-
     getIsShuffled().then(isShuffled => {
       if (isShuffled) {
         this._toggleShuffled();
@@ -1325,35 +1334,6 @@ export class Album extends LitElement {
   }
   _setDynamicAccentColor() {
     playingAccentArt(this.art || null);
-  }
-  async _toggleSetting({ setting, value }: SettingChange) {
-    switch (setting) {
-      case 'dynamicTheme':
-        this.useDynamicAccentColor = value;
-        if (this.useDynamicAccentColor) {
-          this._setDynamicAccentColor();
-        } else {
-          clearAccentArt();
-        }
-        break;
-      case 'replaygain':
-        this._setGain();
-        break;
-      case 'followTrack':
-        this.doNavigateToAlbum = value;
-        break;
-      case 'listenbrainzToken':
-        this.listenbrainzToken = value;
-        break;
-      // the value, not the stored one: the equalizer page sends changes
-      // before it stores them, so they are heard at once
-      case 'eq':
-        this._setEq(value);
-        break;
-      case 'balance':
-        this.localOutput.setBalance(sanitizeBalance(value));
-        break;
-    }
   }
   /** The active preset to the audio graph, or nothing when it is off. */
   private _setEq(value: unknown) {

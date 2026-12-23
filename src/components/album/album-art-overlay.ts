@@ -1,4 +1,5 @@
 import { LitElement, html, nothing } from 'lit';
+import { SettingWatch } from '../../services/setting-watch';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
 import { styleMap } from 'lit/directives/style-map.js';
@@ -10,18 +11,13 @@ import progress from '../../styles/progress-bar';
 import responsive from '../../styles/responsive';
 import seekbar from '../../styles/seekbar';
 import smallMuted from '../../styles/small-muted';
-import {
-  navigationContext,
-  playerContext,
-  settingsContext,
-} from '../../services/contexts';
+import { navigationContext, playerContext } from '../../services/contexts';
 import {
   PLAY_PLAYER_START,
   type PlayerTrackUpdate,
 } from '../../services/player-service';
 import { ServiceConsumer } from '../../services/service-consumer';
 import { slideInClass, type SlideDirection } from '../../utils/animations';
-import { getSettingByName } from '../../utils/settings';
 import { formatClock } from '../../utils/time';
 import { startViewTransition } from '../../utils/view-transitions';
 import { pauseIcon } from '../icons/pause';
@@ -81,24 +77,11 @@ export class AlbumArtOverlay extends LitElement {
     },
   );
   private readonly navigation = new ServiceConsumer(this, navigationContext);
-  protected readonly settingsService = new ServiceConsumer(
+  protected readonly nowPlayingSetting = new SettingWatch(
     this,
-    settingsContext,
-    (settings, signal) => {
-      settings.on('change', () => void this._readSettings(), { signal });
-    },
+    'showNowPlayingInAlbumOverlay',
+    show => (this.showNowPlaying = !!show),
   );
-
-  connectedCallback() {
-    super.connectedCallback();
-    void this._readSettings();
-  }
-
-  private async _readSettings() {
-    this.showNowPlaying = !!(await getSettingByName(
-      'showNowPlayingInAlbumOverlay',
-    ));
-  }
 
   /*
    * The `open` attribute moves the album-art transition name from the

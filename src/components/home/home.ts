@@ -1,4 +1,5 @@
 import { LitElement, html, nothing } from 'lit';
+import { SettingWatch } from '../../services/setting-watch';
 import { customElement, state } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import container from '../../styles/container';
@@ -10,7 +11,6 @@ import {
   libraryContext,
   playerContext,
   sessionContext,
-  settingsContext,
 } from '../../services/contexts';
 import type { PlayerTrackUpdate } from '../../services/player-service';
 import { ServiceConsumer } from '../../services/service-consumer';
@@ -65,21 +65,17 @@ export class HomeNav extends LitElement {
       session.on('account-change', () => this.recent.restart(), { signal });
     },
   );
-  protected readonly settingsService = new ServiceConsumer(
+  protected readonly limitSetting = new SettingWatch(
     this,
-    settingsContext,
-    (settings, signal) => {
-      settings.on(
-        'change',
-        change => {
-          if (change.setting === 'recentlyListenedLimit') {
-            this.recent.setLimit(Number(change.value));
-          }
-          void this._updateFeed(change);
-        },
-        { signal },
-      );
-    },
+    'recentlyListenedLimit',
+    limit => this.recent.setLimit(Number(limit)),
+    { read: false },
+  );
+  protected readonly feedSetting = new SettingWatch(
+    this,
+    'feed',
+    () => void this._updateFeed(),
+    { read: false },
   );
   protected readonly playback = new ServiceConsumer(
     this,

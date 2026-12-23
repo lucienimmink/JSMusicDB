@@ -1,4 +1,5 @@
 import { html, nothing } from 'lit';
+import { SettingWatch } from '../../services/setting-watch';
 import { customElement, query, state } from 'lit/decorators.js';
 import {
   libraryContext,
@@ -15,7 +16,7 @@ import { barsIcon } from '../icons/bars';
 import { computerIcon } from '../icons/computer';
 import { moonIcon } from '../icons/moon';
 import { sunIcon } from '../icons/sun';
-import { getSettingByName, type Theme } from '../../utils/settings';
+import { type Theme } from '../../utils/settings';
 import { ToastEvent } from '../toast/toast-event';
 import { PopoverMenu } from './popover-menu';
 import { getJwt, getRescan, getServer } from '../../utils/node-mp3stream';
@@ -79,19 +80,11 @@ export class MainMenu extends PopoverMenu {
 
   private readonly navigation = new ServiceConsumer(this, navigationContext);
   private readonly library = new ServiceConsumer(this, libraryContext);
-  private readonly settings = new ServiceConsumer(
+  private readonly settings = new ServiceConsumer(this, settingsContext);
+  protected readonly themeSetting = new SettingWatch(
     this,
-    settingsContext,
-    (settings, signal) => {
-      void getSettingByName('theme').then(theme => (this.theme = theme));
-      settings.on(
-        'change',
-        ({ setting, value }) => {
-          if (setting === 'theme') this.theme = value as Theme;
-        },
-        { signal },
-      );
-    },
+    'theme',
+    theme => (this.theme = theme),
   );
   private readonly plugins = new ServiceConsumer(
     this,

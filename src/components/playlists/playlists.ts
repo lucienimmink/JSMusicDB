@@ -1,4 +1,5 @@
 import '@lit-labs/virtualizer';
+import { SettingWatch } from '../../services/setting-watch';
 import { LitElement, PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import boxedList from '../../styles/boxed-list';
@@ -17,16 +18,11 @@ import {
   playerContext,
   pluginContext,
   sessionContext,
-  settingsContext,
 } from '../../services/contexts';
 import type { PlayerTrackUpdate } from '../../services/player-service';
 import { ServiceConsumer } from '../../services/service-consumer';
 import { getLastFMUserName } from '../../utils/lastfm';
-import {
-  getPlaylistSize,
-  getSettingByName,
-  PLAYLIST_SIZE,
-} from '../../utils/settings';
+import { getPlaylistSize, PLAYLIST_SIZE } from '../../utils/settings';
 import {
   getCurrentPlaylist,
   getNewPlaylistForLovedTracks,
@@ -126,20 +122,16 @@ export class LetterNav extends LitElement {
       );
     },
   );
-  protected readonly settings = new ServiceConsumer(
+  // clamped to what a playlist may hold
+  protected readonly sizeSetting = new SettingWatch(
     this,
-    settingsContext,
-    (settings, signal) => {
-      settings.on(
-        'change',
-        ({ setting }) => {
-          if (setting === 'playlistSize') void this._loadPlaylistSize();
-          if (setting === 'listenbrainzToken')
-            void this._loadListenBrainzToken();
-        },
-        { signal },
-      );
-    },
+    'playlistSize',
+    () => void this._loadPlaylistSize(),
+  );
+  protected readonly listenBrainzSetting = new SettingWatch(
+    this,
+    'listenbrainzToken',
+    token => (this.hasListenBrainzToken = !!token),
   );
 
   static styles = [
@@ -389,8 +381,6 @@ export class LetterNav extends LitElement {
   connectedCallback() {
     super.connectedCallback();
     this._getPlaylists();
-    void this._loadPlaylistSize();
-    void this._loadListenBrainzToken();
   }
   disconnectedCallback() {
     super.disconnectedCallback();
@@ -398,9 +388,6 @@ export class LetterNav extends LitElement {
   }
   private async _loadPlaylistSize() {
     this.max = await getPlaylistSize();
-  }
-  private async _loadListenBrainzToken() {
-    this.hasListenBrainzToken = !!(await getSettingByName('listenbrainzToken'));
   }
   /** Whether the chosen source's plugin may still show it. */
   private _sourcePending() {

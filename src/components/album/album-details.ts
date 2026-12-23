@@ -1,4 +1,5 @@
 import { Task } from '@lit/task';
+import { SettingWatch } from '../../services/setting-watch';
 import { LitElement, html, nothing } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import albumDetails from '../../styles/album-details';
@@ -7,9 +8,8 @@ import container from '../../styles/container';
 import responsive from '../../styles/responsive';
 import smallMuted from '../../styles/small-muted';
 import motion from '../../styles/motion';
-import { libraryContext, settingsContext } from '../../services/contexts';
+import { libraryContext } from '../../services/contexts';
 import { ServiceConsumer } from '../../services/service-consumer';
-import { getSettingByName } from '../../utils/settings';
 import { AlbumArtEvent } from './album-art-event';
 import './album-art-overlay';
 import type { AlbumArtOverlay } from './album-art-overlay';
@@ -85,12 +85,10 @@ export class AlbumDetails extends LitElement {
     },
   );
 
-  protected readonly settingsService = new ServiceConsumer(
+  protected readonly replayGainSetting = new SettingWatch(
     this,
-    settingsContext,
-    (settings, signal) => {
-      settings.on('change', () => this._doToggleSettings(), { signal });
-    },
+    'replaygain',
+    replayGain => (this.replayGainApplied = !!replayGain),
   );
 
   static styles = [
@@ -104,11 +102,6 @@ export class AlbumDetails extends LitElement {
 
   constructor() {
     super();
-    void this._doToggleSettings();
-  }
-
-  async _doToggleSettings() {
-    this.replayGainApplied = !!(await getSettingByName('replaygain'));
   }
 
   resetScrollAnimations() {
