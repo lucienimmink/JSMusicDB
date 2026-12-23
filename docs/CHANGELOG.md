@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Now playing, and the plugin panels on it, start right under the header
+  bar again: since 5.3.3 a 3px strip of the art showed between them.
+
 ## [5.3.3] - 2026-12-23
 
 ### Changed

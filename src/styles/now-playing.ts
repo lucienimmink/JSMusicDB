@@ -19,10 +19,12 @@ export default css`
       --np-overlap: 1px;
     }
     --np-height: calc(
-      100dvh - 50px - var(--switcher-height, 0px) + var(--np-overlap)
+      100dvh - var(--headerbar-height) - var(--switcher-height, 0px) +
+        var(--np-overlap)
     );
     position: fixed;
-    inset: 50px 0 calc(var(--switcher-height, 0px) - var(--np-overlap));
+    inset: var(--headerbar-height) 0
+      calc(var(--switcher-height, 0px) - var(--np-overlap));
     z-index: 3;
     overflow: hidden;
   }
@@ -204,7 +206,7 @@ export default css`
     position: absolute;
     z-index: -1;
     inset: 0 0 auto;
-    /* as tall as .top, under the 50px header bar: any taller and it hangs
+    /* as tall as .top, under the header bar: any taller and it hangs
        over the playlist when that is slid up */
     height: var(--np-height);
   }
