@@ -45,9 +45,12 @@ const route =
     name,
     pattern: patternFor(path),
     render: params => show(view(params), path, controller),
+    // false when the app went on to another page while this one loaded: the
+    // router doesn't keep track, and the outlet would stay empty
     enter: async () => {
+      const wanted = controller.outletRoute;
       await load();
-      return true;
+      return controller.outletRoute === wanted;
     },
   });
 

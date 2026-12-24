@@ -41,15 +41,20 @@ export default css`
     z-index: 3;
     overflow: hidden;
   }
+  /* the art covers the whole page, in its middle, as seen through frosted
+     glass; where it is taller than the page, more of its top shows than of its
+     bottom. The blur is on the art and not a backdrop-filter on .stage, which
+     would keep the glass panels in there from seeing the art. */
   .backdrop {
-    position: fixed;
-    @media (orientation: landscape) {
+    position: absolute;
+    /* past the edges, where the blur would fade out */
+    inset: -45px;
+    filter: var(--panel-info-filter);
+    album-art {
+      --art-position: 50% 25%;
+      display: block;
       width: 100%;
-      margin-top: calc((100vh - 100vw) / 4);
-    }
-    @media (orientation: portrait) {
       height: 100%;
-      margin-left: calc((100vw - 100vh) / 4);
     }
   }
   /* the large art in the dialog takes over the art's transition name */
@@ -87,7 +92,7 @@ export default css`
   }
   /* the art and the controls */
   .stage {
-    background: var(--background-seethrough);
+    background: var(--panel-info-background);
     z-index: 2;
     display: flex;
     flex-direction: column;
@@ -355,7 +360,13 @@ export default css`
     max-height: var(--phone-controls);
     flex: 0 0 auto;
     padding: 0 10px;
-    background: linear-gradient(to bottom, transparent, var(--background));
+    /* the titles lie on the glass itself: a little denser here, so they are
+       readable on any art, which still shows down to the bottom */
+    background: linear-gradient(
+      to bottom,
+      transparent,
+      rgb(from var(--background) r g b / 40%) 35%
+    );
   }
   .container {
     display: block;
@@ -527,6 +538,7 @@ export default css`
       padding: var(--phone-margin);
     }
     .controls-wrapper {
+      --dim-opacity: 0.8;
       display: flex;
       flex-direction: column;
       padding: 0 var(--phone-margin)
@@ -536,6 +548,16 @@ export default css`
       flex: 1 1 auto;
       display: grid;
       align-content: space-evenly;
+    }
+    /* the titles grow, and move apart, with the height there is */
+    .text-details {
+      h4 {
+        font-size: clamp(1.25rem, calc(var(--phone-controls) / 10), 1.5rem);
+      }
+      h5 {
+        margin-top: clamp(0px, calc((var(--phone-controls) - 135px) / 14), 8px);
+        font-size: clamp(1rem, calc(var(--phone-controls) / 13), 1.125rem);
+      }
     }
     /* both groups in one row: play in the middle, the rest at the end */
     .controls {

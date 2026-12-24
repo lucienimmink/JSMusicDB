@@ -479,6 +479,11 @@ with the page blurred behind it. Use it only where the content behind matters:
 the player, the panels over album art on the now playing screen, and the page
 behind a dialog. Never animate the blur itself, only the opacity of the glass.
 
+Now playing is glass over its own album art, which covers the page. There the
+blur is a `filter` on the art, not a `backdrop-filter` on the page over it: a
+glass panel inside an element with a `backdrop-filter` sees nothing behind that
+element.
+
 The panel of a plugin's overlay on Now playing is the app's, in
 [`plugin-overlay.ts`](../src/components/plugins/plugin-overlay.ts): 0.5rem clear
 of the edges and of the controls, with a layer under the glass that dims the

@@ -59,7 +59,7 @@ The [`docs`](docs/) folder has the rest of the documentation:
 
 ## Screenshots
 
-These are taken with the screenshot script described [below](#screenshots-for-the-readme-and-app-manifest), in light and dark, on desktop (1920×1040) and mobile (540×789, below the 576px breakpoint so the phone layout shows).
+These are taken with the screenshot script described [below](#screenshots-for-the-readme-and-app-manifest), in light and dark, on desktop (1920×1040) and mobile (412×915 at twice the pixels, below the 576px breakpoint so the phone layout shows).
 
 ### Home
 
@@ -843,7 +843,7 @@ The node-mp3stream client types in `src/api/node-mp3stream/generated/` are gener
 
 ## Screenshots for the README and app manifest
 
-The screenshots in `public/assets/` are taken with `scripts/screenshots.mjs`. It drives your installed Chrome or Edge, plays "Star of Sirrah" from Ayreon's _The Source_ (or another track you choose) from your own library and saves each view in light and dark as WebP (`screenshot-<view>-<theme>.webp`): 1920×1040 for desktop and 540×789 (`-xs`) for mobile, narrower than the 576px breakpoint so phones get their own layout.
+The screenshots in `public/assets/` are taken with `scripts/screenshots.mjs`. It drives your installed Chrome or Edge, plays "Star of Sirrah" from Ayreon's _The Source_ (or another track you choose) from your own library and saves each view in light and dark as WebP (`screenshot-<view>-<theme>.webp`): 1920×1040 for desktop and 412×915 (`-xs`, 20:9, at twice the pixels) for mobile, narrower than the 576px breakpoint so phones get their own layout.
 
 1. Start the dev server with `pnpm start` and keep it running.
 2. Log in once: `pnpm screenshots --login` opens a Chrome window. Log in to your music server, Last.fm and ListenBrainz (or skip Last.fm and ListenBrainz); the window closes by itself once all three are saved. The session is kept in `.screenshots-profile/` (ignored by git), separate from your normal browser profile.
@@ -858,6 +858,7 @@ Options:
 | `--artist <name>`     | `Ayreon`                               | Artist of that album                                                                 |
 | `--track <title>`     | `Star of Sirrah`                       | Track of that album to start at                                                      |
 | `--only home,playing` | all screenshots                        | Retake only the listed views                                                         |
+| `--size narrow`       | both sizes                             | Retake only the phone screenshots, or only the `wide` ones                           |
 | `--drop <folder>`     | none                                   | Folder with an album, for the views of dropped files; without it they are left out   |
 | `--output <folder>`   | `public/assets`                        | Where to save them, to compare with the ones in `public/assets/`                     |
 | `--url <url>`         | `http://localhost:5173`                | Where the app runs                                                                   |

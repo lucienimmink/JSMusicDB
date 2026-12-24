@@ -83,6 +83,7 @@ const renderBackdrop = (track: Track, classes: string) =>
   html`<div class="backdrop ${classes}">
     <album-art
       objectFit="cover"
+      static
       transparent
       no-lazy
       .album=${track.album.name}

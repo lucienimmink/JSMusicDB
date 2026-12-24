@@ -23,6 +23,8 @@ const { values: options } = parseArgs({
     // where the screenshots go, to compare them with those in public/assets
     output: { type: 'string', default: 'public/assets' },
     only: { type: 'string' },
+    // wide or narrow, to take only the screenshots of that size
+    size: { type: 'string' },
     chrome: { type: 'string', default: process.env.CHROME_PATH },
   },
 });
@@ -31,10 +33,11 @@ const PROFILE = resolve('.screenshots-profile');
 const OUTPUT = resolve(options.output);
 
 const VIEWPORTS = {
-  wide: { width: 1920, height: 1040, suffix: '' },
+  wide: { width: 1920, height: 1040, deviceScaleFactor: 1, suffix: '' },
   // below the app's 576px breakpoint, so the phone layout shows: the view
-  // switcher as a bar at the bottom and the view's title in the header bar
-  narrow: { width: 540, height: 789, suffix: '-xs' },
+  // switcher as a bar at the bottom and the view's title in the header bar.
+  // 20:9 and twice the pixels, as phones have: 824×1830 in the end.
+  narrow: { width: 412, height: 915, deviceScaleFactor: 2, suffix: '-xs' },
 };
 
 const THEMES = ['light', 'dark'];
@@ -305,6 +308,11 @@ if (!executablePath) {
   process.exit(1);
 }
 
+if (options.size && !VIEWPORTS[options.size]) {
+  console.error('--size is wide or narrow.');
+  process.exit(1);
+}
+const isWantedSize = size => !options.size || size === options.size;
 const wanted = options.only?.split(',').map(name => name.trim());
 const unknown = wanted?.filter(name => !SHOTS.some(shot => shot.name === name));
 if (unknown?.length) {
@@ -327,7 +335,12 @@ if (leftOut.length) {
   }
   console.log(`Leaving out ${names}; to take them: ${hint}`);
 }
-const shots = chosen.filter(shot => !needsDrop(shot));
+const shots = chosen
+  .filter(shot => !needsDrop(shot))
+  .map(shot => ({ ...shot, sizes: shot.sizes.filter(isWantedSize) }))
+  .filter(shot => shot.sizes.length)
+  // those last: a dropped file stays in the player, and can't go to a device
+  .sort((a, b) => Number(Boolean(a.drop)) - Number(Boolean(b.drop)));
 
 try {
   await fetch(options.url);
@@ -1194,6 +1207,7 @@ const takeShot = async (shot, theme, size, routes = {}) => {
   await page.setViewport({
     width: viewport.width,
     height: viewport.height,
+    deviceScaleFactor: viewport.deviceScaleFactor,
   });
   await closeOverlays();
   await setSetting('theme', theme);

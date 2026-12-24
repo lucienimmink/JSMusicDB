@@ -591,7 +591,7 @@ section {
   position: absolute;
   right: clamp(-0.5rem, 2vw, 2rem);
   bottom: 0;
-  width: clamp(8rem, 22%, 15rem);
+  width: clamp(7rem, 19%, 13rem);
   border-radius: 1.75rem;
   padding: 0.5rem;
   background: var(--background3);
@@ -616,7 +616,7 @@ section {
     .phone {
       display: block;
       position: static;
-      width: min(15rem, 100%);
+      width: min(13rem, 100%);
       margin: 1.5rem auto 0;
     }
   }

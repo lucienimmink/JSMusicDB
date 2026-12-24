@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.5.7] - 2026-12-24
+
 ### Changed
 
 - Now playing has more air on phones: the time, the titles and the buttons use
@@ -19,6 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   app asked the server for it again each time it showed.
 - Art that is on the page more than once is looked up once, and art that nobody
   has is not asked for again for ten minutes.
+- The album art behind Now playing is seen through frosted glass, as behind the
+  player and dialogs, and more of its colour shows.
+- On phones the titles on Now playing are larger and further apart, where the
+  screen has the height for it.
 
 ### Fixed
 
@@ -26,6 +32,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   at once. The app kept using what it remembered until you reloaded it.
 - An album or artist whose image no longer loads gets a new lookup, where it
   kept its placeholder until all art was cleared.
+- On narrow screens the art behind Now playing is in the middle and covers the
+  page. It was off to the left.
+- Going to a page right after another no longer leaves an empty page, when the
+  first one took longer to load.
 
 ## [5.5.6] - 2026-12-24
 
@@ -1852,7 +1862,9 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.5...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.7...HEAD
+[5.5.7]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.6...v5.5.7
+[5.5.6]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.5...v5.5.6
 [5.5.5]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.4...v5.5.5
 [5.5.4]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.3...v5.5.4
 [5.5.3]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.2...v5.5.3
