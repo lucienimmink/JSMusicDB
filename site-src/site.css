@@ -154,6 +154,10 @@ img {
   max-width: 100%;
   height: auto;
 }
+/* the build puts every screenshot in one, to offer it as AVIF too */
+picture {
+  display: block;
+}
 a {
   color: var(--accent);
   text-decoration: none;

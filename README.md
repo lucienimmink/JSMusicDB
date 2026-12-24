@@ -903,10 +903,11 @@ Run `pnpm site:build` to build it into `site/` (ignored by git). Copy that folde
 
 The page describes itself to search engines with a title and description, Open Graph and X (Twitter) tags, and JSON-LD structured data: the web app, its source code, its author and the FAQ. When you change a FAQ answer, change it in the JSON-LD in the `<head>` too.
 
-The website's own images are in `site-src/images/`, made from the screenshots by `pnpm site:images` with your installed Chrome or Edge:
+The website's own images are in `site-src/images/`, made from the screenshots by `pnpm site:images` with your installed Chrome or Edge, and [ffmpeg](https://ffmpeg.org/):
 
 - `social-card.jpg` (1200×630): the preview shown when someone shares the site,
-- smaller copies of the hero screenshots (`-960`, `-325`), so phones and the small phone mock-up don't download the full-size ones.
+- smaller copies of the hero screenshots (`-960`, `-325`), so phones and the small phone mock-up don't download the full-size ones,
+- an `.avif` copy of every screenshot on the page, about 40% smaller than the WebP. `site-src/index.html` only names the WebP: the build adds the AVIF for browsers that can show it, and stops if a copy is missing.
 
 The `screenshot-plugin-*` images there are copies of those in `docs/screenshots/` in the [jsmusicdb-plugins](https://github.com/lucienimmink/jsmusicdb-plugins) repository; copy them again when those change.
 

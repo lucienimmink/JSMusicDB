@@ -5,8 +5,10 @@
 // page uses (from public/assets), minifies the stylesheet, and gives every
 // file a content hash in its name, so the server can cache them forever. The
 // page only has a small inline script (viewer navigation), which stays as is.
+import { existsSync } from 'node:fs';
 import { readFile, rm, writeFile } from 'node:fs/promises';
 import { extname, resolve } from 'node:path';
+import { avifSources } from './avif-sources.mjs';
 import { build, loadEnv } from 'vite';
 
 // Where the website is published, from SITE_URL in .env (or .env.local, or the
@@ -46,6 +48,24 @@ await build({
   base: './',
   // only what the page references, not all of public/
   publicDir: false,
+  plugins: [
+    {
+      name: 'avif-sources',
+      transformIndexHtml: {
+        order: 'pre',
+        handler: html => {
+          const page = avifSources(html);
+          // Vite leaves a path it can't find as it is: a broken image
+          for (const [path] of page.matchAll(/\.\/images\/[\w.-]+\.avif/g)) {
+            if (!existsSync(resolve(root, path))) {
+              throw new Error(`No ${path}: run pnpm site:images`);
+            }
+          }
+          return page;
+        },
+      },
+    },
+  ],
   logLevel: 'info',
   build: {
     outDir,

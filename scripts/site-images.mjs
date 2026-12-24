@@ -6,14 +6,24 @@
 //   Discord, X and others show when someone shares the website. 1200×630 is
 //   the size all of them accept; JPEG because not all of them accept WebP, and
 //   WhatsApp skips images over about 300 KB.
+// - an AVIF copy of every screenshot the page shows, 30 to 50% smaller than the
+//   WebP. The build offers it to browsers that can show it. Needs ffmpeg.
 // - smaller copies of the hero screenshots, so phones and the small phone
 //   mock-up don't download the full-size ones.
+import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { parseArgs } from 'node:util';
+import { parseArgs, promisify } from 'node:util';
 import puppeteer from 'puppeteer-core';
 
 const { values: options } = parseArgs({
@@ -66,6 +76,14 @@ const RESIZE = [
   ['screenshot-album-light-xs.webp', 325],
   ['screenshot-album-dark-xs.webp', 325],
 ];
+
+const run = promisify(execFile);
+try {
+  await run('ffmpeg', ['-version']);
+} catch {
+  console.error('ffmpeg not found: it makes the AVIF images.');
+  process.exit(1);
+}
 
 const asset = name => pathToFileURL(join(ASSETS, name)).href;
 
@@ -149,3 +167,45 @@ try {
   await browser.close();
   await rm(folder, { recursive: true, force: true });
 }
+
+// AVIF, of what the page refers to. A smaller copy is made from the full-size
+// screenshot, so it isn't compressed one time more than needed.
+const html = await readFile(resolve('site-src/index.html'), 'utf8');
+const names = new Set(
+  [...html.matchAll(/[\w./-]+\.webp/g)].map(([path]) => basename(path)),
+);
+const smaller = new Map(
+  RESIZE.map(([name, width]) => [
+    name.replace(/\.webp$/, `-${width}.webp`),
+    [name, width],
+  ]),
+);
+for (const file of await readdir(OUTPUT)) {
+  if (file.endsWith('.avif')) await rm(join(OUTPUT, file));
+}
+const toAvif = async file => {
+  const [name, width] = smaller.get(file) ?? [file, undefined];
+  const source = [ASSETS, OUTPUT]
+    .map(folder => join(folder, name))
+    .find(path => existsSync(path));
+  if (!source) throw new Error(`No ${name} to make an AVIF of`);
+  const path = join(OUTPUT, file.replace(/\.webp$/, '.avif'));
+  const size = width ? `${width}:-1:flags=lanczos:` : '';
+  // prettier-ignore
+  await run('ffmpeg', [
+    '-v', 'error', '-y', '-i', source,
+    // the colours as sRGB, and full colour detail: 4:2:0 blurs coloured text
+    '-vf', `scale=${size}out_color_matrix=bt709:out_range=full,format=yuv444p`,
+    '-colorspace', 'bt709', '-color_primaries', 'bt709',
+    '-color_trc', 'iec61966-2-1', '-color_range', 'pc',
+    '-c:v', 'libaom-av1', '-still-picture', '1',
+    '-crf', '28', '-b:v', '0', '-cpu-used', '4', path,
+  ]);
+  console.log(`Saved ${path}`);
+};
+const queue = [...names];
+await Promise.all(
+  Array.from({ length: 4 }, async () => {
+    while (queue.length) await toAvif(queue.shift());
+  }),
+);

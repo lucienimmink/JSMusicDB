@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The app is a smaller download: comments and indentation in the components' CSS
   are left out of the build. At the start it loads 5% less JavaScript.
+- Album art and artist photos are sharper on phones and other screens with a
+  high pixel density: the app asks for up to twice the size. Small covers are
+  no longer enlarged before they are sent.
 
 ## [5.5.5] - 2026-12-24
 
