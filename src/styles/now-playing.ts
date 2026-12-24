@@ -23,6 +23,11 @@ export default css`
     /* what the controls take at the bottom */
     --controls-room: 109px;
     --np-overlap: 0px;
+    /* On phones: how far the art and the controls stay from the edges, and
+       the height of the controls. They take what the square art leaves, up to
+       where they have air enough; a short screen keeps them close together. */
+    --phone-margin: clamp(10px, 5vw, 20px);
+    --phone-controls: clamp(135px, calc(var(--np-height) - 100vw), 248px);
     @media (max-width: 575.98px) {
       --np-overlap: 1px;
     }
@@ -284,7 +289,7 @@ export default css`
     touch-action: none;
     flex-grow: 1;
     position: relative;
-    max-height: calc(var(--np-height) - 135px);
+    max-height: calc(var(--np-height) - var(--phone-controls));
   }
   .album-art {
     container-type: size;
@@ -345,9 +350,10 @@ export default css`
     position: relative;
     z-index: 3;
     touch-action: none;
-    height: 135px;
-    max-height: 135px;
-    flex-grow: 0;
+    box-sizing: border-box;
+    height: var(--phone-controls);
+    max-height: var(--phone-controls);
+    flex: 0 0 auto;
     padding: 0 10px;
     background: linear-gradient(to bottom, transparent, var(--background));
   }
@@ -515,6 +521,55 @@ export default css`
       }
     }
   }
+  /* The time, the titles and the buttons share the height evenly */
+  @media (max-width: 575.98px) {
+    .album-art {
+      padding: var(--phone-margin);
+    }
+    .controls-wrapper {
+      display: flex;
+      flex-direction: column;
+      padding: 0 var(--phone-margin)
+        clamp(4px, calc((var(--phone-controls) - 135px) / 4), 20px);
+    }
+    .details-wrapper {
+      flex: 1 1 auto;
+      display: grid;
+      align-content: space-evenly;
+    }
+    /* both groups in one row: play in the middle, the rest at the end */
+    .controls {
+      grid-area: 2 / 1;
+      /* on a narrow phone closer, so next stays clear of the playlist */
+      gap: clamp(4px, 30vw - 92px, 24px);
+      .btn {
+        width: 44px;
+        svg {
+          width: 24px;
+        }
+        &.play {
+          width: clamp(
+            48px,
+            min(var(--phone-controls) - 87px, 23vw - 26px),
+            64px
+          );
+          svg {
+            width: 26px;
+          }
+        }
+      }
+    }
+    .controls-meta {
+      position: static;
+      place-self: center end;
+      /* the last icon, not its button, lines up with the time above */
+      margin-inline-end: -12px;
+      gap: 0.25rem;
+      .btn {
+        width: 44px;
+      }
+    }
+  }
   .floating-text-details {
     display: none;
     position: absolute;
@@ -532,7 +587,7 @@ export default css`
   }
   .error {
     background: var(--background);
-    height: 135px;
+    height: var(--phone-controls);
     font-size: 1.5rem;
     display: flex;
     align-items: center;

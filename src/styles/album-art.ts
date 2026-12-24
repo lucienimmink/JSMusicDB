@@ -30,5 +30,9 @@ export default css`
     stroke-linecap: round;
     stroke-linejoin: round;
     filter: var(--album-art-filter);
+    /* in units of its viewBox, 128 high: up, where a label covers the bottom */
+    g {
+      translate: 0 var(--default-art-shift, 0);
+    }
   }
 `;

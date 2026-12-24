@@ -11,6 +11,10 @@ export default css`
     border-radius: var(--radius-large);
     box-shadow: var(--card-shadow);
     box-sizing: border-box;
+    /* the label covers the bottom: the placeholder sits above it */
+    &:has(> .panel-info) {
+      --default-art-shift: -20px;
+    }
 
     @media (min-width: 576px) {
       width: 19vw;

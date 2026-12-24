@@ -3,13 +3,17 @@ import { LitElement, PropertyValues, html } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import albumArt from '../../styles/album-art';
-import { artStore, findAlbumArtUrl } from './art-store';
+import {
+  artEvents,
+  artStore,
+  findAlbumArtUrl,
+  findArtistArtUrl,
+} from './art-store';
 import {
   albumPlaceholder,
   artistPlaceholder,
   defaultPixel,
 } from './defaultart';
-import { fetchArtForArtist } from './fetchArt';
 import sharedCache from './shared-cache';
 import {
   cloudinaryImageUrl,
@@ -27,6 +31,9 @@ type ArtRequest = ArtKey & {
   albumKey: string;
   generation: number;
 };
+
+/** Art that wouldn't load and was looked up again, once a session. */
+const retried = new Set<string>();
 
 const resizeObserver = new ResizeObserver(entries => {
   for (const entry of entries) {
@@ -163,10 +170,7 @@ export class AlbumArt extends LitElement {
         @load=${() => {
           this.loading = false;
         }}
-        @error=${() => {
-          this.loading = false;
-          this.isDefault = true;
-        }}
+        @error=${this._onError}
         class="${this.transparent ? 'transparent ' : ''} ${
           this.loading ? 'loading' : ''
         }"
@@ -182,6 +186,7 @@ export class AlbumArt extends LitElement {
     super.disconnectedCallback();
     resizeObserver.unobserve(this);
     intersectionObserver.unobserve(this);
+    artEvents.removeEventListener('clear', this._onClear);
   }
   async connectedCallback() {
     super.connectedCallback();
@@ -191,7 +196,28 @@ export class AlbumArt extends LitElement {
       resizeObserver.observe(this);
     }
     intersectionObserver.observe(this);
+    artEvents.addEventListener('clear', this._onClear);
   }
+  /** All art was cleared: what is in view now, the rest once it is. */
+  private readonly _onClear = () => {
+    if (this.src || !this.artist) return;
+    if (this.noLazy || this.visible === 'true') void this.initArt();
+  };
+  /**
+   * The image is gone, or doesn't load now: the placeholder, and once a
+   * session a new lookup, as the art may have moved. What is kept stays when
+   * there is nothing else, for when this was the network.
+   */
+  private readonly _onError = async () => {
+    this.loading = false;
+    this.isDefault = true;
+    const request = this._request();
+    if (this.src || !request || navigator.onLine === false) return;
+    const failed = this.artKey(request);
+    if (retried.has(failed)) return;
+    retried.add(failed);
+    await this.updateArt(request, true);
+  };
   /**
    * Resolves once the art, or the default art, is drawn, for a view
    * transition to wait for before it takes its picture of the page. Until
@@ -214,29 +240,40 @@ export class AlbumArt extends LitElement {
     this.dispatchEvent(evt);
   }
   async initArt() {
-    const artist = this.artist;
-    if (!artist) return;
+    if (!this.artist) return;
     const shown = this.art;
     if (!this.noLazy) this.loading = true;
     this.getDimensions();
-    const request: ArtRequest = {
-      artist,
-      album: this.album,
-      dimension: this.dimension,
-      mbid: this.mbid,
-      albumKey: this.albumKey,
-      generation: ++this.artRequestGeneration,
-    };
-    const cacheKey = request.album
-      ? `${request.artist}-${request.album}`
-      : request.artist;
-    await this.updateCache(cacheKey, request);
+    const request = this._request()!;
+    const known = await this.getCachedUrl();
+    if (!this._isCurrentArtRequest(request)) return;
+    if (known) this._show(known);
+    else await this.updateArt(request);
     // the image only fires load for a new source: when the art found is the
     // one already shown, as when it scrolls back into view, nothing would
     // end the loading state
     if (this._isCurrentArtRequest(request) && this.art === shown) {
       this.loading = false;
     }
+  }
+  /** What to look up now, which outdates every request before it. */
+  private _request(): ArtRequest | undefined {
+    if (!this.artist) return undefined;
+    return {
+      artist: this.artist,
+      album: this.album,
+      dimension: this.dimension,
+      mbid: this.mbid,
+      albumKey: this.albumKey,
+      generation: ++this.artRequestGeneration,
+    };
+  }
+  private _show(art: string) {
+    this.isDefault = !art;
+    // the placeholder has nothing to load
+    if (!art) this.loading = false;
+    this.art = art;
+    this.dispatch();
   }
   private _isCurrentArtRequest(request: ArtRequest) {
     return (
@@ -248,81 +285,22 @@ export class AlbumArt extends LitElement {
       request.dimension === this.dimension
     );
   }
-  private async updateCache(cacheKey: string, request: ArtRequest) {
-    if (sharedCache[cacheKey]) {
-      if (this.isUnusableCachedArt(sharedCache[cacheKey])) {
-        delete sharedCache[cacheKey];
-      } else {
-        if (!this._isCurrentArtRequest(request)) return;
-        this.isDefault = false;
-        this.art = cloudinaryImageUrl(
-          sharedCache[cacheKey],
-          this.ARTBASE,
-          request.dimension,
-          !!request.album,
-        );
-        this.dispatch();
-        return;
-      }
-    }
-    let cache = await this.getArt(request);
-    if (cache && this.isUnusableCachedArt(cache)) {
-      await this.forgetArt(request);
-      cache = undefined;
-    }
-    if (!this._isCurrentArtRequest(request)) return;
-    if (cache) {
-      sharedCache[cacheKey] = cache;
-      this.isDefault = false;
-      this.art = cloudinaryImageUrl(
-        cache,
-        this.ARTBASE,
-        request.dimension,
-        !!request.album,
-      );
-      this.dispatch();
-    } else {
-      await this.updateArt(request);
-    }
-  }
+  /** The art as it is kept, at the size it is shown; none when unknown. */
   async getCachedUrl() {
     const artist = this.artist;
     if (!artist) return;
-    const cacheKey = this.artKey({ artist, album: this.album });
-    if (sharedCache[cacheKey]) {
-      if (this.isUnusableCachedArt(sharedCache[cacheKey])) return;
-      return cloudinaryImageUrl(
-        sharedCache[cacheKey],
-        this.ARTBASE,
-        this.dimension,
-        !!this.album,
-      );
+    const { album, dimension } = this;
+    const key = { artist, album, dimension };
+    const cacheKey = this.artKey(key);
+    const kept: string | undefined =
+      sharedCache[cacheKey] ?? (await this.getArt(key));
+    if (!kept) return;
+    if (this.isEmptyArt(kept)) {
+      await this.forgetArt(key);
+      return;
     }
-    const cachedArt = await this.getArt({
-      artist,
-      album: this.album,
-      dimension: this.dimension,
-    });
-    if (cachedArt && this.isUnusableCachedArt(cachedArt)) return;
-    return cachedArt
-      ? cloudinaryImageUrl(
-          cachedArt,
-          this.ARTBASE,
-          this.dimension,
-          !!this.album,
-        )
-      : undefined;
-  }
-  private isStaleCachedMp3StreamArt(art: string) {
-    if (!art.startsWith(this.ARTBASE)) return false;
-    try {
-      return decodeURIComponent(art).includes('/data/cache/');
-    } catch {
-      return art.includes('/data/cache/');
-    }
-  }
-  private isUnusableCachedArt(art: string) {
-    return this.isEmptyArt(art) || this.isStaleCachedMp3StreamArt(art);
+    sharedCache[cacheKey] = kept;
+    return cloudinaryImageUrl(kept, this.ARTBASE, dimension, !!album);
   }
   isEmptyArt(art: string) {
     return (
@@ -349,77 +327,34 @@ export class AlbumArt extends LitElement {
       console.error('Unable to clear cached artwork:', error);
     }
   }
-  async updateArt(request: ArtRequest) {
+  /** Looks the art up; `fresh` also when it is known, and then keeps to it
+   * unless there is other art. */
+  async updateArt(request: ArtRequest, fresh = false) {
     const { artist, album, dimension, mbid, albumKey } = request;
     let art = '';
-    let isDefault = false;
-    if (!album) {
+    try {
+      const found = album
+        ? await findAlbumArtUrl({ artist, album, mbid, key: albumKey }, fresh)
+        : await findArtistArtUrl(artist, mbid, fresh);
+      if (found) {
+        art = cloudinaryImageUrl(found, this.ARTBASE, dimension, !!album);
+      }
+      if (this.isEmptyArt(art)) art = '';
+    } catch (error) {
+      console.error(error);
+    }
+    if (art) {
+      const cacheKey = this.artKey(request);
+      sharedCache[cacheKey] = art;
       try {
-        let remoteURL = await get(`remoteURL-${artist}`, this.customStore);
-        if (!remoteURL) {
-          remoteURL = await fetchArtForArtist(artist, mbid);
-          if (remoteURL) {
-            try {
-              await set(`remoteURL-${artist}`, remoteURL, this.customStore);
-            } catch (error) {
-              console.error('Unable to cache artist artwork URL:', error);
-            }
-          }
-        }
-        if (remoteURL) {
-          art = cloudinaryImageUrl(remoteURL, this.ARTBASE, dimension, false);
-        }
-        if (!remoteURL || this.isEmptyArt(art)) {
-          art = '';
-          isDefault = true;
-        }
-      } catch (e) {
-        console.error(e);
-        isDefault = true;
-        art = '';
-      }
-      if (art) {
-        sharedCache[`${artist}`] = art;
-        try {
-          await set(`${artist}`, art, this.customStore);
-        } catch (error) {
-          console.error('Unable to cache artist artwork:', error);
-        }
-      }
-    } else {
-      try {
-        const remoteURL = await findAlbumArtUrl({
-          artist,
-          album,
-          mbid,
-          key: albumKey,
-        });
-        if (remoteURL) {
-          art = cloudinaryImageUrl(remoteURL, this.ARTBASE, dimension, true);
-        }
-        if (!remoteURL || this.isEmptyArt(art)) {
-          art = '';
-          isDefault = true;
-        }
-      } catch (e) {
-        console.error(e);
-        isDefault = true;
-        art = '';
-      }
-      if (art) {
-        sharedCache[`${artist}-${album}`] = art;
-        try {
-          await set(`${artist}-${album}`, art, this.customStore);
-        } catch (error) {
-          console.error('Unable to cache album artwork:', error);
-        }
+        await set(cacheKey, art, this.customStore);
+      } catch (error) {
+        console.error('Unable to cache artwork:', error);
       }
     }
-
     if (!this._isCurrentArtRequest(request)) return;
-
-    this.isDefault = isDefault;
-    this.art = art;
-    this.dispatch();
+    // the same art that just failed: the placeholder stays
+    if (fresh && (!art || art === this.art)) return;
+    this._show(art);
   }
 }

@@ -1,5 +1,6 @@
-import { createStore, get, set } from 'idb-keyval';
-import { fetchArtForAlbum } from './fetchArt';
+import { clear, createStore, get, set } from 'idb-keyval';
+import { fetchArtForAlbum, fetchArtForArtist } from './fetchArt';
+import sharedCache from './shared-cache';
 
 /** The art URLs found, shared by every album-art: one database connection. */
 export const artStore = createStore('album-art-db', 'album-art-store');
@@ -40,6 +41,77 @@ export const shownArtUrl = async (
   }
 };
 
+/** How long art that nobody has is not asked for again. */
+const MISSING_FOR = 10 * 60 * 1000;
+
+/** The lookups that run, so art on the page more than once is found once. */
+const lookups = new Map<string, Promise<string>>();
+/** The lookups that found nothing, and when. */
+const missing = new Map<string, number>();
+
+/**
+ * The address of art as it was found, kept once found. `ids` are what it is
+ * looked up by, next to its name: a lookup with an ID may find what one
+ * without didn't. `fresh` looks it up again, whatever is kept.
+ */
+const findArtUrl = async (
+  name: string,
+  ids: string[],
+  lookup: () => Promise<string>,
+  fresh: boolean,
+): Promise<string> => {
+  const stored = `remoteURL-${name}`;
+  const question = [name, ...ids].join('\0');
+  if (!fresh) {
+    const known = await get<string>(stored, artStore);
+    if (known) return known;
+    if (Date.now() - (missing.get(question) ?? -Infinity) < MISSING_FOR) {
+      return '';
+    }
+  }
+  const running = lookups.get(question);
+  if (running) return running;
+  const search = (async () => {
+    try {
+      const found = await lookup();
+      if (found) {
+        missing.delete(question);
+        await set(stored, found, artStore).catch(error =>
+          console.error('Unable to cache artwork URL:', error),
+        );
+      } else noteMissing(question);
+      return found;
+    } catch (error) {
+      noteMissing(question);
+      throw error;
+    } finally {
+      lookups.delete(question);
+    }
+  })();
+  lookups.set(question, search);
+  return search;
+};
+
+/** Offline nothing is found, which says nothing about the art. */
+const noteMissing = (question: string) => {
+  if (globalThis.navigator?.onLine !== false) missing.set(question, Date.now());
+};
+
+/** Tells every album-art that the art was cleared, with a `clear` event. */
+export const artEvents = new EventTarget();
+
+/**
+ * Forgets all art: what is stored, what this session remembers, and the
+ * images the service worker keeps. What is on the page looks its art up again.
+ */
+export const clearArt = async () => {
+  await clear(artStore);
+  for (const key of Object.keys(sharedCache)) delete sharedCache[key];
+  missing.clear();
+  await globalThis.caches?.delete('images').catch(() => false);
+  artEvents.dispatchEvent(new Event('clear'));
+};
+
 /** What album art is found by: the album, and its IDs when known. */
 export interface AlbumArtQuery {
   artist: string;
@@ -53,23 +125,24 @@ export interface AlbumArtQuery {
  * An album's art as found on the internet or on the server, kept once
  * found: an album-art shows it, and a device is sent it.
  */
-export const findAlbumArtUrl = async ({
-  artist,
-  album,
+export const findAlbumArtUrl = (
+  { artist, album, mbid = '', key = '' }: AlbumArtQuery,
+  fresh = false,
+): Promise<string> =>
+  findArtUrl(
+    `${artist}-${album}`,
+    [mbid, key],
+    () => fetchArtForAlbum({ artist, album, id: mbid, key }),
+    fresh,
+  );
+
+/** An artist's photo, as findAlbumArtUrl finds an album's art. */
+export const findArtistArtUrl = (
+  artist: string,
   mbid = '',
-  key = '',
-}: AlbumArtQuery): Promise<string> => {
-  const stored = `remoteURL-${artist}-${album}`;
-  const known = await get<string>(stored, artStore);
-  if (known) return known;
-  const found = await fetchArtForAlbum({ artist, album, id: mbid, key });
-  if (found) {
-    await set(stored, found, artStore).catch(error =>
-      console.error('Unable to cache album artwork URL:', error),
-    );
-  }
-  return found;
-};
+  fresh = false,
+): Promise<string> =>
+  findArtUrl(artist, [mbid], () => fetchArtForArtist(artist, mbid), fresh);
 
 /** How long a device waits for art that has yet to be found. */
 const FIND_WAIT = 2000;

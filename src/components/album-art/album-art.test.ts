@@ -10,6 +10,7 @@ vi.mock('idb-keyval', () => ({
   get: async (key: string) => store.get(key),
   set: async (key: string, value: unknown) => void store.set(key, value),
   del: async (key: string) => void store.delete(key),
+  clear: async () => store.clear(),
 }));
 
 const fetchArt = vi.hoisted(() => ({
@@ -22,6 +23,7 @@ vi.mock('../../utils/settings', () => ({
 }));
 
 import './album-art';
+import { clearArt } from './art-store';
 
 const mountArtist = async (artist: string) => {
   const element = document.createElement('album-art') as any;
@@ -101,5 +103,71 @@ describe('album-art caching', () => {
     expect(element.art).toBe('blob:dropped-cover');
     expect(fetchArt.fetchArtForAlbum).not.toHaveBeenCalled();
     expect(fetchArt.fetchArtForArtist).not.toHaveBeenCalled();
+  });
+
+  it('keeps art from the server, as any other', async () => {
+    fetchArt.fetchArtForArtist.mockResolvedValue(
+      'https://music.example/data/cache/a.jpg',
+    );
+    const first = await mountArtist('On Server');
+    const second = await mountArtist('On Server');
+    expect(second.art).toBe(first.art);
+    expect(fetchArt.fetchArtForArtist).toHaveBeenCalledOnce();
+  });
+
+  it('looks art up once when it is on the page twice', async () => {
+    fetchArt.fetchArtForArtist.mockImplementation(async () => {
+      await new Promise(resolve => setTimeout(resolve, 30));
+      return 'https://images.example/twice.jpg';
+    });
+    const [a, b] = await Promise.all([
+      mountArtist('Twice'),
+      mountArtist('Twice'),
+    ]);
+    expect(a.art).toContain('twice.jpg');
+    expect(b.art).toBe(a.art);
+    expect(fetchArt.fetchArtForArtist).toHaveBeenCalledOnce();
+  });
+
+  it('does not ask again for a while when nobody has the art', async () => {
+    fetchArt.fetchArtForArtist.mockRejectedValue(new AggregateError([]));
+    await mountArtist('Unknown');
+    const again = await mountArtist('Unknown');
+    expect(again.isDefault).toBe(true);
+    expect(fetchArt.fetchArtForArtist).toHaveBeenCalledOnce();
+  });
+
+  it('replaces art that does not load, and asks for it once', async () => {
+    store.set('Moved', `${ARTBASE}/https://images.example/old.jpg`);
+    const element = await mountArtist('Moved');
+    expect(element.art).toContain('old.jpg');
+    fetchArt.fetchArtForArtist.mockResolvedValue(
+      'https://images.example/new.jpg',
+    );
+    const fail = async () => {
+      element.shadowRoot.querySelector('img').dispatchEvent(new Event('error'));
+      await new Promise(resolve => setTimeout(resolve, 20));
+      await element.updateComplete;
+    };
+    await fail();
+    expect(element.art).toContain('new.jpg');
+    expect(element.isDefault).toBe(false);
+    expect(store.get('remoteURL-Moved')).toBe('https://images.example/new.jpg');
+    await fail();
+    expect(element.isDefault).toBe(true);
+    expect(fetchArt.fetchArtForArtist).toHaveBeenCalledOnce();
+  });
+
+  it('looks up the art on the page again when all art is cleared', async () => {
+    fetchArt.fetchArtForArtist.mockResolvedValue(
+      'https://images.example/before.jpg',
+    );
+    const element = await mountArtist('Cleared');
+    expect(element.art).toContain('before.jpg');
+    fetchArt.fetchArtForArtist.mockResolvedValue(
+      'https://images.example/after.jpg',
+    );
+    await clearArt();
+    await vi.waitFor(() => expect(element.art).toContain('after.jpg'));
   });
 });

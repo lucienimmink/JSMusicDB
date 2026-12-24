@@ -1,5 +1,4 @@
-import { clear } from 'idb-keyval';
-import { artStore } from '../album-art/art-store';
+import { clearArt } from '../album-art/art-store';
 import { html, nothing } from 'lit';
 import { customElement, query, state } from 'lit/decorators.js';
 import boxedList from '../../styles/boxed-list';
@@ -271,7 +270,7 @@ export class PreferencesDialog extends AppDialog {
       body: 'All album art stored on this device is removed, and downloaded again when it shows.',
       action: 'Clear',
     });
-    if (confirmed) await clear(artStore);
+    if (confirmed) await clearArt();
   }
   private _setNumber(prop: 'playlistSize' | 'recentlyListenedLimit', e: Event) {
     const input = e.target as HTMLInputElement;

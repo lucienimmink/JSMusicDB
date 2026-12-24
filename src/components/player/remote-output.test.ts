@@ -21,6 +21,7 @@ vi.mock('idb-keyval', () => ({
   get: async (key: string) => db.get(key),
   set: async () => {},
   del: async () => {},
+  clear: async () => db.clear(),
 }));
 // the art the app looks up when it has none yet
 const fetchArt = vi.hoisted(() => ({
@@ -50,6 +51,7 @@ URL.createObjectURL = () => 'blob:silence';
 URL.revokeObjectURL = () => {};
 
 const { RemoteOutput, queueItem } = await import('./remote-output');
+const { clearArt } = await import('../album-art/art-store');
 const { TargetsService } = await import('../../services/targets-service');
 
 const TARGET = {
@@ -109,8 +111,10 @@ const setup = (target: typeof TARGET | PlaybackTarget = TARGET) => {
   return { output, host, targets, tracks, event, moveTo };
 };
 
-beforeEach(() => {
+beforeEach(async () => {
   vi.clearAllMocks();
+  // also that nobody had the art, which a test before may have found
+  await clearArt();
   api.loadPlaybackMedia.mockResolvedValue({
     targetId: TARGET.id,
     mediaId: 'm1',

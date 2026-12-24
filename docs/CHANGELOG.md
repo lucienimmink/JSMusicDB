@@ -9,6 +9,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Now playing has more air on phones: the time, the titles and the buttons use
+  the height the album art leaves, and the play button is larger. A short screen
+  keeps them close together.
+- Albums has a stack of covers as its icon.
+- Albums without art show a CD case in place of a record, and on cards the
+  placeholder sits above the label.
+- Album art from your own server is remembered, as other art already was. The
+  app asked the server for it again each time it showed.
+- Art that is on the page more than once is looked up once, and art that nobody
+  has is not asked for again for ten minutes.
+
+### Fixed
+
+- _Clear_ album art in Preferences clears all of it, and the page shows it anew
+  at once. The app kept using what it remembered until you reloaded it.
+- An album or artist whose image no longer loads gets a new lookup, where it
+  kept its placeholder until all art was cleared.
+
+## [5.5.6] - 2026-12-24
+
+### Changed
+
 - The app is a smaller download: comments and indentation in the components' CSS
   are left out of the build. At the start it loads 5% less JavaScript.
 - Album art and artist photos are sharper on phones and other screens with a

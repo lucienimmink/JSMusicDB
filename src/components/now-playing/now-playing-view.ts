@@ -87,6 +87,8 @@ const renderBackdrop = (track: Track, classes: string) =>
       no-lazy
       .album=${track.album.name}
       .artist=${artistName(track.album.artist)}
+      .mbid=${track.album.mbid}
+      .albumKey=${track.album.key}
       .src=${localArtUrl(track)}
     ></album-art>
   </div>`;
