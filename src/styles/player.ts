@@ -77,19 +77,27 @@ export default css`
     /* the card's corners at its start */
     border-start-start-radius: calc(var(--radius-large) - 1px);
     border-end-start-radius: calc(var(--radius-large) - 1px);
+    .arts {
+      height: 100%;
+      border-radius: inherit;
+    }
     album-art {
       display: block;
       border-radius: inherit;
       height: 100%;
       aspect-ratio: 1 / 1;
     }
+    /* opaque: it stays below the new art until that covers it */
+    .fade-in {
+      z-index: 1;
+    }
+    .fade-out {
+      transition: opacity 0s var(--motion);
+    }
   }
   .details {
     color: var(--text-color);
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 2px;
+    align-content: center;
     flex: 1 1 auto;
     min-width: 0;
     overflow: hidden;
@@ -97,6 +105,11 @@ export default css`
       --primary: currentColor;
       --primary-hover: var(--player-accent);
     }
+  }
+  .titles {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
   }
   h4,
   h5 {

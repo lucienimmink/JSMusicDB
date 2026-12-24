@@ -15,13 +15,13 @@ import '../now-playing/now-playing-menu';
 import '../plugins/plugin-overlay-buttons';
 import './play-on-menu';
 import { renderSeekBar } from './seek-bar';
-import { slideInClass, type SlideDirection } from '../../utils/animations';
+import type { TrackChange } from '../../utils/track-change';
+import { renderArtFade, renderTitles } from './track-change-view';
 import { artistName } from '../../utils/album-info';
 import type { Playlist } from '../../utils/player';
 
 interface PlayerViewModel {
-  titleKey: number;
-  titleDirection: SlideDirection;
+  change: TrackChange;
   audioGeneration: number;
   track: Track | null;
   playlist: Playlist | undefined;
@@ -199,43 +199,50 @@ export const renderControlledFrom = (
 };
 
 const renderDetails = (
-  {
-    titleKey,
-    titleDirection,
-    playingOn,
-    controlledBy,
-    onTakeOver,
-  }: PlayerViewModel,
+  { change, playingOn, controlledBy, onTakeOver }: PlayerViewModel,
   track: Track,
 ) => html`
-  <div class="details">
-    ${keyed(
-      titleKey,
-      html`<h4 class=${slideInClass(titleKey, titleDirection)}>
-          <span>${track.title}</span>
-          ${renderDroppedChip(track)} ${renderPlayingOn(playingOn)}
-          ${renderControlledFrom(controlledBy, onTakeOver)}
-        </h4>
-        <h5 class=${slideInClass(titleKey, titleDirection)}>
-          ${renderTrackLinks(track, renderDisc(track))}
-        </h5>`,
+  <div class="details stack">
+    ${renderTitles(
+      change,
+      track,
+      track =>
+        html`<h4>
+            <span>${track.title}</span>
+            ${renderDroppedChip(track)} ${renderPlayingOn(playingOn)}
+            ${renderControlledFrom(controlledBy, onTakeOver)}
+          </h4>
+          <h5>${renderTrackLinks(track, renderDisc(track))}</h5>`,
     )}
   </div>
 `;
 
+/* no-lazy: the art of a new album has to load while the player is hidden, on
+   Now playing, as the accent colour comes from it. The part is on the art that
+   stays only: a view transition name may be there once. */
 const renderArt = (player: PlayerViewModel, track: Track) => html`
   <app-link href="/playing" class="art">
-    <album-art
-      @art=${player.onArt}
-      artist=${artistName(track.album.artist)}
-      album=${track.album.name}
-      mbid="${track.album.mbid}"
-      album-key="${track.album.key}"
-      .src=${localArtUrl(track)}
-      dimension="96"
-      static
-      part="player-art"
-    ></album-art>
+    <div class="arts stack">
+      ${renderArtFade(
+        player.change,
+        track,
+        (track, classes, leaves) =>
+          html`<album-art
+            class=${classes}
+            @art=${leaves ? nothing : player.onArt}
+            artist=${artistName(track.album.artist)}
+            album=${track.album.name}
+            mbid="${track.album.mbid}"
+            album-key="${track.album.key}"
+            .src=${localArtUrl(track)}
+            dimension="96"
+            static
+            no-lazy
+            part=${leaves ? nothing : 'player-art'}
+            aria-hidden=${leaves ? 'true' : nothing}
+          ></album-art>`,
+      )}
+    </div>
   </app-link>
 `;
 

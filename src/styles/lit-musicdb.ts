@@ -50,7 +50,6 @@ export default css`
     right: 0;
     top: env(titlebar-area-y, 0);
     z-index: 4;
-    view-transition-name: main-header;
   }
   /* The lowest top bar casts the shade: the header bar (or the search bar
      over it), or the letter bar under it. */
@@ -91,7 +90,6 @@ export default css`
     top: var(--headerbar-height);
     z-index: 2;
     display: none;
-    view-transition-name: letter-nav;
     @media (min-width: 1024px) {
       display: block;
     }
@@ -102,7 +100,16 @@ export default css`
     inset-inline: 0;
     top: calc(env(titlebar-area-y, 0px) + var(--top-bars));
     z-index: 3;
-    view-transition-name: connection-banner;
+    /* it slides out from under the bars */
+    transition: translate 0.2s ease-out;
+    &[lost] {
+      @starting-style {
+        translate: 0 -100%;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
   }
   #outlet {
     display: block;
@@ -129,7 +136,6 @@ export default css`
     inset-inline: 0;
     bottom: 0;
     z-index: 3;
-    view-transition-name: view-switcher;
     @media (min-width: 576px) {
       display: none;
     }
@@ -147,10 +153,19 @@ export default css`
     box-sizing: border-box;
     border-radius: var(--radius-large);
     z-index: 2;
-    view-transition-name: player;
+    /* it rises from the bottom when the music starts */
+    transition:
+      translate var(--motion) var(--slide-easing),
+      var(--colour-transition);
+    @starting-style {
+      translate: 0 calc(100% + var(--player-gap) + var(--switcher-height));
+    }
+    @media (prefers-reduced-motion: reduce) {
+      transition: var(--colour-transition);
+    }
   }
   /* Files dragged over the window: a card that says what dropping does,
-     over the app, which turns grey and blurred as behind a modal dialog
+     over the app, behind frosted glass as behind a modal dialog
      (dialog-backdrop.ts). The overlay takes the drag, so the page under it
      (an iframe of a plugin, too) never sees it; its card does not, so the
      drag never leaves the overlay for a child of it. */
@@ -161,8 +176,8 @@ export default css`
     display: grid;
     place-items: center;
     padding: 1.5rem;
-    background: rgb(0 0 0 / 10%);
-    backdrop-filter: blur(5px) grayscale(1);
+    background: var(--panel-info-background);
+    backdrop-filter: var(--panel-info-filter);
     animation: drop-backdrop-in 0.2s ease-in-out;
     * {
       pointer-events: none;
@@ -201,8 +216,7 @@ export default css`
   }
   @keyframes drop-backdrop-in {
     from {
-      background: transparent;
-      backdrop-filter: blur(0px) grayscale(0);
+      opacity: 0;
     }
   }
   @keyframes drop-target-in {
@@ -232,8 +246,8 @@ export default css`
       font-weight: 800;
     }
     transition:
-      opacity 1s ease-out,
-      display 1s allow-discrete;
+      opacity 0.2s ease-out,
+      display 0.2s allow-discrete;
     &[hidden] {
       display: none;
       opacity: 0;

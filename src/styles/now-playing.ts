@@ -74,9 +74,11 @@ export default css`
   }
   .top,
   .bottom {
-    backdrop-filter: blur(5px);
     background: var(--background-seethrough);
     transition: transform 0.2s ease-in-out;
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
   }
   .top {
     z-index: 2;
@@ -145,6 +147,10 @@ export default css`
     max-height: calc(var(--np-height) - 135px);
   }
   .album-art {
+    container-type: size;
+    display: grid;
+    place-items: center;
+    width: 100%;
     height: 100%;
     padding: 10px;
     box-sizing: border-box;
@@ -152,8 +158,24 @@ export default css`
     z-index: 1;
     position: absolute;
     pointer-events: none;
+    /* on a change of track the art next to the current one takes its place:
+       the same element, so it slides there from wherever it is, also from
+       halfway or from where a swipe let go */
+    transition: transform var(--motion) var(--slide-easing);
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+    /* the largest square that fits: the box is the art itself, for the
+       player's art to grow into */
     > album-art {
+      display: block;
+      width: min(100cqw, 100cqh);
+      height: min(100cqw, 100cqh);
       border-radius: var(--radius-large);
+    }
+    /* art from elsewhere fades in, in its place */
+    &.fade-in {
+      transition: opacity var(--motion) linear;
     }
   }
   .previous-album-art {
@@ -164,8 +186,11 @@ export default css`
     transform: translateX(100%);
     z-index: 2;
   }
-  .art-moving,
-  .art-settling {
+  /* it follows the finger */
+  .art-moving {
+    .album-art {
+      transition: none;
+    }
     .current-album-art {
       transform: translateX(var(--art-offset));
     }
@@ -174,12 +199,6 @@ export default css`
     }
     .next-album-art {
       transform: translateX(calc(100% + var(--art-offset)));
-    }
-  }
-  .art-settling .album-art {
-    transition: transform 0.25s ease-out;
-    @media (prefers-reduced-motion: reduce) {
-      transition: none;
     }
   }
   .controls-wrapper {
@@ -282,6 +301,8 @@ export default css`
   .text-details {
     --now-playing-accent: var(--primary);
     width: 100%;
+    /* titles that slide in and out stay clear of the time above */
+    overflow: clip;
     h5 {
       opacity: var(--dim-opacity);
     }
@@ -371,8 +392,7 @@ export default css`
   .floating-text-details {
     display: none;
     position: absolute;
-    flex-direction: column;
-    justify-content: center;
+    align-content: center;
     padding: var(--radius-large) calc(var(--radius-large) * 2);
     border-radius: var(--radius-large);
     box-sizing: border-box;
@@ -499,9 +519,20 @@ export default css`
       --small-art-panel-bottom: calc(
         -1 * (var(--controls-height) + var(--panel-padding))
       );
+      /* all in the one small place: the old art fades out over the new */
+      .album-art {
+        transform: none;
+        transition:
+          opacity var(--motion) linear,
+          display var(--motion) allow-discrete;
+        @media (prefers-reduced-motion: reduce) {
+          transition: none;
+        }
+      }
       .previous-album-art,
       .next-album-art {
         display: none;
+        opacity: 0;
       }
       .controls-wrapper {
         height: var(--controls-height);
@@ -534,10 +565,11 @@ export default css`
             var(--small-art-panel-bottom)
         );
       }
-      .current-album-art {
+      .album-art {
         height: var(--small-art-size);
         width: var(--small-art-size);
         margin: 0;
+        inset: auto;
         bottom: calc(var(--small-art-panel-bottom) + var(--small-art-padding));
         left: var(--small-art-edge);
         position: absolute;
@@ -546,10 +578,12 @@ export default css`
         overflow: hidden;
         box-shadow: var(--card-shadow);
         cursor: pointer;
-        pointer-events: auto;
         > album-art {
           border-radius: inherit;
         }
+      }
+      .current-album-art {
+        pointer-events: auto;
       }
       plugin-visualizer {
         --visualizer-art: 0px;
@@ -559,7 +593,7 @@ export default css`
         );
       }
       .floating-text-details {
-        display: flex;
+        display: grid;
         inset-inline: var(--panel-inset);
         bottom: var(--small-art-panel-bottom);
         height: calc(var(--small-art-size) + 2 * var(--small-art-padding));

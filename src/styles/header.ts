@@ -105,7 +105,6 @@ export default css`
     min-width: 0;
     line-height: 1.25;
     text-align: center;
-    view-transition-name: main-header-text;
     span {
       max-width: 100%;
       overflow: hidden;

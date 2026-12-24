@@ -47,9 +47,9 @@
   --glass-filter: blur(15px) saturate(2);
 
   --colour-transition:
-    color 0.25s linear, background-color 0.25s linear,
-    border-color 0.25s linear, outline-color 0.25s linear,
-    fill 0.25s linear, stroke 0.25s linear;
+    color 0.2s linear, background-color 0.2s linear,
+    border-color 0.2s linear, outline-color 0.2s linear,
+    fill 0.2s linear, stroke 0.2s linear;
 
   /* libadwaita's ease-out-cubic, for movement */
   --ease-out: cubic-bezier(0.215, 0.61, 0.355, 1);

@@ -1,6 +1,5 @@
 import '@lit-labs/virtualizer';
 import { html, nothing, type TemplateResult } from 'lit';
-import { keyed } from 'lit/directives/keyed.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { albumsIcon } from '../icons/albums';
@@ -34,24 +33,20 @@ import {
 } from '../player/player-view';
 import { swipe, type SwipeRecognizer } from '../../utils/swipe';
 import { formatClock } from '../../utils/time';
-import {
-  fadeInClass,
-  slideInClass,
-  type SlideDirection,
-} from '../../utils/animations';
+import { renderArtFade, renderTitles } from '../player/track-change-view';
+import type { TrackChange } from '../../utils/track-change';
 import { artistName } from '../../utils/album-info';
 import type { AudioTap } from '../../utils/audio-tap';
 
 interface NowPlayingViewModel {
-  titleKey: number;
-  titleDirection: SlideDirection;
-  artFadeKey: number;
+  change: TrackChange;
+  /** The art fades in: the track came from elsewhere, not from beside it. */
+  artFades: boolean;
   track: Track | null;
   previousTrack: Track | undefined;
   nextTrack: Track | undefined;
   playlistProgress: number | undefined;
   artOffset: number | undefined;
-  artSettling: boolean;
   hasVisualizer: boolean;
   smallArt: boolean;
   /** The chosen visualizer's key. */
@@ -82,8 +77,8 @@ interface NowPlayingViewModel {
   onSetPlaylist: (track: Track) => void;
 }
 
-const renderBackdrop = (track: Track) =>
-  html`<div class="backdrop">
+const renderBackdrop = (track: Track, classes: string) =>
+  html`<div class="backdrop ${classes}">
     <album-art
       objectFit="cover"
       transparent
@@ -129,7 +124,7 @@ const renderArt = (
 ) =>
   html`<div
     class="${position}-album-art album-art ${
-      position === 'current' ? fadeInClass(player.artFadeKey) : ''
+      position === 'current' && player.artFades ? 'fade-in' : ''
     }"
   >
     <album-art
@@ -173,28 +168,21 @@ const renderArt = (
     }
   </div>`;
 
-const renderFloatingText = (
-  {
-    titleKey,
-    titleDirection,
-    playingOn,
-    controlledBy,
-    onTakeOver,
-  }: NowPlayingViewModel,
-  track: Track,
-) => html`
-  <div class="floating-text-details frosted-glass">
-    ${keyed(
-      titleKey,
-      html`<h4 class=${slideInClass(titleKey, titleDirection)}>
-          ${track.title} ${renderDroppedChip(track)}
-          ${renderPlayingOn(playingOn)}
-          ${renderControlledFrom(controlledBy, onTakeOver)}
-        </h4>
-        <h5 class=${slideInClass(titleKey, titleDirection)}>
-          ${renderTrackLinks(track)}
-        </h5>`,
-    )}
+const titlesOf =
+  ({ playingOn, controlledBy, onTakeOver }: NowPlayingViewModel) =>
+  (track: Track) =>
+    html`<h4>
+        ${track.title} ${renderDroppedChip(track)} ${renderPlayingOn(playingOn)}
+        ${renderControlledFrom(controlledBy, onTakeOver)}
+      </h4>
+      <h5>${renderTrackLinks(track)}</h5>`;
+
+const renderFloatingText = (player: NowPlayingViewModel, track: Track) => html`
+  <div
+    class="floating-text-details frosted-glass stack"
+    part=${player.smallArt ? 'np-panel' : nothing}
+  >
+    ${renderTitles(player.change, track, titlesOf(player))}
   </div>
 `;
 
@@ -208,28 +196,9 @@ const renderTimeControls = (player: PlayingViewModel) => html`
   </div>
 `;
 
-const renderTextDetails = (
-  {
-    titleKey,
-    titleDirection,
-    playingOn,
-    controlledBy,
-    onTakeOver,
-  }: NowPlayingViewModel,
-  track: Track,
-) => html`
-  <div class="text-details">
-    ${keyed(
-      titleKey,
-      html`<h4 class=${slideInClass(titleKey, titleDirection)}>
-          ${track.title} ${renderDroppedChip(track)}
-          ${renderPlayingOn(playingOn)}
-          ${renderControlledFrom(controlledBy, onTakeOver)}
-        </h4>
-        <h5 class=${slideInClass(titleKey, titleDirection)}>
-          ${renderTrackLinks(track)}
-        </h5>`,
-    )}
+const renderTextDetails = (player: NowPlayingViewModel, track: Track) => html`
+  <div class="text-details stack">
+    ${renderTitles(player.change, track, titlesOf(player))}
   </div>
 `;
 
@@ -319,11 +288,7 @@ const renderTop = (player: PlayingViewModel) => html`
   <div class="top">
     <div
       class="image-wrapper ${
-        player.artOffset === undefined
-          ? ''
-          : player.artSettling
-            ? 'art-settling'
-            : 'art-moving'
+        player.artOffset === undefined ? '' : 'art-moving'
       }"
       style=${styleMap(
         player.artOffset === undefined
@@ -346,7 +311,11 @@ const renderTop = (player: PlayingViewModel) => html`
     ${
       player.hasError
         ? html`<div class="error">Error loading music data</div>`
-        : html`<div class="controls-wrapper" ${swipe(player.controlsSwipe)}>
+        : html`<div
+            class="controls-wrapper"
+            part=${player.smallArt ? 'np-controls' : nothing}
+            ${swipe(player.controlsSwipe)}
+          >
             ${renderTimeControls(player)}
             <div class="details-wrapper">
               ${renderTextDetails(player, player.track)}
@@ -421,8 +390,8 @@ export const renderNowPlaying = (
           : { '--playlist-progress': String(player.playlistProgress) },
       )}
     >
-      ${renderBackdrop(player.track)} ${renderTop(player)}
-      ${renderBottom(player)}
+      ${renderArtFade(player.change, player.track, renderBackdrop)}
+      ${renderTop(player)} ${renderBottom(player)}
     </div>
   `;
 };

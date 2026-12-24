@@ -28,7 +28,8 @@ import {
 import type { PlayerTrackUpdate } from '../../services/player-service';
 import type { PluginService } from '../../services/plugin-service';
 import { ServiceConsumer } from '../../services/service-consumer';
-import { type SlideDirection } from '../../utils/animations';
+import type { SlideDirection } from '../../utils/animations';
+import { TrackChange } from '../../utils/track-change';
 import {
   PAUSE_PLAYER,
   PLAY_PLAYER_START,
@@ -45,11 +46,10 @@ import type { AudioTap } from '../../utils/audio-tap';
 
 @customElement('now-playing')
 export class NowPlaying extends LitElement {
-  @state()
-  private titleKey = 0;
-  private titleDirection: SlideDirection = 'up';
-  @state()
-  private artFadeKey = 0;
+  private readonly change = new TrackChange();
+  private direction: SlideDirection = 'up';
+  /** Whether the track came from elsewhere, not from beside the last one. */
+  private artFades = false;
   @queryAll('.previous-album-art')
   private previousArtElements!: NodeListOf<HTMLElement>;
   @queryAll('.current-album-art')
@@ -82,12 +82,10 @@ export class NowPlaying extends LitElement {
   private playlistProgress: number | undefined;
   @state()
   private artOffset: number | undefined;
-  @state()
-  private artSettling = false;
   private playlistFrom = 0;
   private artWidth = 0;
-  private artSwipeLocked = false;
-  private leftTrackId: string | undefined;
+  /** Tracks skipped before the player caught up: its news of them is old. */
+  private readonly leftTracks = new Set<string>();
   private leftTrackTimer: number | undefined;
   @state()
   playlist: Playlist | null = null;
@@ -181,9 +179,9 @@ export class NowPlaying extends LitElement {
     frostedGlass,
     trackList,
     undershoot,
+    motion,
     nowPlaying,
     smallMuted,
-    motion,
     dropped,
   ];
   constructor() {
@@ -193,9 +191,10 @@ export class NowPlaying extends LitElement {
   disconnectedCallback() {
     super.disconnectedCallback();
     this._resetArt();
-    this._clearLeftTrack();
+    this._clearLeftTracks();
   }
   protected willUpdate() {
+    this.change.show(this.track, this.direction);
     if (!this.hasVisualizer) return;
     import('../plugins/plugin-visualizer').catch(error => {
       console.error('Unable to load the visualisation:', error);
@@ -239,12 +238,10 @@ export class NowPlaying extends LitElement {
     return order[position + offset];
   }
   async _update({ track, type }: PlayerTrackUpdate) {
-    if (this.leftTrackId !== undefined) {
-      if (track?.id === this.leftTrackId) return;
-      this._clearLeftTrack();
-    }
-    if (track?.id !== this.track?.id) this._resetArt();
-    this.track = track;
+    if (track && this.leftTracks.has(track.id)) return;
+    this._clearLeftTracks();
+    if (track?.id !== this.track?.id) this._changeTrack(track);
+    else this.track = track;
     if (type === PLAY_PLAYER_START || type === PAUSE_PLAYER) {
       await this._updatePlaylist();
     }
@@ -257,21 +254,14 @@ export class NowPlaying extends LitElement {
     return tmp;
   }
   _previous() {
-    if (this._canSlide('previous')) return void this._slideArt('previous');
-    this._animateTitles('down');
-    this.artFadeKey++;
+    this._skipTo(this._getNeighbour(-1));
     this.playback.value?.previous();
   }
   _togglePlayPause() {
-    if (this.track?.isPaused) {
-      this._animateTitles('up');
-    }
     this.playback.value?.togglePlayPause();
   }
   _next() {
-    if (this._canSlide('next')) return void this._slideArt('next');
-    this._animateTitles('up');
-    this.artFadeKey++;
+    this._skipTo(this._getNeighbour(1));
     this.playback.value?.next();
   }
   async _setPlaylist(track: Track) {
@@ -331,11 +321,7 @@ export class NowPlaying extends LitElement {
     return elements?.[0];
   }
   private _canSlide(direction: 'previous' | 'next') {
-    return (
-      !this.artSettling &&
-      this.leftTrackId === undefined &&
-      (this._artElement(direction)?.getClientRects().length ?? 0) > 0
-    );
+    return (this._artElement(direction)?.getClientRects().length ?? 0) > 0;
   }
   private _moveArt(dx: number) {
     const direction = dx > 0 ? 'previous' : 'next';
@@ -344,61 +330,43 @@ export class NowPlaying extends LitElement {
   private _endArtDrag(end: SwipeEnd) {
     const direction = end.dx > 0 ? 'previous' : 'next';
     const flung = isFling(end, 'x', this.artWidth / 3);
-    if (flung && this._canSlide(direction)) {
-      void this._slideArt(direction);
-      return;
-    }
-    this._settleArt(0, () => this._resetArt());
+    // the art goes on from where it was let go, in CSS: to its place, or back
+    this._resetArt();
     if (flung) direction === 'previous' ? this._previous() : this._next();
   }
-  private _settleArt(offset: number, done: () => void) {
-    this.artSettling = true;
-    this.artOffset = offset;
-    const current = this._artElement('current');
-    let finished = false;
-    const finish = () => {
-      if (finished) return;
-      finished = true;
-      current?.removeEventListener('transitionend', finish);
-      done();
-    };
-    current?.addEventListener('transitionend', finish);
-    window.setTimeout(finish, 350);
+  /**
+   * Shows another track. One next to the current one slides in, as its art
+   * takes the place of the current art (see the styles); any other fades in.
+   */
+  private _changeTrack(track: Track) {
+    const previous = this._getNeighbour(-1)?.id;
+    const next = this._getNeighbour(1)?.id;
+    this.direction = track.id === previous && track.id !== next ? 'down' : 'up';
+    // a track that is in the strip twice can't be told apart there
+    this.artFades =
+      previous === next || (track.id !== previous && track.id !== next);
+    this._resetArt();
+    this.track = track;
   }
-  private async _slideArt(direction: 'previous' | 'next') {
-    this.artWidth = this._artElement('current')?.offsetWidth || this.artWidth;
-    this._settleArt(
-      direction === 'next' ? -this.artWidth : this.artWidth,
-      () => {
-        const target = this._getNeighbour(direction === 'next' ? 1 : -1);
-        if (target && this.track) {
-          this._clearLeftTrack();
-          this.leftTrackId = this.track.id;
-          this.leftTrackTimer = window.setTimeout(
-            () => this._clearLeftTrack(),
-            10_000,
-          );
-          this.track = target;
-        }
-        this._resetArt();
-        this._animateTitles(direction === 'next' ? 'up' : 'down');
-        if (direction === 'next') this.playback.value?.next();
-        else this.playback.value?.previous();
-      },
+  /** Shows the track skipped to at once, ahead of the player. */
+  private _skipTo(target: Track | undefined) {
+    if (!target || !this.track || target.id === this.track.id) return;
+    this.leftTracks.add(this.track.id);
+    this.leftTracks.delete(target.id);
+    window.clearTimeout(this.leftTrackTimer);
+    this.leftTrackTimer = window.setTimeout(
+      () => this._clearLeftTracks(),
+      10_000,
     );
-  }
-  private _animateTitles(direction: SlideDirection) {
-    this.titleDirection = direction;
-    this.titleKey++;
+    this._changeTrack(target);
   }
   private _resetArt() {
     this.artOffset = undefined;
-    this.artSettling = false;
   }
-  private _clearLeftTrack() {
+  private _clearLeftTracks() {
     window.clearTimeout(this.leftTrackTimer);
     this.leftTrackTimer = undefined;
-    this.leftTrackId = undefined;
+    this.leftTracks.clear();
   }
 
   private readonly artSwipe = new SwipeRecognizer({
@@ -408,20 +376,19 @@ export class NowPlaying extends LitElement {
         return true;
       }
       this.artWidth = this._artElement('current')?.offsetWidth ?? 0;
-      this.artSwipeLocked = this.artSettling || this.leftTrackId !== undefined;
       return true;
     },
     move: ({ axis, dx, dy }) => {
       if (axis === 'y') this._movePlaylist(dy);
-      else if (!this.artSwipeLocked) this._moveArt(dx);
+      else this._moveArt(dx);
     },
     end: end => {
       if (end.axis === 'y') this._endPlaylistDrag(end);
-      else if (!this.artSwipeLocked) this._endArtDrag(end);
+      else this._endArtDrag(end);
     },
     cancel: () => {
       this.playlistProgress = undefined;
-      if (this.artOffset !== undefined && !this.artSettling) this._resetArt();
+      this._resetArt();
     },
   });
   private readonly controlsSwipe = new SwipeRecognizer({
@@ -466,15 +433,13 @@ export class NowPlaying extends LitElement {
   }
   render() {
     return renderNowPlaying({
-      titleKey: this.titleKey,
-      titleDirection: this.titleDirection,
-      artFadeKey: this.artFadeKey,
+      change: this.change,
+      artFades: this.artFades,
       track: this.track,
       previousTrack: this._getNeighbour(-1),
       nextTrack: this._getNeighbour(1),
       playlistProgress: this.playlistProgress,
       artOffset: this.artOffset,
-      artSettling: this.artSettling,
       hasVisualizer: this.hasVisualizer,
       smallArt: this.smallArt && this.hasVisualizer,
       visualizer: this.visualizer,

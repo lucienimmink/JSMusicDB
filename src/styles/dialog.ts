@@ -61,9 +61,9 @@ export default css`
       scale: 1;
       translate: 0 100%;
       transition:
-        translate 0.25s ease-out,
-        overlay 0.25s allow-discrete,
-        display 0.25s allow-discrete;
+        translate 0.2s ease-out,
+        overlay 0.2s allow-discrete,
+        display 0.2s allow-discrete;
       &[open] {
         opacity: 1;
         scale: 1;

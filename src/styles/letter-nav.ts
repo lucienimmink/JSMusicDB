@@ -22,7 +22,6 @@ export default css`
     border-bottom: 1px solid var(--headerbar-shade);
     box-shadow: 0 2px 4px var(--headerbar-soft-shade);
     transition: var(--colour-transition);
-    view-transition-name: letter-nav-list;
   }
   li {
     flex: 1;

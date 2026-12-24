@@ -146,6 +146,40 @@ describe('<plugin-overlay>', () => {
     expect(signals).toHaveLength(2);
   });
 
+  it('keeps its shape while the next thing loads', async () => {
+    const view = document.createElement('p');
+    view.dataset.message = 'loading';
+    const { button, overlay, settled } = await open({
+      lyrics: host =>
+        host.nowPlayingOverlays.define('over', container => {
+          container.append(view);
+        }),
+    });
+    button('lyrics').click();
+    await settled();
+    const classes =
+      overlay.shadowRoot!.querySelector('.plugin-overlay')!.classList;
+    // nothing before it: as a message, which waits to show
+    expect([...classes]).toEqual(expect.arrayContaining(['first', 'message']));
+
+    delete view.dataset.message;
+    await settled();
+    expect(classes.contains('first')).toBe(false);
+    expect(classes.contains('message')).toBe(false);
+    // the next track
+    view.dataset.message = 'loading';
+    await settled();
+    expect(classes.contains('message')).toBe(false);
+    // no lyrics for that one, and then another track
+    view.dataset.message = '';
+    await settled();
+    expect(classes.contains('message')).toBe(true);
+    view.dataset.message = 'loading';
+    await settled();
+    expect(classes.contains('message')).toBe(true);
+    expect(classes.contains('first')).toBe(false);
+  });
+
   it('is remembered on the device', async () => {
     const first = await open({ lyrics: draws('la la') });
     first.button('lyrics').click();

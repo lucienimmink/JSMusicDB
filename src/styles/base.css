@@ -86,9 +86,13 @@
 
   /* every colour change animates the same way; append to a transition list */
   --colour-transition:
-    color 0.25s linear, background-color 0.25s linear,
-    border-color 0.25s linear, outline-color 0.25s linear, fill 0.25s linear,
-    stroke 0.25s linear;
+    color 0.2s linear, background-color 0.2s linear, border-color 0.2s linear,
+    outline-color 0.2s linear, fill 0.2s linear, stroke 0.2s linear;
+
+  /* everything that moves or fades takes this long; what slides also starts
+     quickly and settles slowly */
+  --motion: 0.2s;
+  --slide-easing: cubic-bezier(0.2, 0, 0, 1);
 
   --primary-seethrough: rgb(from var(--primary) r g b / 90%);
   --primary-subtle: color-mix(in srgb, var(--primary) 10%, var(--background2));
@@ -180,7 +184,7 @@ body:has(dialog[open]) {
 .progress-bar {
   height: 6px;
   display: block;
-  transition: width 0.1s linear;
+  transition: width 0.2s linear;
   position: relative;
   background: transparent;
   width: 180px;
@@ -230,7 +234,4 @@ body:has(dialog[open]) {
     transform: translate(180px, 0);
     opacity: 0;
   }
-}
-::view-transition-group(player) {
-  z-index: 10;
 }

@@ -292,7 +292,8 @@ From [`buttons.ts`](../src/styles/buttons.ts):
 - **Flat**: icon buttons in bars, with only a hover and press layer.
 
 Buttons are bold, with `--radius-small` corners. Icon-only buttons are at
-least 36 × 36 pixels and have a `title` and an `aria-label`.
+least 36 × 36 pixels and have a `title` and an `aria-label`. The `title` is
+its tooltip.
 
 Buttons in a row, such as Play, Queue and what plugins add on the album page,
 are 0.5rem apart with a flex `gap`, never with margins or the space between
@@ -335,7 +336,8 @@ start. It closes on Escape, the close button or a click outside it
 `--dialog-width` wide and at most 90% of the window high; on phones (below
 576px) it fills the screen.
 
-Behind every modal dialog the page turns grey and blurred
+Behind every modal dialog the page is behind frosted glass, where Adwaita only
+dims it
 ([`dialog-backdrop.ts`](../src/styles/dialog-backdrop.ts), which `dialog.ts`
 includes), so the focus is on the dialog.
 
@@ -400,10 +402,19 @@ that need a decision (use a dialog). A toast may offer a follow-up, such as
 _Details_, as `actions`: each is a flat button, using one closes the toast,
 and a toast with actions stays until it is closed.
 
+### Tooltips
+
+[`app-tooltip.ts`](../src/components/tooltip/app-tooltip.ts): a GtkTooltip,
+white on the dark of a toast, below what it is about or above it where that
+does not fit. Set a `title`, in the app or in a plugin, and it shows in place
+of the browser's: half a second after the pointer rests on it or the keyboard
+gets there, and sooner for the next one along. For something tall, such as
+the art on Now playing, it is at the pointer.
+
 ### Drop overlay
 
 While files are dragged over the window, it acts like a modal dialog: the
-whole app turns grey and blurred behind a dashed box in the accent colour with
+whole app is behind frosted glass, under a dashed box in the accent colour with
 "Drop to play" ([`lit-musicdb.ts`](../src/styles/lit-musicdb.ts)). The box has
 the dialog shadow, appears as a dialog does, over 0.2 s (at once with reduced
 motion), and never takes pointer events. It shows only when a drop can play: signed in, the
@@ -433,7 +444,8 @@ two copies.
 
 [`frosted-glass.ts`](../src/styles/frosted-glass.ts): a see-through panel
 with the page blurred behind it. Use it only where the content behind matters:
-the player, and the panels over album art on the now playing screen.
+the player, the panels over album art on the now playing screen, and the page
+behind a dialog. Never animate the blur itself, only the opacity of the glass.
 
 The panel of a plugin's overlay on Now playing is the app's, in
 [`plugin-overlay.ts`](../src/components/plugins/plugin-overlay.ts): 0.5rem clear
@@ -462,12 +474,24 @@ in the app. As a page to read rather than an app to use, it differs in:
 
 ## Motion
 
-- **Colour changes** all animate the same way: 0.25s linear, with
+- **Everything takes 0.2s** (`--motion`), however far it moves: longer feels
+  slow. Only what loops, such as a spinner, or follows the music, such as the
+  seek bar, has a time of its own.
+- **Colour changes** all animate the same way: 0.2s linear, with
   `transition: var(--colour-transition)`. Add it to anything whose colour or
   background can change, including when the theme or accent changes. Append
   other transitions to it rather than replacing it.
 - **Movement** (sliding, fading in) is short, 0.2s ease or ease-out, from
-  [`motion.ts`](../src/styles/motion.ts). Page changes use view transitions.
+  [`motion.ts`](../src/styles/motion.ts).
+- **Pages** crossfade in 0.2s, all of them, whichever way they are opened, with
+  view transitions
+  ([`view-transitions.css`](../src/styles/view-transitions.css)); they never
+  slide. The bars and the player stay as they are. Name what takes part there,
+  as a `::part` of `lit-musicdb`: a `view-transition-name` in a component's own
+  styles does nothing.
+- **A change of track** moves everything at once, over 0.2s: the
+  art, the titles and the backdrop, what leaves together with what comes in.
+  They are CSS transitions, so skipping on halfway goes on from there.
 - **Respect reduced motion.** Under `prefers-reduced-motion: reduce`, turn off
   movement; colour changes may stay.
 - A focus ring or selection that moves between items doesn't animate: it is

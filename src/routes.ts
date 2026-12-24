@@ -169,7 +169,10 @@ export default (controller: LitMusicdb) => {
       'playing',
       '/playing',
       () => import('./components/now-playing/now-playing.js'),
-      () => html`<now-playing exportparts="np-art"></now-playing>`,
+      () =>
+        html`<now-playing
+          exportparts="np-art, np-panel, np-controls"
+        ></now-playing>`,
     ),
   ]);
 };

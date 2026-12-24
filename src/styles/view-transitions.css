@@ -1,8 +1,13 @@
 /* the theme switch: the whole page crossfades from old to new theme */
 :root {
-  --theme-switch-duration: 0.25s;
+  --theme-switch-duration: 0.2s;
   --theme-switch-easing: linear;
   --theme-switch-delay: 0s;
+}
+
+/* the browser's own is a little longer; the pictures in a group take its time */
+::view-transition-group(*) {
+  animation-duration: var(--motion);
 }
 
 @keyframes fade-in {
@@ -23,48 +28,111 @@
   }
 }
 
-@keyframes slide-from-bottom {
-  from {
-    transform: translateY(30px);
-  }
-}
-
-@keyframes slide-to-bottom {
+/*
+ * Names are given here, to the parts of lit-musicdb: one set inside a shadow
+ * root does not take part in a document view transition.
+ *
+ * Pages. The page that leaves and the one that comes are named apart (see
+ * LitMusicdb.ts), so each stays where it was, however far it was scrolled.
+ * The bars and the player stay as they are. The transition's type says which:
+ *
+ * - page: the pages crossfade.
+ * - playing: the player's art grows into Now playing's. The player itself grows
+ *   into the panel of the small art, or slides away at the bottom without one.
+ *   The rest of the window crossfades. And back.
+ * - player-closes: the player slides away at the bottom as it fades.
+ */
+@keyframes player-down {
   to {
-    transform: translateY(30px);
+    translate: 0 calc(100% + 5rem);
   }
 }
-::view-transition-old(outlet) {
-  animation:
-    90ms cubic-bezier(0.4, 0, 1, 1) both fade-out,
-    300ms cubic-bezier(0.4, 0, 0.2, 1) both slide-to-bottom;
+@keyframes player-up {
+  from {
+    translate: 0 calc(100% + 5rem);
+  }
 }
-
-::view-transition-new(outlet) {
-  animation:
-    210ms cubic-bezier(0, 0, 0.2, 1) 90ms both fade-in,
-    300ms cubic-bezier(0.4, 0, 0.2, 1) both slide-from-bottom;
+html:active-view-transition-type(page) {
+  lit-musicdb::part(page-old) {
+    view-transition-name: page-old;
+  }
+  lit-musicdb::part(page-new) {
+    view-transition-name: page-new;
+  }
+  lit-musicdb::part(letter-nav) {
+    view-transition-name: letter-nav;
+  }
+  lit-musicdb::part(connection-banner) {
+    view-transition-name: connection-banner;
+  }
+  lit-musicdb::part(main-header) {
+    view-transition-name: main-header;
+  }
+  lit-musicdb::part(view-switcher) {
+    view-transition-name: view-switcher;
+  }
+  lit-musicdb::part(search-bar) {
+    view-transition-name: search-bar;
+  }
+  lit-musicdb::part(player) {
+    view-transition-name: player;
+  }
+  /* the page changes under the bars and the player, which stay */
+  &::view-transition-group(album-art) {
+    z-index: 2;
+  }
+  &::view-transition-group(letter-nav),
+  &::view-transition-group(player) {
+    z-index: 3;
+  }
+  &::view-transition-group(connection-banner) {
+    z-index: 3;
+  }
+  &::view-transition-group(main-header),
+  &::view-transition-group(view-switcher) {
+    z-index: 4;
+  }
+  &::view-transition-group(search-bar) {
+    z-index: 5;
+  }
+  &::view-transition-old(letter-nav),
+  &::view-transition-old(connection-banner),
+  &::view-transition-old(main-header),
+  &::view-transition-old(view-switcher),
+  &::view-transition-old(search-bar),
+  &::view-transition-old(player) {
+    display: none;
+  }
+  &::view-transition-new(letter-nav),
+  &::view-transition-new(connection-banner),
+  &::view-transition-new(main-header),
+  &::view-transition-new(view-switcher),
+  &::view-transition-new(search-bar),
+  &::view-transition-new(player) {
+    animation: none;
+  }
+}
+/* the browser gives the player's glass to its group, a plain rectangle */
+::view-transition-group(player) {
+  border-radius: var(--radius-large);
+}
+::view-transition-old(page-old),
+::view-transition-new(page-new) {
+  background: var(--background);
+}
+::view-transition-old(page-old),
+::view-transition-new(page-new) {
+  animation: fade-out var(--motion) ease-out both;
+}
+::view-transition-new(page-new) {
+  animation-name: fade-in;
 }
 ::view-transition-old(album-art) {
   animation-name: shrink;
 }
-::view-transition-old(player),
-::view-transition-old(main-header),
-::view-transition-old(letter-nav) {
-  /* Don't show the frozen old view */
-  display: none;
-}
-::view-transition-new(player),
-::view-transition-new(main-header),
-::view-transition-new(letter-nav) {
-  /* Don't fade the new view in */
-  animation: none;
-}
 
 /*
- * Album art. Named here because names set inside a shadow root do not take
- * part in a document view transition; the art is exported as a part from
- * album-details up to lit-musicdb.
+ * Album art, exported as a part from album-details up to lit-musicdb.
  */
 lit-musicdb::part(album-art) {
   view-transition-name: album-art;
@@ -85,26 +153,140 @@ html:active-view-transition-type(playing)
   lit-musicdb:not([playing])::part(player-art) {
   view-transition-name: album-art;
 }
+/* The player too is only named on the other page: under Now playing it is still
+   there, out of sight. So it is in one of the two pictures; its art is on its own way, above it. */
+html:active-view-transition-type(playing) {
+  lit-musicdb:not([playing])::part(player) {
+    view-transition-name: player;
+  }
+  lit-musicdb::part(view-switcher) {
+    view-transition-name: view-switcher;
+  }
+  /* with small art, Now playing has a glass panel of its own for the art and
+     the titles: the player grows into it, with the controls on top */
+  lit-musicdb::part(np-panel) {
+    view-transition-name: player;
+  }
+  lit-musicdb::part(np-controls) {
+    view-transition-name: np-controls;
+  }
+  &::view-transition-group(player) {
+    z-index: 1;
+    animation-duration: var(--motion);
+    animation-timing-function: var(--slide-easing);
+  }
+  &::view-transition-old(player),
+  &::view-transition-new(player) {
+    /* at their own size, in a box that grows from the one to the other */
+    height: 100%;
+    object-fit: none;
+    object-position: 0 0;
+    overflow: clip;
+    border-radius: var(--radius-large);
+    box-shadow: var(--dialog-shadow);
+    animation-duration: var(--motion);
+  }
+  /* its small titles and buttons are gone before the large ones are there */
+  &::view-transition-old(player) {
+    animation-duration: calc(var(--motion) * 0.4);
+  }
+  /* without that panel the player slides away, and takes its glass along: the
+     group stays where it is */
+  &::view-transition-group(player) {
+    backdrop-filter: none;
+  }
+  &::view-transition-old(player):only-child,
+  &::view-transition-new(player):only-child {
+    backdrop-filter: var(--panel-info-filter);
+  }
+  &::view-transition-old(player):only-child {
+    animation: player-down var(--motion) var(--slide-easing) both;
+  }
+  &::view-transition-new(player):only-child {
+    animation: player-up var(--motion) var(--slide-easing) both;
+  }
+  &::view-transition-group(np-controls),
+  &::view-transition-group(view-switcher) {
+    z-index: 2;
+  }
+  &::view-transition-group(album-art) {
+    z-index: 3;
+  }
+  &::view-transition-new(view-switcher) {
+    animation: none;
+  }
+  &::view-transition-old(view-switcher) {
+    display: none;
+  }
+  /* the same art, smaller and larger: one fades in over the other */
+  &::view-transition-old(album-art) {
+    animation: none;
+  }
+  &::view-transition-new(album-art) {
+    animation-name: fade-in;
+  }
+}
+html:active-view-transition-type(player-closes) {
+  /* the page stays as it is, its art too */
+  lit-musicdb::part(album-art) {
+    view-transition-name: none;
+  }
+  lit-musicdb::part(player) {
+    view-transition-name: player;
+  }
+  lit-musicdb::part(view-switcher) {
+    view-transition-name: view-switcher;
+  }
+  /* the glass goes along with the picture: the group stays where it is */
+  &::view-transition-group(player) {
+    z-index: 1;
+    backdrop-filter: none;
+  }
+  &::view-transition-old(player):only-child {
+    border-radius: var(--radius-large);
+    backdrop-filter: var(--panel-info-filter);
+    animation:
+      player-down var(--motion) ease-in both,
+      fade-out var(--motion) ease-in both;
+  }
+  /* on phones it goes behind the bar */
+  &::view-transition-group(view-switcher) {
+    z-index: 2;
+  }
+  &::view-transition-old(view-switcher) {
+    display: none;
+  }
+  &::view-transition-new(view-switcher) {
+    animation: none;
+  }
+}
 /* album art growing into (and back from) the album art overlay */
 ::view-transition-group(album-art) {
-  animation-duration: 300ms;
-  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  animation-duration: var(--motion);
+  animation-timing-function: var(--slide-easing);
 }
+/* with less motion a page, or the large art, is there at once; the theme still
+   fades, as nothing moves */
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(album-art),
-  ::view-transition-old(album-art),
-  ::view-transition-new(album-art) {
-    animation-duration: 0s;
+  html:not(:active-view-transition-type(theme)) {
+    &::view-transition-group(*),
+    &::view-transition-old(*),
+    &::view-transition-new(*) {
+      animation: none !important;
+    }
   }
 }
 
 /*
  * Theme switch. Every snapshot (the page and each named part) fades from the
  * old theme to the new one in the same animation, so it all changes at once.
- * Overrides the navigation rules above: the old player, header and letter
- * nav are shown and faded too. plus-lighter makes the two linear fades add
+ * plus-lighter makes the two linear fades add
  * up to a fully opaque page throughout.
  */
+html:active-view-transition-type(theme) {
+  /* the pictures fade: the page behind them changes its colours at once */
+  --colour-transition: color 0s;
+}
 html:active-view-transition-type(theme)::view-transition-group(*) {
   animation-duration: var(--theme-switch-duration);
   animation-timing-function: var(--theme-switch-easing);

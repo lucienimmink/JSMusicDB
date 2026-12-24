@@ -342,6 +342,8 @@ host.nowPlayingOverlays.setHidden('lyrics', true); // and false
   `data-message` on the element you draw in `container`: the panel is then as
   small as the message, and the art stays in sight. `data-message="loading"`
   waits a moment before it shows, for an answer that is mostly there at once.
+  Meanwhile the panel keeps the shape it had, so it does not flicker between
+  two tracks.
 - To scroll in it, use `scrollTo()` on your own element. `scrollIntoView()`
   also moves the page around it.
 - Its shadow root has `host.styles` `buttons`, `boxedList` and `smallMuted`.

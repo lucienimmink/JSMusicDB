@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Tooltips in the app's own style, in place of the browser's, also for what
+  plugins add. They show for the mouse and for the keyboard.
+
+### Changed
+
+- Another track slides in as one: its art, its titles and the background of
+  Now playing move together, and the old ones make way. That goes for a track
+  that follows by itself too, not only for Next and Previous, and skipping on
+  halfway goes on from there.
+- Pages crossfade under the bars and the player, which stay as they are.
+- The player slides away as Now playing opens, while its art grows into the
+  large art, and comes back the same way. With small art the whole player
+  grows into the panel there. It rises from the bottom when the
+  music starts.
+- Everything that moves or fades takes 0.2 seconds.
+- Closing the player slides it out at the bottom as it fades.
+- Behind a dialog, and while files are dragged over the window, the page is
+  behind frosted glass.
+- With reduced motion set on the device, pages and grids no longer move.
+
+### Fixed
+
+- The art on Now playing has its rounded corners.
+- The panel of a plugin on Now playing, such as Lyrics, no longer flickers
+  while it loads the next track: it stays as it was until there is an answer.
+
 ## [5.5.2] - 2026-12-24
 
 ### Changed

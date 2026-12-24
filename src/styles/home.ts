@@ -193,7 +193,6 @@ export default css`
   album-in-grid {
     display: block;
     min-width: 0;
-    transition: transform 0.2s ease-in-out;
     &:nth-child(n + 5) {
       display: none;
     }

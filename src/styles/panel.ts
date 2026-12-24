@@ -11,7 +11,6 @@ export default css`
     border-radius: var(--radius-large);
     box-shadow: var(--card-shadow);
     box-sizing: border-box;
-    transition: transform 0.15s ease-in-out;
 
     @media (min-width: 576px) {
       width: 19vw;

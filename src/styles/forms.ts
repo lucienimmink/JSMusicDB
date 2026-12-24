@@ -64,7 +64,10 @@ export default css`
       inset: 15%;
       background-color: var(--letter-color);
       transform: scale(0);
-      transition: transform 0.15s ease-in-out;
+      transition: transform 0.2s ease-in-out;
+      @media (prefers-reduced-motion: reduce) {
+        transition: none;
+      }
     }
     &:checked {
       border-color: var(--primary);

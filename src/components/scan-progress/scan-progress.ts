@@ -64,7 +64,7 @@ export class ScanProgress extends PopoverMenu {
         .bar {
           stroke-linecap: round;
           transition:
-            stroke-dashoffset 0.3s ease-out,
+            stroke-dashoffset 0.2s ease-out,
             var(--colour-transition);
           @media (prefers-reduced-motion: reduce) {
             transition: none;
@@ -126,7 +126,7 @@ export class ScanProgress extends PopoverMenu {
         &::-webkit-progress-value {
           border-radius: 999px;
           background: var(--primary);
-          transition: width 0.3s ease-out;
+          transition: width 0.2s ease-out;
         }
         &::-moz-progress-bar {
           border-radius: 999px;

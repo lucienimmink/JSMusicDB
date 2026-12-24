@@ -5,6 +5,9 @@ export default css`
     album-art {
       display: block;
       transition: transform 0.2s ease-in-out;
+      @media (prefers-reduced-motion: reduce) {
+        transition: none;
+      }
     }
     &:hover album-art {
       transform: scale(1.05);

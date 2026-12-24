@@ -1,22 +1,25 @@
 import { css } from 'lit';
 
-/* Behind every modal <dialog>: the page fades to a blurred grey, so the
-   focus is on the dialog. */
+/* Behind every modal <dialog>: a sheet of frosted glass over the page, so the
+   focus is on the dialog. Only its opacity fades: a blur that changes would be
+   worked out again for the whole window, in every frame. */
 export default css`
   dialog {
     &::backdrop {
-      backdrop-filter: blur(0px) grayscale(0);
+      background: var(--panel-info-background);
+      backdrop-filter: var(--panel-info-filter);
+      opacity: 0;
       transition:
-        backdrop-filter 0.2s ease-in-out,
+        opacity 0.2s ease-in-out,
         overlay 0.2s allow-discrete,
         display 0.2s allow-discrete;
     }
     &[open]::backdrop {
-      backdrop-filter: blur(5px) grayscale(1);
+      opacity: 1;
     }
     @starting-style {
       &[open]::backdrop {
-        backdrop-filter: blur(0px) grayscale(0);
+        opacity: 0;
       }
     }
     @media (prefers-reduced-motion: reduce) {

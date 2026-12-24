@@ -157,6 +157,36 @@ describe('<lit-musicdb>', () => {
     expect(intercept).not.toHaveBeenCalled();
   });
 
+  it('takes the player away when it closes, unless it plays again', async () => {
+    const shown = () => !!app.shadowRoot.querySelector('lit-player');
+    app.player._setActive(true);
+    await app.updateComplete;
+    expect(shown()).toBe(true);
+    const start = vi.spyOn(document, 'startViewTransition');
+    app.player._setActive(false);
+    await waitFor(() => !shown());
+    expect(start.mock.calls.at(-1)?.[0]).toMatchObject({
+      types: ['player-closes'],
+    });
+
+    // stopped for another playlist, which plays at once
+    app.player._setActive(true);
+    await app.updateComplete;
+    let update: any;
+    start.mockImplementationOnce((options: any) => {
+      update = options.update;
+      const done = Promise.resolve();
+      return { ready: done, updateCallbackDone: done, finished: done } as any;
+    });
+    app.player._setActive(false);
+    app.player._setActive(true);
+    await update();
+    expect(shown()).toBe(true);
+    start.mockRestore();
+    app.player._setActive(false);
+    await waitFor(() => !shown());
+  });
+
   it('marks the view a page was pushed onto', async () => {
     await app._changeUrl('/albums');
     await app.updateComplete;

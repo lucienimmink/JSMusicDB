@@ -29,6 +29,7 @@ import { get as getStored, set as setStored } from 'idb-keyval';
 import type { PlaybackTarget } from '../../api/node-mp3stream/playback';
 import { ServiceConsumer } from '../../services/service-consumer';
 import type { SlideDirection } from '../../utils/animations';
+import { TrackChange } from '../../utils/track-change';
 import { clearAccentArt, playingAccentArt } from '../../utils/colour';
 import {
   announceNowPlaying,
@@ -136,8 +137,8 @@ export class Album extends LitElement {
   private audioGeneration = 0;
   private listeners: AbortController | undefined;
 
-  @state()
-  private titleKey = 0;
+  private readonly change = new TrackChange();
+  /** Which way the titles slide when the track changes. */
   private titleDirection: SlideDirection = 'up';
 
   /** Plays on this device. */
@@ -741,7 +742,7 @@ export class Album extends LitElement {
     const track = this._getTrackAtCurrentIndex();
     if (!track) return;
     track.isPlaying = false;
-    this._animateTitles('up');
+    this.titleDirection = 'up';
     const followed = this.output.advance(track, {
       atSegmentEnd,
       gain: this.replayGainOn ? replayGain(playlist, track) : 0,
@@ -1071,7 +1072,7 @@ export class Album extends LitElement {
       title: track.title,
       artist: track.credit,
     });
-    this._animateTitles('up');
+    this.titleDirection = 'up';
   }
   _onpause(ended = false) {
     const track = this.track;
@@ -1141,7 +1142,7 @@ export class Album extends LitElement {
     playlist.index = Math.max(index - 1, 0);
     const track = this._getTrackAtCurrentIndex();
     if (!track) return;
-    this._animateTitles('down');
+    this.titleDirection = 'down';
     track.isPlaying = false;
     this._play(0, track);
   }
@@ -1178,7 +1179,7 @@ export class Album extends LitElement {
     if (track) {
       track.isPlaying = false;
     }
-    this._animateTitles('up');
+    this.titleDirection = 'up';
     const followed =
       track &&
       this.output.advance(track, {
@@ -1249,10 +1250,6 @@ export class Album extends LitElement {
     this.localFiles.revoke();
     await this._play(position, replacement);
     if (!wasPlaying) this.output.pause();
-  }
-  private _animateTitles(direction: SlideDirection) {
-    this.titleDirection = direction;
-    this.titleKey++;
   }
   private _getTrackAtCurrentIndex(): Track | undefined {
     return this._trackAt(this.playlist?.index ?? 0);
@@ -1345,11 +1342,13 @@ export class Album extends LitElement {
       this.replayGainOn ? replayGain(this.playlist, this.track) : 0,
     );
   }
+  protected willUpdate() {
+    this.change.show(this.track, this.titleDirection);
+  }
   render() {
     const audio = this.localOutput.events;
     return renderPlayer({
-      titleKey: this.titleKey,
-      titleDirection: this.titleDirection,
+      change: this.change,
       audioGeneration: this.audioGeneration,
       track: this.track,
       playlist: this.playlist,

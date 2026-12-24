@@ -5,6 +5,7 @@ import { provide } from '@lit/context';
 import './components/album-art/album-art';
 import './components/app-link/app-link';
 import './components/toast/app-toast';
+import './components/tooltip/app-tooltip';
 import './components/header/header';
 import './components/search/search-bar';
 import './components/letter-nav/letter-nav';
@@ -304,7 +305,8 @@ export class LitMusicdb extends LitElement {
     this.player.on(
       'active-change',
       ({ active }) => {
-        this.showPlayer = active;
+        if (active) this.showPlayer = true;
+        else this._hidePlayer();
         void this._updateAccent();
       },
       {
@@ -571,19 +573,21 @@ export class LitMusicdb extends LitElement {
       return this.appRouter.goto(url);
     }
     // to or from Now playing, the player's art grows into its art and back
-    const types =
-      url === '/playing' || this.route === '/playing' ? ['playing'] : undefined;
+    const type =
+      url === '/playing' || this.route === '/playing' ? 'playing' : 'page';
     this.route = url;
     this.albumArt = null;
     if (!url.includes('/album/')) void this._updateAccent();
     this.letter = url.split('/letter/')?.[1]?.split('/')[0];
     this.artist = url.split('/artist/')?.[1]?.split('/')[0];
     this.album = url.split('/album/')?.[1]?.split('/')[0];
-    // The outlet is named only for the transition: a view-transition-name
-    // keeps backdrop-filter inside it from seeing what lies behind, so
-    // frosted glass in a page (the column browser's headers) would not blur.
+    // The page that leaves and the one that comes are parts of their own, to
+    // fade each in its own place (view-transitions.css), and only for the
+    // transition: a view-transition-name keeps backdrop-filter inside it from
+    // seeing what lies behind, so frosted glass in a page (the column
+    // browser's headers) would not blur.
     const outlet = this.outlet;
-    if (outlet) outlet.style.viewTransitionName = 'outlet';
+    outlet?.setAttribute('part', 'page-old');
     const transition = ++this.outletTransitions;
 
     const navigate = async () => {
@@ -591,11 +595,14 @@ export class LitMusicdb extends LitElement {
       window.scrollTo(0, 0);
       await this.appRouter.goto(url);
       if (url === '/playing') await this._nowPlayingArtShown();
+      if (outlet && transition === this.outletTransitions) {
+        outlet.setAttribute('part', 'page-new');
+      }
     };
-    return startViewTransition(navigate, types, () => {
+    return startViewTransition(navigate, [type], () => {
       // a newer navigation has named it for its own transition
       if (outlet && transition === this.outletTransitions) {
-        outlet.style.viewTransitionName = '';
+        outlet.removeAttribute('part');
       }
     });
   }
@@ -611,6 +618,20 @@ export class LitMusicdb extends LitElement {
       page.artShown(),
       new Promise(resolve => setTimeout(resolve, 500)),
     ]);
+  }
+  /**
+   * Takes the player away: it slides out at the bottom (view-transitions.css).
+   * Under Now playing nobody sees it go.
+   */
+  private _hidePlayer() {
+    if (!this.showPlayer) return;
+    const hide = async () => {
+      // it may play again by now
+      this.showPlayer = this.player.active;
+      await this.updateComplete;
+    };
+    if (this.route === '/playing') void hide();
+    else startViewTransition(hide, ['player-closes']);
   }
   /** After a scan: parse the new collection, not the cached one. */
   async _doRefresh() {
@@ -713,20 +734,26 @@ export class LitMusicdb extends LitElement {
           this.hasToken && this.hasData
             ? html`
                 <main-header
+                  part="main-header"
                   artist="${this.artist}"
                   album="${this.album}"
                   route="${this.route}"
-                  exportparts="player-art"
                   view=${this.view}
                   ?columns=${this.browseColumns}
                   ?plugin-pages=${this.pluginPages}
                   .viewRoutes=${this.viewRoutes}
                 ></main-header>
-                <search-bar route="${this.route}"></search-bar>
-                <connection-banner></connection-banner>
+                <search-bar
+                  part="search-bar"
+                  route="${this.route}"
+                ></search-bar>
+                <connection-banner part="connection-banner"></connection-banner>
                 ${
                   letterBar
-                    ? html`<letter-nav letter="${this.letter}"></letter-nav>`
+                    ? html`<letter-nav
+                        part="letter-nav"
+                        letter="${this.letter}"
+                      ></letter-nav>`
                     : nothing
                 }
                 <div
@@ -749,10 +776,17 @@ export class LitMusicdb extends LitElement {
                 </div>
                 ${
                   this.showPlayer
-                    ? html` <lit-player route="${this.route}"></lit-player> `
+                    ? html`
+                        <lit-player
+                          part="player"
+                          exportparts="player-art"
+                          route="${this.route}"
+                        ></lit-player>
+                      `
                     : nothing
                 }
                 <view-switcher
+                  part="view-switcher"
                   bar
                   view=${this.view}
                   .top=${top}
@@ -768,6 +802,7 @@ export class LitMusicdb extends LitElement {
           <p class="loading-title">Loading your music</p>
         </div>
         <app-toast></app-toast>
+        <app-tooltip></app-tooltip>
         ${
           this.dropZone.dragging
             ? html`<div class="drop-overlay" aria-hidden="true">

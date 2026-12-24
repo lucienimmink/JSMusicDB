@@ -73,7 +73,7 @@ export class JumpList extends LitElement {
         transform: translateY(100%);
         transition:
           opacity 0.2s ease-in-out,
-          transform 0.25s ease-out;
+          transform 0.2s ease-out;
         &[open] {
           transform: none;
         }

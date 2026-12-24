@@ -10,9 +10,7 @@ export default css`
     background: var(--background2);
     padding: 1rem;
     overflow: hidden;
-    transition:
-      all 0.1s ease-in-out,
-      var(--colour-transition);
+    transition: var(--colour-transition);
     border-bottom: 1px solid var(--border-colour);
     position: relative;
     isolation: isolate;
@@ -42,9 +40,7 @@ export default css`
     margin-right: 1rem;
     border-radius: var(--radius-large);
     box-shadow: var(--card-shadow);
-    transition:
-      all 0.1s ease-in-out,
-      var(--colour-transition);
+    transition: var(--colour-transition);
     cursor: pointer;
     &:has(~ album-art-overlay[open]) {
       view-transition-name: none !important;
@@ -124,9 +120,7 @@ export default css`
       width: 1rem;
       position: relative;
       top: 3px;
-      transition:
-        all 0.1s ease-in-out,
-        var(--colour-transition);
+      transition: var(--colour-transition);
     }
   }
   h3 .muted svg {

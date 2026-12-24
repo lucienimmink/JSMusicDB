@@ -28,7 +28,8 @@ const OWN_ESCAPE = 'dialog[open], [popover], input, textarea, select';
  * closes it. Swipes and clicks on it are its own: they neither change the
  * track nor open the large art. The app draws the panel around what the
  * plugin draws; with `data-message` on that, the panel is only as large as a
- * message, and the art stays in sight.
+ * message, and the art stays in sight. While it loads something else, such as
+ * the lyrics of the next track, the panel stays as it was.
  */
 @customElement('plugin-overlay')
 export class PluginOverlay extends LitElement {
@@ -37,6 +38,8 @@ export class PluginOverlay extends LitElement {
   @state()
   private failed = false;
   private listeners: AbortController | undefined;
+  /** What the plugin drew changed: its panel may need another shape. */
+  private readonly drawn = new MutationObserver(() => this.shape());
 
   static styles = [
     buttons,
@@ -69,7 +72,7 @@ export class PluginOverlay extends LitElement {
         }
       }
       /* only a message: at the bottom, with the art in sight */
-      .plugin-overlay:has(> [data-message]),
+      .plugin-overlay.message,
       .failed {
         position: absolute;
         inset-inline: 1rem;
@@ -81,9 +84,15 @@ export class PluginOverlay extends LitElement {
         padding: 0.5rem 1rem;
         text-align: center;
       }
-      /* an answer is mostly there before this would show */
-      .plugin-overlay:has(> [data-message='loading']) {
+      /* an answer is mostly there before this would show: the first time the
+         whole panel waits, and later only the text in it */
+      .plugin-overlay.first:has(> [data-message='loading']),
+      .plugin-overlay:not(.first) > [data-message='loading'] {
         animation: appear 0.2s 0.6s both;
+      }
+      .plugin-overlay:not(.message):has(> [data-message='loading']) {
+        display: grid;
+        place-content: center;
       }
       @keyframes appear {
         from {
@@ -119,9 +128,26 @@ export class PluginOverlay extends LitElement {
 
   private clear() {
     this.shown?.controller.abort();
+    this.drawn.disconnect();
     this.shown = undefined;
     this.failed = false;
     this.toggleAttribute('open', false);
+  }
+
+  /**
+   * Makes the panel as small as a message, or as large as the art. Loading
+   * says nothing about what comes, so then it keeps the shape it had: CSS
+   * can't know that one.
+   */
+  private shape() {
+    const container = this.shown?.container;
+    if (!container?.hasChildNodes()) return;
+    const message = container.querySelector<HTMLElement>(
+      ':scope > [data-message]',
+    );
+    if (message?.dataset.message === 'loading') return;
+    container.classList.remove('first');
+    container.classList.toggle('message', !!message);
   }
 
   private sync(plugins: PluginService) {
@@ -135,7 +161,13 @@ export class PluginOverlay extends LitElement {
     if (!item) return;
     const { key, title, render } = item;
     const container = document.createElement('div');
-    container.className = 'plugin-overlay frosted-glass';
+    // until something is there, as small as a message
+    container.className = 'plugin-overlay frosted-glass first message';
+    this.drawn.observe(container, {
+      childList: true,
+      subtree: true,
+      attributeFilter: ['data-message'],
+    });
     const controller = new AbortController();
     const shown = { key, title, render, container, controller };
     this.shown = shown;
