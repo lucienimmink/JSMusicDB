@@ -169,10 +169,16 @@ export class PreferencesDialog extends AppDialog {
     super.disconnectedCallback();
   }
   private async _loadAccounts() {
-    this.settings = await getSettings();
-    this.lastFMUsername = await getLastFMUserName();
-    void this._loadListenBrainz(this.settings.listenbrainzToken);
-    this.mp3stream = (await getServer()) ?? null;
+    // together, so the rows change once
+    const [settings, lastFMUsername, server] = await Promise.all([
+      getSettings(),
+      getLastFMUserName(),
+      getServer(),
+    ]);
+    this.settings = settings;
+    this.lastFMUsername = lastFMUsername ?? null;
+    this.mp3stream = server ?? null;
+    void this._loadListenBrainz(settings.listenbrainzToken);
   }
   private async _save<K extends SettingName>(prop: K, value: Settings[K]) {
     await this.settingsService.value?.set(prop, value, this);
@@ -575,6 +581,16 @@ export class PreferencesDialog extends AppDialog {
         return html`<plugins-preferences></plugins-preferences>`;
     }
   }
+  /**
+   * As AdwViewStack does, every page is there while the dialog is open, and
+   * one shows: what a page asks the server is there before its tab is chosen,
+   * so it does not change under the user.
+   */
+  private _renderPanel(page: Page, shown: boolean) {
+    return html`<div class="preferences-page" ?hidden=${!shown}>
+      ${shown || this.open ? this._renderPage(page) : nothing}
+    </div>`;
+  }
   /** Opens the dialog, at the given page if there is one. */
   async show(page?: string) {
     // it opens at a tab, not at a sub-page left open last time
@@ -702,7 +718,7 @@ export class PreferencesDialog extends AppDialog {
         aria-labelledby="tab-${current.id}"
         @preferences-subpage=${this._onSubpage}
       >
-        <div class="preferences-page">${this._renderPage(current)}</div>
+        ${pages.map(page => this._renderPanel(page, page === current))}
       </div>
     </dialog>`;
   }

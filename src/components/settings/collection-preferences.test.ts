@@ -130,7 +130,7 @@ describe('<collection-preferences>', () => {
       element.shadowRoot!.querySelector<HTMLInputElement>(
         `input[role=switch][name=${id}]`,
       )!;
-    await vi.waitFor(() => expect(toggle('musicbrainz')).toBeTruthy());
+    await vi.waitFor(() => expect(toggle('musicbrainz').disabled).toBe(false));
     expect(toggle('musicbrainz').checked).toBe(true);
     // a service without its token or key on the server cannot be turned on or off
     expect(toggle('lastfm').disabled).toBe(true);
@@ -158,12 +158,30 @@ describe('<collection-preferences>', () => {
       element.shadowRoot!.querySelector<HTMLInputElement>(
         'input[role=switch][name=listenbrainz]',
       )!;
-    await vi.waitFor(() => expect(toggle()).toBeTruthy());
+    await vi.waitFor(() => expect(toggle().disabled).toBe(false));
     vi.spyOn(console, 'error').mockImplementation(() => {});
     toggle().click();
     await vi.waitFor(() => expect(api.turnLookupService).toHaveBeenCalled());
     await vi.waitFor(() => expect(toggle().disabled).toBe(false));
     expect(toggle().checked).toBe(true);
+  });
+
+  it('has the web services in place, greyed out, until the server answers', async () => {
+    const answer = Promise.withResolvers<Service[] | null>();
+    api.lookupServices.mockReturnValueOnce(answer.promise);
+    const { element } = await mount();
+    const toggles = () => [
+      ...element.shadowRoot!.querySelectorAll<HTMLInputElement>(
+        'input[role=switch]',
+      ),
+    ];
+    expect(toggles().map(({ name }) => name)).toEqual(
+      SERVICES.map(({ id }) => id),
+    );
+    expect(toggles().every(({ disabled }) => disabled)).toBe(true);
+    answer.resolve(SERVICES);
+    await vi.waitFor(() => expect(toggles()[0].disabled).toBe(false));
+    expect(toggles()).toHaveLength(SERVICES.length);
   });
 
   it('shows no web services for a server that cannot say', async () => {

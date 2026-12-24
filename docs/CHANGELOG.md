@@ -11,6 +11,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The playlist over Now playing sits further from the edges, so it stands apart
   from the lyrics when both are open.
+- The tabs in Preferences fade from one to the next.
+
+### Fixed
+
+- Preferences no longer jumps while Library loads: what the server still has to
+  say is in its place already, greyed out.
+- The Playlists page opens with the chosen playlist and the whole list at once,
+  without "No playlist chosen" first. A spinner shows only when it takes longer
+  than 0.6 seconds.
+- Dropped files show at once that the collection has them, where they could keep
+  saying "Not in collection".
+- Dropped files that are ready to play stay marked as paused once they are
+  matched with the collection.
 
 ## [5.5.4] - 2026-12-24
 

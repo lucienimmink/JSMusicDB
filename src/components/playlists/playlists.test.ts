@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@lit-labs/virtualizer', () => ({}));
-vi.mock('idb-keyval', () => ({ get: vi.fn(), set: vi.fn(), del: vi.fn() }));
+vi.mock('idb-keyval', () => ({
+  get: vi.fn(async () => undefined),
+  set: vi.fn(),
+  del: vi.fn(),
+}));
 vi.mock('../musicdb', () => ({
   default: Promise.resolve({ sortedLetters: [] }),
 }));
@@ -101,4 +105,22 @@ describe("a plugin's playlist source", () => {
     nav._doSwitchPlaylist('current');
     expect(nav.source).toBe('');
   });
+});
+
+it('shows the chosen playlist and the list of them in one go', async () => {
+  const nav = new LetterNav();
+  player.getCurrentPlaylist.mockResolvedValue(playlist('current'));
+  nav.playlistId = 'current';
+  const seen: unknown[] = [];
+  const choose = nav._doSwitchPlaylist.bind(nav);
+  nav._doSwitchPlaylist = id => {
+    seen.push(nav.ready, nav.current?.name);
+    choose(id);
+  };
+  (nav as any).willUpdate(new Map([['playlistId', '']]));
+  expect(nav.ready).toBe(false);
+  await (nav as any).choosing;
+  expect(seen).toEqual([false, 'current']);
+  expect(nav.ready).toBe(true);
+  expect(nav.playlist?.name).toBe('current');
 });

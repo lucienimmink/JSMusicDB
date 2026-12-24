@@ -159,6 +159,23 @@ describe('PlayerService', () => {
     expect(player.audioSource).toBe(source);
   });
 
+  it('tells the lists which track it is on when details change before it says so', () => {
+    const player = new PlayerService();
+    const before = fakeTrack({ id: 'before' });
+    const ready = fakeTrack({ id: 'ready' });
+    player.publishTrackChange({ track: before });
+    player.attachController(
+      { refreshTrack: () => ready } as never,
+      new AbortController().signal,
+    );
+    const updates: string[] = [];
+    player.on('track-update', ({ track }) => updates.push(track.id));
+
+    player.trackDetailsChanged();
+    expect(updates).toEqual(['ready']);
+    expect(player.currentTrack).toBe(ready);
+  });
+
   it('knows what the scanner does, and when the scan wrote the collection', () => {
     const library = new LibraryService();
     const events: string[] = [];

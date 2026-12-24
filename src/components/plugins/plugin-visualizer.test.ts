@@ -13,6 +13,8 @@ vi.mock('idb-keyval', () => ({
   keys: async () => [],
 }));
 vi.mock('../musicdb', () => ({ default: Promise.resolve({}) }));
+// another page of Preferences, which reads the collection
+vi.mock('../settings/collection-preferences', () => ({}));
 
 const { pluginContext, settingsContext } =
   await import('../../services/contexts');

@@ -1230,7 +1230,7 @@ export class Album extends LitElement {
     this._scheduleTrackUpdate();
   }
   /** Shows the current track's details again, once they changed. */
-  private _refreshTrack() {
+  private _refreshTrack(): Track | undefined {
     const track = this.track;
     const fresh = track
       ? this.playlist?.tracks.find(other => keyOf(other) === keyOf(track))
@@ -1246,6 +1246,7 @@ export class Album extends LitElement {
     }
     void this._setGain();
     this._onloadstart();
+    return this.track ?? undefined;
   }
   /**
    * Plays `replacement` in place of the track that plays, from where it

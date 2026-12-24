@@ -91,6 +91,7 @@ import { telemetry } from './services/telemetry';
 import { telemetryTransport } from './api/node-mp3stream/telemetry-transport';
 import type { Routes } from '@lit-labs/router';
 import type { NowPlaying } from './components/now-playing/now-playing';
+import type { LetterNav } from './components/playlists/playlists';
 
 const systemDarkMode = window.matchMedia('(prefers-color-scheme: dark)');
 
@@ -594,7 +595,7 @@ export class LitMusicdb extends LitElement {
       this.outletRoute = url;
       window.scrollTo(0, 0);
       await this.appRouter.goto(url);
-      if (url === '/playing') await this._nowPlayingArtShown();
+      await this._pageShown(url);
       if (outlet && transition === this.outletTransitions) {
         outlet.setAttribute('part', 'page-new');
       }
@@ -607,15 +608,20 @@ export class LitMusicdb extends LitElement {
     });
   }
   /**
-   * Waits, half a second at most, for Now playing to draw its art: the
-   * player's art grows into it, so the transition's picture needs it.
+   * Waits, half a second at most, for what a page shows first, so the
+   * transition's picture has it: Now playing's art, which the player's art
+   * grows into, and the chosen playlist.
    */
-  private async _nowPlayingArtShown() {
+  private async _pageShown(url: string) {
+    const playing = url === '/playing';
+    if (!playing && !url.startsWith('/playlists')) return;
     await this.updateComplete;
-    const page = this.shadowRoot?.querySelector<NowPlaying>('now-playing');
-    if (!page) return;
+    const shown = playing
+      ? this.shadowRoot?.querySelector<NowPlaying>('now-playing')?.artShown()
+      : this.shadowRoot?.querySelector<LetterNav>('playlists-nav')?.shown();
+    if (!shown) return;
     await Promise.race([
-      page.artShown(),
+      shown,
       new Promise(resolve => setTimeout(resolve, 500)),
     ]);
   }

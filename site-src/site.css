@@ -462,9 +462,12 @@ section {
   }
 }
 /* The labels are what you click; the radios are invisible. They still get a
-   24×24 box, so audits don't count them as too small touch targets. */
+   24×24 box, so audits don't count them as too small touch targets. Fixed, so
+   they are always in view: choosing one focuses it, and the page would scroll
+   to it. */
 .theme-radio {
-  position: absolute;
+  position: fixed;
+  top: 0;
   width: 24px;
   height: 24px;
   margin: 0;

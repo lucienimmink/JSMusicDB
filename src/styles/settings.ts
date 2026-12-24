@@ -156,6 +156,18 @@ export default css`
     margin-inline: auto;
     padding: 0.75rem 0.75rem 2rem;
   }
+  /* the chosen tab's page fades in */
+  .preferences-page:not([hidden]) {
+    animation: page-in var(--motion) linear;
+  }
+  .preferences-page[hidden] {
+    display: none;
+  }
+  @keyframes page-in {
+    from {
+      opacity: 0;
+    }
+  }
   @media (min-width: 576px) {
     .preferences-page {
       padding: 0.75rem 1.5rem 2rem;

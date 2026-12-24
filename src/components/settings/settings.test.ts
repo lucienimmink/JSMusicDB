@@ -90,3 +90,28 @@ describe('<preferences-dialog> accounts', () => {
     expect(changed).not.toHaveBeenCalled();
   });
 });
+
+describe('<preferences-dialog> pages', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it('keeps every page while it is open, and shows the chosen one', async () => {
+    const { dialog } = await mount();
+    const library = dialog.querySelector('collection-preferences')!;
+    expect(library.closest<HTMLElement>('.preferences-page')!.hidden).toBe(
+      true,
+    );
+    dialog.querySelector<HTMLElement>('#tab-library')!.click();
+    await vi.waitFor(() =>
+      expect(library.closest<HTMLElement>('.preferences-page')!.hidden).toBe(
+        false,
+      ),
+    );
+    // the same one: it does not load again
+    expect(dialog.querySelector('collection-preferences')).toBe(library);
+    expect(
+      dialog.querySelectorAll('.preferences-page:not([hidden])'),
+    ).toHaveLength(1);
+  });
+});

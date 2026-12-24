@@ -17,6 +17,8 @@ type PlaylistOption = {
 };
 
 interface PlaylistsViewModel {
+  /* until then: neither a list of playlists nor a chosen one to show */
+  ready: boolean;
   current: Playlist | null;
   lastFMUserName: string;
   hasListenBrainzToken: boolean;
@@ -140,6 +142,7 @@ const renderPlaylistSelector = (
         <select
           @change=${view.onSwitchPlaylist}
           id="playlist-selector"
+          ?disabled=${!view.ready}
           name="playlist"
         >
           <option disabled ?selected=${!view.playlistId}>Choose</option>
@@ -263,27 +266,44 @@ const renderStatusPage = (
   title: string,
   description: unknown,
   extra: unknown = nothing,
+  className = '',
 ) =>
-  html`<div class="status-page">
+  html`<div class="status-page ${className}">
     ${icon === nothing ? nothing : html`<div class="status-icon">${icon}</div>`}
     <h3 class="status-title">${title}</h3>
     <p class="status-description">${description}</p>
     ${extra}
   </div>`;
 
+/* Shows only when it takes a while (`.slow`): most playlists are there at
+   once, and a spinner that comes and goes is a flicker. */
+const renderLoading = (
+  icon: unknown,
+  title: string,
+  description: string,
+  extra?: unknown,
+) => renderStatusPage(icon, title, description, extra, 'slow');
+
 const renderStatus = (view: PlaylistsViewModel) => {
+  if (!view.ready) {
+    return renderLoading(
+      html`<loading-indicator label="Loading"></loading-indicator>`,
+      'Loading',
+      'Reading your playlists',
+    );
+  }
   if (view.loading) {
     const percentage = view.newPlaylistLength
       ? Math.min(100, Math.round((view.newPlaylistLength / view.max) * 100))
       : 0;
     if (!percentage) {
-      return renderStatusPage(
+      return renderLoading(
         html`<loading-indicator label="Loading playlist"></loading-indicator>`,
         'Loading playlist',
         'Gathering its tracks',
       );
     }
-    return renderStatusPage(
+    return renderLoading(
       nothing,
       'Loading playlist',
       `${view.newPlaylistLength} of ${view.max} tracks`,
@@ -303,7 +323,7 @@ const renderStatus = (view: PlaylistsViewModel) => {
     return nothing;
   }
   if (view.choseSource && view.sourcePending) {
-    return renderStatusPage(
+    return renderLoading(
       html`<loading-indicator label="Loading"></loading-indicator>`,
       'Loading',
       'Waiting for its plugin',
@@ -324,7 +344,7 @@ const renderStatus = (view: PlaylistsViewModel) => {
 };
 
 export const renderPlaylists = (view: PlaylistsViewModel): TemplateResult => {
-  const options = getPlaylistOptions(view);
+  const options = view.ready ? getPlaylistOptions(view) : [];
   const option = options.find(({ id }) => id === view.playlistId);
   return html`
     <div class="split-view undershoot">

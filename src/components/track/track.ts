@@ -60,6 +60,15 @@ export class TrackInList extends PopoverMenu {
     playerContext,
     (playback, signal) => {
       playback.on('track-update', this._updatePlayer, { signal });
+      // the same track object, with other details
+      playback.on(
+        'details-change',
+        () => {
+          this.requestUpdate();
+          this.shadowRoot?.querySelector('dropped-label')?.requestUpdate();
+        },
+        { signal },
+      );
     },
   );
   _updatePlayer = ({ track }: PlayerTrackUpdate) => {

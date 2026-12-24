@@ -50,6 +50,9 @@ export class NamingSchemePreferences extends LitElement {
   private defaults: NamingScheme | undefined;
   @state()
   private draft: NamingScheme | undefined;
+  /** The server could not give the naming scheme. */
+  @state()
+  private failed = false;
   @state()
   private saving = false;
   @state()
@@ -63,7 +66,10 @@ export class NamingSchemePreferences extends LitElement {
   private focusRow = false;
   protected readonly uploads = new UploadWatch(this, {
     events: ['capabilities'],
-    onChange: () => void this.load(),
+    onChange: () => {
+      this.requestUpdate();
+      void this.load();
+    },
   });
 
   static styles = [
@@ -155,9 +161,12 @@ export class NamingSchemePreferences extends LitElement {
       html`<div class="boxed-list">
         ${subpageRow(
           'Naming scheme',
-          'Where uploaded files are saved in your collection',
+          this.failed
+            ? 'The server could not give the naming scheme'
+            : 'Where uploaded files are saved in your collection',
           () => this.open(),
           'naming-row',
+          !this.draft,
         )}
       </div>`,
     );
@@ -169,6 +178,7 @@ export class NamingSchemePreferences extends LitElement {
     const scheme = server
       ? await getNamingScheme(server).catch(() => null)
       : null;
+    this.failed = !scheme;
     if (!scheme) return;
     const { defaults, ...current } = scheme;
     this.saved = current;
@@ -338,8 +348,9 @@ export class NamingSchemePreferences extends LitElement {
 
   render() {
     const { draft, defaults } = this;
-    if (!uploadService.canUpload || !draft) return nothing;
-    if (!this.editing) return this.renderRow();
+    if (!uploadService.canUpload) return nothing;
+    // greyed out until the server gives the scheme, rather than not there
+    if (!this.editing || !draft) return this.renderRow();
     return html`<section class="preferences-group" aria-label="Naming scheme">
       <header class="group-header">
         <p class="group-description">

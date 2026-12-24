@@ -33,6 +33,16 @@ const LONG_DATE = new Intl.DateTimeFormat(LOCALE, {
   timeStyle: 'medium',
 });
 
+/** The services as they show until the server says how each is set: greyed
+ * out, so the page keeps its size once it does. */
+const UNKNOWN_SERVICES: LookupService[] = (
+  [
+    ['listenbrainz', 'ListenBrainz'],
+    ['musicbrainz', 'MusicBrainz'],
+    ['lastfm', 'Last.fm'],
+  ] as const
+).map(([id, name]) => ({ id, name, available: false, enabled: false }));
+
 interface Statistics {
   artists: number;
   albums: number;
@@ -60,9 +70,10 @@ export class CollectionPreferences extends LitElement {
   /** What the server's scanner does; undefined when it does nothing. */
   @state()
   private scanStatus: ScanStatus | undefined;
-  /** The web services the server's lookup asks; undefined when it cannot say. */
+  /** The web services the server's lookup asks; undefined until it answers,
+   *  null when it cannot say. */
   @state()
-  private services: LookupService[] | undefined;
+  private services: LookupService[] | null | undefined;
   /** A web service whose switch is being saved. */
   @state()
   private turning: LookupService['id'] | undefined;
@@ -96,11 +107,11 @@ export class CollectionPreferences extends LitElement {
   }
 
   private async loadServices() {
-    const server = await getServer();
-    if (!server) return;
     try {
-      this.services = (await lookupServices(server)) ?? undefined;
+      const server = await getServer();
+      this.services = server ? await lookupServices(server) : null;
     } catch (error) {
+      this.services = null;
       console.error('Unable to read the lookup services:', error);
     }
   }
@@ -248,6 +259,7 @@ export class CollectionPreferences extends LitElement {
   }
 
   private serviceSubtitle(service: LookupService) {
+    if (!this.services) return '…';
     if (!service.available)
       return service.id === 'listenbrainz'
         ? 'Needs a ListenBrainz token on the server'
@@ -257,12 +269,14 @@ export class CollectionPreferences extends LitElement {
 
   /** A switch for each web service the lookup asks, in its order. */
   private renderServices() {
-    if (!this.services?.length) return nothing;
+    const services =
+      this.services === undefined ? UNKNOWN_SERVICES : this.services;
+    if (!services?.length) return nothing;
     return group(
       'lookup-services',
       'Web services',
       html`<div class="boxed-list">
-        ${this.services.map(service =>
+        ${services.map(service =>
           switchRow({
             name: service.id,
             title: service.name,

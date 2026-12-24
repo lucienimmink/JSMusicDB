@@ -485,6 +485,20 @@ that, at the bottom of the art.
 When a list has nothing to show, say what to do in one short sentence,
 centred and dimmed, such as "Choose an artist". Don't leave the area blank.
 
+### Loading
+
+A page has its final size from the start, so nothing jumps once an answer is
+there.
+
+- **Known rows, unknown values:** draw the rows at once, greyed out, with "…"
+  for what is still to come, as _Web services_ in Preferences does.
+- **Read first, then show:** what comes from the device itself is there in a
+  few milliseconds. Read all of it before drawing, in one go, as the Playlists
+  page does. Never show an empty state before you know that it is empty.
+- **Spinners** show only after 0.6s: one that comes and goes is a flicker.
+- **Tabs** keep their pages while the dialog is open (`AdwViewStack`), so
+  choosing a tab doesn't load it again.
+
 ## Website
 
 The website ([`site-src/`](../site-src/)) follows this guide too, with copies
@@ -531,6 +545,7 @@ What moves, and how:
 | To Now playing, and back    | The player's art grows into the large art, and the player slides away at the bottom                      |
 | The same, with small art    | The whole player grows into the glass panel, its art along with it                                       |
 | Dialogs                     | Fade in and grow a little; on a phone they slide up as a bottom sheet                                    |
+| Tabs in Preferences         | The chosen page fades in                                                                                 |
 | Behind a dialog             | The frosted glass fades in                                                                               |
 | Toasts                      | Fade in and slide up a little                                                                            |
 | Tooltips                    | Fade                                                                                                     |

@@ -22,7 +22,11 @@ import {
 import type { PlayerTrackUpdate } from '../../services/player-service';
 import { ServiceConsumer } from '../../services/service-consumer';
 import { getLastFMUserName } from '../../utils/lastfm';
-import { getPlaylistSize, PLAYLIST_SIZE } from '../../utils/settings';
+import {
+  getPlaylistSize,
+  getSettingByName,
+  PLAYLIST_SIZE,
+} from '../../utils/settings';
 import {
   getCurrentPlaylist,
   getNewPlaylistForLovedTracks,
@@ -76,6 +80,11 @@ export class LetterNav extends LitElement {
   /** The key of the plugin's playlist source the user chose. */
   @state()
   source = '';
+  /** What the sidebar lists and which playlist is chosen are known. */
+  @state()
+  ready = false;
+  /** The choice of the playlist of the page's address, while it is made. */
+  private choosing?: Promise<void>;
   /** Cancels the playlist being made, while there is one. */
   private generation?: AbortController;
   private syncedPlaylist: unknown = null;
@@ -148,33 +157,48 @@ export class LetterNav extends LitElement {
     undershoot,
     splitView,
   ];
-  protected async willUpdate(
-    _changedProperties: PropertyValues<this>,
-  ): Promise<void> {
+  protected willUpdate(_changedProperties: PropertyValues<this>) {
     if (_changedProperties.has('playlist')) {
       this._markCurrentTrack(this.playback.value?.currentTrack);
     }
     if (_changedProperties.has('playlistId')) {
-      await this._getPlaylists();
-      if (this.playlistId === 'radio') {
-        this.artists = [];
-        this._populateArtists();
-      }
-      this._doSwitchPlaylist(decodeURIComponent(this.playlistId));
+      this.choosing = this._choose(this.playlistId);
     }
   }
-  _getPlaylists = async () => {
-    await musicdb;
-    const playlist = await getCurrentPlaylist();
-    if (playlist) {
-      this.current = playlist;
+  /** Reads all the page needs first, and then shows it in one go. */
+  private async _choose(id: string) {
+    const [current, username, token, max] = await Promise.all([
+      musicdb.then(() => getCurrentPlaylist()),
+      getLastFMUserName(),
+      getSettingByName('listenbrainzToken'),
+      getPlaylistSize(),
+    ]);
+    // another one was chosen meanwhile
+    if (id !== this.playlistId) return;
+    if (current) this.current = current;
+    this._setLastFMUserName(username);
+    this.hasListenBrainzToken = !!token;
+    this.max = max;
+    if (id === 'radio') {
+      this.artists = [];
+      this._populateArtists();
     }
-    await this._loadLastFMUserName();
-  };
-  private async _loadLastFMUserName() {
-    const username = await getLastFMUserName();
+    this._doSwitchPlaylist(decodeURIComponent(id));
+    this.ready = true;
+  }
+  /** Once the page shows the playlist of its address, or that it makes one:
+   *  a page change waits for it, so it fades to the page as it stays. */
+  async shown() {
+    await this.updateComplete;
+    await this.choosing;
+    await this.updateComplete;
+  }
+  private _setLastFMUserName(username: string | undefined) {
     this.lastFMUserName =
       username && username !== 'mdb-skipped' ? username : '';
+  }
+  private async _loadLastFMUserName() {
+    this._setLastFMUserName(await getLastFMUserName());
   }
   setPlaylist = async (track: Track) => {
     const playlist = this.playlist;
@@ -371,10 +395,6 @@ export class LetterNav extends LitElement {
     }
     this.playlist = playlist;
   }
-  connectedCallback() {
-    super.connectedCallback();
-    this._getPlaylists();
-  }
   disconnectedCallback() {
     super.disconnectedCallback();
     this._cancelGeneration();
@@ -392,6 +412,7 @@ export class LetterNav extends LitElement {
   }
   render() {
     return renderPlaylists({
+      ready: this.ready,
       current: this.current,
       lastFMUserName: this.lastFMUserName,
       hasListenBrainzToken: this.hasListenBrainzToken,

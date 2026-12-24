@@ -29,8 +29,14 @@ export const subpageRow = (
   subtitle: unknown,
   onClick: () => void,
   className = '',
+  disabled = false,
 ) =>
-  html`<button type="button" class="row ${className}" @click=${onClick}>
+  html`<button
+    type="button"
+    class="row ${className}"
+    ?disabled=${disabled}
+    @click=${onClick}
+  >
     ${rowText(title, subtitle)}
     <span class="row-suffix">${chevronRightIcon}</span>
   </button>`;

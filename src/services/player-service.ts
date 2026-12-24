@@ -22,6 +22,8 @@ export interface PlayerTrackUpdate {
 export interface PlayerEvents {
   'track-update': PlayerTrackUpdate;
   'track-change': PlayerTrackUpdate;
+  /** Details of tracks changed in place: rows that show one draw it again. */
+  'details-change': Record<string, never>;
   /** The player scrobbled the track to Last.fm and/or ListenBrainz. */
   scrobble: { track: PlayerTrack; loved: boolean; listenedAt: number };
   /** The audio went to another position in the track, in seconds. */
@@ -51,7 +53,8 @@ export interface PlayerController {
   /** Where the audio is in the track, in seconds, when it has any. */
   currentTime?(): number | undefined;
   /** The current track's details changed: show them, and its art. */
-  refreshTrack?(): void;
+  /** Shows the current track's details again, and says which one that is. */
+  refreshTrack?(): Track | undefined;
   /** Plays `replacement` in place of `track`, from the same position. */
   replaceTrack?(track: Track, replacement: Track): void;
 }
@@ -164,7 +167,11 @@ export class PlayerService extends TypedEventTarget<PlayerEvents> {
    * lists show them again.
    */
   trackDetailsChanged() {
-    this.controller?.refreshTrack?.();
+    // the player may be on another track already, not announced yet: with the
+    // one before it, the lists would take the new one for not active
+    const track = this.controller?.refreshTrack?.();
+    if (track) this._currentTrack = track;
+    this.emit('details-change', {});
     if (this._currentTrack) {
       this.emit('track-update', { track: this._currentTrack });
     }

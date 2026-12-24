@@ -74,6 +74,14 @@ describe('track-in-list playback updates', () => {
     expect(rows.filter(row => renders.has(row) && row !== rows[3])).toEqual([]);
   });
 
+  it('shows details that changed in the track itself, as once it is matched', async () => {
+    const { player, rows } = await mountRows(2);
+    rows[1].track.title = 'Its real title';
+    player.trackDetailsChanged();
+    await settle(rows);
+    expect(rows[1].shadowRoot.textContent).toContain('Its real title');
+  });
+
   it('re-renders the previous row once when another track starts', async () => {
     const { player, rows, renders } = await mountRows(5);
     player.publishTrackUpdate({ track: { ...rows[1].track, isPlaying: true } });

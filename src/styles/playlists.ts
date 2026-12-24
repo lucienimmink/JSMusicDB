@@ -133,4 +133,13 @@ export default css`
       transition: width 0.2s linear;
     }
   }
+  /* a loading page: only once it takes longer than 0.6s */
+  .status-page.slow {
+    animation: appear var(--motion) linear 0.6s both;
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
 `;
