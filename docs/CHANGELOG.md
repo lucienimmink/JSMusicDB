@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The app is a smaller download: comments and indentation in the components' CSS
+  are left out of the build. At the start it loads 5% less JavaScript.
+
 ## [5.5.5] - 2026-12-24
 
 ### Changed

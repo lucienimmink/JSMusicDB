@@ -34,6 +34,7 @@
     "happy-dom": "^21.0.4",
     "husky": "^9.1.7",
     "lint-staged": "^17.7.1",
+    "magic-string": "^1.5.3",
     "openapi-typesafe": "1.0.0-rc.16",
     "prettier": "^3.10.3",
     "prettier-plugin-organize-imports": "^4.3.0",

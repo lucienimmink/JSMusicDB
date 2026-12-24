@@ -87,6 +87,9 @@ importers:
       lint-staged:
         specifier: ^17.7.1
         version: 17.7.1
+      magic-string:
+        specifier: ^1.5.3
+        version: 1.5.3
       node:
         specifier: runtime:^26.15.1
         version: runtime:26.15.1
