@@ -377,7 +377,8 @@ itself stays as it is.
 
 - **From 1000px wide:** a floating panel of frosted glass at the end, 22.5rem
   wide, with a header bar with its title and a round close button. The rows are
-  on the glass, without a card. It ends above the controls, which stay in use.
+  on the glass, without a card. It keeps 1.25rem from the edges, further in than a plugin's
+  overlay, which it may lie over. It ends above the controls, which stay in use.
   Its button, its close button and Escape close it. Whether it is open is
   remembered.
 - **Narrower:** a bottom sheet over the page, at most 40rem wide, with rounded

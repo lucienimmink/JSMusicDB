@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The playlist over Now playing sits further from the edges, so it stands apart
+  from the lyrics when both are open.
+
 ## [5.5.4] - 2026-12-24
 
 ### Changed

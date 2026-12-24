@@ -726,6 +726,14 @@ const openPlaylist = async () => {
   await page.waitForSelector('>>> now-playing >>> .wrapper.playlist-shown', {
     timeout: 10000,
   });
+  // the sheet takes the focus, with a ring as no pointer opened it here
+  await page.evaluate(() => {
+    let element = document.activeElement;
+    while (element?.shadowRoot?.activeElement) {
+      element = element.shadowRoot.activeElement;
+    }
+    element?.blur();
+  });
 };
 
 // Shows a sign-in screen over the app without signing out, through the
@@ -781,6 +789,32 @@ const AUDIO = /\.(flac|mp3|m4a|aac|ogg|oga|opus|wav|aiff?)$/i;
 
 let dropped = false;
 
+// Waits until the labels of the dropped files stay the same for 3 seconds:
+// they say whether the collection has a file once it is matched.
+const labelsSettled = () =>
+  page
+    .waitForFunction(
+      () => {
+        const texts = [];
+        const walk = root => {
+          for (const element of root.querySelectorAll('*')) {
+            if (element.localName === 'dropped-label')
+              texts.push(element.shadowRoot?.textContent.trim());
+            if (element.shadowRoot) walk(element.shadowRoot);
+          }
+        };
+        walk(document);
+        const now = texts.join('|');
+        if (now !== window.droppedLabels) {
+          window.droppedLabels = now;
+          window.droppedSince = Date.now();
+        }
+        return Date.now() - window.droppedSince > 3000;
+      },
+      { timeout: 60000, polling: 250 },
+    )
+    .catch(() => log('  the labels of the dropped files keep changing'));
+
 // Opens the files of --drop as Open Files… in the main menu does, once, and
 // waits until their playlist shows every track with its label.
 const dropFiles = async () => {
@@ -823,6 +857,7 @@ const dropFiles = async () => {
     });
   // tags are read in the background, and looked up online
   await networkIdle({ idle: 1500, timeout: 30000 });
+  await labelsSettled();
   dropped = true;
 };
 
@@ -857,7 +892,7 @@ const openUpload = async () => {
       '>>> upload-dialog >>> input[role=switch]',
       { timeout: 10000 },
     );
-    await toggle.click();
+    await toggle.evaluate(element => element.click());
     await sleep(500);
     log('  reading the files');
     await ready();

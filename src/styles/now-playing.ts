@@ -140,7 +140,9 @@ export default css`
   /* the same query as WIDE in now-playing.ts */
   @media (min-width: 1000px) {
     .playlist-pane {
-      --pane-gap: 0.5rem;
+      /* further in than a plugin's overlay, such as lyrics, which it may lie
+         over: at the same edge the two would look like one */
+      --pane-gap: 1.25rem;
       inset-block: var(--pane-gap) calc(var(--controls-room) + var(--pane-gap));
       inset-inline-end: var(--pane-gap);
       width: 22.5rem;
