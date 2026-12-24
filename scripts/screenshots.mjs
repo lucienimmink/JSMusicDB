@@ -45,6 +45,7 @@ const THEMES = ['light', 'dark'];
 const LAYOUT_DEFAULTS = {
   browseColumns: false,
   letterBar: false,
+  playlistPane: false,
 };
 // Settings that decide what live data shows: the same for the whole run.
 const DATA_SETTINGS = {
@@ -711,14 +712,18 @@ const takeBack = () =>
     document.querySelector('lit-musicdb').receiver.takeOver(),
   );
 
-// Slides the playlist up over the now playing screen. It is closed again by
-// the next shot, which re-renders the page via home.
+// Opens the playlist: the panel over Now playing, or the sheet over it on a
+// phone. The next shot closes it: LAYOUT_DEFAULTS has the pane closed, and the
+// sheet goes with the page, which is re-rendered via home.
 const openPlaylist = async () => {
-  const toggle = await page.waitForSelector('>>> now-playing >>> .btn-toggle', {
-    timeout: 10000,
-  });
+  const toggle = await page.waitForSelector(
+    '>>> now-playing >>> .playlist-button',
+    {
+      timeout: 10000,
+    },
+  );
   await toggle.evaluate(element => element.click());
-  await page.waitForSelector('>>> now-playing >>> .wrapper.bottomShown', {
+  await page.waitForSelector('>>> now-playing >>> .wrapper.playlist-shown', {
     timeout: 10000,
   });
 };

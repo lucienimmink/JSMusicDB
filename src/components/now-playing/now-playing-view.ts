@@ -4,8 +4,6 @@ import { repeat } from 'lit/directives/repeat.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { albumsIcon } from '../icons/albums';
 import { artistsIcon } from '../icons/artists';
-import { chevronDownIcon } from '../icons/chevron-down';
-import { chevronUpIcon } from '../icons/chevron-up';
 import { heartIcon, lovedHeartIcon } from '../icons/heart';
 import { nextIcon } from '../icons/next';
 import { pauseIcon } from '../icons/pause';
@@ -13,6 +11,7 @@ import { playIcon } from '../icons/play';
 import { playlistsIcon } from '../icons/playlists';
 import { previousIcon } from '../icons/previous';
 import { randomIcon } from '../icons/random';
+import { timesIcon } from '../icons/times';
 import { renderSeekBar } from '../player/seek-bar';
 import { numbersTracks, renderTrackInList } from '../track/track-in-list-view';
 import './../track/track.js';
@@ -52,7 +51,9 @@ interface NowPlayingViewModel {
   /** The chosen visualizer's key. */
   visualizer: string;
   audioSource: AudioTap | undefined;
-  isBottomShown: boolean;
+  isPlaylistShown: boolean;
+  /** The playlist is a sheet over the page, which has to wait behind it. */
+  isSheetOpen: boolean;
   hasError: boolean;
   playlist: Playlist | null;
   isShuffled: boolean;
@@ -71,7 +72,8 @@ interface NowPlayingViewModel {
   onPrevious: () => void;
   onTogglePlayPause: () => void;
   onNext: () => void;
-  onToggleView: () => void;
+  onTogglePlaylist: () => void;
+  onPlaylistKeydown: (event: KeyboardEvent) => void;
   onToggleLoved: () => void;
   onToggleShuffle: () => void;
   onSetPlaylist: (track: Track) => void;
@@ -136,6 +138,7 @@ const renderArt = (
       .mbid=${track.album.mbid}
       .albumKey=${track.album.key}
       .src=${localArtUrl(track)}
+      class=${position === 'current' && track.isPaused ? 'paused' : nothing}
       part=${position === 'current' ? 'np-art' : nothing}
       role=${position === 'current' ? 'button' : nothing}
       tabindex=${position === 'current' ? '0' : nothing}
@@ -228,15 +231,6 @@ const renderMainControls = (player: PlayingViewModel) => html`
     >
       ${nextIcon}
     </button>
-    <button
-      class="btn btn-toggle"
-      @click=${player.onToggleView}
-      aria-label="Playlist"
-      aria-pressed=${String(player.isBottomShown)}
-      title="Playlist"
-    >
-      ${player.isBottomShown ? chevronDownIcon : chevronUpIcon}
-    </button>
   </div>
 `;
 
@@ -270,6 +264,15 @@ const renderMetaControls = (player: PlayingViewModel) => html`
     <play-on-menu data-swipe-ignore .track=${player.track}></play-on-menu>
     <plugin-overlay-buttons></plugin-overlay-buttons>
     <plugin-actions></plugin-actions>
+    <button
+      class="btn playlist-button ${player.isPlaylistShown ? 'active' : ''}"
+      @click=${player.onTogglePlaylist}
+      aria-label="Playlist"
+      aria-pressed=${String(player.isPlaylistShown)}
+      title="Playlist"
+    >
+      ${playlistsIcon}
+    </button>
     <now-playing-menu
       data-swipe-ignore
       .loved=${!!player.track.isLoved}
@@ -284,8 +287,8 @@ const renderMetaControls = (player: PlayingViewModel) => html`
   </div>
 `;
 
-const renderTop = (player: PlayingViewModel) => html`
-  <div class="top">
+const renderStage = (player: PlayingViewModel) => html`
+  <div class="stage" ?inert=${player.isSheetOpen}>
     <div
       class="image-wrapper ${
         player.artOffset === undefined ? '' : 'art-moving'
@@ -326,8 +329,44 @@ const renderTop = (player: PlayingViewModel) => html`
   </div>
 `;
 
-const renderBottom = ({ playlist, onSetPlaylist }: PlayingViewModel) => html`
-  <div class="bottom undershoot">
+/**
+ * Over the page: a panel at its end on wide windows, and a bottom sheet on
+ * others. One element for both: the styles tell them apart.
+ */
+const renderPlaylist = ({
+  playlist,
+  controlsSwipe,
+  onSetPlaylist,
+  onTogglePlaylist,
+  onPlaylistKeydown,
+}: PlayingViewModel) => html`
+  <div
+    class="playlist-backdrop"
+    @click=${onTogglePlaylist}
+    ${swipe(controlsSwipe)}
+  ></div>
+  <aside
+    class="playlist-pane undershoot"
+    aria-label="Playlist"
+    @keydown=${onPlaylistKeydown}
+  >
+    <button
+      class="sheet-handle"
+      aria-label="Close playlist"
+      @click=${onTogglePlaylist}
+      ${swipe(controlsSwipe)}
+    ></button>
+    <div class="pane-header">
+      <h3>Playlist</h3>
+      <button
+        class="pane-close"
+        aria-label="Close playlist"
+        title="Close playlist"
+        @click=${onTogglePlaylist}
+      >
+        ${timesIcon}
+      </button>
+    </div>
     <div class="playlist">
       <div class="track-list">
         ${playlist?.tracks.map(track =>
@@ -342,7 +381,7 @@ const renderBottom = ({ playlist, onSetPlaylist }: PlayingViewModel) => html`
         )}
       </div>
     </div>
-  </div>
+  </aside>
 `;
 
 const renderNothingPlaying = () => html`
@@ -382,7 +421,7 @@ export const renderNowPlaying = (
   return html`
     <div
       class="wrapper ${player.smallArt ? 'smallArt ' : ''} ${
-        player.isBottomShown ? 'bottomShown ' : ''
+        player.isPlaylistShown ? 'playlist-shown ' : ''
       } ${player.playlistProgress === undefined ? '' : 'dragging-playlist'}"
       style=${styleMap(
         player.playlistProgress === undefined
@@ -391,7 +430,7 @@ export const renderNowPlaying = (
       )}
     >
       ${renderArtFade(player.change, player.track, renderBackdrop)}
-      ${renderTop(player)} ${renderBottom(player)}
+      ${renderStage(player)} ${renderPlaylist(player)}
     </div>
   `;
 };

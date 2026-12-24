@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The playlist on Now playing opens over the page as a panel of frosted glass on
+  wide windows, with a button next to Love and Shuffle, and stays open the next
+  time. On smaller windows and phones it is a sheet that slides up: swipe it up
+  and down, or use the same button. It shows the playing track in the middle,
+  and follows it.
+- New icons: a record for Albums, and books for Library in Preferences.
+- A paused track is easier to see: its art in the player and on Now playing is
+  darker with a pause symbol on it, and the progress bar is dimmed rather than
+  pulsing. That includes the track that is ready to play on after a restart.
+
 ## [5.5.3] - 2026-12-24
 
 ### Added

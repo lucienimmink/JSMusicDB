@@ -1,6 +1,6 @@
 import dropped from '../../styles/dropped';
 import { SettingWatch } from '../../services/setting-watch';
-import { LitElement } from 'lit';
+import { LitElement, type PropertyValues } from 'lit';
 import {
   customElement,
   property,
@@ -15,6 +15,7 @@ import frostedGlass from '../../styles/frosted-glass';
 import nowPlaying from '../../styles/now-playing';
 import progress from '../../styles/progress-bar';
 import seekbar from '../../styles/seekbar';
+import pausedArt from '../../styles/paused-art';
 import smallMuted from '../../styles/small-muted';
 import trackList from '../../styles/track-list';
 import undershoot from '../../styles/undershoot';
@@ -29,6 +30,8 @@ import type { PlayerTrackUpdate } from '../../services/player-service';
 import type { PluginService } from '../../services/plugin-service';
 import { ServiceConsumer } from '../../services/service-consumer';
 import type { SlideDirection } from '../../utils/animations';
+import { followScroll } from '../../utils/follow-scroll';
+import { setSetting } from '../../utils/settings';
 import { TrackChange } from '../../utils/track-change';
 import {
   PAUSE_PLAYER,
@@ -43,6 +46,9 @@ import { startViewTransition } from '../../utils/view-transitions';
 import { renderNowPlaying } from './now-playing-view';
 import type { Track } from '../musicdb';
 import type { AudioTap } from '../../utils/audio-tap';
+
+/** Room for the playlist as a panel over the page: see styles/now-playing.ts. */
+const WIDE = window.matchMedia('(min-width: 1000px)');
 
 @customElement('now-playing')
 export class NowPlaying extends LitElement {
@@ -76,8 +82,25 @@ export class NowPlaying extends LitElement {
   private canVisualize = true;
   @state()
   private audioSource: AudioTap | undefined;
+  /** The playlist is a panel at the end of the page, not a sheet. */
   @state()
-  isBottomShown = false;
+  private wide = WIDE.matches;
+  /** The pane is open, which is remembered; the sheet always starts closed. */
+  @state()
+  private paneOpen = false;
+  @state()
+  private sheetOpen = false;
+  /** The track the open list was last scrolled to. */
+  private followed: string | undefined;
+  @query('.playlist-pane')
+  private playlistPane!: HTMLElement | null;
+  @query('.playlist')
+  private playlistScroller!: HTMLElement | null;
+  @query('.sheet-handle')
+  private sheetHandle!: HTMLElement | null;
+  @query('.playlist-button')
+  private playlistButton!: HTMLElement | null;
+  /** How far the sheet is up while a finger drags it, from 0 to 1. */
   @state()
   private playlistProgress: number | undefined;
   @state()
@@ -169,6 +192,11 @@ export class NowPlaying extends LitElement {
     'smallArt',
     smallArt => (this.smallArt = !!smallArt),
   );
+  protected readonly paneSetting = new SettingWatch(
+    this,
+    'playlistPane',
+    open => (this.paneOpen = !!open),
+  );
 
   static styles = [
     container,
@@ -181,6 +209,7 @@ export class NowPlaying extends LitElement {
     undershoot,
     motion,
     nowPlaying,
+    pausedArt,
     smallMuted,
     dropped,
   ];
@@ -188,8 +217,14 @@ export class NowPlaying extends LitElement {
     super();
     this._updatePlaylist();
   }
+  connectedCallback() {
+    super.connectedCallback();
+    WIDE.addEventListener('change', this._onWidth);
+    this._onWidth();
+  }
   disconnectedCallback() {
     super.disconnectedCallback();
+    WIDE.removeEventListener('change', this._onWidth);
     this._resetArt();
     this._clearLeftTracks();
   }
@@ -287,20 +322,40 @@ export class NowPlaying extends LitElement {
   _toggleShuffle() {
     this.playback.value?.toggleShuffle();
   }
-  _toggleView() {
-    this.isBottomShown = !this.isBottomShown;
+  /** Whether the playlist shows, as a pane or as a sheet. */
+  private get isPlaylistShown() {
+    return this.wide ? this.paneOpen : this.sheetOpen;
   }
+  _togglePlaylist() {
+    if (!this.wide) {
+      this.sheetOpen = !this.sheetOpen;
+      return;
+    }
+    this.paneOpen = !this.paneOpen;
+    void setSetting('playlistPane', this.paneOpen);
+  }
+  private _onPlaylistKeydown(event: KeyboardEvent) {
+    if (event.key !== 'Escape' || !this.isPlaylistShown) return;
+    event.preventDefault();
+    this._togglePlaylist();
+  }
+  /** Which of the two the styles show: the same query as theirs. */
+  private readonly _onWidth = () => {
+    this.wide = WIDE.matches;
+    this.sheetOpen = false;
+    this.playlistProgress = undefined;
+  };
 
-  /** How far the playlist slides: the page's height (under the header bar,
-   * above the view switcher bar on phones) less the 85px left showing. */
+  /** How far the sheet slides: its own height. */
   private get playlistTravel() {
-    const height =
-      this.shadowRoot?.querySelector('.wrapper')?.clientHeight ??
-      window.innerHeight - 50;
-    return Math.max(height - 85, 1);
+    return Math.max(this.playlistPane?.offsetHeight ?? 0, 1);
   }
   private _startPlaylistDrag() {
-    this.playlistFrom = this.isBottomShown ? 1 : 0;
+    if (this.wide) return false;
+    this.playlistFrom = this.sheetOpen ? 1 : 0;
+    // it comes up where the music is
+    if (!this.sheetOpen) this._showPlayingTrack();
+    return true;
   }
   private _movePlaylist(dy: number) {
     const progress = this.playlistFrom - dy / this.playlistTravel;
@@ -309,7 +364,48 @@ export class NowPlaying extends LitElement {
   private _endPlaylistDrag({ vy }: SwipeEnd) {
     const progress = this.playlistProgress ?? this.playlistFrom;
     this.playlistProgress = undefined;
-    this.isBottomShown = Math.abs(vy) >= 0.3 ? vy < 0 : progress >= 0.5;
+    this.sheetOpen = Math.abs(vy) >= 0.3 ? vy < 0 : progress >= 0.5;
+  }
+  /** Scrolls the playing track to the middle of the list. */
+  private _showPlayingTrack(behavior: ScrollBehavior = 'auto') {
+    const { playlist, track, playlistScroller: scroller } = this;
+    if (!playlist || !track || !scroller) return;
+    const at = playlist.index ?? 0;
+    const index =
+      playlist.tracks[at]?.id === track.id
+        ? at
+        : playlist.tracks.findIndex(({ id }) => id === track.id);
+    const row = scroller.querySelectorAll<HTMLElement>('track-in-list')[index];
+    if (!row) return;
+    // not scrollIntoView(): that would move the page around the list too; and
+    // by offsets, as the panel may still be growing
+    const top = row.offsetTop - scroller.offsetTop;
+    scroller.scrollTo({
+      top: top - (scroller.clientHeight - row.offsetHeight) / 2,
+      behavior,
+    });
+  }
+  protected updated(changed: PropertyValues) {
+    const id = this.track?.id;
+    if (!this.isPlaylistShown) {
+      this.followed = undefined;
+    } else if (this.playlist && id !== this.followed) {
+      // there at once as it opens, and gliding along with the music after
+      const behavior =
+        this.followed === undefined ? 'auto' : followScroll(this);
+      this.followed = id;
+      // the rows draw themselves first
+      requestAnimationFrame(() => this._showPlayingTrack(behavior));
+    }
+    // closed from within: the focus goes back to its button
+    if (changed.get('paneOpen') && this.playlistPane?.matches(':focus-within'))
+      this.playlistButton?.focus({ preventScroll: true });
+    // the page behind the sheet is inert: the focus goes along
+    if (changed.has('sheetOpen') && !this.wide) {
+      if (this.sheetOpen) this.sheetHandle?.focus({ preventScroll: true });
+      else if (changed.get('sheetOpen'))
+        this.playlistButton?.focus({ preventScroll: true });
+    }
   }
 
   private _artElement(position: 'previous' | 'current' | 'next') {
@@ -371,10 +467,7 @@ export class NowPlaying extends LitElement {
 
   private readonly artSwipe = new SwipeRecognizer({
     accept: ({ axis }) => {
-      if (axis === 'y') {
-        this._startPlaylistDrag();
-        return true;
-      }
+      if (axis === 'y') return this._startPlaylistDrag();
       this.artWidth = this._artElement('current')?.offsetWidth ?? 0;
       return true;
     },
@@ -392,11 +485,7 @@ export class NowPlaying extends LitElement {
     },
   });
   private readonly controlsSwipe = new SwipeRecognizer({
-    accept: ({ axis }) => {
-      if (axis !== 'y') return false;
-      this._startPlaylistDrag();
-      return true;
-    },
+    accept: ({ axis }) => axis === 'y' && this._startPlaylistDrag(),
     move: ({ dy }) => this._movePlaylist(dy),
     end: end => this._endPlaylistDrag(end),
     cancel: () => {
@@ -444,7 +533,8 @@ export class NowPlaying extends LitElement {
       smallArt: this.smallArt && this.hasVisualizer,
       visualizer: this.visualizer,
       audioSource: this.audioSource,
-      isBottomShown: this.isBottomShown,
+      isPlaylistShown: this.isPlaylistShown,
+      isSheetOpen: !this.wide && this.sheetOpen,
       hasError: this.hasError,
       playlist: this.playlist,
       isShuffled: this.isShuffled,
@@ -461,7 +551,8 @@ export class NowPlaying extends LitElement {
       onPrevious: () => this._previous(),
       onTogglePlayPause: () => this._togglePlayPause(),
       onNext: () => this._next(),
-      onToggleView: () => this._toggleView(),
+      onTogglePlaylist: () => this._togglePlaylist(),
+      onPlaylistKeydown: event => this._onPlaylistKeydown(event),
       onToggleLoved: () => this._toggleLoved(),
       onToggleShuffle: () => this._toggleShuffle(),
       onSetPlaylist: track => this._setPlaylist(track),

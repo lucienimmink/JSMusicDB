@@ -7,6 +7,7 @@ import player from '../../styles/player';
 import progress from '../../styles/progress-bar';
 import seekbar from '../../styles/seekbar';
 import responsive from '../../styles/responsive';
+import pausedArt from '../../styles/paused-art';
 import smallMuted from '../../styles/small-muted';
 import motion from '../../styles/motion';
 import dropped from '../../styles/dropped';
@@ -342,6 +343,7 @@ export class Album extends LitElement {
     responsive,
     buttons,
     player,
+    pausedArt,
     smallMuted,
     motion,
     dropped,
@@ -858,18 +860,25 @@ export class Album extends LitElement {
     if (result === 'waiting') {
       // a click on Play asks for it
       this.waitingForAccess = startPosition;
-      this.isPlaying = false;
+      this._isReady(current);
       return;
     }
     if (result === 'ready') {
       // ready, as after a restart: Play starts it
-      this.isPlaying = false;
+      this._isReady(current);
       this._scheduleTrackUpdate();
       return;
     }
     if (result !== 'playing') return;
     this._navigateToCurrentAlbum();
     this._scheduleTrackUpdate();
+  }
+  /** It waits for Play: that is paused too, though it never played. */
+  private _isReady(track: Track) {
+    this.isPlaying = false;
+    track.isPlaying = false;
+    track.isPaused = true;
+    this.requestUpdate();
   }
   private _selectTrack(track: Track | null): Track | null {
     if (track) return track;

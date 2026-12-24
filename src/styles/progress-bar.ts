@@ -21,10 +21,12 @@ export default css`
     transform: translateX(calc(-100% + var(--progress-perc, 0%)));
     /* the player sends the position once a second: the bar glides to it in
        that second, so it moves steadily */
-    transition: transform 1s linear;
+    transition:
+      transform 1s linear,
+      opacity var(--motion) linear;
 
     &.paused {
-      animation: pulsate-animation 1s infinite;
+      opacity: 0.5;
     }
   }
   /* a seek, or what else jumps (see seek-bar.ts), and the buffered part
@@ -36,14 +38,5 @@ export default css`
   }
   .progress-buffered-bar {
     opacity: 0.3;
-  }
-  @keyframes pulsate-animation {
-    0%,
-    100% {
-      opacity: 0.5;
-    }
-    50% {
-      opacity: 1;
-    }
   }
 `;

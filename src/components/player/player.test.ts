@@ -338,3 +338,50 @@ describe('lit-player on a device on the network', () => {
     expect(player.track).toBe(tracks[0]);
   });
 });
+
+describe('lit-player when paused', () => {
+  const art = (player: any) =>
+    player.shadowRoot.querySelector('album-art') as HTMLElement;
+  const loaded = (result: string) => {
+    const { player, output } = playing();
+    Object.assign(output, {
+      load: async () => result,
+      position: () => 0,
+      detach: () => {},
+    });
+    const track = {
+      id: 't',
+      title: 'Song',
+      duration: 20_000,
+      album: { name: 'Album', artist: { name: 'Artist' } },
+    } as any;
+    Object.assign(player, { _navigateToCurrentAlbum: () => {} });
+    document.body.append(player);
+    return { player, track };
+  };
+
+  it('marks the art of a track that is ready, until it plays', async () => {
+    const { player, track } = loaded('ready');
+    await player._play(0, track, { paused: true });
+    await player.updateComplete;
+    expect(track.isPaused).toBe(true);
+    expect(art(player).classList).toContain('paused');
+    player._onplay();
+    await player.updateComplete;
+    expect(art(player).classList).not.toContain('paused');
+    player.remove();
+  });
+
+  it('marks a pause, but not the end of a track', async () => {
+    const { player, track } = loaded('playing');
+    await player._play(0, track);
+    player._onplay();
+    player._onpause(true);
+    await player.updateComplete;
+    expect(art(player).classList).not.toContain('paused');
+    player._onpause();
+    await player.updateComplete;
+    expect(art(player).classList).toContain('paused');
+    player.remove();
+  });
+});

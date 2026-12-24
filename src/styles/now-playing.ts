@@ -1,10 +1,16 @@
 import { css } from 'lit';
 import dialogBackdrop from './dialog-backdrop';
+import { flatButton } from './flat-button';
 
 export default css`
   ${dialogBackdrop}
   :host {
     accent-color: var(--primary);
+    /* following the playing track; see follow-scroll.ts */
+    --follow-scroll: smooth;
+    @media (prefers-reduced-motion: reduce) {
+      --follow-scroll: auto;
+    }
   }
   .wrapper {
     color: var(--text-color);
@@ -14,6 +20,8 @@ export default css`
        it reaches 1px under the bar's top line: where the bar's height isn't
        a whole number of device pixels, the page behind would show through
        as a seam between the two. */
+    /* what the controls take at the bottom */
+    --controls-room: 109px;
     --np-overlap: 0px;
     @media (max-width: 575.98px) {
       --np-overlap: 1px;
@@ -72,72 +80,202 @@ export default css`
       }
     }
   }
-  .top,
-  .bottom {
+  /* the art and the controls */
+  .stage {
     background: var(--background-seethrough);
-    transition: transform 0.2s ease-in-out;
-    @media (prefers-reduced-motion: reduce) {
-      transition: none;
-    }
-  }
-  .top {
     z-index: 2;
     display: flex;
     flex-direction: column;
     height: var(--np-height);
     position: relative;
   }
-  .bottom {
-    z-index: 1;
-    position: absolute;
-    inset-inline: 0;
-    top: 50px;
-    /* what .top leaves free once it has slid up */
-    height: calc(var(--np-height) - 85px);
-    transform: translateY(calc(var(--np-height) - 50px));
-    /* its bottom undershoot above the 1px under the view switcher bar */
-    &.undershoot::after {
-      bottom: var(--np-overlap);
+  /* The playlist, over the stage: a panel of frosted glass at the end on wide
+     windows, and a bottom sheet on others. --playlist-progress is how far it
+     is open, which a finger sets while it drags the sheet. */
+  .playlist-shown {
+    --playlist-progress: 1;
+  }
+  .playlist-pane,
+  .playlist-backdrop {
+    visibility: hidden;
+    .playlist-shown &,
+    .dragging-playlist & {
+      visibility: visible;
     }
-    /* .playlist scrolls, so it clips what sticks out of its content: the
-       padding gives the card's shadow room and the list some air */
+  }
+  .playlist-pane {
+    position: absolute;
+    z-index: 4;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    transition:
+      translate var(--motion) var(--slide-easing),
+      scale var(--motion) var(--slide-easing),
+      opacity var(--motion) var(--slide-easing),
+      visibility var(--motion);
     .playlist {
+      flex: 1 1 auto;
+      min-height: 0;
       box-sizing: border-box;
-      height: 100%;
       overflow-y: auto;
+      overscroll-behavior: contain;
       scroll-timeline: --undershoot block;
-      padding-block: 1.5rem;
-      track-in-list {
-        width: 100%;
-        cursor: pointer;
+      /* it scrolls, so it clips what sticks out of its content: the padding
+         gives the card's shadow room and the list some air */
+      padding: 0.75rem;
+      .track-list {
+        margin-inline: 0;
       }
     }
   }
-  .bottomShown {
-    .top {
-      transform: translateY(calc(85px - var(--np-height)));
+  /* visible from the start as it opens, so the focus can go there */
+  .playlist-shown .playlist-pane {
+    transition-duration: var(--motion), var(--motion), var(--motion), 0s;
+  }
+  .dragging-playlist .playlist-pane,
+  .dragging-playlist .playlist-backdrop {
+    transition: none;
+  }
+  /* the same query as WIDE in now-playing.ts */
+  @media (min-width: 1000px) {
+    .playlist-pane {
+      --pane-gap: 0.5rem;
+      inset-block: var(--pane-gap) calc(var(--controls-room) + var(--pane-gap));
+      inset-inline-end: var(--pane-gap);
+      width: 22.5rem;
+      overflow: hidden;
+      border-radius: var(--radius-large);
+      background: var(--panel-info-background);
+      backdrop-filter: var(--panel-info-filter);
+      box-shadow: var(--dialog-shadow);
+      /* it grows out of its button, and shrinks back into it: that is the
+         last of the controls, in the corner below. From there to the page's
+         edges: the controls' own inset and padding, and half the button. */
+      --button-inset: calc(
+        var(--panel-inset) + 2 * var(--panel-padding) + 22px
+      );
+      transform-origin: calc(100% + var(--pane-gap) - var(--button-inset))
+        calc(100% + var(--controls-room) + var(--pane-gap) - 47px);
+      &:dir(rtl) {
+        transform-origin: calc(var(--button-inset) - var(--pane-gap))
+          calc(100% + var(--controls-room) + var(--pane-gap) - 47px);
+      }
+      scale: var(--playlist-progress, 0);
+      opacity: var(--playlist-progress, 0);
+      /* the list is on the glass itself, not on a card */
+      .playlist {
+        padding: 0;
+      }
+      .track-list {
+        border-radius: 0;
+        background: none;
+        box-shadow: none;
+      }
+      --undershoot-top: 3rem;
     }
-    .bottom {
-      transform: translateY(35px);
+    /* as the header bar of a dialog */
+    .pane-header {
+      flex: 0 0 auto;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      height: 3rem;
+      padding-inline: 0.375rem;
+      box-sizing: border-box;
+      h3 {
+        grid-column: 2;
+        margin: 0;
+        padding: 0;
+        font-size: 1rem;
+        font-weight: 700;
+      }
+    }
+    .playlist-backdrop,
+    .sheet-handle {
+      display: none;
     }
   }
-  .dragging-playlist {
-    .top,
-    .bottom {
+  ${flatButton('.pane-close', { round: true, size: '2.25rem' })}
+  .pane-close {
+    grid-column: 3;
+    justify-self: end;
+    svg {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+  @media (max-width: 999.98px) {
+    .pane-header {
+      display: none;
+    }
+    .playlist-pane {
+      inset-inline: 0;
+      bottom: 0;
+      margin-inline: auto;
+      width: min(100%, 40rem);
+      height: calc(var(--np-height) - 2.5rem);
+      border-radius: var(--radius-large) var(--radius-large) 0 0;
+      background: var(--background);
+      box-shadow: var(--dialog-shadow);
+      translate: 0 calc((1 - var(--playlist-progress, 0)) * 100%);
+      .playlist {
+        padding-block-start: 0;
+      }
+      /* its lines: under the handle, and above the 1px under the view
+         switcher bar */
+      --undershoot-top: 1.75rem;
+      &.undershoot::after {
+        bottom: var(--np-overlap);
+      }
+    }
+    /* as behind a dialog: only the opacity of the glass changes */
+    .playlist-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      touch-action: none;
+      background: var(--panel-info-background);
+      backdrop-filter: var(--panel-info-filter);
+      opacity: var(--playlist-progress, 0);
+      transition:
+        opacity var(--motion) ease-in-out,
+        visibility var(--motion);
+    }
+    .sheet-handle {
+      flex: 0 0 auto;
+      display: grid;
+      place-items: center;
+      height: 1.75rem;
+      padding: 0;
+      border: 0;
+      border-radius: inherit;
+      background: none;
+      cursor: pointer;
+      touch-action: none;
+      &::before {
+        content: '';
+        width: 3rem;
+        height: 0.25rem;
+        border-radius: 999px;
+        background: currentColor;
+        color: var(--text-color);
+        opacity: 0.25;
+      }
+      &:hover::before {
+        opacity: 0.4;
+      }
+      &:focus-visible {
+        outline: 2px solid var(--focus-ring);
+        outline-offset: -2px;
+      }
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .playlist-pane,
+    .playlist-shown .playlist-pane,
+    .playlist-backdrop {
       transition: none;
-    }
-    .top {
-      transform: translateY(
-        calc(var(--playlist-progress) * (85px - var(--np-height)))
-      );
-    }
-    .bottom {
-      transform: translateY(
-        calc(
-          var(--np-height) - 50px + var(--playlist-progress) *
-            (85px - var(--np-height))
-        )
-      );
     }
   }
   .image-wrapper {
@@ -214,19 +352,18 @@ export default css`
   .container {
     display: block;
   }
-  /* The whole of .top, behind the art and the controls. A visualizer that
+  /* The whole of .stage, behind the art and the controls. A visualizer that
      wants to stay clear of those reads, as part of the plugin API:
      --visualizer-art, how wide the art in the middle is, and
      --visualizer-bottom, how much is taken at the bottom. */
   plugin-visualizer {
-    --visualizer-bottom: 133px;
+    --visualizer-bottom: var(--controls-room);
     --visualizer-art: min(100vw, var(--np-height) - var(--visualizer-bottom));
     display: none;
     position: absolute;
     z-index: -1;
     inset: 0 0 auto;
-    /* as tall as .top, under the header bar: any taller and it hangs
-       over the playlist when that is slid up */
+    /* as tall as .stage, under the header bar */
     height: var(--np-height);
   }
   .time-controls {
@@ -326,22 +463,6 @@ export default css`
         }
       }
     }
-    .btn-toggle {
-      position: absolute;
-      bottom: -20px;
-      width: 40px;
-      height: 18px;
-      aspect-ratio: auto;
-      border-radius: 999px;
-      opacity: var(--dim-opacity);
-      svg {
-        width: 16px;
-        height: 16px;
-      }
-      &:hover {
-        opacity: 1;
-      }
-    }
   }
   /* plugins' buttons sit among the page's own (plugin-actions) */
   plugin-actions {
@@ -362,10 +483,13 @@ export default css`
     display: none;
   }
   @media (max-width: 767.98px) {
-    .btn:not(.play, .step, .btn-toggle),
+    .btn:not(.play, .step, .playlist-button),
     upload-action,
     play-on-menu {
       display: none;
+    }
+    .controls-meta .btn.playlist-button svg {
+      width: 20px;
     }
     /* play in the middle */
     .controls {
@@ -422,7 +546,7 @@ export default css`
       --panel-inset: 0.5rem;
       --panel-padding: 0.5rem;
       --controls-height: 85px;
-      --toggle-space: 2rem;
+      --panel-gap: var(--panel-inset);
     }
     .image-wrapper {
       min-height: 0;
@@ -449,9 +573,6 @@ export default css`
       .btn.play {
         width: 44px;
       }
-      .btn-toggle {
-        bottom: calc(-1 * (var(--panel-padding) + 0.25rem + 18px));
-      }
     }
     .controls-meta {
       position: static;
@@ -476,9 +597,6 @@ export default css`
       padding-inline: 8px;
       border-radius: 999px;
     }
-    .bottom .playlist {
-      padding-inline: 10vw;
-    }
     .album-art {
       position: relative;
     }
@@ -492,7 +610,7 @@ export default css`
       box-sizing: border-box;
       height: calc(var(--controls-height) + 2 * var(--panel-padding));
       max-height: none;
-      margin: 0 var(--panel-inset) var(--toggle-space);
+      margin: 0 var(--panel-inset) var(--panel-gap);
       padding: var(--panel-padding) calc(var(--panel-padding) * 2);
       border-radius: var(--radius-large);
       background: var(--panel-info-background);
@@ -512,6 +630,9 @@ export default css`
     .smallArt {
       --small-art-size: 200px;
       --small-art-padding: 1rem;
+      --controls-room: calc(
+        var(--small-art-size) + 2 * var(--small-art-padding) + var(--panel-gap)
+      );
       --small-art-edge: calc(var(--panel-inset) + var(--small-art-padding));
       --small-art-text-start: calc(
         var(--small-art-edge) + var(--small-art-size) + var(--radius-large) * 2
@@ -538,7 +659,7 @@ export default css`
         height: var(--controls-height);
         max-height: var(--controls-height);
         margin: 0 var(--small-art-edge)
-          calc(var(--panel-padding) + var(--toggle-space))
+          calc(var(--panel-padding) + var(--panel-gap))
           var(--small-art-text-start);
         padding: 0;
         background: none;
@@ -587,10 +708,6 @@ export default css`
       }
       plugin-visualizer {
         --visualizer-art: 0px;
-        --visualizer-bottom: calc(
-          var(--small-art-size) + 2 * var(--small-art-padding) +
-            var(--toggle-space)
-        );
       }
       .floating-text-details {
         display: grid;

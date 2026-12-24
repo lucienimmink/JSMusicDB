@@ -11,6 +11,7 @@ vi.mock('../album-art/album-art', () => ({}));
 vi.mock('../drop/upload-action', () => ({}));
 
 await import('./now-playing');
+const { getSettingByName } = await import('../../utils/settings');
 
 describe('now-playing while a device on the network plays', () => {
   it('shows the art in place of a visualizer: no audio plays here', () => {
@@ -19,5 +20,59 @@ describe('now-playing while a device on the network plays', () => {
     expect(page.hasVisualizer).toBe(true);
     page.playingOn = 'Living room';
     expect(page.hasVisualizer).toBe(false);
+  });
+});
+
+describe('the playlist on now-playing', () => {
+  const page = async (wide: boolean) => {
+    const element = document.createElement('now-playing') as any;
+    element.track = {
+      id: 't',
+      title: 'Song',
+      duration: 1000,
+      album: { name: 'Album', artist: { name: 'Artist' } },
+    };
+    document.body.append(element);
+    // the stored settings are read
+    await new Promise(resolve => setTimeout(resolve));
+    element.wide = wide;
+    await element.updateComplete;
+    const find = (selector: string) =>
+      element.shadowRoot.querySelector(selector) as HTMLElement;
+    const toggle = async () => {
+      find('.playlist-button').click();
+      await element.updateComplete;
+    };
+    const shown = () => find('.wrapper').classList.contains('playlist-shown');
+    return { element, find, toggle, shown };
+  };
+
+  it('is a panel over the page on wide windows, which is remembered', async () => {
+    const { element, find, toggle, shown } = await page(true);
+    expect(shown()).toBe(false);
+    await toggle();
+    expect(shown()).toBe(true);
+    expect(find('.stage').inert).toBeFalsy();
+    expect(find('.playlist-button').getAttribute('aria-pressed')).toBe('true');
+    expect(await getSettingByName('playlistPane')).toBe(true);
+    find('.pane-close').click();
+    await element.updateComplete;
+    expect(shown()).toBe(false);
+    expect(await getSettingByName('playlistPane')).toBe(false);
+    element.remove();
+  });
+
+  it('is a sheet over the page on others, which Escape closes', async () => {
+    const { element, find, toggle, shown } = await page(false);
+    await toggle();
+    expect(shown()).toBe(true);
+    expect(find('.stage').hasAttribute('inert')).toBe(true);
+    expect(await getSettingByName('playlistPane')).toBe(false);
+    find('.sheet-handle').dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    );
+    await element.updateComplete;
+    expect(shown()).toBe(false);
+    element.remove();
   });
 });

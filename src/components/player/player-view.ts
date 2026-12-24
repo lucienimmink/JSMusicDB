@@ -228,7 +228,7 @@ const renderArt = (player: PlayerViewModel, track: Track) => html`
         track,
         (track, classes, leaves) =>
           html`<album-art
-            class=${classes}
+            class="${classes} ${track.isPaused ? 'paused' : ''}"
             @art=${leaves ? nothing : player.onArt}
             artist=${artistName(track.album.artist)}
             album=${track.album.name}

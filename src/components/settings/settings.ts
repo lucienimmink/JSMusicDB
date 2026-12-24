@@ -39,7 +39,7 @@ import {
   type SettingName,
   type Settings,
 } from '../../utils/settings';
-import { albumsIcon } from '../icons/albums';
+import { libraryIcon } from '../icons/library';
 import { chevronLeftIcon } from '../icons/chevron-left';
 import { appearanceIcon } from '../icons/appearance';
 import { peopleIcon } from '../icons/people';
@@ -72,7 +72,7 @@ const PAGES = [
   { id: 'accounts', title: 'Accounts', icon: peopleIcon },
   { id: 'playback', title: 'Playback', icon: playIcon },
   { id: 'appearance', title: 'Appearance', icon: appearanceIcon },
-  { id: 'library', title: 'Library', icon: albumsIcon },
+  { id: 'library', title: 'Library', icon: libraryIcon },
   // only when the server has plugin support (see pages)
   { id: 'plugins', title: 'Plugins', icon: pluginIcon },
 ] as const;

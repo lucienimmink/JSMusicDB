@@ -1,5 +1,6 @@
 import { symbolIcon } from './symbol';
 
+/** A record: albums. */
 export const albumsIcon = symbolIcon(
-  `<rect x="4" y="3.5" width="16" height="17" rx="2" /><circle cx="14" cy="14" r="3.5" /><circle cx="14" cy="14" r="1" />`,
+  `<circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" /><path d="M6.6 12A5.4 5.4 0 0 1 12 6.6M17.4 12a5.4 5.4 0 0 1-5.4 5.4" />`,
 );

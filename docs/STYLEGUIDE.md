@@ -307,6 +307,13 @@ again. While on they have the class `active`: the accent colour on
 `--active-bg`. One that shows and hides something also has `aria-pressed`, and
 keeps the same name in both states.
 
+### Paused
+
+The art of a paused track, in the player and on Now playing, is darkened with
+a white pause symbol in the middle, in the on-screen-display colours of a
+toast ([`paused-art.ts`](../src/styles/paused-art.ts)), and its progress bar is
+dimmed. Nothing pulses: that says the app is busy.
+
 ### Toggle groups
 
 [`toggle-group.ts`](../src/styles/toggle-group.ts): linked toggle buttons, to
@@ -361,6 +368,25 @@ includes), so the focus is on the dialog.
 
 Addresses that used to be pages, such as `/settings/appearance`, open the
 dialog over Home.
+
+### The playlist on Now playing
+
+One element over the page, which the styles in
+[`now-playing.ts`](../src/styles/now-playing.ts) show in two ways. The page
+itself stays as it is.
+
+- **From 1000px wide:** a floating panel of frosted glass at the end, 22.5rem
+  wide, with a header bar with its title and a round close button. The rows are
+  on the glass, without a card. It ends above the controls, which stay in use.
+  Its button, its close button and Escape close it. Whether it is open is
+  remembered.
+- **Narrower:** a bottom sheet over the page, at most 40rem wide, with rounded
+  top corners and a drag handle, and frosted glass behind it. It follows the
+  finger. A click beside it, its handle and Escape close it too, and it always
+  starts closed.
+
+Its button is one that [stays on](#player-buttons-that-stay-on). On phones it
+stays out of the menu.
 
 ### Menus
 
@@ -495,22 +521,23 @@ in the app. As a page to read rather than an app to use, it differs in:
 
 What moves, and how:
 
-| What                       | How                                                                                                  |
-| -------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Pages                      | Crossfade, whichever way they are opened. They never slide. The bars and the player stay as they are |
-| Album art, opening a page  | A cover grows into the large art on the page it opens                                                |
-| Change of track            | Art, titles and backdrop move at once: the old ones make way as the new ones come in                 |
-| Player                     | Rises from the bottom when the music starts; slides down and fades when it closes                    |
-| To Now playing, and back   | The player's art grows into the large art, and the player slides away at the bottom                  |
-| The same, with small art   | The whole player grows into the glass panel, its art along with it                                   |
-| Dialogs                    | Fade in and grow a little; on a phone they slide up as a bottom sheet                                |
-| Behind a dialog            | The frosted glass fades in                                                                           |
-| Toasts                     | Fade in and slide up a little                                                                        |
-| Tooltips                   | Fade                                                                                                 |
-| Menus                      | Open at once                                                                                         |
-| Expander rows              | Open to their height, while the chevron turns                                                        |
-| Search bar, offline banner | Slide down                                                                                           |
-| A plugin on Now playing    | Its panel keeps its size while it loads, and changes only once there is an answer                    |
+| What                        | How                                                                                                      |
+| --------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Pages                       | Crossfade, whichever way they are opened. They never slide. The bars and the player stay as they are     |
+| Album art, opening a page   | A cover grows into the large art on the page it opens                                                    |
+| Change of track             | Art, titles and backdrop move at once: the old ones make way as the new ones come in                     |
+| Player                      | Rises from the bottom when the music starts; slides down and fades when it closes                        |
+| To Now playing, and back    | The player's art grows into the large art, and the player slides away at the bottom                      |
+| The same, with small art    | The whole player grows into the glass panel, its art along with it                                       |
+| Dialogs                     | Fade in and grow a little; on a phone they slide up as a bottom sheet                                    |
+| Behind a dialog             | The frosted glass fades in                                                                               |
+| Toasts                      | Fade in and slide up a little                                                                            |
+| Tooltips                    | Fade                                                                                                     |
+| Menus                       | Open at once                                                                                             |
+| Expander rows               | Open to their height, while the chevron turns                                                            |
+| Search bar, offline banner  | Slide down                                                                                               |
+| The playlist on Now playing | The panel grows out of its button, and shrinks back into it; the sheet slides up, and follows the finger |
+| A plugin on Now playing     | Its panel keeps its size while it loads, and changes only once there is an answer                        |
 
 - **Page changes and the player** are view transitions
   ([`view-transitions.css`](../src/styles/view-transitions.css)). Name what

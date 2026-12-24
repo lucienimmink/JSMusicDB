@@ -14,6 +14,8 @@ export interface Settings {
   /** The chosen visualizer, as `{plugin}/{id}`; the first when empty. */
   visualizer: string;
   smallArt: boolean;
+  /** The playlist over Now playing is open, on wide windows. */
+  playlistPane: boolean;
   playliststate: boolean;
   continues: boolean;
   replaygain: boolean;
@@ -48,6 +50,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   visual: true,
   visualizer: '',
   smallArt: true,
+  playlistPane: false,
   playliststate: true,
   continues: true,
   replaygain: true,
