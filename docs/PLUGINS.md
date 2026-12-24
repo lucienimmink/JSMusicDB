@@ -785,6 +785,7 @@ Plugins follow the app's look with CSS, never with script:
   | `--radius-small`, `--radius-medium`, `--radius-large`    | Corners                                             |
   | `--card-shadow`, `--dialog-shadow`                       | Elevation                                           |
   | `--colour-transition`                                    | Following the accent colour smoothly                |
+  | `--motion`                                               | How long anything that moves or fades takes: 0.2s   |
   | `--primary-subtle`                                       | The accent colour, faint, as a background           |
   | `--button-bg`, `--button-hover-bg`, `--button-active-bg` | Buttons                                             |
   | `--hover-bg`, `--active-bg`                              | Rows and links under the pointer, and pressed       |

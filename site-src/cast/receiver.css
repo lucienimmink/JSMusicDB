@@ -36,7 +36,7 @@ body {
     var(--art, none) center / cover,
     color-mix(in srgb, var(--accent) 35%, var(--background));
   filter: blur(6vmax) saturate(1.4);
-  transition: background 1s linear;
+  transition: background 0.2s linear;
 }
 
 main {
@@ -190,7 +190,7 @@ body[data-state='buffering'] .bar {
 }
 
 .playing {
-  transition: opacity 0.5s linear;
+  transition: opacity 0.2s linear;
 }
 
 @keyframes drift {

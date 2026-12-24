@@ -476,24 +476,52 @@ in the app. As a page to read rather than an app to use, it differs in:
 
 - **Everything takes 0.2s** (`--motion`), however far it moves: longer feels
   slow. Only what loops, such as a spinner, or follows the music, such as the
-  seek bar, has a time of its own.
+  seek bar, has a time of its own. A delay before something shows, as for a
+  tooltip, is not part of it.
 - **Colour changes** all animate the same way: 0.2s linear, with
   `transition: var(--colour-transition)`. Add it to anything whose colour or
   background can change, including when the theme or accent changes. Append
   other transitions to it rather than replacing it.
-- **Movement** (sliding, fading in) is short, 0.2s ease or ease-out, from
-  [`motion.ts`](../src/styles/motion.ts).
-- **Pages** crossfade in 0.2s, all of them, whichever way they are opened, with
-  view transitions
-  ([`view-transitions.css`](../src/styles/view-transitions.css)); they never
-  slide. The bars and the player stay as they are. Name what takes part there,
-  as a `::part` of `lit-musicdb`: a `view-transition-name` in a component's own
-  styles does nothing.
-- **A change of track** moves everything at once, over 0.2s: the
-  art, the titles and the backdrop, what leaves together with what comes in.
-  They are CSS transitions, so skipping on halfway goes on from there.
+- **Easing:** `ease-out` for what appears or moves a little, and
+  `--slide-easing` for what crosses a larger part of the window, such as the
+  player and the titles of a track.
+- **Animate `opacity`, `translate`, `scale` and `rotate`**, which are cheap to
+  draw. Never a blur, and no `transition: all`. An expander's height is the
+  exception.
+- **CSS only:** transitions with `@starting-style`, and `allow-discrete` for
+  what goes to `display: none`. They turn around halfway when the user does.
 - **Respect reduced motion.** Under `prefers-reduced-motion: reduce`, turn off
   movement; colour changes may stay.
+
+What moves, and how:
+
+| What                       | How                                                                                                  |
+| -------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Pages                      | Crossfade, whichever way they are opened. They never slide. The bars and the player stay as they are |
+| Album art, opening a page  | A cover grows into the large art on the page it opens                                                |
+| Change of track            | Art, titles and backdrop move at once: the old ones make way as the new ones come in                 |
+| Player                     | Rises from the bottom when the music starts; slides down and fades when it closes                    |
+| To Now playing, and back   | The player's art grows into the large art, and the player slides away at the bottom                  |
+| The same, with small art   | The whole player grows into the glass panel, its art along with it                                   |
+| Dialogs                    | Fade in and grow a little; on a phone they slide up as a bottom sheet                                |
+| Behind a dialog            | The frosted glass fades in                                                                           |
+| Toasts                     | Fade in and slide up a little                                                                        |
+| Tooltips                   | Fade                                                                                                 |
+| Menus                      | Open at once                                                                                         |
+| Expander rows              | Open to their height, while the chevron turns                                                        |
+| Search bar, offline banner | Slide down                                                                                           |
+| A plugin on Now playing    | Its panel keeps its size while it loads, and changes only once there is an answer                    |
+
+- **Page changes and the player** are view transitions
+  ([`view-transitions.css`](../src/styles/view-transitions.css)). Name what
+  takes part there, as a `::part` of `lit-musicdb`: a `view-transition-name` in
+  a component's own styles does nothing.
+- **A change of track** uses the classes in
+  [`motion.ts`](../src/styles/motion.ts), so skipping on halfway goes on from
+  there.
+- **Plugins** use `var(--motion, 0.2s)` and `--colour-transition`: see
+  [the plugin docs](PLUGINS.md). The [website](#website) and the Cast receiver
+  keep to the same rules, with copies of the values.
 - A focus ring or selection that moves between items doesn't animate: it is
   already in its final colour, so it never fades in from the text colour.
 - When the playing track changes and the app follows it, scroll it to the
