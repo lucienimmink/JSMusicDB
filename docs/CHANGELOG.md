@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.5.4] - 2026-12-24
+
 ### Changed
 
 - The playlist on Now playing opens over the page as a panel of frosted glass on
@@ -1796,7 +1798,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.3...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.4...HEAD
+[5.5.4]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.3...v5.5.4
 [5.5.3]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.2...v5.5.3
 [5.5.2]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.1...v5.5.2
 [5.5.1]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.0...v5.5.1
