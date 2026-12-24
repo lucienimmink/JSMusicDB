@@ -34,6 +34,7 @@ import {
   initLoginPreview,
   type LoginPreview,
 } from './utils/login-preview';
+import { dialogTakesBack } from './utils/open-dialogs';
 import { startViewTransition } from './utils/view-transitions';
 import { getSettingByName } from './utils/settings';
 import {
@@ -387,6 +388,8 @@ export class LitMusicdb extends LitElement {
    * moves the focus itself, as it did before the Navigation API.
    */
   private _intercept = (event: NavigateEvent) => {
+    // Back closes the dialog on top first
+    if (dialogTakesBack(event)) return;
     if (
       !event.canIntercept ||
       event.hashChange ||

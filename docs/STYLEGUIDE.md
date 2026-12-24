@@ -139,6 +139,10 @@ describes.
   has the page's title, with a subtitle where it helps, and the switcher
   bar stays at the bottom. The back button, Alt+Left and the browser's
   Back go up one page.
+- **Back and dialogs:** while a dialog is open, Back leaves its sub-page, or
+  closes it; the page behind it stays. Tabs, as in Preferences, are not steps
+  to go back through. Open a dialog with `AppDialog`, or `showModalDialog()`
+  from [`open-dialogs.ts`](../src/utils/open-dialogs.ts).
 - **The header bar** has the search button (`system-search-symbolic`) and
   the main menu at the end of every page.
 - **Work in the background**, such as the server scanning the collection,

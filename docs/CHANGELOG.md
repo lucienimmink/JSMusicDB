@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The playlist over Now playing sits further from the edges, so it stands apart
   from the lyrics when both are open.
 - The tabs in Preferences fade from one to the next.
+- Back closes an open dialog, such as Preferences, and leaves the page behind it
+  as it is. From a page inside the dialog, such as Equalizer, it goes back to
+  the dialog first.
 
 ### Fixed
 

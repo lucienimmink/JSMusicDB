@@ -1,6 +1,7 @@
 import { LitElement, css, html } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import dialogBackdrop from '../../styles/dialog-backdrop';
+import { showModalDialog } from '../../utils/open-dialogs';
 
 export class JumpEvent extends Event {
   static readonly eventName = 'jump';
@@ -159,7 +160,7 @@ export class JumpList extends LitElement {
   async open(current?: string | number) {
     this.current = current === undefined ? undefined : String(current);
     await this.updateComplete;
-    this.dialog?.showModal();
+    if (this.dialog) showModalDialog(this.dialog);
   }
 
   close() {

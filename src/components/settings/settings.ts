@@ -604,6 +604,10 @@ export class PreferencesDialog extends AppDialog {
     this.open = true;
     await this.showModal();
   }
+  protected override goBack() {
+    this.subpage?.back();
+    return !!this.subpage;
+  }
   private _onClose = () => {
     this.open = false;
   };

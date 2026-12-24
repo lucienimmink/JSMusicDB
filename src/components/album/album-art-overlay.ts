@@ -19,6 +19,7 @@ import {
 import { ServiceConsumer } from '../../services/service-consumer';
 import { slideInClass, type SlideDirection } from '../../utils/animations';
 import { formatClock } from '../../utils/time';
+import { showModalDialog } from '../../utils/open-dialogs';
 import { startViewTransition } from '../../utils/view-transitions';
 import { pauseIcon } from '../icons/pause';
 import { playIcon } from '../icons/play';
@@ -93,7 +94,7 @@ export class AlbumArtOverlay extends LitElement {
     if (this.latestTrack) this.track = { ...this.latestTrack };
     startViewTransition(async () => {
       this.isOpen = true;
-      this.dialog?.showModal();
+      if (this.dialog) showModalDialog(this.dialog);
       await this.updateComplete;
     });
     this.navigation.value?.setScrollLocked(true);

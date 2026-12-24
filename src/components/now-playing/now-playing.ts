@@ -42,6 +42,7 @@ import {
 } from '../../utils/player';
 import { isFling, SwipeRecognizer, type SwipeEnd } from '../../utils/swipe';
 import type { AlbumArt } from '../album-art/album-art';
+import { showModalDialog } from '../../utils/open-dialogs';
 import { startViewTransition } from '../../utils/view-transitions';
 import { renderNowPlaying } from './now-playing-view';
 import type { Track } from '../musicdb';
@@ -509,7 +510,7 @@ export class NowPlaying extends LitElement {
   _openModal() {
     const dialog = this.dialog;
     if (!dialog || dialog.open) return;
-    startViewTransition(() => dialog.showModal());
+    startViewTransition(() => showModalDialog(dialog));
   }
   _closeModal() {
     const dialog = this.dialog;

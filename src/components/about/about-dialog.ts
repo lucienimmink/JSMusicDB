@@ -215,6 +215,11 @@ export class AboutDialog extends AppDialog {
     })();
     this.dispatchEvent(new ToastEvent(CHECKING, { pending: result }));
   }
+  protected override goBack() {
+    if (!this.page) return false;
+    this._open(null);
+    return true;
+  }
   private _open(page: SubPage | null) {
     const from = this.page;
     this.page = page;
