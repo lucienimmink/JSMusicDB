@@ -1,6 +1,6 @@
 import { html, LitElement } from 'lit';
 import { query } from 'lit/decorators.js';
-import { showModalDialog } from '../../utils/open-dialogs';
+import { showModalDialog } from '../../utils/open-layers';
 import { timesIcon } from '../icons/times';
 
 /** The id of the `<dialog>` an AppDialog renders, for its close button. */
@@ -10,7 +10,7 @@ export const DIALOG_ID = 'dialog';
  * An AdwDialog: a modal `<dialog id=${DIALOG_ID} closedby="any">` in the
  * shadow root, with dialogHeader() at the top. Escape, a click outside and
  * the close button close it without a script of their own; Back closes it too
- * (utils/open-dialogs), after going back inside it (goBack).
+ * (utils/open-layers), after going back inside it (goBack).
  */
 export abstract class AppDialog extends LitElement {
   @query('dialog')

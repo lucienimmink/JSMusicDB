@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { dialogTakesBack, showModalDialog } from './open-dialogs';
+import { layerTakesBack, showModalDialog, takeBack } from './open-layers';
 
 const traverseTo = vi.fn(() => ({
   committed: Promise.resolve(),
@@ -21,7 +21,7 @@ const navigate = ({
     }),
     ...fields,
   });
-  const taken = dialogTakesBack(event as unknown as NavigateEvent);
+  const taken = layerTakesBack(event as unknown as NavigateEvent);
   return { event, taken, handle: () => handler?.() };
 };
 
@@ -68,6 +68,17 @@ describe('Back while a dialog is open', () => {
     expect(dialog.open).toBe(true);
     navigate();
     expect(dialog.open).toBe(false);
+  });
+
+  it('closes a sheet under the dialog after it', () => {
+    let sheet = true;
+    takeBack({ isOpen: () => sheet, back: () => (sheet = false) });
+    const dialog = open();
+    navigate();
+    expect([sheet, dialog.open]).toEqual([true, false]);
+    navigate();
+    expect(sheet).toBe(false);
+    expect(navigate().taken).toBe(false);
   });
 
   it('returns to the page when the browser does not let it stop Back', async () => {

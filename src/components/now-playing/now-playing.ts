@@ -42,7 +42,7 @@ import {
 } from '../../utils/player';
 import { isFling, SwipeRecognizer, type SwipeEnd } from '../../utils/swipe';
 import type { AlbumArt } from '../album-art/album-art';
-import { showModalDialog } from '../../utils/open-dialogs';
+import { showModalDialog, takeBack } from '../../utils/open-layers';
 import { startViewTransition } from '../../utils/view-transitions';
 import { renderNowPlaying } from './now-playing-view';
 import type { Track } from '../musicdb';
@@ -91,6 +91,11 @@ export class NowPlaying extends LitElement {
   private paneOpen = false;
   @state()
   private sheetOpen = false;
+  /** Back closes the sheet; the pane beside the art stays, as it is no step. */
+  private readonly sheetLayer = {
+    isOpen: () => this.isConnected && !this.wide && this.sheetOpen,
+    back: () => this._togglePlaylist(),
+  };
   /** The track the open list was last scrolled to. */
   private followed: string | undefined;
   @query('.playlist-pane')
@@ -403,6 +408,7 @@ export class NowPlaying extends LitElement {
       this.playlistButton?.focus({ preventScroll: true });
     // the page behind the sheet is inert: the focus goes along
     if (changed.has('sheetOpen') && !this.wide) {
+      if (this.sheetOpen) takeBack(this.sheetLayer);
       if (this.sheetOpen) this.sheetHandle?.focus({ preventScroll: true });
       else if (changed.get('sheetOpen'))
         this.playlistButton?.focus({ preventScroll: true });
