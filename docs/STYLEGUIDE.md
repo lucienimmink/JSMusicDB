@@ -521,7 +521,12 @@ in the app. As a page to read rather than an app to use, it differs in:
   Besides links, suggested buttons and focus rings, it marks one thing: the
   second line of the page's main heading.
 - **No JavaScript** for the theme or the tour: radio buttons and `:has()` mark
-  the chosen one in the toggle group and the view switcher.
+  the chosen one in the toggle group and the view switcher. A script only
+  remembers the theme for the next page.
+- **Pages crossfade** as in the app, under a header bar that stays as it is:
+  a view transition between documents, in `site.css`. The menu has the site's
+  pages, with the current one filled; on narrow screens it is a row below the
+  name.
 
 ## Motion
 

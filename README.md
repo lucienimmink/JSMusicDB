@@ -886,7 +886,7 @@ The icons are in `public/assets/icons/<version>/`, which is served as immutable 
 
 ## Website
 
-The promotional website for JSMusicDB lives in `site-src/`: `index.html` and `site.css`, with the screenshots and icons taken straight from `public/assets/`. Everything works without JavaScript; a small inline script only adds previous/next navigation (buttons and arrow keys) to the screenshot viewer.
+The promotional website for JSMusicDB lives in `site-src/`: `index.html` and `site.css`, with the screenshots and icons taken straight from `public/assets/`. Everything works without JavaScript; small inline scripts only remember the chosen theme (`site-theme` in `localStorage`) and add previous/next navigation (buttons and arrow keys) to the screenshot viewer.
 
 Run `pnpm site:build` to build it into `site/` (ignored by git). It goes online with the app, see [One address for both](#one-address-for-both). The build, done by `scripts/build-site.mjs` with Vite:
 
@@ -916,9 +916,13 @@ They are kept out of `public/` so they don't end up in the app. To work on the p
 
 ### Guides
 
-Next to the home page there are guides: `/install/`, `/plugins/`, `/play-on/` and `/scrobbling/`. Each is a folder in `site-src/` with an `index.html` that only has its own title, description and text. The build takes the header bar, footer, icons and social card from the home page, where a `<!-- shared:… -->` comment says so (`scripts/site-pages.mjs`), and adds the canonical URL and breadcrumb. So look at a guide after `pnpm site:build`, not straight from `site-src/`.
+Next to the home page there are `/whats-new/`, with the news of each version, and guides: `/install/`, `/plugins/`, `/play-on/` and `/scrobbling/`. Each is a folder in `site-src/` with an `index.html` that only has its own title, description and text. The build takes the header bar, footer, icons and social card from the home page, where a `<!-- shared:… -->` comment says so (`scripts/site-pages.mjs`), and adds the canonical URL and breadcrumb. So look at a guide after `pnpm site:build`, not straight from `site-src/`.
 
-For a new guide, add its folder to `GUIDES` in `scripts/site-pages.mjs`, which also puts it in `sitemap.xml`, and link to it from the footer in `site-src/index.html`. Run `pnpm site:images` when it shows a screenshot the site didn't have yet.
+For a new guide, add its folder to `GUIDES` in `scripts/site-pages.mjs`, which also puts it in `sitemap.xml`, and link to it from the menu and the footer in `site-src/index.html`. The build marks the page you are on in the menu. Run `pnpm site:images` when it shows a screenshot the site didn't have yet.
+
+### What's new
+
+The home page shows only the newest feature, in the section `#new`, and the banner above it. When there is a newer one, move that section to the top of `site-src/whats-new/index.html`, and let the banner name the new one.
 
 ### One address for both
 

@@ -6,7 +6,13 @@
 // says so: the theme and icons (head), the header bar (top) and the footer.
 
 /** The folders of the guides, in the order of the sitemap and the footer. */
-export const GUIDES = ['install', 'plugins', 'play-on', 'scrobbling'];
+export const GUIDES = [
+  'whats-new',
+  'install',
+  'plugins',
+  'play-on',
+  'scrobbling',
+];
 
 const between = (html, start, end) => {
   const from = html.indexOf(start);
@@ -93,7 +99,7 @@ export const completeGuide = (guide, home, folder) => {
   // only the icons the page shows
   const header = fromFolder(
     between(home, '<header class="headerbar">', '</header>'),
-  );
+  ).replace(`href="../${folder}/"`, '$& aria-current="page"');
   const footer = fromFolder(between(home, '<footer>', '</footer>'));
   const used = new Set(
     [...`${guide}${header}${footer}`.matchAll(/<use href="#([\w-]+)"/g)].map(
@@ -108,13 +114,15 @@ export const completeGuide = (guide, home, folder) => {
     })
     .join('\n');
   if (used.size) throw new Error(`No icon ${[...used].join(', ')}`);
-  const theme = [
-    ...home.matchAll(/<input class="theme-radio"[^>]*>/g),
-  ].map(([tag]) => tag);
+  const theme = [...home.matchAll(/<input class="theme-radio"[^>]*>/g)].map(
+    ([tag]) => tag,
+  );
+
+  const remember = between(home, '<script id="remember-theme">', '</script>');
 
   const parts = {
     head,
-    top: [...theme, sprite, header].join('\n    '),
+    top: [...theme, remember, sprite, header].join('\n    '),
     footer,
   };
   return (

@@ -136,6 +136,46 @@ html {
     transition-delay: 0s !important;
   }
 }
+
+/* Pages crossfade under the header bar, which stays as it is, as in the app
+   (src/styles/view-transitions.css). With less motion a page is there at once. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+.headerbar {
+  view-transition-name: headerbar;
+}
+::view-transition-group(headerbar) {
+  z-index: 1;
+  animation: none;
+}
+::view-transition-old(headerbar) {
+  display: none;
+}
+::view-transition-new(headerbar) {
+  animation: none;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  background: var(--background);
+  animation: fade-out 0.2s ease-out both;
+}
+::view-transition-new(root) {
+  animation-name: fade-in;
+}
+
 body {
   margin: 0;
   background: var(--background);
@@ -424,10 +464,33 @@ section {
   display: flex;
   gap: 0.25rem;
   margin-inline-start: auto;
+  /* the page you are on, as the chosen tab in the app */
+  [aria-current] {
+    background-color: var(--button-bg);
+  }
 }
+/* on narrow screens the pages have a row of their own, below the brand */
 @media (max-width: 900px) {
+  html {
+    scroll-padding-top: 7rem;
+  }
+  .headerbar .container {
+    flex-wrap: wrap;
+    row-gap: 0.25rem;
+    padding-block: 0.5rem 0.375rem;
+  }
   .nav {
-    display: none;
+    order: 1;
+    flex-basis: 100%;
+    gap: 0;
+    margin-inline: -0.5rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    .btn {
+      flex: 1 0 auto;
+      padding-inline: 0.375rem;
+      font-size: 0.875rem;
+    }
   }
 }
 
@@ -609,6 +672,12 @@ section {
 }
 /* The plugins' screenshots: as the hero's, but the phone shows something of
    its own, so on a narrow screen it goes below the window */
+/* the phone on the left: the playlist is on the right of the window */
+@media (min-width: 641px) {
+  #new .phone {
+    inset-inline: 2% auto;
+  }
+}
 .plugin-shots {
   margin-block: 0 1.5rem;
   @media (max-width: 640px) {
@@ -1369,6 +1438,7 @@ footer {
     font-size: clamp(2.25rem, 5vw, 3.25rem);
   }
 }
+.features + .button-row,
 .features + .spotlight-how,
 .steps + .spotlight-how {
   margin-top: 2rem;

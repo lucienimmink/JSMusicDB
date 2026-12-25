@@ -34,6 +34,14 @@ describe.each(GUIDES)('the %s guide', folder => {
     expect(page).toContain('<a class="brand" href="../"');
     expect(page).toContain('href="../#features"');
     for (const guide of GUIDES) expect(page).toContain(`href="../${guide}/"`);
+    // the theme chosen on another page, before anything shows
+    expect(page.indexOf('id="remember-theme"')).toBeGreaterThan(
+      page.lastIndexOf('class="theme-radio"'),
+    );
+    // the menu marks this page, and only this one
+    expect(page.match(/<a\b[^>]*aria-current="page"/g)).toEqual([
+      expect.stringContaining(`href="../${folder}/"`),
+    ]);
     // its own sections, and every icon it shows
     for (const [, id] of page.matchAll(/href="#([\w-]+)"/g)) {
       expect(page).toContain(`id="${id}"`);

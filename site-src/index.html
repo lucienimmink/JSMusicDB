@@ -89,6 +89,9 @@
               "Smart playlists, artist radio and ListenBrainz Weekly Jams",
               "FLAC and ReplayGain per album",
               "No pause between tracks",
+              "Plays on Cast and DLNA devices, and on the app on another device",
+              "A parametric equalizer that imports AutoEQ and Equalizer APO presets",
+              "Plays files dropped onto the window, and uploads them to the collection",
               "A layout after GNOME's libadwaita: tabs in the header bar, search from anywhere and a floating player",
               "Light and dark themes with an accent colour from the album art",
               "Plugins for lyrics, visualizers, listening history, biographies and more",
@@ -197,6 +200,32 @@
     <input class="theme-radio" type="radio" name="theme" id="theme-system" checked aria-label="Follow system style" />
     <input class="theme-radio" type="radio" name="theme" id="theme-light" aria-label="Light style" />
     <input class="theme-radio" type="radio" name="theme" id="theme-dark" aria-label="Dark style" />
+    <script id="remember-theme">
+      // Keeps the chosen theme on every page and the next visit. Here, before
+      // the page shows, so it never shows in the other theme first; and again
+      // for a page that Back brings back as it was.
+      {
+        const KEY = 'site-theme';
+        const apply = () => {
+          try {
+            const radio = document.getElementById(localStorage.getItem(KEY));
+            if (radio?.matches('.theme-radio')) radio.checked = true;
+          } catch {
+            // no storage: each page follows the system
+          }
+        };
+        apply();
+        addEventListener('pageshow', event => event.persisted && apply());
+        addEventListener('change', ({ target }) => {
+          if (!target.matches('.theme-radio')) return;
+          try {
+            localStorage.setItem(KEY, target.id);
+          } catch {
+            // it still goes for this page
+          }
+        });
+      }
+    </script>
 
     <!-- SVG icons (symbolic style) -->
     <svg width="0" height="0" style="position: absolute" aria-hidden="true">
@@ -249,12 +278,11 @@
           JSMusicDB
         </a>
         <nav class="nav" aria-label="Main menu">
-          <a class="btn flat" href="#play-on">What's new</a>
-          <a class="btn flat" href="#features">Features</a>
-          <a class="btn flat" href="#plugins">Plugins</a>
-          <a class="btn flat" href="#tour">Tour</a>
-          <a class="btn flat" href="#get-started">Get started</a>
-          <a class="btn flat" href="#faq">FAQ</a>
+          <a class="btn flat" href="whats-new/">What's new</a>
+          <a class="btn flat" href="install/">Install</a>
+          <a class="btn flat" href="plugins/">Plugins</a>
+          <a class="btn flat" href="play-on/">Play on</a>
+          <a class="btn flat" href="scrobbling/">Scrobbling</a>
         </nav>
         <fieldset class="theme-switch">
           <legend class="visually-hidden">Theme</legend>
@@ -267,8 +295,8 @@
 
     <div class="banner" role="note">
       <div class="container">
-        <span><strong>New in 5.2:</strong> your phone is the remote for JSMusicDB on your desktop, and since 5.1 the music plays on your TV, receiver or speaker too. It needs an up-to-date node&#8209;mp3stream.</span>
-        <a class="btn" href="#play-on-devices">See what's new</a>
+        <span><strong>New in 5.5:</strong> the playlist opens over Now playing, search finds words in any order, and everything moves more smoothly.</span>
+        <a class="btn" href="whats-new/">See what's new</a>
       </div>
     </div>
 
@@ -310,459 +338,54 @@
         </div>
       </section>
 
-      <!-- NEW: 5.2, PLAY ON ANOTHER DEVICE -->
-      <section id="play-on-devices">
+      <!-- THE NEWEST FEATURE: the ones before it are in whats-new/ -->
+      <section id="new">
         <div class="container">
           <div class="section-head">
-            <span class="eyebrow">New in 5.2</span>
-            <h2>Play on another device</h2>
-            <p class="dim-label">Play on lists the JSMusicDB app on your other phones, tablets and computers too. Leave the app open on your desktop, pick it on your phone, and your phone is the remote while your desktop plays.</p>
+            <span class="eyebrow">New in 5.5</span>
+            <h2>Your playlist, next to the music</h2>
+            <p class="dim-label">The playlist opens over Now playing as a panel of frosted glass, so you see what comes next without losing sight of the album art.</p>
           </div>
 
           <div class="hero-shots plugin-shots">
             <div class="window">
-              <img class="light-only" src="../public/assets/screenshot-played-from-device-light.webp" srcset="./images/screenshot-played-from-device-light-960.webp 960w, ../public/assets/screenshot-played-from-device-light.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="JSMusicDB on a desktop, played from a phone: the player shows the pill From Android phone, with an × to take the music back, in light mode" />
-              <img class="dark-only" src="../public/assets/screenshot-played-from-device-dark.webp" srcset="./images/screenshot-played-from-device-dark-960.webp 960w, ../public/assets/screenshot-played-from-device-dark.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="JSMusicDB on a desktop, played from a phone: the player shows the pill From Android phone, with an × to take the music back, in dark mode" />
+              <img class="light-only" src="../public/assets/screenshot-playing-playlist-light.webp" srcset="./images/screenshot-playing-playlist-light-960.webp 960w, ../public/assets/screenshot-playing-playlist-light.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="Now playing with large album art and the playlist open next to it, as a panel of frosted glass with the playing track marked, in light mode" />
+              <img class="dark-only" src="../public/assets/screenshot-playing-playlist-dark.webp" srcset="./images/screenshot-playing-playlist-dark-960.webp 960w, ../public/assets/screenshot-playing-playlist-dark.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="Now playing with large album art and the playlist open next to it, as a panel of frosted glass with the playing track marked, in dark mode" />
             </div>
             <div class="phone">
-              <img class="light-only" src="./images/screenshot-play-on-light-xs-325.webp" srcset="./images/screenshot-play-on-light-xs-325.webp 325w, ../public/assets/screenshot-play-on-light-xs.webp 824w" sizes="192px" width="824" height="1830" loading="lazy" decoding="async" alt="Play on in the Now playing menu on a phone: this device, the JSMusicDB app on a desktop and another phone, a TV and two speakers, in light mode" />
-              <img class="dark-only" src="./images/screenshot-play-on-dark-xs-325.webp" srcset="./images/screenshot-play-on-dark-xs-325.webp 325w, ../public/assets/screenshot-play-on-dark-xs.webp 824w" sizes="192px" width="824" height="1830" loading="lazy" decoding="async" alt="Play on in the Now playing menu on a phone: this device, the JSMusicDB app on a desktop and another phone, a TV and two speakers, in dark mode" />
+              <img class="light-only" src="./images/screenshot-playing-playlist-light-xs-325.webp" srcset="./images/screenshot-playing-playlist-light-xs-325.webp 325w, ../public/assets/screenshot-playing-playlist-light-xs.webp 824w" sizes="192px" width="824" height="1830" loading="lazy" decoding="async" alt="The playlist on a phone: a sheet over Now playing, with the playing track marked, in light mode" />
+              <img class="dark-only" src="./images/screenshot-playing-playlist-dark-xs-325.webp" srcset="./images/screenshot-playing-playlist-dark-xs-325.webp 325w, ../public/assets/screenshot-playing-playlist-dark-xs.webp 824w" sizes="192px" width="824" height="1830" loading="lazy" decoding="async" alt="The playlist on a phone: a sheet over Now playing, with the playing track marked, in dark mode" />
             </div>
           </div>
 
           <div class="features spotlight-features">
             <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-devices" /></svg></span>
-              <h3>Your own devices</h3>
-              <p>Every device where you installed the app and signed in with the same account. Someone else's app never shows up in your list, and yours never in theirs.</p>
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-queue" /></svg></span>
+              <h3>Always in the right place</h3>
+              <p>The playing track is in the middle of the list, and the list follows it. On a wide window the panel stays open the next time.</p>
             </article>
             <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-phone" /></svg></span>
-              <h3>Your phone is the remote</h3>
-              <p>Play, pause, skip and seek from your phone, or from its lock screen. The track carries on from the same moment, and the next tracks follow by themselves.</p>
-            </article>
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-eq" /></svg></span>
-              <h3>Sounds the way you set it up</h3>
-              <p>The device that plays uses its own equalizer, balance, ReplayGain and visualizers, and plays every format its browser knows.</p>
-            </article>
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-close" /></svg></span>
-              <h3>Take it back with one click</h3>
-              <p>The device that plays shows who's playing on it, such as <em>From Android phone</em>. Click its × and the music is that device's own again, from where it is.</p>
-            </article>
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-scrobble" /></svg></span>
-              <h3>Counted once</h3>
-              <p>Your phone scrobbles what played to Last.fm and ListenBrainz, and the device that played doesn't, so nothing counts twice.</p>
-            </article>
-          </div>
-
-          <p class="spotlight-how dim-label"><svg class="icon" aria-hidden="true"><use href="#i-server" /></svg><span><strong>It needs an up-to-date node&#8209;mp3stream</strong> and the installed app on both devices; a browser tab doesn't take part. Nothing to set up on your network: each device gets the music from your server as usual. To turn it off or rename a device, open Preferences › Playback › <em>Play on</em>.</span></p>
-        </div>
-      </section>
-
-      <!-- NEW: 5.1, PLAY ON YOUR TV -->
-      <section id="play-on">
-        <div class="container">
-          <div class="section-head">
-            <span class="eyebrow">New in 5.1</span>
-            <h2>Play on your TV</h2>
-            <p class="dim-label">Send the music to a TV, a receiver or a speaker in your home, with Play on. Your server streams it to the device itself, so your phone or laptop is only the remote: lock it, close it, and the music plays on.</p>
-          </div>
-
-          <div class="hero-shots plugin-shots">
-            <div class="window">
-              <img src="../public/assets/screenshot-cast-receiver.webp" srcset="./images/screenshot-cast-receiver-960.webp 960w, ../public/assets/screenshot-cast-receiver.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1080" loading="lazy" decoding="async" alt="JSMusicDB on a Cast TV: the album art, the track, artist and album, how far it is, and the next track" />
-            </div>
-            <div class="phone">
-              <img class="light-only" src="./images/screenshot-playing-on-device-light-xs-325.webp" srcset="./images/screenshot-playing-on-device-light-xs-325.webp 325w, ../public/assets/screenshot-playing-on-device-light-xs.webp 824w" sizes="192px" width="824" height="1830" loading="lazy" decoding="async" alt="Now playing on a phone while the music plays on the living room TV, with the tag On Living room TV, in light mode" />
-              <img class="dark-only" src="./images/screenshot-playing-on-device-dark-xs-325.webp" srcset="./images/screenshot-playing-on-device-dark-xs-325.webp 325w, ../public/assets/screenshot-playing-on-device-dark-xs.webp 824w" sizes="192px" width="824" height="1830" loading="lazy" decoding="async" alt="Now playing on a phone while the music plays on the living room TV, with the tag On Living room TV, in dark mode" />
-            </div>
-          </div>
-
-          <div class="features spotlight-features">
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-cast" /></svg></span>
-              <h3>Cast and DLNA</h3>
-              <p>A Chromecast, a Google TV or Android TV, a Cast speaker, and the many TVs, receivers and speakers with DLNA. Your server finds them on your network by itself.</p>
-            </article>
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-play" /></svg></span>
-              <h3>Right where it was</h3>
-              <p>Pick a device in the player bar or on Now playing, and the track carries on there from the same moment. Pick <em>This device</em> to bring it back.</p>
-            </article>
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-phone" /></svg></span>
-              <h3>Your phone is the remote</h3>
-              <p>Play, pause, skip and seek from the app or from your phone's lock screen. The next tracks play even when the app sleeps.</p>
-            </article>
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-scrobble" /></svg></span>
-              <h3>Every play counted</h3>
-              <p>When the app wakes up, it catches up with what the device played meanwhile and scrobbles it to Last.fm and ListenBrainz, at the time each track started.</p>
-            </article>
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-disc" /></svg></span>
-              <h3>Album art on the big screen</h3>
-              <p>A Cast device shows the album's art with the track, from your own server.</p>
-            </article>
-          </div>
-
-          <p class="spotlight-how dim-label"><svg class="icon" aria-hidden="true"><use href="#i-server" /></svg><span><strong>It needs an up-to-date node&#8209;mp3stream,</strong> and the devices on the same network as your server. The devices fetch the music from your server, so its port must be open to them; in Docker, run it with host networking. The <a href="play-on/">guide to Play on</a> explains it. The equalizer and balance work on this device only, and a device plays only the formats it knows.</span></p>
-        </div>
-      </section>
-
-      <!-- 5.0 -->
-      <section id="new-in-5" class="spotlight">
-        <div class="container">
-          <div class="section-head">
-            <span class="eyebrow">New in 5.0</span>
-            <h2>A collection that knows who made it</h2>
-            <p class="dim-label">JSMusicDB 5 reads your collection in node&#8209;mp3stream's new format. Albums by more than one artist, MusicBrainz IDs and album art all get better, and keeping your collection up to date takes less waiting.</p>
-          </div>
-
-          <div class="features spotlight-features">
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-people" /></svg></span>
-              <h3>Every artist credited</h3>
-              <p>An album by "A &amp; B" shows under both A and B, on their pages and in the column browser. Albums and tracks name their artists as the sleeve does, such as "A feat. B".</p>
-            </article>
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-tag" /></svg></span>
-              <h3>MusicBrainz IDs, found for you</h3>
-              <p>After each scan, your server looks up the MusicBrainz IDs your artists and albums miss. You can keep listening while it does, or start a lookup yourself in Preferences › Library.</p>
-            </article>
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-disc" /></svg></span>
-              <h3>Art for every album</h3>
-              <p>Album art from your own server, now also for albums without a MusicBrainz ID.</p>
-            </article>
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-update" /></svg></span>
-              <h3>Rescan, and it's there</h3>
-              <p>Rescan Collection is in the main menu. The header bar shows how long the scan will still take, and your collection updates by itself once it's done.</p>
-            </article>
-          </div>
-
-          <p class="spotlight-how dim-label"><svg class="icon" aria-hidden="true"><use href="#i-server" /></svg><span><strong>Update node&#8209;mp3stream first.</strong> With an older server, JSMusicDB says so and asks you to update it. Plugins made for 4.x need an update for 5.0 before they load again.</span></p>
-        </div>
-      </section>
-
-      <!-- NEW: VISUALIZERS -->
-      <section id="visualizers">
-        <div class="container">
-          <div class="section-head">
-            <span class="eyebrow">New in 4.15</span>
-            <h2>Watch your music, your way</h2>
-            <p class="dim-label">What moves with the music on the now playing screen is now a plugin. Pick a spectrum, LEDs, a spectrogram or VU meters, or build a visualizer of your own.</p>
-          </div>
-
-          <div class="spotlight-shot window">
-            <img class="light-only" src="../public/assets/screenshot-playing-vu-classic-light.webp" srcset="./images/screenshot-playing-vu-classic-light-960.webp 960w, ../public/assets/screenshot-playing-vu-classic-light.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="The now playing screen with a classic VU meter with a needle on either side of the album art, one for the left and one for the right channel, in light mode" />
-            <img class="dark-only" src="../public/assets/screenshot-playing-vu-classic-dark.webp" srcset="./images/screenshot-playing-vu-classic-dark-960.webp 960w, ../public/assets/screenshot-playing-vu-classic-dark.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="The now playing screen with a classic VU meter with a needle on either side of the album art, one for the left and one for the right channel, in dark mode" />
-          </div>
-
-          <div class="features spotlight-features">
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-speaker" /></svg></span>
-              <h3>VU meters</h3>
-              <p>One for the left and one for the right channel: modern in the accent colour, or classic with a needle, as on an old amplifier.</p>
-            </article>
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-chart" /></svg></span>
-              <h3>Spectrum and LEDs</h3>
-              <p>From the deepest bass to the highest treble, as bars in the accent colour or as the green, yellow and red LEDs of an eighties hi-fi set.</p>
-            </article>
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-wave" /></svg></span>
-              <h3>Stereo spectrogram</h3>
-              <p>The last seconds of the music, streaming out from the album art: the left channel to the left, the right channel to the right.</p>
-            </article>
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-list" /></svg></span>
-              <h3>Pick one</h3>
-              <p>With more than one to choose from, Preferences has a list. The choice is yours: it counts only on your own device.</p>
-            </article>
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-code" /></svg></span>
-              <h3>Build your own</h3>
-              <p>A plugin gets the sound and the frames to draw in, and the rest is up to you. It rests when the music does. <a href="https://github.com/lucienimmink/JSMusicDB/blob/main/docs/PLUGINS.md#visualizers-hostnowplayingvisualizers">See how</a>.</p>
-            </article>
-          </div>
-
-          <p class="spotlight-how dim-label"><svg class="icon" aria-hidden="true"><use href="#i-settings" /></svg><span>The owner of the server adds the <a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/spectrum-analyser">Spectrum analyser</a> or <a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/vu-meters">VU meters</a> plugin in Preferences › Plugins and turns it on. Then choose it in <strong>Preferences › Appearance</strong>. It needs an up-to-date node&#8209;mp3stream and a window at least 768 pixels wide.</span></p>
-        </div>
-      </section>
-
-      <!-- NEW: CALCULATE REPLAYGAIN -->
-      <section id="replaygain" class="spotlight">
-        <div class="container">
-          <div class="section-head">
-            <span class="eyebrow">New in 4.10</span>
-            <h2>ReplayGain for every album, also the ones without it</h2>
-            <p class="dim-label">An album or a track without ReplayGain plays at its own loudness, often louder than the rest. Now JSMusicDB measures it for you, applies the result at once and saves it on your server, so every device plays it evenly.</p>
-          </div>
-
-          <div class="features spotlight-features">
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-disc" /></svg></span>
-              <h3>An album or one track</h3>
-              <p>Calculate ReplayGain on the album page or in the browse view gives an album its album gain and every track its own. In the track menu it measures only that track.</p>
-            </article>
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-wave" /></svg></span>
-              <h3>Measured in the browser</h3>
-              <p>ReplayGain 2.0 (EBU R128), as uploads are measured: in the background, with how far it is in the header.</p>
-            </article>
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-info" /></svg></span>
-              <h3>Asks first</h3>
-              <p>You see the gain before anything changes. Cancel leaves everything as it was; Apply and Save uses it right away, also for the track that plays.</p>
-            </article>
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-server" /></svg></span>
-              <h3>Saved on your server</h3>
-              <p>The files go back to your server as their own replacements, and only their folder is scanned again: every device and browser gets the new gain.</p>
-            </article>
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-lock" /></svg></span>
-              <h3>Nothing is lost</h3>
-              <p>The server writes only the ReplayGain a file does not have, and keeps every file as it was for 30 days.</p>
-            </article>
-          </div>
-
-          <p class="spotlight-how dim-label"><svg class="icon" aria-hidden="true"><use href="#i-settings" /></svg><span>Turn on ReplayGain in Preferences › Playback, and <strong>Calculate ReplayGain</strong> shows wherever an album or track has none. It needs an account that may upload, and an up-to-date node&#8209;mp3stream.</span></p>
-        </div>
-      </section>
-
-      <!-- NEW: EQUALIZER -->
-      <section id="equalizer">
-        <div class="container">
-          <div class="section-head">
-            <span class="eyebrow">New in 4.9</span>
-            <h2>A parametric equalizer, and balance</h2>
-            <p class="dim-label">Make your headphones or speakers sound the way you like. Shape the sound with as many bands as you need, or load a correction for your headphones from AutoEQ, and move the sound to the left or right with balance.</p>
-          </div>
-
-          <div class="spotlight-shot window">
-            <img class="light-only" src="../public/assets/screenshot-settings-equalizer-light.webp" srcset="./images/screenshot-settings-equalizer-light-960.webp 960w, ../public/assets/screenshot-settings-equalizer-light.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="The Equalizer page of Preferences: the equalizer switched on, the preset Headphones imported from Equalizer APO, and a graph of its curve, in light mode" />
-            <img class="dark-only" src="../public/assets/screenshot-settings-equalizer-dark.webp" srcset="./images/screenshot-settings-equalizer-dark-960.webp 960w, ../public/assets/screenshot-settings-equalizer-dark.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="The Equalizer page of Preferences: the equalizer switched on, the preset Headphones imported from Equalizer APO, and a graph of its curve, in dark mode" />
-          </div>
-
-          <div class="features spotlight-features">
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-eq" /></svg></span>
-              <h3>Bands your way</h3>
-              <p>Add and remove bands as in Easy Effects. Each has a type (peak, shelf, pass, notch or all-pass), a frequency, a Q and a gain, up to 31 bands.</p>
-            </article>
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-curve" /></svg></span>
-              <h3>See the curve</h3>
-              <p>The graph follows every change as you make it, and the automatic preamp turns the sound down just enough to keep it from clipping.</p>
-            </article>
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-folder" /></svg></span>
-              <h3>AutoEQ and Equalizer APO</h3>
-              <p>Import a <code>ParametricEQ.txt</code> from AutoEQ, or an Equalizer APO configuration (Peace saves those too): open it, paste it or drop it. Export any preset as Equalizer APO text.</p>
-            </article>
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-list" /></svg></span>
-              <h3>Presets</h3>
-              <p>Keep a preset for each pair of headphones or speakers, and rename, duplicate or delete them. Plugins can add presets too, like <a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/loudness">Loudness</a> for a bass and treble boost.</p>
-            </article>
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-speaker" /></svg></span>
-              <h3>Balance</h3>
-              <p>Move the sound to the left or right. Only the other side is turned down, and in the centre nothing changes.</p>
-            </article>
-          </div>
-
-          <p class="spotlight-how dim-label"><svg class="icon" aria-hidden="true"><use href="#i-settings" /></svg><span>Open Preferences › Playback: <strong>Equalizer</strong> and <strong>Balance</strong> are in the Sound group.</span></p>
-        </div>
-      </section>
-
-      <!-- NEW: DROP TO PLAY -->
-      <section id="drop" class="spotlight">
-        <div class="container">
-          <div class="section-head">
-            <span class="eyebrow">New in 4.8</span>
-            <h2>Drop to play: music from your computer, straight away</h2>
-            <p class="dim-label">Drop audio files or a whole folder on the window and they play, without uploading anything. A new download, an album you are about to rip or tag, a playlist on a USB stick: it plays next to your collection, with its tags and cover art.</p>
-          </div>
-
-          <div class="spotlight-shot window">
-            <img class="light-only" src="../public/assets/screenshot-dropped-light.webp" srcset="./images/screenshot-dropped-light-960.webp 960w, ../public/assets/screenshot-dropped-light.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="A dropped album with a cue sheet as its playlist: 42 tracks with their titles from the cue sheet, each labelled as a dropped file that is in the collection, and an Upload to collection button, in light mode" />
-            <img class="dark-only" src="../public/assets/screenshot-dropped-dark.webp" srcset="./images/screenshot-dropped-dark-960.webp 960w, ../public/assets/screenshot-dropped-dark.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="A dropped album with a cue sheet as its playlist: 42 tracks with their titles from the cue sheet, each labelled as a dropped file that is in the collection, and an Upload to collection button, in dark mode" />
-          </div>
-
-          <div class="features spotlight-features">
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-drop" /></svg></span>
-              <h3>Drop, or open</h3>
-              <p>Drop files or folders anywhere on the window, or choose <em>Open Files…</em> or <em>Open Folder…</em> in the main menu. The installed app opens audio files from your computer too.</p>
-            </article>
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-list" /></svg></span>
-              <h3>In track order</h3>
-              <p>Folders play in track order with their cover art. Tags are read in the background, and what they miss is looked up on MusicBrainz.</p>
-            </article>
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-disc" /></svg></span>
-              <h3>Cue sheets and playlists</h3>
-              <p>An album in one file with a cue sheet plays as its tracks, without gaps between them. M3U and M3U8 playlists play too.</p>
-            </article>
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-server" /></svg></span>
-              <h3>Knows your collection</h3>
-              <p>A dropped file that is in your collection shows its details, with the choice to play the collection's copy instead.</p>
-            </article>
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-update" /></svg></span>
-              <h3>Picks up where you were</h3>
-              <p>In Chrome and Edge, a dropped playlist can be resumed after a restart, once you allow access to the files again.</p>
-            </article>
-          </div>
-
-          <p class="spotlight-how dim-label"><svg class="icon" aria-hidden="true"><use href="#i-update" /></svg><span>Nothing to set up: drag some music over the window and <strong>Drop to play</strong> shows where it goes.</span></p>
-        </div>
-      </section>
-
-      <!-- NEW: UPLOAD -->
-      <section id="upload">
-        <div class="container">
-          <div class="section-head">
-            <span class="eyebrow">New in 4.8</span>
-            <h2>Add it to your collection, from the browser</h2>
-            <p class="dim-label">Like what you dropped? <strong>Upload to collection</strong> saves the files your collection doesn't have on your server, in the right folder and with their tags filled in. No file manager, no network share, no rescan by hand.</p>
-          </div>
-
-          <div class="spotlight-shot window">
-            <img class="light-only" src="../public/assets/screenshot-upload-light.webp" srcset="./images/screenshot-upload-light-960.webp 960w, ../public/assets/screenshot-upload-light.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="The Upload to collection dialog: for each dropped file, the folder and name it will be saved as and the tags that are added, with Cancel upload and Upload buttons, in light mode" />
-            <img class="dark-only" src="../public/assets/screenshot-upload-dark.webp" srcset="./images/screenshot-upload-dark-960.webp 960w, ../public/assets/screenshot-upload-dark.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="The Upload to collection dialog: for each dropped file, the folder and name it will be saved as and the tags that are added, with Cancel upload and Upload buttons, in dark mode" />
-          </div>
-
-          <div class="features spotlight-features">
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-folder" /></svg></span>
-              <h3>See where it goes</h3>
-              <p>Before anything is sent, every file is listed with what happens to it. Open one to see its folder, its new name and the tags that are added.</p>
-            </article>
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-tag" /></svg></span>
-              <h3>Your naming scheme</h3>
-              <p>Choose where uploads are saved with foobar2000 title formatting, in Preferences › Library › Naming scheme, with a preview of the path.</p>
-            </article>
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-wave" /></svg></span>
-              <h3>ReplayGain included</h3>
-              <p>With ReplayGain on, albums without ReplayGain tags are measured first (ReplayGain 2.0, EBU R128) and get track and album gains and peaks.</p>
-            </article>
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-upload" /></svg></span>
-              <h3>Only what is missing</h3>
-              <p>Files your server has already are not sent again, and uploads resume after a dropped connection. They show in the header while they run.</p>
-            </article>
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-lock" /></svg></span>
-              <h3>Nothing is lost</h3>
-              <p>Replace a track or a whole album with a better copy, or overwrite everything: the files that are replaced are kept on your server for 30 days.</p>
-            </article>
-          </div>
-
-          <p class="spotlight-how dim-label"><svg class="icon" aria-hidden="true"><use href="#i-settings" /></svg><span>Uploading needs a node-mp3stream server with upload support, and an account that may upload. <strong>Upload to collection</strong> then shows above a dropped playlist and in Now playing.</span></p>
-        </div>
-      </section>
-
-      <!-- NEW: LAYOUT -->
-      <section id="new-layout" class="spotlight">
-        <div class="container">
-          <div class="section-head">
-            <span class="eyebrow">New in 4.5</span>
-            <h2>A brand new layout, with more room for your music</h2>
-            <p class="dim-label">The side menu is gone. Tabs in the header bar take you to Home, Artists, Albums and Playlists, the page gets the full width of the window, and the player floats above it. Search, Preferences and everything else are one click or one key away.</p>
-          </div>
-
-          <div class="spotlight-shot window">
-            <img class="light-only" src="../public/assets/screenshot-home-light.webp" srcset="./images/screenshot-home-light-960.webp 960w, ../public/assets/screenshot-home-light.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="The home page with tabs for Home, Artists, Albums and Playlists in the centre of the header bar and the player floating above the page, in light mode" />
-            <img class="dark-only" src="../public/assets/screenshot-home-dark.webp" srcset="./images/screenshot-home-dark-960.webp 960w, ../public/assets/screenshot-home-dark.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="The home page with tabs for Home, Artists, Albums and Playlists in the centre of the header bar and the player floating above the page, in dark mode" />
-          </div>
-
-          <div class="features spotlight-features">
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-tabs" /></svg></span>
-              <h3>Tabs, not a sidebar</h3>
-              <p>Home, Artists, Albums and Playlists sit in the middle of the header bar. On a phone they move to a bar at the bottom, right under your thumb.</p>
-            </article>
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-search" /></svg></span>
-              <h3>Search from anywhere</h3>
-              <p>Press Ctrl+F or click the search button. Results follow as you type, and Escape takes you back to where you were.</p>
-            </article>
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-back" /></svg></span>
-              <h3>Always a way back</h3>
-              <p>Artists, albums and search results open as pages with a back button, and each tab takes you back to where you left it. Group albums by name or by year from the Albums menu.</p>
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-swipe" /></svg></span>
+              <h3>A sheet on your phone</h3>
+              <p>Swipe the playlist up, and down again when you have seen enough. Back closes it too.</p>
             </article>
             <article class="feature card">
               <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-player" /></svg></span>
-              <h3>A floating player</h3>
-              <p>The player is a rounded card above the page, with larger album art on wide screens. Your library scrolls on underneath it.</p>
-            </article>
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-settings" /></svg></span>
-              <h3>Preferences at hand</h3>
-              <p>Accounts, Playback, Appearance and Library open in one window over the page, straight from the main menu. Ctrl+? lists every keyboard shortcut.</p>
-            </article>
-          </div>
-
-          <p class="spotlight-how dim-label"><svg class="icon" aria-hidden="true"><use href="#i-update" /></svg><span>Nothing to set up: the new layout arrives with the next update. Your bookmarks and old links still take you to the right place.</span></p>
-        </div>
-      </section>
-
-      <!-- COLUMN BROWSER -->
-      <section id="browse">
-        <div class="container">
-          <div class="section-head">
-            <span class="eyebrow">Column browser</span>
-            <h2>Browse your library in columns</h2>
-            <p class="dim-label">Album artists, their albums and an album's tracks side by side, with what is playing underneath. Find any album in a few clicks, or without touching the mouse.</p>
-          </div>
-
-          <div class="spotlight-shot window">
-            <img class="light-only" src="../public/assets/screenshot-browse-light.webp" srcset="./images/screenshot-browse-light-960.webp 960w, ../public/assets/screenshot-browse-light.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="The column browser with album artists, albums and tracks side by side, filters above the artists and the albums, above the playing album and its tracks, in light mode" />
-            <img class="dark-only" src="../public/assets/screenshot-browse-dark.webp" srcset="./images/screenshot-browse-dark-960.webp 960w, ../public/assets/screenshot-browse-dark.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="The column browser with album artists, albums and tracks side by side, filters above the artists and the albums, above the playing album and its tracks, in dark mode" />
-          </div>
-
-          <div class="features spotlight-features">
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-columns" /></svg></span>
-              <h3>Everything at a glance</h3>
-              <p>Pick an artist to see their albums with art and year, pick an album to see its tracks. Browsing never touches what is playing.</p>
-            </article>
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-play" /></svg></span>
-              <h3>Follows the music</h3>
-              <p>When the next track starts, the artist, the album and the track scroll to the middle of their columns, so you see what comes next.</p>
-            </article>
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-search" /></svg></span>
-              <h3>Find it as you type</h3>
-              <p>Filter the artists or albums by any part of their name; Enter picks the first match. Arrow keys move through a column and into the next, or pick a letter from the jump list.</p>
-            </article>
-            <article class="feature card">
-              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-list" /></svg></span>
-              <h3>Your playlist below</h3>
-              <p>The playing album, with its art and tracks, sits under the columns. Drag the divider to give either more room; it stays where you leave it.</p>
+              <h3>Moves as one</h3>
+              <p>With another track, the art, the titles and the background slide in together. Opened from the player, its small art grows into the large one.</p>
             </article>
             <article class="feature card">
               <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-palette" /></svg></span>
-              <h3>In the album's colours</h3>
-              <p>With the dynamic accent colour on, the playing album colours the app; while nothing plays, the album you select does.</p>
+              <h3>More of the album</h3>
+              <p>The art behind the page shows through frosted glass, with more of its colour, and is sharper on phones.</p>
             </article>
           </div>
 
-          <p class="spotlight-how dim-label"><svg class="icon" aria-hidden="true"><use href="#i-settings" /></svg><span>Turn on <strong>Browse with columns</strong> in Preferences › Appearance. On a wide window, like a laptop or desktop, a <strong>Browse</strong> tab then takes the place of Artists and Albums.</span></p>
+          <div class="button-row">
+            <a class="btn" href="whats-new/">
+              <svg class="icon" aria-hidden="true"><use href="#i-update" /></svg>Everything that's new
+            </a>
+          </div>
         </div>
       </section>
 
@@ -809,7 +432,7 @@
             <article class="feature card">
               <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-wave" /></svg></span>
               <h3>Sounds the way it should</h3>
-              <p>FLAC, ReplayGain per album, no pause between tracks and automatic recovery when a stream stalls, without stopping the music.</p>
+              <p>FLAC, ReplayGain per album (<a href="whats-new/#replaygain">measured for you</a> where it is missing), no pause between tracks and automatic recovery when a stream stalls, without stopping the music.</p>
             </article>
             <article class="feature card">
               <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-palette" /></svg></span>
@@ -820,6 +443,21 @@
               <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-update" /></svg></span>
               <h3>Updates without interruptions</h3>
               <p>New versions install in the background and are only applied when no music is playing.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-cast" /></svg></span>
+              <h3><a href="play-on/">Play on your TV and speakers</a></h3>
+              <p>Send the music to a Cast or DLNA device, or to JSMusicDB on another of your devices, with your phone as the remote.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-eq" /></svg></span>
+              <h3><a href="whats-new/#equalizer">A parametric equalizer</a></h3>
+              <p>Up to 31 bands per preset, with AutoEQ and Equalizer APO presets for your headphones, and a balance control.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-drop" /></svg></span>
+              <h3><a href="whats-new/#drop">Drop to play</a></h3>
+              <p>Drag files or a whole folder onto the window and they play straight away. Then <a href="whats-new/#upload">add them to your collection</a>, if you like.</p>
             </article>
           </div>
         </div>
@@ -1107,8 +745,8 @@
           <figure class="tour-panel" data-view="up-next">
             <button class="zoom" type="button" popovertarget="viewer-up-next" aria-label="View the Up next screenshot larger">
               <span class="window">
-              <picture class="light-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-playing-playlist-light-xs.webp" /><img src="../public/assets/screenshot-playing-playlist-light.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="The now playing screen with the playlist slid up below the player controls, in light mode" /></picture>
-              <picture class="dark-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-playing-playlist-dark-xs.webp" /><img src="../public/assets/screenshot-playing-playlist-dark.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="The now playing screen with the playlist slid up below the player controls, in dark mode" /></picture>
+              <picture class="light-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-playing-playlist-light-xs.webp" /><img src="../public/assets/screenshot-playing-playlist-light.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="The now playing screen with the playlist open in a panel of frosted glass, in light mode" /></picture>
+              <picture class="dark-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-playing-playlist-dark-xs.webp" /><img src="../public/assets/screenshot-playing-playlist-dark.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="The now playing screen with the playlist open in a panel of frosted glass, in dark mode" /></picture>
               </span>
               <span class="zoom-hint" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-expand" /></svg></span>
             </button>
@@ -1120,8 +758,8 @@
               <button class="viewer-close" type="button" popovertarget="viewer-up-next" popovertargetaction="hide" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close" /></svg></button>
             </div>
             <div class="viewer-image">
-              <picture class="viewer-picture light-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-playing-playlist-light-xs.webp" /><img src="../public/assets/screenshot-playing-playlist-light.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="The now playing screen with the playlist slid up below the player controls, in light mode" /></picture>
-              <picture class="viewer-picture dark-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-playing-playlist-dark-xs.webp" /><img src="../public/assets/screenshot-playing-playlist-dark.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="The now playing screen with the playlist slid up below the player controls, in dark mode" /></picture>
+              <picture class="viewer-picture light-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-playing-playlist-light-xs.webp" /><img src="../public/assets/screenshot-playing-playlist-light.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="The now playing screen with the playlist open in a panel of frosted glass, in light mode" /></picture>
+              <picture class="viewer-picture dark-only"><source media="(max-width: 640px)" srcset="../public/assets/screenshot-playing-playlist-dark-xs.webp" /><img src="../public/assets/screenshot-playing-playlist-dark.webp" width="1920" height="1040" loading="lazy" decoding="async" alt="The now playing screen with the playlist open in a panel of frosted glass, in dark mode" /></picture>
               <button class="viewer-nav viewer-prev" type="button" popovertarget="viewer-playing" data-viewer-go="viewer-prev" aria-label="Previous: Now playing"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
               <button class="viewer-nav viewer-next" type="button" popovertarget="viewer-settings" data-viewer-go="viewer-next" aria-label="Next: Preferences"><svg class="icon" aria-hidden="true"><use href="#i-chevron" /></svg></button>
             </div>
@@ -1372,6 +1010,9 @@ VITE_FANART_APIKEY=<span class="comment">your-key</span></code></pre>
         <span class="dim-label">JSMusicDB · open source under the MIT license</span>
         <nav aria-label="Footer">
           <a href="#features">Features</a>
+          <a href="#tour">Tour</a>
+          <a href="#faq">FAQ</a>
+          <a href="whats-new/">What's new</a>
           <a href="install/">Install a server</a>
           <a href="plugins/">Plugins</a>
           <a href="play-on/">Play on</a>
