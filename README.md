@@ -920,7 +920,7 @@ They are kept out of `public/` so they don't end up in the app. To work on the p
 
 `deploy-src/` has what only that address needs:
 
-- `netlify.toml`: which addresses are the app's, how long files are cached, `noindex` for the app, and HSTS,
+- `netlify.toml`: which addresses are the app's, `noindex` for the app, and HSTS. How long files are cached is in `_headers`, which the build writes,
 - `404.html`,
 - `sw.js`: clears up the service worker of the app from when it was at the root. Keep it, as someone may open the app again after a long time.
 

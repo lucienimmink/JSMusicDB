@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A file of the app or the website that is missing is no longer remembered as
+  missing for a year.
+
 ## [5.5.9] - 2026-12-25
 
 ### Changed

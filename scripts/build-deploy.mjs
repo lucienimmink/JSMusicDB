@@ -8,8 +8,8 @@
 // Hosting the app yourself takes none of this: `pnpm build` makes an app for
 // the root of a server.
 import { execFileSync } from 'node:child_process';
-import { cp, readdir, rename, rm } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { cp, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { relative, resolve, sep } from 'node:path';
 
 const APP_BASE = '/app/';
 const SITE_URL = 'https://www.jsmusicdb.com/';
@@ -45,5 +45,25 @@ for (const from of [resolve('site'), resolve('deploy-src')]) {
     await cp(resolve(from, name), resolve(deploy, name), { recursive: true });
   }
 }
+
+// Files that never change, as their names have a content hash, are cached for a
+// year. The app's icons and screenshots have none: a changed one needs a new
+// name. Netlify gives the header of a rule such as /app/assets/* to a 404 too,
+// so each file that is there has a rule of its own.
+const rules = [];
+for (const folder of ['app/assets', 'css', 'icons', 'images', 'js']) {
+  const files = await readdir(resolve(deploy, folder), {
+    recursive: true,
+    withFileTypes: true,
+  });
+  for (const file of files) {
+    if (!file.isFile()) continue;
+    const path = relative(deploy, resolve(file.parentPath, file.name));
+    rules.push(
+      `/${path.split(sep).map(encodeURIComponent).join('/')}\n  Cache-Control: max-age=31536000, immutable\n`,
+    );
+  }
+}
+await writeFile(resolve(deploy, '_headers'), rules.sort().join(''));
 
 console.log(`\nThe website and the app are in ${deploy}.`);
