@@ -19,6 +19,7 @@ Working plugins, and the tools to validate, test and build them, are in the
   to a URL from its settings.
 - **loudness**: the equalizer, switched from a Now playing button.
 - **lyrics**: an overlay on Now playing that follows the music.
+- **material-you**, **fluent**, **aqua** and **breeze**: skins, which are only CSS.
 - **spectrum-analyser** and **vu-meters**: visualizers on Now playing, the
   first on a canvas, the second with SVG and CSS.
 - **biography** and **manual-scrobbling**: complete plugins, with tests.
@@ -427,6 +428,62 @@ several, as variants of its look.
 - Its shadow root has no `host.styles`. For styles that only your visualizer
   gets, use `container.attachShadow()`.
 
+### Skins: `host.skins`
+
+Since API 5.6 a plugin can give the whole app another look:
+
+```js
+export function activate(host) {
+  host.skins.define('dusk', { title: 'Dusk', stylesheet: 'skin.css' });
+}
+```
+
+Once a plugin has added a skin, Preferences › Appearance has a choice between
+the skins and _Adwaita_, the app's own look. Each person chooses on their own
+device, and a new skin changes nothing until it is chosen. One plugin can have
+several. A skin is not listed in `plugin.json`, so it works with any
+node-mp3stream that has plugins.
+
+`skin.css` is a file in the plugin that gives the app's
+[custom properties](#styling) other values, over its own:
+
+```css
+:root {
+  --background: light-dark(#fdf6e3, #002b36);
+  --radius-large: 4px;
+  --font: 'Atkinson Hyperlegible', system-ui, sans-serif;
+}
+```
+
+- **Only custom properties** on `:root` reach the app: its components are
+  shadow roots, where other rules do nothing.
+- **Light and dark**: give both, with `light-dark()`.
+- **The accent colour**: `--dynamic-accent` is the album art's colour, as it
+  is, and is not set when there is none or it is turned off in Preferences.
+  `--dynamic-primary` is that colour, made light or dark enough for text. So
+  `--primary: var(--dynamic-primary, #005fb8)` follows the art, with blue
+  without it.
+- **Glass, greys and art**: a skin says yes (`1`) or no (`0`) to three things.
+  They are part of its look, not a preference:
+
+  | Custom property        | With `1`                                                                                                                                       | The app's own |
+  | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+  | `--frosted-glass`      | The player, Now playing and what floats show what is behind them, blurred. With `0` they are solid, and a shade of black lies behind a dialog. | `1`           |
+  | `--backdrop-greyscale` | The page behind a dialog is in greys                                                                                                           | `0`           |
+  | `--album-header-art`   | The header of an album has its art as background                                                                                               | `1`           |
+
+- **Contrast**: a skin must meet WCAG 2.2 AA, in light and dark and with any
+  accent. Text, also when dimmed by `--dim-opacity`, and the accent need 4.5:1
+  on every surface, and `--focus-ring` needs 3:1. `pnpm check-skin skin.css` in
+  the [plugins repository](https://github.com/lucienimmink/jsmusicdb-plugins#checking-a-skin)
+  measures it; every skin there has to pass. The app does not check a skin
+  itself.
+- **Fonts and images** by a relative address don't load. Name fonts people
+  may have, and end with `system-ui, sans-serif`.
+
+The app keeps the chosen skin on the device, so it starts with it. When the
+plugin is turned off or removed, the app has its own look again.
+
 ### Playlist sources: `host.playlistSources`
 
 Since API 4.16. An entry in the sidebar of the playlists page, after the app's
@@ -786,6 +843,11 @@ Plugins follow the app's look with CSS, never with script:
   | `--error-color`, `--error-bg`                            | Errors                                              |
   | `--dim-opacity`                                          | Dimmed text and icons                               |
   | `--radius-small`, `--radius-medium`, `--radius-large`    | Corners                                             |
+  | `--radius-button`, `--radius-dialog`                     | Corners of buttons and tabs, and of dialogs         |
+  | `--font`                                                 | The font                                            |
+  | `--headerbar-bg`, `--headerbar-shade`                    | The bars at the top and bottom, and their line      |
+  | `--sidebar-bg`, `--secondary-sidebar-bg`                 | Sidebars                                            |
+  | `--panel-info-filter`                                    | The glass of the player and panels                  |
   | `--card-shadow`, `--dialog-shadow`                       | Elevation                                           |
   | `--colour-transition`                                    | Following the accent colour smoothly                |
   | `--motion`                                               | How long anything that moves or fades takes: 0.2s   |

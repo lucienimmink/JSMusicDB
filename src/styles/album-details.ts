@@ -28,7 +28,7 @@ export default css`
     filter: blur(24px) saturate(1.2);
     transform: scale(1.2);
     transform-origin: center !important;
-    opacity: 0.12;
+    opacity: calc(0.12 * var(--album-header-art));
     pointer-events: none;
   }
   album-art {
@@ -129,7 +129,7 @@ export default css`
   @media (min-width: 1024px) {
     @keyframes jumbotron {
       to {
-        backdrop-filter: blur(2px);
+        backdrop-filter: blur(calc(2px * var(--frosted-glass)));
         background-color: var(--background2-seethrough);
         padding: 1rem 2rem;
       }

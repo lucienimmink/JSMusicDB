@@ -395,6 +395,23 @@ const readLogins = page =>
       }),
   );
 
+const forgetServerLogin = page =>
+  page.evaluate(
+    () =>
+      new Promise((done, failed) => {
+        const request = indexedDB.open('keyval-store');
+        request.onupgradeneeded = () =>
+          request.result.createObjectStore('keyval');
+        request.onerror = () => failed(request.error);
+        request.onsuccess = () => {
+          const transaction = request.result.transaction('keyval', 'readwrite');
+          transaction.objectStore('keyval').delete('jwt');
+          transaction.oncomplete = () => done();
+          transaction.onerror = () => failed(transaction.error);
+        };
+      }),
+  );
+
 const missingLogins = ({ server, lastfm, listenbrainz }) =>
   [
     !server && 'music server',
@@ -406,6 +423,10 @@ if (options.login) {
   const browser = await launch(false);
   const [page] = await browser.pages();
   await page.goto(options.url);
+  // A saved login may have expired, which only the server knows: without it,
+  // the app asks for a new one.
+  await forgetServerLogin(page);
+  await page.reload();
   console.log(
     'Log in to your music server, Last.fm and ListenBrainz (or skip Last.fm and ListenBrainz). The window closes by itself once all three are saved.',
   );

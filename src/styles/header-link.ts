@@ -14,7 +14,7 @@ export default css`
     font-weight: 700;
     color: var(--primary);
     text-decoration: none;
-    border-radius: var(--radius-small);
+    border-radius: var(--radius-button);
     transition: var(--colour-transition);
     &:hover {
       text-decoration: underline;

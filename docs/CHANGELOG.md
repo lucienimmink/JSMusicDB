@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.6.0] - 2026-12-25
+
+### Added
+
+- **Skins**: a plugin can give the whole app another look. With one or more of
+  them, Preferences › Appearance has a choice between the skins and the app's
+  own look, for this device. The
+  [plugins](https://github.com/lucienimmink/jsmusicdb-plugins) have four to
+  start with: Material You, Fluent (after Windows 11), Aqua (after macOS) and
+  Breeze (after KDE Plasma). A skin also says whether it uses frosted glass,
+  greys behind a dialog and the art behind an album's header.
+  See [the plugin docs](PLUGINS.md#skins-hostskins) to make one.
+
 ## [5.5.10] - 2026-12-25
 
 ### Added
@@ -1900,7 +1913,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.10...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.6.0...HEAD
+[5.6.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.10...v5.6.0
 [5.5.10]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.9...v5.5.10
 [5.5.9]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.8...v5.5.9
 [5.5.8]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.7...v5.5.8

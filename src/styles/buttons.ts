@@ -7,7 +7,7 @@ export default css`
     font-size: 1rem;
     font-weight: 700;
     line-height: 1.5;
-    border-radius: var(--radius-small);
+    border-radius: var(--radius-button);
     cursor: pointer;
     text-align: center;
     vertical-align: middle;

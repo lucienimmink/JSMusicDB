@@ -70,6 +70,13 @@
   --radius-small: 6px;
   --radius-medium: 9px;
   --radius-large: 12px;
+  /* apart, so that a skin can shape them on their own */
+  --radius-button: var(--radius-small);
+  --radius-dialog: var(--radius-large);
+
+  --font:
+    'Adwaita Sans', Cantarell, system-ui, 'Segoe UI', Roboto, Helvetica, Arial,
+    sans-serif;
 
   /* libadwaita-style state layers, mixed from the element's own text colour */
   --hover-bg: color-mix(in srgb, currentColor 7%, transparent);
@@ -102,7 +109,9 @@
   --lighten30: oklch(from var(--primary) calc(l + 0.3) c h);
 
   --background-seethrough: rgb(from var(--background) r g b / 90%);
-  --background2-seethrough: rgb(from var(--background2) r g b / 90%);
+  --background2-seethrough: rgb(
+    from var(--background2) r g b / calc(100% - 10% * var(--frosted-glass))
+  );
   --sidebar-bg-seethrough: rgb(from var(--sidebar-bg) r g b / 90%);
   /* a raised top bar: the shade line under it, and a soft shadow */
   --headerbar-raised-shadow:
@@ -115,17 +124,64 @@
 
   --letter-color: contrast-color(var(--primary));
 
-  --panel-info-filter: blur(15px) saturate(2);
+  /* What a skin says yes (1) or no (0) to: glass that shows what is behind it,
+     a page in greys behind a dialog, and the art behind an album's header. */
+  --frosted-glass: 1;
+  --backdrop-greyscale: 0;
+  --album-header-art: 1;
+
+  --panel-info-filter: blur(calc(15px * var(--frosted-glass)))
+    saturate(calc(1 + var(--frosted-glass)));
   --panel-info-opacity: 0.6;
   --panel-info-background: linear-gradient(
     to top,
     light-dark(
-      rgb(from var(--background2) r g b / 75%),
-      rgb(from var(--background2) r g b / 55%)
+      rgb(
+        from var(--background2) r g b / calc(100% - 25% * var(--frosted-glass))
+      ),
+      rgb(
+        from var(--background2) r g b / calc(100% - 45% * var(--frosted-glass))
+      )
     ),
     light-dark(
-      rgb(from var(--background2) r g b / 65%),
-      rgb(from var(--background2) r g b / 45%)
+      rgb(
+        from var(--background2) r g b / calc(100% - 35% * var(--frosted-glass))
+      ),
+      rgb(
+        from var(--background2) r g b / calc(100% - 55% * var(--frosted-glass))
+      )
+    )
+  );
+
+  /* Behind a dialog: the same glass, or a shade of black without it. In greys,
+     the glass has no colour of its own either. */
+  --dialog-backdrop-filter: var(--panel-info-filter)
+    grayscale(var(--backdrop-greyscale));
+  --dialog-backdrop-tint: oklch(
+    from var(--background2) calc(l * var(--frosted-glass))
+      calc(c * var(--frosted-glass) * (1 - var(--backdrop-greyscale))) h
+  );
+  --dialog-backdrop-background: linear-gradient(
+    to top in srgb,
+    light-dark(
+      rgb(
+        from var(--dialog-backdrop-tint) r g b /
+          calc(40% + 35% * var(--frosted-glass))
+      ),
+      rgb(
+        from var(--dialog-backdrop-tint) r g b /
+          calc(50% + 5% * var(--frosted-glass))
+      )
+    ),
+    light-dark(
+      rgb(
+        from var(--dialog-backdrop-tint) r g b /
+          calc(40% + 25% * var(--frosted-glass))
+      ),
+      rgb(
+        from var(--dialog-backdrop-tint) r g b /
+          calc(50% - 5% * var(--frosted-glass))
+      )
     )
   );
 }
@@ -136,8 +192,7 @@ body {
   background: var(--background);
   color: var(--text-color);
   font-family:
-    'Adwaita Sans', Cantarell, system-ui, 'Segoe UI', Roboto, Helvetica, Arial,
-    sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol';
+    var(--font), 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol';
   font-variant-ligatures: normal;
   font-size: 1rem;
   line-height: 1.3;

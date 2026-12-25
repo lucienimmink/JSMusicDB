@@ -30,7 +30,7 @@ export default css`
     min-height: 2.25rem;
     padding: 0 0.75rem;
     border: 0;
-    border-radius: var(--radius-small);
+    border-radius: var(--radius-button);
     background: none;
     color: inherit;
     font: inherit;

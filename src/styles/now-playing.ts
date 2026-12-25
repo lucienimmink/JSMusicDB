@@ -156,8 +156,8 @@ export default css`
       width: 22.5rem;
       overflow: hidden;
       border-radius: var(--radius-large);
-      background: var(--panel-info-background);
-      backdrop-filter: var(--panel-info-filter);
+      background: var(--dialog-backdrop-background);
+      backdrop-filter: var(--dialog-backdrop-filter);
       box-shadow: var(--dialog-shadow);
       /* it grows out of its button, and shrinks back into it: that is the
          last of the controls, in the corner below. From there to the page's

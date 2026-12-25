@@ -45,7 +45,7 @@ export default css`
     height: 36px;
     box-sizing: border-box;
     padding: 0 12px;
-    border-radius: var(--radius-small);
+    border-radius: var(--radius-button);
     color: var(--text-color);
     font-weight: 700;
     text-decoration: none;

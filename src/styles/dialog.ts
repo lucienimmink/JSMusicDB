@@ -21,7 +21,7 @@ export default css`
     padding: 0;
     overflow: hidden;
     border: 0;
-    border-radius: var(--radius-large);
+    border-radius: var(--radius-dialog);
     background: var(--background);
     color: var(--text-color);
     box-shadow: var(--dialog-shadow);
@@ -56,7 +56,7 @@ export default css`
       width: 100%;
       max-height: calc(100dvh - 2.5rem);
       margin: auto 0 0;
-      border-radius: var(--radius-large) var(--radius-large) 0 0;
+      border-radius: var(--radius-dialog) var(--radius-dialog) 0 0;
       opacity: 1;
       scale: 1;
       translate: 0 100%;

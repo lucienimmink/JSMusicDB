@@ -7,6 +7,7 @@ import type {
   PluginPage,
   PluginPageAction,
   PluginSettingsPage,
+  PluginSkin,
   PlaylistSourceRenderer,
   VisualizerRenderer,
 } from '../../plugins/api.js';
@@ -29,6 +30,7 @@ export interface Registry {
   actions: Map<string, PluginAction>;
   overlays: Map<string, PanelRenderer>;
   visualizers: Map<string, VisualizerRenderer>;
+  skins: Map<string, PluginSkin>;
   playlistSources: Map<string, PlaylistSourceRenderer>;
   artistActions: Map<string, PluginPageAction<PluginArtist>>;
   albumActions: Map<string, PluginPageAction<PluginAlbum>>;
@@ -49,6 +51,7 @@ export const emptyRegistry = (): Registry => ({
   actions: new Map(),
   overlays: new Map(),
   visualizers: new Map(),
+  skins: new Map(),
   playlistSources: new Map(),
   artistActions: new Map(),
   albumActions: new Map(),
@@ -185,6 +188,25 @@ export class PluginContributions {
             { entry, item: { ...item, key: `${id}/${item.id}`, render } },
           ];
         });
+      });
+  }
+
+  /** The skins of running plugins, with a key and an address for each. */
+  skins(): Contribution<{ key: string; title: string; address: string }>[] {
+    return this.source
+      .list()
+      .filter(entry => entry.status === 'active')
+      .flatMap(entry => {
+        const { id } = entry.plugin.manifest;
+        const skins = this.source.registryOf(id)?.skins ?? [];
+        return [...skins].map(([skin, { title, stylesheet }]) => ({
+          entry,
+          item: {
+            key: `${id}/${skin}`,
+            title,
+            address: new URL(stylesheet, entry.base).href,
+          },
+        }));
       });
   }
 

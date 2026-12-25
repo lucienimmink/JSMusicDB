@@ -176,8 +176,8 @@ export default css`
     display: grid;
     place-items: center;
     padding: 1.5rem;
-    background: var(--panel-info-background);
-    backdrop-filter: var(--panel-info-filter);
+    background: var(--dialog-backdrop-background);
+    backdrop-filter: var(--dialog-backdrop-filter);
     animation: drop-backdrop-in 0.2s ease-in-out;
     * {
       pointer-events: none;

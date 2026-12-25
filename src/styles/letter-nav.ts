@@ -32,7 +32,7 @@ export default css`
   app-link {
     display: block;
     height: 34px;
-    border-radius: var(--radius-small);
+    border-radius: var(--radius-button);
     font-weight: 700;
     cursor: pointer;
     transition: var(--colour-transition);

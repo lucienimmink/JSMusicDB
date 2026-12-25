@@ -25,12 +25,12 @@ export default css`
       cursor: pointer;
       transition: var(--colour-transition);
       &:first-child {
-        border-start-start-radius: var(--radius-small);
-        border-end-start-radius: var(--radius-small);
+        border-start-start-radius: var(--radius-button);
+        border-end-start-radius: var(--radius-button);
       }
       &:last-child {
-        border-start-end-radius: var(--radius-small);
-        border-end-end-radius: var(--radius-small);
+        border-start-end-radius: var(--radius-button);
+        border-end-end-radius: var(--radius-button);
       }
       &:hover {
         background: var(--button-hover-bg);

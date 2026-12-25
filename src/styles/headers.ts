@@ -4,7 +4,9 @@ export default css`
   /* Sticky headings blend in with the page: frosted glass in its background
      colour, a little see-through so the blur shows, and no shadow */
   .header {
-    background: rgb(from var(--background) r g b / 70%);
+    background: rgb(
+      from var(--background) r g b / calc(100% - 30% * var(--frosted-glass))
+    );
     backdrop-filter: var(--panel-info-filter);
     transition: var(--colour-transition);
     box-sizing: border-box;

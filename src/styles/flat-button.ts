@@ -24,7 +24,7 @@ export const flatButton = (
     height: ${unsafeCSS(size)};
     padding: 0;
     border: 0;
-    border-radius: ${round ? css`50%` : css`var(--radius-small)`};
+    border-radius: ${round ? css`50%` : css`var(--radius-button)`};
     background: none;
     color: inherit;
     font-family: inherit;

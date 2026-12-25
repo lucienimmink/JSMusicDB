@@ -249,6 +249,17 @@ export interface VisualizerAnimation {
   draw(now: number): boolean;
 }
 
+/** A look for the whole app. */
+export interface PluginSkin {
+  /** Its name in Preferences. */
+  title: string;
+  /**
+   * A `.css` file in the plugin, such as `skin.css`, that gives the app's
+   * custom properties other values.
+   */
+  stylesheet: string;
+}
+
 /** What a visualizer draws with. */
 export interface PluginVisualizer {
   /** Aborts when the visualizer is taken off the page. */
@@ -673,6 +684,13 @@ export interface PluginHost {
      * stops. Throws when another plugin holds scrobbles back already.
      */
     holdBack(holder: ScrobbleHolder): void;
+  };
+  /**
+   * Looks for the whole app, for each person to choose from in Preferences ›
+   * Appearance. They need not be in the manifest. Since API 5.6.
+   */
+  skins: {
+    define(id: string, skin: PluginSkin): void;
   };
   /** The plugin's pages in Preferences › Plugins. Only ids in the manifest. */
   settingsPages: {

@@ -9,6 +9,8 @@ export type Theme = 'light' | 'dark' | 'system';
 
 export interface Settings {
   theme: Theme;
+  /** The chosen skin, as `{plugin}/{id}`; the app's own look when empty. */
+  skin: string;
   dynamicTheme: boolean;
   visual: boolean;
   /** The chosen visualizer, as `{plugin}/{id}`; the first when empty. */
@@ -46,6 +48,7 @@ export const setLastParsed = (timestamp: Date) => set(LAST_PARSED, timestamp);
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = {
   theme: 'system',
+  skin: '',
   dynamicTheme: true,
   visual: true,
   visualizer: '',

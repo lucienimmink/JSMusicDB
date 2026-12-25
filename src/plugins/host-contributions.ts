@@ -69,6 +69,7 @@ export const contributionsApi = (
     | 'nowPlayingActions'
     | 'nowPlayingOverlays'
     | 'nowPlayingVisualizers'
+    | 'skins'
     | 'playlistSources'
     | 'artistActions'
     | 'albumActions'
@@ -139,6 +140,22 @@ export const contributionsApi = (
       define(visualizer, render) {
         declared('nowPlayingVisualizers', visualizer);
         register(registry => registry.visualizers.set(visualizer, render));
+      },
+    },
+    skins: {
+      define(skin, { title, stylesheet }) {
+        if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(skin)) {
+          throw new Error(
+            "A skin's id is lowercase letters, digits and dashes",
+          );
+        }
+        // a file of the plugin itself: a relative path, and never upwards
+        if (!/^([\w-][\w.-]*\/)*[\w-][\w.-]*\.css$/.test(stylesheet)) {
+          throw new Error("A skin's stylesheet is a .css file in the plugin");
+        }
+        register(registry =>
+          registry.skins.set(skin, { title: String(title), stylesheet }),
+        );
       },
     },
     playlistSources: {

@@ -479,6 +479,14 @@ export class PluginService extends TypedEventTarget<PluginServiceEvents> {
   nowPlayingVisualizers() {
     return this.contributions.nowPlayingVisualizers();
   }
+  skins() {
+    return this.contributions.skins();
+  }
+  /** Whether a plugin is still to load, so what it adds is not known yet. */
+  toLoad(id: string) {
+    const status = this.entries.get(id)?.status;
+    return status === 'idle' || status === 'loading';
+  }
   playlistSources() {
     return this.contributions.playlistSources();
   }

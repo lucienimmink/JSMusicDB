@@ -29,7 +29,7 @@ import {
 } from '../../utils/listenbrainz-session';
 import { getServer, resetServer } from '../../utils/node-mp3stream';
 import { defaultDeviceName, runsAsApp } from '../../services/receiver-service';
-import type { PluginService } from '../../services/plugin-service';
+import type { Contribution } from '../../services/plugin-service';
 import {
   DEFAULT_SETTINGS,
   getSettings,
@@ -49,15 +49,15 @@ import '../alerts/update-alert';
 import { entryRow } from '../entry-row/entry-row';
 import { actionRow, choiceRow, group, numberRow, switchRow } from './rows';
 
-/** The visualizers by key, with their plugin's name when a title is not
+/** Visualizers or skins by key, with their plugin's name when a title is not
  * theirs alone. */
-const visualizerNames = (
-  visualizers: ReturnType<PluginService['nowPlayingVisualizers']>,
+const namesByKey = (
+  contributions: Contribution<{ key: string; title: string }>[],
 ) =>
   Object.fromEntries(
-    visualizers.map(({ entry, item: { key, title } }) => {
+    contributions.map(({ entry, item: { key, title } }) => {
       const shared =
-        visualizers.filter(({ item }) => item.title === title).length > 1;
+        contributions.filter(({ item }) => item.title === title).length > 1;
       const { name } = entry.plugin.manifest;
       return [key, shared ? `${title} (${name})` : title];
     }),
@@ -447,10 +447,24 @@ export class PreferencesDialog extends AppDialog {
     );
   }
   private _renderAppearance() {
+    const skins = this.plugins.value?.skins() ?? [];
+    const chosen = skins.find(({ item }) => item.key === this.settings?.skin);
     return group(
       'appearance',
       '',
       html`<div class="boxed-list">
+        ${
+          skins.length
+            ? choiceRow({
+                name: 'skin',
+                title: 'Skin',
+                subtitle: 'The look of the app, on this device',
+                value: chosen?.item.key ?? '',
+                choices: { '': 'Adwaita', ...namesByKey(skins) },
+                onChange: key => void this._save('skin', key),
+              })
+            : nothing
+        }
         ${this._switchRow(
           'dynamicTheme',
           'Dynamic accent colour',
@@ -519,7 +533,7 @@ export class PreferencesDialog extends AppDialog {
                 value:
                   this.plugins.value?.visualizer(this.settings.visualizer)?.item
                     .key ?? '',
-                choices: visualizerNames(visualizers),
+                choices: namesByKey(visualizers),
                 disabled: !wide || !visual,
                 onChange: key => void this._save('visualizer', key),
               })

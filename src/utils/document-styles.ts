@@ -1,5 +1,6 @@
-// the theme is in base.css; the accent, from the album art, goes over it
-const SLOT_ORDER = ['accent'] as const;
+// the theme is in base.css; a skin goes over it, and so does the accent,
+// from the album art
+const SLOT_ORDER = ['skin', 'accent'] as const;
 export type DocumentStyleSlot = (typeof SLOT_ORDER)[number];
 
 const slots = new Map<DocumentStyleSlot, CSSStyleSheet>();
