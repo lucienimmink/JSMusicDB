@@ -50,10 +50,9 @@ export class AppToast extends LitElement {
       max-width: calc(100vw - 1.5rem);
       padding-block: 0.375rem;
       padding-inline: 1.25rem 0.375rem;
-      border-radius: 9999px;
-      /* the on-screen-display colours: dark in both themes */
-      background: rgb(0 0 6 / 80%);
-      color: #fff;
+      border-radius: var(--radius-toast);
+      background: var(--toast-bg);
+      color: var(--toast-color);
       box-shadow:
         0 0 0 1px rgb(0 0 6 / 3%),
         0 2px 8px 2px rgb(0 0 6 / 20%);
@@ -79,17 +78,17 @@ export class AppToast extends LitElement {
       min-height: 2rem;
       padding: 0 0.75rem;
       border: 0;
-      border-radius: 9999px;
-      background: rgb(255 255 255 / 10%);
+      border-radius: var(--radius-toast);
+      background: color-mix(in srgb, currentColor 10%, transparent);
       color: inherit;
       font: inherit;
-      font-weight: 700;
+      font-weight: var(--strong-weight);
       cursor: pointer;
       &:hover {
-        background: rgb(255 255 255 / 15%);
+        background: color-mix(in srgb, currentColor 15%, transparent);
       }
       &:active {
-        background: rgb(255 255 255 / 25%);
+        background: color-mix(in srgb, currentColor 25%, transparent);
       }
       &:focus-visible {
         outline: 2px solid var(--focus-ring);
@@ -112,10 +111,10 @@ export class AppToast extends LitElement {
       color: inherit;
       cursor: pointer;
       &:hover {
-        background: rgb(255 255 255 / 10%);
+        background: color-mix(in srgb, currentColor 10%, transparent);
       }
       &:active {
-        background: rgb(255 255 255 / 20%);
+        background: color-mix(in srgb, currentColor 20%, transparent);
       }
       &:focus-visible {
         outline: 2px solid var(--focus-ring);

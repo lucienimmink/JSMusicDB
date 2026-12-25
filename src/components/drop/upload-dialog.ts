@@ -223,7 +223,7 @@ export class UploadDialog extends AppDialog {
         height: 6px;
         appearance: none;
         border: 0;
-        border-radius: 999px;
+        border-radius: var(--radius-control);
         overflow: hidden;
         background: var(--progress-background);
         &::-webkit-progress-bar {

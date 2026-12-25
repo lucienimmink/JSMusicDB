@@ -49,7 +49,7 @@ export default css`
   }
   .balance-side {
     font-size: 0.875rem;
-    font-weight: 700;
+    font-weight: var(--strong-weight);
     opacity: var(--dim-opacity);
   }
 
@@ -68,7 +68,7 @@ export default css`
     font-size: 0.875rem;
     p {
       margin: 0 0 0.25rem;
-      font-weight: 700;
+      font-weight: var(--strong-weight);
     }
     ul {
       margin: 0;
@@ -193,7 +193,7 @@ export default css`
     margin-bottom: 0.25rem;
   }
   .band-number {
-    font-weight: 700;
+    font-weight: var(--strong-weight);
   }
   .field {
     margin-top: 0.25rem;

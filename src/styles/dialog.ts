@@ -102,7 +102,7 @@ export default css`
     grid-column: 2;
     margin: 0;
     font-size: 1rem;
-    font-weight: 700;
+    font-weight: var(--strong-weight);
     text-align: center;
   }
   .dialog-content {

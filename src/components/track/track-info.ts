@@ -107,7 +107,7 @@ export class TrackInfoModal extends AppDialog {
         padding-inline: 0.125rem;
         font-size: 0.9375rem;
         line-height: 1.3;
-        font-weight: 700;
+        font-weight: var(--strong-weight);
       }
       dd {
         margin: 0;

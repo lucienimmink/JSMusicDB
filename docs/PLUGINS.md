@@ -476,9 +476,14 @@ plugin that is turned off.
   | `--backdrop-greyscale` | The page behind a dialog is in greys                                                                                                           | `0`           |
   | `--album-header-art`   | The header of an album has its art as background                                                                                               | `1`           |
 
+- **Controls**: since 5.8 a skin can also shape buttons, switches, tabs,
+  menus, toasts and tooltips: see the [properties](#styling) marked 5.8. An
+  older app ignores them, so the plugin need not ask for 5.8.
 - **Contrast**: a skin must meet WCAG 2.2 AA, in light and dark and with any
   accent. Text, also when dimmed by `--dim-opacity`, and the accent need 4.5:1
-  on every surface, and `--focus-ring` needs 3:1. `pnpm check-skin skin.css` in
+  on every surface, and `--focus-ring` needs 3:1. So do the header bar, the
+  chosen tab, toasts and tooltips on their own background (4.5:1), and a
+  switch of your own (3:1). `pnpm check-skin skin.css` in
   the [plugins repository](https://github.com/lucienimmink/jsmusicdb-plugins#checking-a-skin)
   measures it; every skin there has to pass. The app does not check a skin
   itself.
@@ -852,29 +857,36 @@ Plugins follow the app's look with CSS, never with script:
   from the album art by themselves. They are part of the plugin API: the app
   does not rename them in a minor version.
 
-  | Property                                                 | For                                                 |
-  | -------------------------------------------------------- | --------------------------------------------------- |
-  | `--primary`, `--primary-hover`                           | The accent colour                                   |
-  | `--text-color`                                           | Text                                                |
-  | `--background`, `--background2`, `--background3`         | The page, cards, raised surfaces                    |
-  | `--border-colour`                                        | Lines and borders                                   |
-  | `--error-color`, `--error-bg`                            | Errors                                              |
-  | `--dim-opacity`                                          | Dimmed text and icons                               |
-  | `--radius-small`, `--radius-medium`, `--radius-large`    | Corners                                             |
-  | `--radius-button`, `--radius-dialog`                     | Corners of buttons and tabs, and of dialogs         |
-  | `--font`                                                 | The font                                            |
-  | `--headerbar-bg`, `--headerbar-shade`                    | The bars at the top and bottom, and their line      |
-  | `--sidebar-bg`, `--secondary-sidebar-bg`                 | Sidebars                                            |
-  | `--panel-info-filter`                                    | The glass of the player and panels                  |
-  | `--card-shadow`, `--dialog-shadow`                       | Elevation                                           |
-  | `--colour-transition`                                    | Following the accent colour smoothly                |
-  | `--motion`                                               | How long anything that moves or fades takes: 0.2s   |
-  | `--primary-subtle`                                       | The accent colour, faint, as a background           |
-  | `--button-bg`, `--button-hover-bg`, `--button-active-bg` | Buttons                                             |
-  | `--hover-bg`, `--active-bg`                              | Rows and links under the pointer, and pressed       |
-  | `--focus-ring`                                           | The outline of what has the keyboard focus          |
-  | `--background-album-art`, `--default-art-color`          | A placeholder for album art                         |
-  | `--app-top`, `--app-bottom`                              | The room the app's bars take above and below a page |
+  | Property                                                                   | For                                                                                                |
+  | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+  | `--primary`, `--primary-hover`                                             | The accent colour                                                                                  |
+  | `--text-color`                                                             | Text                                                                                               |
+  | `--background`, `--background2`, `--background3`                           | The page, cards, raised surfaces                                                                   |
+  | `--border-colour`                                                          | Lines and borders                                                                                  |
+  | `--error-color`, `--error-bg`                                              | Errors                                                                                             |
+  | `--dim-opacity`                                                            | Dimmed text and icons                                                                              |
+  | `--radius-small`, `--radius-medium`, `--radius-large`                      | Corners                                                                                            |
+  | `--radius-button`, `--radius-dialog`                                       | Corners of buttons and tabs, and of dialogs                                                        |
+  | `--font`                                                                   | The font                                                                                           |
+  | `--headerbar-bg`, `--headerbar-shade`                                      | The bars at the top and bottom, and their line                                                     |
+  | `--sidebar-bg`, `--secondary-sidebar-bg`                                   | Sidebars                                                                                           |
+  | `--panel-info-filter`                                                      | The glass of the player and panels                                                                 |
+  | `--card-shadow`, `--dialog-shadow`                                         | Elevation                                                                                          |
+  | `--colour-transition`                                                      | Following the accent colour smoothly                                                               |
+  | `--motion`                                                                 | How long anything that moves or fades takes: 0.2s                                                  |
+  | `--primary-subtle`                                                         | The accent colour, faint, as a background                                                          |
+  | `--button-bg`, `--button-hover-bg`, `--button-active-bg`                   | Buttons                                                                                            |
+  | `--hover-bg`, `--active-bg`                                                | Rows and links under the pointer, and pressed                                                      |
+  | `--radius-popover`, `--radius-toast`, `--radius-control`                   | Corners of menus, of toasts, and of what is round: switches, sliders, progress bars and tags (5.8) |
+  | `--title-weight`, `--strong-weight`                                        | How bold titles are, and headings, buttons and tabs (5.8)                                          |
+  | `--button-border`                                                          | The line around buttons and fields (5.8)                                                           |
+  | `--switch-track`, `--switch-border`, `--switch-thumb`, `--switch-thumb-on` | A switch that is off, and its round part while off and on (5.8)                                    |
+  | `--tab-selected-bg`, `--tab-selected-color`                                | The chosen tab (5.8)                                                                               |
+  | `--headerbar-color`, `--headerbar-height`                                  | Text in the header bar, and its height (5.8)                                                       |
+  | `--toast-bg`, `--toast-color`, `--tooltip-bg`, `--tooltip-color`           | Toasts and tooltips (5.8)                                                                          |
+  | `--focus-ring`                                                             | The outline of what has the keyboard focus                                                         |
+  | `--background-album-art`, `--default-art-color`                            | A placeholder for album art                                                                        |
+  | `--app-top`, `--app-bottom`                                                | The room the app's bars take above and below a page                                                |
 
 ## Developing
 

@@ -104,10 +104,13 @@ export default css`
     margin: 0;
     padding: 0.1875rem;
     border: 0;
-    border-radius: 9999px;
-    background-color: var(--button-hover-bg);
+    border-radius: var(--radius-control);
+    background-color: var(--switch-track);
+    box-shadow: inset 0 0 0 1px var(--switch-border);
     cursor: inherit;
-    transition: background-color 0.2s ease-out;
+    transition:
+      background-color 0.2s ease-out,
+      box-shadow 0.2s ease-out;
     &::before {
       content: '';
       position: static;
@@ -116,15 +119,19 @@ export default css`
       clip-path: none;
       width: 1.25rem;
       height: 1.25rem;
-      border-radius: 50%;
-      background-color: #fff;
+      border-radius: var(--radius-control);
+      background-color: var(--switch-thumb);
       box-shadow: 0 2px 4px rgb(0 0 0 / 20%);
-      transition: translate 0.2s ease-out;
+      transition:
+        translate 0.2s ease-out,
+        background-color 0.2s ease-out;
     }
     &:checked {
       background-color: var(--primary);
+      box-shadow: none;
       &::before {
         translate: 1.25rem;
+        background-color: var(--switch-thumb-on);
       }
     }
     &:dir(rtl):checked::before {

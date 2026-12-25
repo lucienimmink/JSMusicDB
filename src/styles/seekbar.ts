@@ -86,7 +86,7 @@ export default css`
   }
   .progress-bar {
     height: 100%;
-    border-radius: 0 999px 999px 0;
+    border-radius: 0 var(--radius-control) var(--radius-control) 0;
   }
   @media (hover: hover) {
     .progress:hover {

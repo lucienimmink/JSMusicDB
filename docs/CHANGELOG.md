@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.8.0] - 2026-12-26
+
+### Added
+
+- **Skins can shape more**: the line around buttons and fields, switches, the
+  chosen tab, toasts, tooltips, the corners of menus, how round controls are,
+  how bold titles and headings are, and the text and height of the header bar.
+  See [the custom properties](PLUGINS.md#styling) marked 5.8. The app's own
+  look stays as it is.
+
 ## [5.7.3] - 2026-12-26
 
 ### Changed
@@ -1951,7 +1961,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.7.3...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.8.0...HEAD
+[5.8.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.7.3...v5.8.0
 [5.7.3]: https://github.com/lucienimmink/JSMusicDB/compare/v5.7.2...v5.7.3
 [5.7.2]: https://github.com/lucienimmink/JSMusicDB/compare/v5.7.1...v5.7.2
 [5.7.1]: https://github.com/lucienimmink/JSMusicDB/compare/v5.7.0...v5.7.1

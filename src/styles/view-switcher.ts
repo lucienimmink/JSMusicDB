@@ -9,6 +9,7 @@ export default css`
   :host {
     display: block;
     min-width: 0;
+    color: var(--headerbar-color);
   }
   ul {
     display: flex;
@@ -46,8 +47,8 @@ export default css`
     box-sizing: border-box;
     padding: 0 12px;
     border-radius: var(--radius-button);
-    color: var(--text-color);
-    font-weight: 700;
+    color: inherit;
+    font-weight: var(--strong-weight);
     text-decoration: none;
     white-space: nowrap;
     -webkit-tap-highlight-color: transparent;
@@ -55,9 +56,12 @@ export default css`
     &:hover {
       background: var(--hover-bg);
     }
-    &:active,
-    &[aria-current] {
+    &:active {
       background: var(--active-bg);
+    }
+    &[aria-current] {
+      background: var(--tab-selected-bg);
+      color: var(--tab-selected-color);
     }
     &:focus-visible {
       outline: 2px solid var(--focus-ring);
@@ -84,7 +88,8 @@ export default css`
     :host(:not([bar])) a {
       flex-direction: column;
       gap: 0;
-      height: 44px;
+      /* less in a skin's lower header bar */
+      height: min(44px, var(--headerbar-height) - 3px);
       padding: 0 10px;
       font-size: 0.6875rem;
     }

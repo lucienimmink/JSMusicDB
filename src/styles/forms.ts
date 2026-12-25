@@ -20,7 +20,7 @@ export default css`
     color: var(--text-color);
     background-color: var(--button-bg);
     background-clip: padding-box;
-    border: 1px solid transparent;
+    border: 1px solid var(--button-border);
     border-radius: var(--radius-small);
     &::placeholder {
       color: var(--text-color);
@@ -112,7 +112,7 @@ export default css`
     cursor: pointer;
     &::-webkit-slider-runnable-track {
       height: var(--range-track);
-      border-radius: 999px;
+      border-radius: var(--radius-control);
       background-color: var(--progress-background);
     }
     &::-webkit-slider-thumb {
@@ -120,7 +120,7 @@ export default css`
       width: var(--range-thumb);
       height: var(--range-thumb);
       margin-top: calc((var(--range-track) - var(--range-thumb)) / 2);
-      border-radius: 50%;
+      border-radius: var(--radius-control);
       color: var(--primary);
       background-color: var(--primary);
       border-image: linear-gradient(90deg, currentColor 50%, transparent 0) 0
@@ -128,12 +128,12 @@ export default css`
     }
     &::-moz-range-track {
       height: var(--range-track);
-      border-radius: 999px;
+      border-radius: var(--radius-control);
       background-color: var(--progress-background);
     }
     &::-moz-range-progress {
       height: var(--range-track);
-      border-radius: 999px;
+      border-radius: var(--radius-control);
       background-color: var(--primary);
     }
     &::-moz-range-thumb {
@@ -141,7 +141,7 @@ export default css`
       width: var(--range-thumb);
       height: var(--range-thumb);
       border: 0;
-      border-radius: 50%;
+      border-radius: var(--radius-control);
       background-color: var(--primary);
     }
     + output {

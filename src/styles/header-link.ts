@@ -11,7 +11,7 @@ export default css`
   }
   .header-link {
     font-size: 0.875rem;
-    font-weight: 700;
+    font-weight: var(--strong-weight);
     color: var(--primary);
     text-decoration: none;
     border-radius: var(--radius-button);

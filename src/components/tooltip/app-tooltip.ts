@@ -80,10 +80,10 @@ export class AppTooltip extends LitElement {
       padding: 6px 10px;
       border: 0;
       border-radius: var(--radius-medium);
-      /* the on-screen-display colours: dark in both themes, as a toast */
-      background: rgb(0 0 6 / 80%);
-      color: #fff;
-      box-shadow: inset 0 0 0 1px rgb(255 255 255 / 10%);
+      background: var(--tooltip-bg);
+      color: var(--tooltip-color);
+      box-shadow: inset 0 0 0 1px
+        color-mix(in srgb, currentColor 10%, transparent);
       font-size: 0.9375rem;
       font-weight: 400;
       line-height: 1.3;

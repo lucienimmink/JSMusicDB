@@ -37,7 +37,7 @@ export default css`
   .page-title {
     margin: 0;
     font-size: 1.25rem;
-    font-weight: 700;
+    font-weight: var(--strong-weight);
     overflow-wrap: anywhere;
   }
 
@@ -112,7 +112,7 @@ export default css`
   .group-title {
     margin: 0;
     font-size: 1.25rem;
-    font-weight: 700;
+    font-weight: var(--strong-weight);
   }
   .row select {
     max-width: 50%;

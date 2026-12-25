@@ -111,7 +111,7 @@ export default css`
       margin: 0;
       overflow: hidden;
       font-size: 1.125rem;
-      font-weight: 800;
+      font-weight: var(--title-weight);
       text-overflow: ellipsis;
       white-space: nowrap;
     }
@@ -197,7 +197,7 @@ export default css`
     /* selected like the app's side menu: neutral, not the accent */
     &[aria-selected='true'] {
       background-color: var(--button-bg);
-      font-weight: 700;
+      font-weight: var(--strong-weight);
       &:hover {
         background-color: var(--button-hover-bg);
       }
@@ -231,7 +231,7 @@ export default css`
     box-sizing: border-box;
     padding: 1rem 1rem 0.375rem;
     font-size: 1rem;
-    font-weight: 700;
+    font-weight: var(--strong-weight);
   }
   /* Letters stand apart from the artists: large, in the accent colour, with
      room above. Choosing one opens the jump list. */
@@ -241,7 +241,7 @@ export default css`
     gap: 0.5rem;
     padding: 1.25rem 1rem 0.25rem;
     font-size: 1.375rem;
-    font-weight: 800;
+    font-weight: var(--title-weight);
     line-height: 1.2;
     opacity: 1;
     button {

@@ -35,7 +35,7 @@ export default css`
     /* solid, on every page and screen size */
     background: var(--headerbar-bg);
     box-shadow: var(--main-header-shadow, var(--headerbar-raised-shadow));
-    color: var(--text-color);
+    color: var(--headerbar-color);
     transition: var(--colour-transition);
     font-size: 1rem;
     font-weight: 400;
@@ -62,7 +62,7 @@ export default css`
   }
   ${flatButton('button')}
   button {
-    color: var(--text-color);
+    color: var(--headerbar-color);
   }
   svg {
     width: 20px;
@@ -113,7 +113,7 @@ export default css`
     }
   }
   .title {
-    font-weight: 700;
+    font-weight: var(--strong-weight);
   }
   .subtitle {
     font-size: 0.8125rem;

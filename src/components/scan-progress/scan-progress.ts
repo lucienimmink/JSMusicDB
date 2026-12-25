@@ -81,7 +81,7 @@ export class ScanProgress extends PopoverMenu {
       }
       .title {
         margin: 0;
-        font-weight: 700;
+        font-weight: var(--strong-weight);
       }
       .subtitle,
       .current,
@@ -116,7 +116,7 @@ export class ScanProgress extends PopoverMenu {
         height: 6px;
         appearance: none;
         border: 0;
-        border-radius: 999px;
+        border-radius: var(--radius-control);
         overflow: hidden;
         background: var(--progress-background);
         color: var(--primary);
@@ -124,12 +124,12 @@ export class ScanProgress extends PopoverMenu {
           background: var(--progress-background);
         }
         &::-webkit-progress-value {
-          border-radius: 999px;
+          border-radius: var(--radius-control);
           background: var(--primary);
           transition: width 0.2s ease-out;
         }
         &::-moz-progress-bar {
-          border-radius: 999px;
+          border-radius: var(--radius-control);
           background: var(--primary);
         }
       }

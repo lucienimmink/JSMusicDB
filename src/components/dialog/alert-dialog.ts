@@ -45,7 +45,7 @@ export class AlertDialog extends AppDialog {
       h2 {
         margin: 0;
         font-size: 1.25rem;
-        font-weight: 800;
+        font-weight: var(--title-weight);
       }
       p {
         margin: 0;

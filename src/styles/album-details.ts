@@ -74,7 +74,7 @@ export default css`
     font-weight: 400;
   }
   h2 {
-    font-weight: 800;
+    font-weight: var(--title-weight);
     margin-top: -5px;
     font-size: 1.5rem;
   }

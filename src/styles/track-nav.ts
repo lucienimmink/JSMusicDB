@@ -53,7 +53,7 @@ export default css`
         );
       }
       .title {
-        font-weight: 700;
+        font-weight: var(--strong-weight);
       }
     }
   }

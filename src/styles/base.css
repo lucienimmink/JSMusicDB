@@ -73,6 +73,14 @@
   /* apart, so that a skin can shape them on their own */
   --radius-button: var(--radius-small);
   --radius-dialog: var(--radius-large);
+  --radius-popover: var(--radius-medium);
+  --radius-toast: 9999px;
+  /* what is round: switches, sliders, progress bars and tags */
+  --radius-control: 9999px;
+
+  /* titles of pages, and headings, buttons, tabs and what is stressed */
+  --title-weight: 800;
+  --strong-weight: 700;
 
   --font:
     'Adwaita Sans', Cantarell, system-ui, 'Segoe UI', Roboto, Helvetica, Arial,
@@ -84,6 +92,28 @@
   --button-bg: color-mix(in srgb, currentColor 10%, transparent);
   --button-hover-bg: color-mix(in srgb, currentColor 15%, transparent);
   --button-active-bg: color-mix(in srgb, currentColor 30%, transparent);
+  /* a line around buttons, fields and lists of choices */
+  --button-border: transparent;
+
+  /* a switch, and the round part of it while it is off and on */
+  --switch-track: var(--button-hover-bg);
+  --switch-border: transparent;
+  --switch-thumb: #fff;
+  --switch-thumb-on: var(--switch-thumb);
+
+  /* the chosen tab, in the header bar and in a dialog */
+  --tab-selected-bg: var(--active-bg);
+  --tab-selected-color: currentColor;
+
+  /* text and icons in the header bar */
+  --headerbar-color: var(--text-color);
+
+  /* the on-screen-display colours: dark in both themes */
+  --toast-bg: rgb(0 0 6 / 80%);
+  --toast-color: #fff;
+  --tooltip-bg: rgb(0 0 6 / 80%);
+  --tooltip-color: #fff;
+
   /* Adwaita's focus ring: the accent at half strength */
   --focus-ring: color-mix(in srgb, var(--primary) 50%, transparent);
   /* Adwaita's .dim-label */

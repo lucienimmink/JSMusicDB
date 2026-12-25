@@ -207,7 +207,7 @@ export default css`
         margin: 0;
         padding: 0;
         font-size: 1rem;
-        font-weight: 700;
+        font-weight: var(--strong-weight);
       }
     }
     .playlist-backdrop,
@@ -421,7 +421,7 @@ export default css`
       top: 50%;
       bottom: auto;
       translate: 0 -50%;
-      border-radius: 999px;
+      border-radius: var(--radius-control);
     }
   }
   @media (hover: hover) {
@@ -454,7 +454,7 @@ export default css`
     overflow: hidden;
   }
   h4 {
-    font-weight: 700;
+    font-weight: var(--strong-weight);
     font-size: 1.25rem;
   }
   h5 {
@@ -717,7 +717,7 @@ export default css`
       background: var(--background3);
       opacity: 1;
       padding-inline: 8px;
-      border-radius: 999px;
+      border-radius: var(--radius-control);
     }
     .album-art {
       position: relative;

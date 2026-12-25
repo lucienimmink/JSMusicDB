@@ -34,15 +34,18 @@ export default css`
     background: none;
     color: inherit;
     font: inherit;
-    font-weight: 700;
+    font-weight: var(--strong-weight);
     cursor: pointer;
     transition: var(--colour-transition);
     &:hover {
       background-color: var(--hover-bg);
     }
-    &:active,
-    &[aria-selected='true'] {
+    &:active {
       background-color: var(--active-bg);
+    }
+    &[aria-selected='true'] {
+      background-color: var(--tab-selected-bg);
+      color: var(--tab-selected-color);
     }
     &:focus-visible {
       outline: 2px solid var(--focus-ring);
@@ -125,6 +128,7 @@ export default css`
       padding: 0.25rem 0.375rem calc(0.25rem + env(safe-area-inset-bottom, 0px));
       border-top: 1px solid var(--border-colour);
       background: var(--headerbar-bg);
+      color: var(--headerbar-color);
     }
     [role='tab'] {
       flex: 1 1 0;
@@ -185,7 +189,7 @@ export default css`
   .group-title {
     margin: 0;
     font-size: 0.9375rem;
-    font-weight: 700;
+    font-weight: var(--strong-weight);
   }
   .group-description {
     margin: 0;

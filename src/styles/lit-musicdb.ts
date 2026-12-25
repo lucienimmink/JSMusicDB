@@ -211,7 +211,7 @@ export default css`
     p {
       margin: 0;
       font-size: 1.5rem;
-      font-weight: 800;
+      font-weight: var(--title-weight);
     }
   }
   @keyframes drop-backdrop-in {
@@ -243,7 +243,7 @@ export default css`
     .loading-title {
       margin: 0;
       font-size: 1.75rem;
-      font-weight: 800;
+      font-weight: var(--title-weight);
     }
     transition:
       opacity 0.2s ease-out,

@@ -114,7 +114,7 @@ export class JumpList extends LitElement {
       color: inherit;
       font: inherit;
       font-size: 1.25rem;
-      font-weight: 700;
+      font-weight: var(--strong-weight);
       font-variant-numeric: tabular-nums;
       cursor: pointer;
       /* no double-tap zoom delay or grey tap flash on touch screens */

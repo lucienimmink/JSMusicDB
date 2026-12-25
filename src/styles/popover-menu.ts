@@ -22,7 +22,7 @@ export default css`
     min-width: 12rem;
     padding: 6px;
     border: 0;
-    border-radius: var(--radius-medium);
+    border-radius: var(--radius-popover);
     background: var(--background3);
     color: var(--text-color);
     box-shadow: var(--dialog-shadow);
@@ -112,7 +112,7 @@ export default css`
   .section-label {
     padding: 6px 12px 3px;
     font-size: 0.875rem;
-    font-weight: 700;
+    font-weight: var(--strong-weight);
     opacity: var(--dim-opacity);
   }
   [role='separator'] {

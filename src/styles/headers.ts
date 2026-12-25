@@ -24,7 +24,7 @@ export default css`
     z-index: 1;
     top: 49px;
     font-size: 1.25rem;
-    font-weight: 700;
+    font-weight: var(--strong-weight);
     /* bottom corners rounded like the cards of tracks below it */
     border-end-start-radius: var(--radius-large);
     border-end-end-radius: var(--radius-large);

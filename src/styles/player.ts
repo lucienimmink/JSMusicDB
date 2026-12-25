@@ -120,7 +120,7 @@ export default css`
   }
   /* smaller on phones, so more of a long name fits */
   h4 {
-    font-weight: 700;
+    font-weight: var(--strong-weight);
     font-size: 1.0625rem;
     line-height: 1.25;
     @media (min-width: 576px) {

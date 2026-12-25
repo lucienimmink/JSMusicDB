@@ -16,9 +16,10 @@ export default css`
       border: 0;
       border-radius: 0;
       background: var(--button-bg);
+      box-shadow: inset 0 0 0 1px var(--button-border);
       color: inherit;
       font: inherit;
-      font-weight: 700;
+      font-weight: var(--strong-weight);
       text-align: center;
       text-decoration: none;
       white-space: nowrap;

@@ -120,7 +120,7 @@ export class BrowsePlaylist extends LitElement {
         h2 {
           margin: 0;
           font-size: 1.5rem;
-          font-weight: 800;
+          font-weight: var(--title-weight);
         }
         p {
           margin: 0;
@@ -169,7 +169,7 @@ export class BrowsePlaylist extends LitElement {
         margin: 0;
         padding-inline: 0.125rem;
         font-size: 1rem;
-        font-weight: 700;
+        font-weight: var(--strong-weight);
       }
       .empty {
         display: grid;

@@ -66,7 +66,7 @@ export default css`
       }
       app-link[current='page'] .row {
         background-color: var(--button-bg);
-        font-weight: 700;
+        font-weight: var(--strong-weight);
       }
     }
   }
