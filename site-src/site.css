@@ -1443,6 +1443,18 @@ footer {
 .steps + .spotlight-how {
   margin-top: 2rem;
 }
+/* a skin's look, over the full width at the top of its card */
+.skin-shot {
+  margin: -1.5rem -1.5rem 0.5rem;
+  border-radius: var(--radius-large) var(--radius-large) 0 0;
+  border-bottom: 1px solid var(--border-colour);
+  overflow: hidden;
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+}
 /* a plugin's download, at the bottom of its card and at least 24px high */
 .download {
   justify-self: start;

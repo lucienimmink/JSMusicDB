@@ -10,6 +10,9 @@
 //   WebP. The build offers it to browsers that can show it. Needs ffmpeg.
 // - smaller copies of the hero screenshots, so phones and the small phone
 //   mock-up don't download the full-size ones.
+// - skin-*.webp: the top of an album page with each skin, for its card on the
+//   plugins page. From the screenshots of the jsmusicdb-plugins repository next
+//   to this one; without it, they stay as they are.
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import {
@@ -85,6 +88,27 @@ const RESIZE = [
   ['screenshot-album-light-xs.webp', 325],
   ['screenshot-album-dark-xs.webp', 325],
 ];
+
+// For the cards of the skins: what to cut out of a screenshot of the plugins
+// repository. An album on a phone, down to the end of its header; System has no
+// look of its own, so it shows where to choose it.
+const PLUGINS = resolve('../jsmusicdb-plugins/docs/screenshots');
+const SKIN_WIDTH = 824;
+const SKIN_HEIGHT = 480;
+const SKINS = [
+  'material-you',
+  'fluent',
+  'aqua',
+  'adwaita',
+  'breeze',
+  'yaru',
+  'mint-y',
+  'greybird',
+  'menta',
+  'elementary',
+  'cosmic',
+].map(id => [id, '-xs', { x: 0, y: 0, width: SKIN_WIDTH }]);
+SKINS.push(['system', '', { x: 616, y: 150, width: 688 }]);
 
 const run = promisify(execFile);
 try {
@@ -171,6 +195,38 @@ try {
     const path = join(OUTPUT, name.replace(/\.webp$/, `-${width}.webp`));
     await writeFile(path, Buffer.from(dataUrl.split(',')[1], 'base64'));
     console.log(`Saved ${path}`);
+  }
+
+  for (const theme of existsSync(PLUGINS) ? ['light', 'dark'] : []) {
+    for (const [id, size, cut] of SKINS) {
+      const source = await readFile(
+        join(PLUGINS, `${id}-${theme}${size}.webp`),
+        'base64',
+      );
+      const dataUrl = await page.evaluate(
+        async (source, { x, y, width }, toWidth, toHeight) => {
+          const image = new Image();
+          image.src = `data:image/webp;base64,${source}`;
+          await image.decode();
+          const canvas = document.createElement('canvas');
+          canvas.width = toWidth;
+          canvas.height = toHeight;
+          const context = canvas.getContext('2d');
+          context.imageSmoothingQuality = 'high';
+          const height = (width * toHeight) / toWidth;
+          // prettier-ignore
+          context.drawImage(image, x, y, width, height, 0, 0, toWidth, toHeight);
+          return canvas.toDataURL('image/webp', 0.9);
+        },
+        source,
+        cut,
+        SKIN_WIDTH,
+        SKIN_HEIGHT,
+      );
+      const path = join(OUTPUT, `skin-${id}-${theme}.webp`);
+      await writeFile(path, Buffer.from(dataUrl.split(',')[1], 'base64'));
+      console.log(`Saved ${path}`);
+    }
   }
 } finally {
   await browser.close();
