@@ -9,9 +9,6 @@ export default css`
     transition: opacity 0.2s ease-in-out;
     background: var(--background-album-art);
   }
-  img {
-    object-position: var(--art-position, center);
-  }
   ::selection {
     background-color: var(--primary);
   }

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.5.10] - 2026-12-25
+
 ### Added
 
 - The website has guides to
@@ -14,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   [plugins](https://www.jsmusicdb.com/plugins/),
   [Play on](https://www.jsmusicdb.com/play-on/) and
   [scrobbling](https://www.jsmusicdb.com/scrobbling/).
+
+### Changed
+
+- The album art behind Now playing is centred, also from top to bottom.
 
 ### Fixed
 
@@ -1894,7 +1900,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.9...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.10...HEAD
+[5.5.10]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.9...v5.5.10
 [5.5.9]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.8...v5.5.9
 [5.5.8]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.7...v5.5.8
 [5.5.7]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.6...v5.5.7

@@ -42,8 +42,7 @@ export default css`
     overflow: hidden;
   }
   /* the art covers the whole page, in its middle, as seen through frosted
-     glass; where it is taller than the page, more of its top shows than of its
-     bottom. The blur is on the art and not a backdrop-filter on .stage, which
+     glass. The blur is on the art and not a backdrop-filter on .stage, which
      would keep the glass panels in there from seeing the art. */
   .backdrop {
     position: absolute;
@@ -51,7 +50,6 @@ export default css`
     inset: -45px;
     filter: var(--panel-info-filter);
     album-art {
-      --art-position: 50% 25%;
       display: block;
       width: 100%;
       height: 100%;
