@@ -674,7 +674,7 @@ section {
    its own, so on a narrow screen it goes below the window */
 /* the phone on the left: the playlist is on the right of the window */
 @media (min-width: 641px) {
-  #new .phone {
+  #new-in-5-5 .phone {
     inset-inline: 2% auto;
   }
 }
