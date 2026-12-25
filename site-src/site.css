@@ -1359,3 +1359,29 @@ footer {
     min-height: 1.5rem;
   }
 }
+
+/* ---------------------------------------------------------------
+   Guides: a page of their own, with a smaller heading
+   --------------------------------------------------------------- */
+.guide-hero {
+  padding-bottom: clamp(1rem, 3vw, 2rem);
+  h1 {
+    font-size: clamp(2.25rem, 5vw, 3.25rem);
+  }
+}
+.features + .spotlight-how,
+.steps + .spotlight-how {
+  margin-top: 2rem;
+}
+/* a plugin's download, at the bottom of its card and at least 24px high */
+.download {
+  justify-self: start;
+  align-self: end;
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+  font-weight: 700;
+}
+.feature:has(.download) {
+  grid-template-rows: auto auto 1fr auto;
+}

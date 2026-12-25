@@ -409,7 +409,7 @@
             </article>
           </div>
 
-          <p class="spotlight-how dim-label"><svg class="icon" aria-hidden="true"><use href="#i-server" /></svg><span><strong>It needs an up-to-date node&#8209;mp3stream,</strong> and the devices on the same network as your server. The devices fetch the music from your server, so its port must be open to them; in Docker, run it with host networking. The <a href="https://github.com/lucienimmink/node-mp3stream#remote-playback">node&#8209;mp3stream README</a> explains it. The equalizer and balance work on this device only, and a device plays only the formats it knows.</span></p>
+          <p class="spotlight-how dim-label"><svg class="icon" aria-hidden="true"><use href="#i-server" /></svg><span><strong>It needs an up-to-date node&#8209;mp3stream,</strong> and the devices on the same network as your server. The devices fetch the music from your server, so its port must be open to them; in Docker, run it with host networking. The <a href="play-on/">guide to Play on</a> explains it. The equalizer and balance work on this device only, and a device plays only the formats it knows.</span></p>
         </div>
       </section>
 
@@ -798,7 +798,7 @@
             </article>
             <article class="feature card">
               <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-scrobble" /></svg></span>
-              <h3>Scrobbling built in</h3>
+              <h3><a href="scrobbling/">Scrobbling built in</a></h3>
               <p>Link Last.fm and ListenBrainz. Your home page shows what you recently listened to, from other devices too. The <a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/history">Listening history</a> plugin looks back over a week, a month, a year or all time.</p>
             </article>
             <article class="feature card">
@@ -891,8 +891,8 @@
           <p class="spotlight-how dim-label"><svg class="icon" aria-hidden="true"><use href="#i-settings" /></svg><span>The owner of the server adds a plugin in <strong>Preferences › Plugins</strong> and turns it on; after that, anyone can turn it off on their own device. A plugin can do anything the app can, so only add ones you trust. It needs an up-to-date node&#8209;mp3stream.</span></p>
 
           <div class="button-row">
-            <a class="btn" href="https://github.com/lucienimmink/jsmusicdb-plugins">
-              <svg class="icon" aria-hidden="true"><use href="#i-folder" /></svg>Get the plugins
+            <a class="btn" href="plugins/">
+              <svg class="icon" aria-hidden="true"><use href="#i-folder" /></svg>All plugins, and how to add one
             </a>
             <a class="btn" href="https://github.com/lucienimmink/JSMusicDB/blob/main/docs/PLUGINS.md">
               <svg class="icon" aria-hidden="true"><use href="#i-code" /></svg>Write your own
@@ -1190,7 +1190,7 @@
               <p>
                 JSMusicDB plays music from
                 <a href="https://github.com/lucienimmink/node-mp3stream">node-mp3stream</a>, a small Node.js streamer you run
-                on your own PC or NAS. Install it as described in its README, point it at your music folder and choose a
+                on your own PC or NAS. The <a href="install/">install guide</a> has every step, with Docker or Node.js: point it at your music folder and choose a
                 username and password. The server scans your collection; you'll see the progress live in the app.
               </p>
             </li>
@@ -1372,8 +1372,10 @@ VITE_FANART_APIKEY=<span class="comment">your-key</span></code></pre>
         <span class="dim-label">JSMusicDB · open source under the MIT license</span>
         <nav aria-label="Footer">
           <a href="#features">Features</a>
-          <a href="#plugins">Plugins</a>
-          <a href="#get-started">Get started</a>
+          <a href="install/">Install a server</a>
+          <a href="plugins/">Plugins</a>
+          <a href="play-on/">Play on</a>
+          <a href="scrobbling/">Scrobbling</a>
           <a href="https://github.com/lucienimmink/JSMusicDB">GitHub</a>
         </nav>
       </div>

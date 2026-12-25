@@ -1,24 +1,24 @@
 import { basename } from 'node:path';
 
 /** The AVIF copies `pnpm site:images` made of the WebP files in a srcset. */
-const avif = srcset =>
+const avif = (srcset, images) =>
   srcset.replace(
     /[^\s,"]+\.webp/g,
-    path => `./images/${basename(path, '.webp')}.avif`,
+    path => `${images}${basename(path, '.webp')}.avif`,
   );
 
 const attribute = (tag, name) =>
   tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1];
 
 /** An AVIF <source> for an <img> or <source> with WebP. */
-const source = tag => {
+const source = (tag, images) => {
   const media = attribute(tag, 'media');
   const sizes = attribute(tag, 'sizes');
   const srcset = attribute(tag, 'srcset') ?? attribute(tag, 'src');
   return (
     '<source type="image/avif"' +
     (media ? ` media="${media}"` : '') +
-    ` srcset="${avif(srcset)}"` +
+    ` srcset="${avif(srcset, images)}"` +
     (sizes ? ` sizes="${sizes}"` : '') +
     ' />'
   );
@@ -26,9 +26,10 @@ const source = tag => {
 
 /**
  * Offers every WebP screenshot in the page as AVIF first, so site-src/index.html
- * only has to name the WebP. Browsers without AVIF take the WebP.
+ * only has to name the WebP. Browsers without AVIF take the WebP. `images` is
+ * where the copies are, as seen from the page.
  */
-export const avifSources = html =>
+export const avifSources = (html, images = './images/') =>
   html
     // an image on its own gets a <picture>, which takes over its class
     .replace(
@@ -43,10 +44,10 @@ export const avifSources = html =>
     .replace(/<picture\b[\s\S]*?<\/picture>/g, picture =>
       picture.replace(
         /<(?:source|img)\b[^>]*\.webp[^>]*>/g,
-        tag => source(tag) + tag,
+        tag => source(tag, images) + tag,
       ),
     )
     // a preload with a type is skipped by browsers that can't show it
     .replace(/<link\b[^>]*\.webp[^>]*>/g, tag =>
-      avif(tag).replace('as="image"', 'as="image" type="image/avif"'),
+      avif(tag, images).replace('as="image"', 'as="image" type="image/avif"'),
     );

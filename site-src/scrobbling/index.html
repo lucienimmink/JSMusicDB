@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Scrobble your own music to Last.fm and ListenBrainz · JSMusicDB</title>
+    <meta name="description" content="A self-hosted music player that scrobbles to Last.fm, ListenBrainz or both, from your phone, desktop, TV and speakers. With playlists made from what you play." />
+    <!-- the name in the breadcrumb search engines show -->
+    <meta name="page-name" content="Scrobbling" />
+    <!-- shared:head -->
+    <link rel="stylesheet" href="../site.css" />
+  </head>
+  <body>
+    <!-- shared:top -->
+
+    <main id="top">
+      <section class="hero guide-hero">
+        <div class="container">
+          <div class="hero-copy">
+            <span class="eyebrow">Scrobbling</span>
+            <h1>Every play counts, on<br /><span class="accent-text">Last.fm and ListenBrainz</span></h1>
+            <p class="lead dim-label">JSMusicDB reports what you play from your own collection to Last.fm, ListenBrainz or both, whether it plays on your phone, your desktop or your TV. Both are optional.</p>
+            <div class="button-row">
+              <a class="btn suggested large" href="#link">Link an account</a>
+              <a class="btn large" href="#which">Which one?</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="get">
+        <div class="container">
+          <div class="section-head">
+            <span class="eyebrow">What you get</span>
+            <h2>More than a list of plays</h2>
+            <p class="dim-label">What you listened to comes back in the app.</p>
+          </div>
+
+          <div class="hero-shots plugin-shots">
+            <div class="window">
+              <img class="light-only" src="../../public/assets/screenshot-home-light.webp" srcset="../images/screenshot-home-light-960.webp 960w, ../../public/assets/screenshot-home-light.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="The home page with recently listened tracks and recently added albums, in light mode" />
+              <img class="dark-only" src="../../public/assets/screenshot-home-dark.webp" srcset="../images/screenshot-home-dark-960.webp 960w, ../../public/assets/screenshot-home-dark.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="The home page with recently listened tracks and recently added albums, in dark mode" />
+            </div>
+            <div class="phone">
+              <img class="light-only" src="../../public/assets/screenshot-login-listenbrainz-light-xs.webp" width="824" height="1830" loading="lazy" decoding="async" alt="The ListenBrainz screen on a phone, with a user token field and a Skip button, filled in with an example token, in light mode" />
+              <img class="dark-only" src="../../public/assets/screenshot-login-listenbrainz-dark-xs.webp" width="824" height="1830" loading="lazy" decoding="async" alt="The ListenBrainz screen on a phone, with a user token field and a Skip button, filled in with an example token, in dark mode" />
+            </div>
+          </div>
+          <div class="features">
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-scrobble" /></svg></span>
+              <h3>Recently listened</h3>
+              <p>On the home page, with what you played in other apps too.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-list" /></svg></span>
+              <h3>Playlists from your taste</h3>
+              <p>Your loved and most played tracks from Last.fm, artist radio, and your Weekly Jams from ListenBrainz, all played from your own files.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-chart" /></svg></span>
+              <h3>Listening history</h3>
+              <p>Top artists, albums and tracks, a timeline and a listening clock, with a <a href="../plugins/">plugin</a>.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-cast" /></svg></span>
+              <h3>From every device</h3>
+              <p>What a TV or speaker played while your phone slept is scrobbled afterwards, at the time it played.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-tag" /></svg></span>
+              <h3>The right release</h3>
+              <p>ListenBrainz also gets the MusicBrainz IDs your collection has, so a listen links to the right album and artist.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+      <section id="link" class="alt">
+        <div class="container">
+          <div class="section-head">
+            <span class="eyebrow">How to</span>
+            <h2>Link your accounts</h2>
+            <p class="dim-label">JSMusicDB offers both when you sign in for the first time. If you skipped them, you find them in Preferences › Accounts.</p>
+          </div>
+
+          <ol class="steps">
+            <li class="step card">
+              <h3>Last.fm</h3>
+              <p>Sign in with your Last.fm username and password.</p>
+            </li>
+            <li class="step card">
+              <h3>ListenBrainz</h3>
+              <p>Copy your user token from your <a href="https://listenbrainz.org/settings/">ListenBrainz settings</a>, and paste it in the app. It stays on your device and is only sent to ListenBrainz.</p>
+            </li>
+            <li class="step card">
+              <h3>Play something</h3>
+              <p>The track shows as playing now. It is scrobbled after half its length or four minutes, whichever comes first. Tracks of 30 seconds or shorter are not scrobbled, as Last.fm asks.</p>
+            </li>
+          </ol>
+        </div>
+      </section>
+      <section id="which">
+        <div class="container">
+          <div class="section-head">
+            <span class="eyebrow">Compared</span>
+            <h2>Last.fm, ListenBrainz or both?</h2>
+            <p class="dim-label">They work side by side, and neither gets in the way of the other.</p>
+          </div>
+
+          <div class="compare">
+            <div>
+              <h3>Last.fm</h3>
+              <ul class="boxed-list card">
+                <li class="row"><span class="title">Scrobbles and playing now</span></li>
+                <li class="row"><span class="title">Loved and most played tracks as playlists</span></li>
+                <li class="row"><span class="title">Radio from your favourite artists</span></li>
+                <li class="row"><span class="title">Similar artists</span></li>
+              </ul>
+            </div>
+            <div>
+              <h3>ListenBrainz</h3>
+              <ul class="boxed-list card">
+                <li class="row"><span class="title">Scrobbles and playing now</span></li>
+                <li class="row"><span class="title">Loved tracks as loved recordings</span></li>
+                <li class="row"><span class="title">Weekly Jams as a playlist</span></li>
+                <li class="row"><span class="title">Free and open, by the MetaBrainz Foundation</span></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="faq" class="alt">
+        <div class="container">
+          <div class="section-head">
+            <span class="eyebrow">Questions</span>
+            <h2>Good to know</h2>
+            <p class="dim-label">About what is sent, and when.</p>
+          </div>
+
+          <div class="faq boxed-list card">
+            <details class="expander">
+              <summary class="row"><span class="title">Can I listen without a connection to them?</span><svg class="icon suffix" aria-hidden="true"><use href="#i-chevron" /></svg></summary>
+              <p class="answer">With the <a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/manual-scrobbling">Manual scrobbling</a> plugin, your scrobbles wait on the device until you send them. You can also check them first.</p>
+            </details>
+            <details class="expander">
+              <summary class="row"><span class="title">Does it count twice when I play on another device?</span><svg class="icon suffix" aria-hidden="true"><use href="#i-chevron" /></svg></summary>
+              <p class="answer">No. Only the device you control it from scrobbles, not the one that plays.</p>
+            </details>
+            <details class="expander">
+              <summary class="row"><span class="title">Can I send scrobbles somewhere else?</span><svg class="icon suffix" aria-hidden="true"><use href="#i-chevron" /></svg></summary>
+              <p class="answer">Yes. The <a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/webhook-scrobbler">Webhook scrobbler</a> plugin sends each one to a web address of your own as JSON.</p>
+            </details>
+            <details class="expander">
+              <summary class="row"><span class="title">What if I link neither?</span><svg class="icon suffix" aria-hidden="true"><use href="#i-chevron" /></svg></summary>
+              <p class="answer">Then nothing about what you play goes to them. Everything else in JSMusicDB works, except what is made from those accounts.</p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="container status-page">
+          <h2>Start your listening history</h2>
+          <p class="dim-label">Set up your own music server and link your accounts when you sign in.</p>
+          <div class="button-row">
+            <a class="btn suggested large" href="../install/">Install the server</a>
+            <a class="btn large" href="https://www.jsmusicdb.com/app/">Open JSMusicDB</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- shared:footer -->
+  </body>
+</html>

@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Install a music server on your NAS or PC · JSMusicDB</title>
+    <meta name="description" content="Set up your own music streaming server on a NAS or PC with Docker or Node.js: point it at your music, add an account, put it behind HTTPS and press play." />
+    <!-- the name in the breadcrumb search engines show -->
+    <meta name="page-name" content="Install" />
+    <!-- shared:head -->
+    <link rel="stylesheet" href="../site.css" />
+  </head>
+  <body>
+    <!-- shared:top -->
+
+    <main id="top">
+      <section class="hero guide-hero">
+        <div class="container">
+          <div class="hero-copy">
+            <span class="eyebrow">Guide</span>
+            <h1>Install your own<br /><span class="accent-text">music server</span></h1>
+            <p class="lead dim-label">JSMusicDB plays music from node-mp3stream, a small free server on your own NAS or PC. With Docker it is one command. The player itself needs no installing: it's a web app.</p>
+            <div class="button-row">
+              <a class="btn suggested large" href="#docker">Install with Docker</a>
+              <a class="btn large" href="#node">Install with Node.js</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="docker">
+        <div class="container">
+          <div class="section-head">
+            <span class="eyebrow">Recommended</span>
+            <h2>With Docker</h2>
+            <p class="dim-label">For a NAS or PC with an Intel or AMD processor. Everything the server needs, the library scanner included, is in the image.</p>
+          </div>
+
+          <ol class="steps">
+            <li class="step card">
+              <h3>Start the server</h3>
+              <p>Replace <code>/path/to/your/music</code> with the folder your music is in:</p>
+              <pre><code><span class="prompt">$ </span>docker run -d --name node-mp3stream \
+    --restart unless-stopped --network host \
+    -e MUSICPATH=/mnt/music -e MUSICDB=./public/data/ \
+    -v /path/to/your/music:/mnt/music \
+    -v jsmusicdb-data:/app/public/data \
+    jsmusicdb/node-mp3stream:latest</code></pre>
+              <p>The server listens on port 16882. Your collection's details and your accounts are kept in the <code>jsmusicdb-data</code> volume, so they survive an update.</p>
+              <div class="note"><svg class="icon" aria-hidden="true"><use href="#i-info" /></svg><span>Host networking lets the server find TVs and speakers on your network, for <a href="../play-on/">Play on</a>. If you don't need that, or use Docker Desktop, put <code>-p 16882:16882</code> in place of <code>--network host</code>.</span></div>
+            </li>
+            <li class="step card">
+              <h3>Add your account</h3>
+              <p>Choose a name; the command asks for a password, and whether the account may install plugins and upload music:</p>
+              <pre><code><span class="prompt">$ </span>docker exec -it node-mp3stream pnpm users add <span class="comment">your-name</span></code></pre>
+              <p>Everyone in the house can have an account of their own.</p>
+            </li>
+            <li class="step card">
+              <h3>Go on to HTTPS</h3>
+              <p>The server runs now. <a href="#https">Give it an HTTPS address</a>, so the app may connect to it.</p>
+            </li>
+          </ol>
+          <p class="spotlight-how dim-label"><svg class="icon" aria-hidden="true"><use href="#i-server" /></svg><span><strong>A NAS with an ARM processor?</strong> The image on Docker Hub is for Intel and AMD (amd64). Build your own from the <a href="https://github.com/lucienimmink/node-mp3stream#docker">source</a> with <code>docker build -t jsmusicdb/node-mp3stream:latest .</code>, and use the same commands.</span></p>
+        </div>
+      </section>
+      <section id="node" class="alt">
+        <div class="container">
+          <div class="section-head">
+            <span class="eyebrow">Without Docker</span>
+            <h2>With Node.js</h2>
+            <p class="dim-label">On any computer that runs Node.js. The scanner that reads your music also needs Python 3.</p>
+          </div>
+
+          <ol class="steps">
+            <li class="step card">
+              <h3>Have these ready</h3>
+              <ul>
+                <li><a href="https://nodejs.org/">Node.js 26</a> and <a href="https://pnpm.io/">pnpm</a></li>
+                <li><a href="https://www.python.org/">Python 3</a> with the mutagen package: <code>python -m pip install mutagen</code></li>
+                <li><a href="https://git-scm.com/">Git</a></li>
+              </ul>
+            </li>
+            <li class="step card">
+              <h3>Get the server</h3>
+              <pre><code><span class="prompt">$ </span>git clone https://github.com/lucienimmink/node-mp3stream.git
+<span class="prompt">$ </span>cd node-mp3stream
+<span class="prompt">$ </span>pnpm install --frozen-lockfile</code></pre>
+            </li>
+            <li class="step card">
+              <h3>Point it at your music</h3>
+              <p>Create a file named <code>.env</code> in that folder:</p>
+              <pre><code>MUSICPATH=<span class="comment">/path/to/your/music</span>
+MUSICDB=./public/data</code></pre>
+            </li>
+            <li class="step card">
+              <h3>Add your account and start</h3>
+              <pre><code><span class="prompt">$ </span>pnpm users add <span class="comment">your-name</span>
+<span class="prompt">$ </span>pnpm start</code></pre>
+              <p>The server listens on port 16882.</p>
+            </li>
+          </ol>
+        </div>
+      </section>
+      <section id="https">
+        <div class="container">
+          <div class="section-head">
+            <span class="eyebrow">For both</span>
+            <h2>Give it an HTTPS address</h2>
+            <p class="dim-label">The app is served over HTTPS, and a browser only lets it connect to a server that has HTTPS too. node-mp3stream speaks plain HTTP, so a reverse proxy goes in front of it.</p>
+          </div>
+
+          <ol class="steps">
+            <li class="step card">
+              <h3>Pick a proxy</h3>
+              <p>With <a href="https://caddyserver.com/">Caddy</a>, which arranges the certificate by itself, this is the whole <code>Caddyfile</code>:</p>
+              <pre><code>music.example.org {
+    reverse_proxy localhost:16882
+}</code></pre>
+              <p>nginx, Traefik and the reverse proxy in Synology DSM work as well.</p>
+            </li>
+            <li class="step card">
+              <h3>Check two things</h3>
+              <ul>
+                <li>The proxy passes on the <code>Host</code> and <code>X-Forwarded-Proto</code> headers. Without them, the browser blocks the music as mixed content. Caddy does this by default.</li>
+                <li>Long timeouts for <code>/stream</code>, which tells the app about scans and playback, and for uploads.</li>
+              </ul>
+            </li>
+            <li class="step card">
+              <h3>Sign in</h3>
+              <p>Open JSMusicDB, and enter your name, your password and your server's address, such as <code>https://music.example.org</code>.</p>
+              <p class="actions"><a class="btn suggested" href="https://www.jsmusicdb.com/app/">Open JSMusicDB</a></p>
+            </li>
+            <li class="step card">
+              <h3>Read your collection</h3>
+              <p>Choose <em>Rescan Collection</em> in the main menu. You can play music as soon as the files are read. After that, the server looks up missing MusicBrainz IDs, which can take up to about 50 minutes for a large library.</p>
+            </li>
+          </ol>
+        </div>
+      </section>
+      <section id="faq" class="alt">
+        <div class="container">
+          <div class="section-head">
+            <span class="eyebrow">Questions</span>
+            <h2>Good to know</h2>
+            <p class="dim-label">What people run into first.</p>
+          </div>
+
+          <div class="faq boxed-list card">
+            <details class="expander">
+              <summary class="row"><span class="title">Which files does it play?</span><svg class="icon suffix" aria-hidden="true"><use href="#i-chevron" /></svg></summary>
+              <p class="answer">MP3, FLAC, M4A and Ogg Vorbis, among others, and albums in one file with a cue sheet. There is no transcoding: you hear the file as it is, in any browser that knows the format.</p>
+            </details>
+            <details class="expander">
+              <summary class="row"><span class="title">Does it change my music files?</span><svg class="icon suffix" aria-hidden="true"><use href="#i-chevron" /></svg></summary>
+              <p class="answer">Scanning only reads them. Files change only when an account that may upload adds or replaces music, or saves ReplayGain, in the app. A replaced file is kept for 30 days.</p>
+            </details>
+            <details class="expander">
+              <summary class="row"><span class="title">How do I add new albums?</span><svg class="icon suffix" aria-hidden="true"><use href="#i-chevron" /></svg></summary>
+              <p class="answer">Put them in your music folder and choose <em>Rescan Collection</em>: only folders that changed are read again. Or drop them on the app, with an account that may upload.</p>
+            </details>
+            <details class="expander">
+              <summary class="row"><span class="title">How do I update?</span><svg class="icon suffix" aria-hidden="true"><use href="#i-chevron" /></svg></summary>
+              <p class="answer">Fetch the new image with <code>docker pull jsmusicdb/node-mp3stream:latest</code>, remove the container with <code>docker rm -f node-mp3stream</code> and run the first command again. Your data is in the volume. Without Docker: <code>git pull</code>, <code>pnpm install --frozen-lockfile</code> and restart.</p>
+            </details>
+            <details class="expander">
+              <summary class="row"><span class="title">Can I use it away from home?</span><svg class="icon suffix" aria-hidden="true"><use href="#i-chevron" /></svg></summary>
+              <p class="answer">Yes, when the HTTPS address can be reached from the internet, or over a VPN to your home.</p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="container status-page">
+          <h2>Your server runs. What now?</h2>
+          <p class="dim-label">Play it on your TV, or keep track of what you listen to.</p>
+          <div class="button-row">
+            <a class="btn suggested large" href="../play-on/">Play on your TV</a>
+            <a class="btn large" href="../scrobbling/">Set up scrobbling</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- shared:footer -->
+  </body>
+</html>

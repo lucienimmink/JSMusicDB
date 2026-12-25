@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Play your own music on Chromecast and DLNA · JSMusicDB</title>
+    <meta name="description" content="Stream your own MP3 and FLAC collection to a Chromecast, Google TV, Cast speaker or DLNA receiver, with your phone as the remote. Free and self-hosted." />
+    <!-- the name in the breadcrumb search engines show -->
+    <meta name="page-name" content="Play on" />
+    <!-- shared:head -->
+    <link rel="stylesheet" href="../site.css" />
+  </head>
+  <body>
+    <!-- shared:top -->
+
+    <main id="top">
+      <section class="hero guide-hero">
+        <div class="container">
+          <div class="hero-copy">
+            <span class="eyebrow">Play on</span>
+            <h1>Your music<br /><span class="accent-text">on your TV and speakers</span></h1>
+            <p class="lead dim-label">Send your own collection to a Chromecast, a TV, a receiver or a speaker. Your server streams to the device itself, so your phone is only the remote: lock it, and the music plays on.</p>
+            <div class="button-row">
+              <a class="btn suggested large" href="#how">How it works</a>
+              <a class="btn large" href="#formats">Formats</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="devices">
+        <div class="container">
+          <div class="section-head">
+            <span class="eyebrow">Where it plays</span>
+            <h2>Cast, DLNA and your own devices</h2>
+            <p class="dim-label">Your server looks for devices on your network by itself. There is nothing to install on them.</p>
+          </div>
+
+          <div class="hero-shots plugin-shots">
+            <div class="window">
+              <img src="../../public/assets/screenshot-cast-receiver.webp" srcset="../images/screenshot-cast-receiver-960.webp 960w, ../../public/assets/screenshot-cast-receiver.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="JSMusicDB on a Cast TV: the album art, the track, artist and album, how far it is, and the next track" />
+            </div>
+            <div class="phone">
+              <img class="light-only" src="../../public/assets/screenshot-play-on-light-xs.webp" width="824" height="1830" loading="lazy" decoding="async" alt="The Play on menu on a phone, with this device, a Cast TV, two DLNA devices and the JSMusicDB app on a phone and a computer, in light mode" />
+              <img class="dark-only" src="../../public/assets/screenshot-play-on-dark-xs.webp" width="824" height="1830" loading="lazy" decoding="async" alt="The Play on menu on a phone, with this device, a Cast TV, two DLNA devices and the JSMusicDB app on a phone and a computer, in dark mode" />
+            </div>
+          </div>
+          <div class="features">
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-cast" /></svg></span>
+              <h3>Google Cast</h3>
+              <p>Chromecast, Google TV, Android TV and Cast speakers. A TV shows the album art with the track.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-speaker" /></svg></span>
+              <h3>DLNA</h3>
+              <p>The many TVs, receivers and network speakers that are DLNA renderers.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-devices" /></svg></span>
+              <h3>JSMusicDB on another device</h3>
+              <p>The installed app on your other computers, tablets and phones, signed in to the same account. It plays with its own equalizer and ReplayGain.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+      <section id="how" class="alt">
+        <div class="container">
+          <div class="section-head">
+            <span class="eyebrow">How to</span>
+            <h2>Play on another device</h2>
+            <p class="dim-label">Once your server is set up, it takes two taps.</p>
+          </div>
+
+          <ol class="steps">
+            <li class="step card">
+              <h3>Let your server see the devices</h3>
+              <p>They have to be on the same network. In Docker, run the server with <code>--network host</code>, as in the <a href="../install/">install guide</a>: looking for devices doesn't cross Docker's own network.</p>
+            </li>
+            <li class="step card">
+              <h3>Open its port</h3>
+              <p>Devices fetch the music from your server's port 16882, not through your reverse proxy. With the ufw firewall, for a network of 192.168.1.x:</p>
+              <pre><code><span class="prompt">$ </span>sudo ufw allow from 192.168.1.0/24 to any port 16882 proto tcp
+<span class="prompt">$ </span>sudo ufw allow proto udp from 192.168.1.0/24 port 1900</code></pre>
+              <p>The second line lets DLNA devices answer. On a Synology NAS with its firewall on, allow TCP port 16882 for your network in Control Panel › Security › Firewall.</p>
+            </li>
+            <li class="step card">
+              <h3>Pick a device</h3>
+              <p>Choose <em>Play on</em> in the player bar or on Now playing. The track carries on there from the same moment. Pick <em>This device</em> to bring it back.</p>
+            </li>
+          </ol>
+        </div>
+      </section>
+      <section id="formats">
+        <div class="container">
+          <div class="section-head">
+            <span class="eyebrow">Formats</span>
+            <h2>What a device can play</h2>
+            <p class="dim-label">Files go to the device as they are, without transcoding. Your server turns down a file the device can't play before sending it.</p>
+          </div>
+
+          <div class="features">
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-cast" /></svg></span>
+              <h3>On Cast</h3>
+              <p>MP3, AAC in M4A, FLAC up to 96 kHz and 24 bits, Opus, Vorbis and WAV. ALAC does not play.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-speaker" /></svg></span>
+              <h3>On DLNA</h3>
+              <p>That differs per device: each one tells the server what it knows.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-devices" /></svg></span>
+              <h3>On another JSMusicDB</h3>
+              <p>Everything the browser on that device can play.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+      <section id="faq">
+        <div class="container">
+          <div class="section-head">
+            <span class="eyebrow">Questions</span>
+            <h2>Good to know</h2>
+            <p class="dim-label">When a device doesn't show up, or sounds different.</p>
+          </div>
+
+          <div class="faq boxed-list card">
+            <details class="expander">
+              <summary class="row"><span class="title">My device is not in the list</span><svg class="icon suffix" aria-hidden="true"><use href="#i-chevron" /></svg></summary>
+              <p class="answer">Check that it is on the same network as your server, that Docker runs with host networking, and that the firewall lets it in. The server looks again every 5 minutes.</p>
+            </details>
+            <details class="expander">
+              <summary class="row"><span class="title">The device is there, but nothing plays</span><svg class="icon suffix" aria-hidden="true"><use href="#i-chevron" /></svg></summary>
+              <p class="answer">The device may not reach your server. When the server has more than one network, set <code>RENDERER_BASE_URL</code> to its address on yours, such as <code>http://192.168.1.17:16882</code>. The <a href="https://github.com/lucienimmink/node-mp3stream#remote-playback">server's README</a> has all settings.</p>
+            </details>
+            <details class="expander">
+              <summary class="row"><span class="title">Does the equalizer work on a TV?</span><svg class="icon suffix" aria-hidden="true"><use href="#i-chevron" /></svg></summary>
+              <p class="answer">No. The equalizer and balance work only where the app itself plays: on this device, or in JSMusicDB on another one.</p>
+            </details>
+            <details class="expander">
+              <summary class="row"><span class="title">Do these plays count for Last.fm and ListenBrainz?</span><svg class="icon suffix" aria-hidden="true"><use href="#i-chevron" /></svg></summary>
+              <p class="answer">Yes. When the app wakes up, it catches up with what the device played, and <a href="../scrobbling/">scrobbles</a> it with the time each track started.</p>
+            </details>
+            <details class="expander">
+              <summary class="row"><span class="title">Why is my other computer not in the list?</span><svg class="icon suffix" aria-hidden="true"><use href="#i-chevron" /></svg></summary>
+              <p class="answer">Both devices need the installed app, not a browser tab, and the same account. The one that plays has to be open.</p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="container status-page">
+          <h2>Play it anywhere in the house</h2>
+          <p class="dim-label">All it takes is a music server of your own.</p>
+          <div class="button-row">
+            <a class="btn suggested large" href="../install/">Install the server</a>
+            <a class="btn large" href="https://www.jsmusicdb.com/app/">Open JSMusicDB</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- shared:footer -->
+  </body>
+</html>

@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Plugins: lyrics, visualizers and more · JSMusicDB</title>
+    <meta name="description" content="Add synced lyrics, VU meters, a spectrum analyser, listening statistics and artist biographies to your self-hosted music player. Free and open source plugins." />
+    <!-- the name in the breadcrumb search engines show -->
+    <meta name="page-name" content="Plugins" />
+    <!-- shared:head -->
+    <link rel="stylesheet" href="../site.css" />
+  </head>
+  <body>
+    <!-- shared:top -->
+
+    <main id="top">
+      <section class="hero guide-hero">
+        <div class="container">
+          <div class="hero-copy">
+            <span class="eyebrow">Plugins</span>
+            <h1>Lyrics, visualizers<br /><span class="accent-text">and more</span></h1>
+            <p class="lead dim-label">Plugins add pages, buttons and visualizers to JSMusicDB. One person adds a plugin to the server, and everyone who signs in there can use it. All of these are free and open source.</p>
+            <div class="button-row">
+              <a class="btn suggested large" href="#install">How to add one</a>
+              <a class="btn large" href="https://github.com/lucienimmink/jsmusicdb-plugins/releases/latest">All downloads</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="lyrics">
+        <div class="container">
+          <div class="section-head">
+            <span class="eyebrow">While you listen</span>
+            <h2>Lyrics that follow the music</h2>
+            <p class="dim-label">The words of the playing track over its album art. When they are timed, the line being sung is marked and the text scrolls along. Choose a line to go there in the track.</p>
+          </div>
+
+          <div class="hero-shots plugin-shots">
+            <div class="window">
+              <img class="light-only" src="../images/screenshot-plugin-lyrics-light.webp" srcset="../images/screenshot-plugin-lyrics-light-960.webp 960w, ../images/screenshot-plugin-lyrics-light.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="The Lyrics plugin over the blurred album art of Now playing, with the line being sung marked, in light mode" />
+              <img class="dark-only" src="../images/screenshot-plugin-lyrics-dark.webp" srcset="../images/screenshot-plugin-lyrics-dark-960.webp 960w, ../images/screenshot-plugin-lyrics-dark.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="The Lyrics plugin over the blurred album art of Now playing, with the line being sung marked, in dark mode" />
+            </div>
+            <div class="phone">
+              <img class="light-only" src="../images/screenshot-plugin-lyrics-light-xs.webp" width="824" height="1830" loading="lazy" decoding="async" alt="The Lyrics plugin on a phone: the words of a made-up song over its blurred album art, with the line being sung marked, in light mode" />
+              <img class="dark-only" src="../images/screenshot-plugin-lyrics-dark-xs.webp" width="824" height="1830" loading="lazy" decoding="async" alt="The Lyrics plugin on a phone: the words of a made-up song over its blurred album art, with the line being sung marked, in dark mode" />
+            </div>
+          </div>
+          <div class="features">
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-lyrics" /></svg></span>
+              <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/lyrics">Lyrics</a></h3>
+              <p>Timed or plain lyrics from <a href="https://lrclib.net">LRCLIB</a>, a free database its users fill. Nothing is sent while the lyrics are off.</p>
+              <a class="download" href="https://github.com/lucienimmink/jsmusicdb-plugins/releases/latest/download/lyrics.zip" aria-label="Download Lyrics">Download</a>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-chart" /></svg></span>
+              <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/history">Listening history</a></h3>
+              <p>Your top artists, albums and tracks, a timeline and a listening clock, over a week, a month, a year or all time.</p>
+              <a class="download" href="https://github.com/lucienimmink/jsmusicdb-plugins/releases/latest/download/history.zip" aria-label="Download Listening history">Download</a>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-info" /></svg></span>
+              <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/biography">Biography</a></h3>
+              <p>The story behind an artist or album, from Last.fm and Wikipedia, with facts from MusicBrainz.</p>
+              <a class="download" href="https://github.com/lucienimmink/jsmusicdb-plugins/releases/latest/download/biography.zip" aria-label="Download Biography">Download</a>
+            </article>
+          </div>
+        </div>
+      </section>
+      <section id="visualizers">
+        <div class="container">
+          <div class="section-head">
+            <span class="eyebrow">Now playing</span>
+            <h2>Visualizers</h2>
+            <p class="dim-label">They draw what you hear, on the Now playing screen of a window at least 768 pixels wide.</p>
+          </div>
+
+          <div class="hero-shots plugin-shots">
+            <div class="window">
+              <img class="light-only" src="../../public/assets/screenshot-playing-vu-classic-light.webp" srcset="../images/screenshot-playing-vu-classic-light-960.webp 960w, ../../public/assets/screenshot-playing-vu-classic-light.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="Now playing with classic analogue VU meters for the left and the right channel, in light mode" />
+              <img class="dark-only" src="../../public/assets/screenshot-playing-vu-classic-dark.webp" srcset="../images/screenshot-playing-vu-classic-dark-960.webp 960w, ../../public/assets/screenshot-playing-vu-classic-dark.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="Now playing with classic analogue VU meters for the left and the right channel, in dark mode" />
+            </div>
+          </div>
+          <div class="features">
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-speaker" /></svg></span>
+              <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/vu-meters">VU meters</a></h3>
+              <p>For the left and the right channel: modern ones in the accent colour, or classic analogue ones with a needle.</p>
+              <a class="download" href="https://github.com/lucienimmink/jsmusicdb-plugins/releases/latest/download/vu-meters.zip" aria-label="Download VU meters">Download</a>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-chart" /></svg></span>
+              <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/spectrum-analyser">Spectrum analyser</a></h3>
+              <p>Bars in the accent colour, classic LEDs, or a stereo spectrogram of the last seconds.</p>
+              <a class="download" href="https://github.com/lucienimmink/jsmusicdb-plugins/releases/latest/download/spectrum-analyser.zip" aria-label="Download Spectrum analyser">Download</a>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-wave" /></svg></span>
+              <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/oscilloscope">Oscilloscope</a></h3>
+              <p>The waveform as a glowing line with an afterglow.</p>
+              <a class="download" href="https://github.com/lucienimmink/jsmusicdb-plugins/releases/latest/download/oscilloscope.zip" aria-label="Download Oscilloscope">Download</a>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-disc" /></svg></span>
+              <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/tape-reels">Tape reels</a></h3>
+              <p>Two reels turn while the tape goes from one to the other.</p>
+              <a class="download" href="https://github.com/lucienimmink/jsmusicdb-plugins/releases/latest/download/tape-reels.zip" aria-label="Download Tape reels">Download</a>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-palette" /></svg></span>
+              <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/aurora">Aurora</a></h3>
+              <p>Calm curtains of light that sway with the bass and shimmer with the treble.</p>
+              <a class="download" href="https://github.com/lucienimmink/jsmusicdb-plugins/releases/latest/download/aurora.zip" aria-label="Download Aurora">Download</a>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-bolt" /></svg></span>
+              <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/beat-ripples">Beat ripples</a></h3>
+              <p>A ring from behind the album art with every beat of the bass.</p>
+              <a class="download" href="https://github.com/lucienimmink/jsmusicdb-plugins/releases/latest/download/beat-ripples.zip" aria-label="Download Beat ripples">Download</a>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-wave" /></svg></span>
+              <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/ridgelines">Ridgelines</a></h3>
+              <p>The last seconds of the music as a landscape of lines.</p>
+              <a class="download" href="https://github.com/lucienimmink/jsmusicdb-plugins/releases/latest/download/ridgelines.zip" aria-label="Download Ridgelines">Download</a>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-scrobble" /></svg></span>
+              <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/note-wheel">Note wheel</a></h3>
+              <p>The notes that sound, lit up in a wheel of the twelve from C to B.</p>
+              <a class="download" href="https://github.com/lucienimmink/jsmusicdb-plugins/releases/latest/download/note-wheel.zip" aria-label="Download Note wheel">Download</a>
+            </article>
+          </div>
+        </div>
+      </section>
+      <section id="collection" class="alt">
+        <div class="container">
+          <div class="section-head">
+            <span class="eyebrow">Your collection</span>
+            <h2>Find and play more of it</h2>
+            <p class="dim-label">Small helpers on the artist page, the playlists page and in the background.</p>
+          </div>
+
+          <div class="features">
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-disc" /></svg></span>
+              <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/missing-albums">Missing albums</a></h3>
+              <p>An artist's albums that are not in your collection, according to MusicBrainz, newest first.</p>
+              <a class="download" href="https://github.com/lucienimmink/jsmusicdb-plugins/releases/latest/download/missing-albums.zip" aria-label="Download Missing albums">Download</a>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-people" /></svg></span>
+              <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/similar-artists">Similar artists</a></h3>
+              <p>Artists like this one, according to Last.fm, as far as you have them.</p>
+              <a class="download" href="https://github.com/lucienimmink/jsmusicdb-plugins/releases/latest/download/similar-artists.zip" aria-label="Download Similar artists">Download</a>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-list" /></svg></span>
+              <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/paste-playlist">Paste a playlist</a></h3>
+              <p>Paste a list of tracks or open a playlist file, and get a playlist of the ones you own.</p>
+              <a class="download" href="https://github.com/lucienimmink/jsmusicdb-plugins/releases/latest/download/paste-playlist.zip" aria-label="Download Paste a playlist">Download</a>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-speaker" /></svg></span>
+              <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/loudness">Loudness</a></h3>
+              <p>More bass and treble for listening quietly, like the button on an amplifier.</p>
+              <a class="download" href="https://github.com/lucienimmink/jsmusicdb-plugins/releases/latest/download/loudness.zip" aria-label="Download Loudness">Download</a>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-scrobble" /></svg></span>
+              <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/manual-scrobbling">Manual scrobbling</a></h3>
+              <p>Keeps your scrobbles on the device until you send them.</p>
+              <a class="download" href="https://github.com/lucienimmink/jsmusicdb-plugins/releases/latest/download/manual-scrobbling.zip" aria-label="Download Manual scrobbling">Download</a>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-code" /></svg></span>
+              <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/webhook-scrobbler">Webhook scrobbler</a></h3>
+              <p>Sends every scrobble to a web address of your own as JSON.</p>
+              <a class="download" href="https://github.com/lucienimmink/jsmusicdb-plugins/releases/latest/download/webhook-scrobbler.zip" aria-label="Download Webhook scrobbler">Download</a>
+            </article>
+          </div>
+        </div>
+      </section>
+      <section id="install">
+        <div class="container">
+          <div class="section-head">
+            <span class="eyebrow">How to</span>
+            <h2>Add a plugin</h2>
+            <p class="dim-label">Download it, upload it in the app and turn it on. You need an account on your server that may manage plugins.</p>
+          </div>
+
+          <ol class="steps">
+            <li class="step card">
+              <h3>Download it</h3>
+              <p>Choose <em>Download</em> under a plugin on this page, or pick one from the <a href="https://github.com/lucienimmink/jsmusicdb-plugins/releases/latest">list with the newest versions</a>. It is a zip file; leave it zipped.</p>
+            </li>
+            <li class="step card">
+              <h3>Upload it</h3>
+              <p>In JSMusicDB, open Preferences › Plugins and choose <em>Install a plugin…</em></p>
+              <p>No such button? Give your account the right on the server, with <code>pnpm users plugins your-name on</code>. In Docker, put <code>docker exec -it node-mp3stream</code> in front.</p>
+            </li>
+            <li class="step card">
+              <h3>Turn it on</h3>
+              <p>A new plugin starts turned off. Turn it on, and everyone on your server has it. Anyone can still turn it off on their own device. Choose a visualizer in Preferences › Appearance.</p>
+            </li>
+          </ol>
+          <p class="spotlight-how dim-label"><svg class="icon" aria-hidden="true"><use href="#i-lock" /></svg><span><strong>Only add plugins you trust.</strong> A plugin runs in the app, and can do anything the app can for everyone who signs in to your server.</span></p>
+        </div>
+      </section>
+      <section id="make" class="alt">
+        <div class="container">
+          <div class="section-head">
+            <span class="eyebrow">For developers</span>
+            <h2>Make your own</h2>
+            <p class="dim-label">A plugin is a small manifest and a JavaScript module. It can add pages, panels, buttons, settings and visualizers, or work without any interface.</p>
+          </div>
+
+          <div class="button-row">
+            <a class="btn" href="https://github.com/lucienimmink/jsmusicdb-plugins#your-first-plugin-step-by-step"><svg class="icon" aria-hidden="true"><use href="#i-code" /></svg>Your first plugin</a>
+            <a class="btn" href="https://github.com/lucienimmink/JSMusicDB/blob/main/docs/PLUGINS.md"><svg class="icon" aria-hidden="true"><use href="#i-list" /></svg>The plugin API</a>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="container status-page">
+          <h2>No server yet?</h2>
+          <p class="dim-label">Plugins live on your own music server. Setting it up takes one command with Docker.</p>
+          <div class="button-row">
+            <a class="btn suggested large" href="../install/">Install the server</a>
+            <a class="btn large" href="https://www.jsmusicdb.com/app/">Open JSMusicDB</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- shared:footer -->
+  </body>
+</html>

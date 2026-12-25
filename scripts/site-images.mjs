@@ -25,6 +25,7 @@ import { basename, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs, promisify } from 'node:util';
 import puppeteer from 'puppeteer-core';
+import { GUIDES } from './site-pages.mjs';
 
 const { values: options } = parseArgs({
   options: { chrome: { type: 'string', default: process.env.CHROME_PATH } },
@@ -64,6 +65,8 @@ const RESIZE = [
   ['screenshot-dropped-dark.webp', 960],
   ['screenshot-upload-light.webp', 960],
   ['screenshot-upload-dark.webp', 960],
+  ['screenshot-plugin-lyrics-light.webp', 960],
+  ['screenshot-plugin-lyrics-dark.webp', 960],
   ['screenshot-plugin-history-light.webp', 960],
   ['screenshot-plugin-history-dark.webp', 960],
   ['screenshot-played-from-device-light.webp', 960],
@@ -168,9 +171,15 @@ try {
   await rm(folder, { recursive: true, force: true });
 }
 
-// AVIF, of what the page refers to. A smaller copy is made from the full-size
+// AVIF, of what the pages refer to. A smaller copy is made from the full-size
 // screenshot, so it isn't compressed one time more than needed.
-const html = await readFile(resolve('site-src/index.html'), 'utf8');
+const html = (
+  await Promise.all(
+    ['', ...GUIDES].map(folder =>
+      readFile(resolve('site-src', folder, 'index.html'), 'utf8'),
+    ),
+  )
+).join('');
 const names = new Set(
   [...html.matchAll(/[\w./-]+\.webp/g)].map(([path]) => basename(path)),
 );

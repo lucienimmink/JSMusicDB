@@ -7,8 +7,9 @@
 // page only has a small inline script (viewer navigation), which stays as is.
 import { existsSync } from 'node:fs';
 import { readFile, rm, writeFile } from 'node:fs/promises';
-import { extname, resolve } from 'node:path';
+import { dirname, extname, resolve } from 'node:path';
 import { avifSources } from './avif-sources.mjs';
+import { completeGuide, GUIDES } from './site-pages.mjs';
 import { build, loadEnv } from 'vite';
 
 // Where the website is published, from SITE_URL in .env (or .env.local, or the
@@ -41,6 +42,8 @@ const assetFileNames = ({ names }) => {
 
 await rm(outDir, { recursive: true, force: true });
 
+const home = await readFile(resolve(root, 'index.html'), 'utf8');
+
 await build({
   configFile: false,
   root,
@@ -53,11 +56,16 @@ await build({
       name: 'avif-sources',
       transformIndexHtml: {
         order: 'pre',
-        handler: html => {
-          const page = avifSources(html);
+        handler: (html, { path: address }) => {
+          const folder = address.split('/').at(-2);
+          const guide = GUIDES.includes(folder);
+          const page = avifSources(
+            guide ? completeGuide(html, home, folder) : html,
+            guide ? '../images/' : './images/',
+          );
           // Vite leaves a path it can't find as it is: a broken image
-          for (const [path] of page.matchAll(/\.\/images\/[\w.-]+\.avif/g)) {
-            if (!existsSync(resolve(root, path))) {
+          for (const [path] of page.matchAll(/\/images\/[\w.-]+\.avif/g)) {
+            if (!existsSync(resolve(root, `.${path}`))) {
               throw new Error(`No ${path}: run pnpm site:images`);
             }
           }
@@ -79,6 +87,9 @@ await build({
     rollupOptions: {
       input: {
         index: resolve(root, 'index.html'),
+        ...Object.fromEntries(
+          GUIDES.map(name => [name, resolve(root, name, 'index.html')]),
+        ),
         // the Cast receiver: what a Cast device shows while music plays on it
         cast: resolve(root, 'cast/index.html'),
       },
@@ -91,51 +102,55 @@ await build({
   },
 });
 
-const html = resolve(outDir, 'index.html');
-let page = await readFile(html, 'utf8');
-
 // Vite marks the stylesheet crossorigin, which is pointless for a same-origin
 // file and makes browsers refuse it when the page is opened from disk.
 const sameOrigin = text =>
   text.replace(/(<link rel="stylesheet")\s+crossorigin(?:="[^"]*")?/g, '$1');
-page = sameOrigin(page);
 const receiver = resolve(outDir, 'cast', 'index.html');
 await writeFile(receiver, sameOrigin(await readFile(receiver, 'utf8')));
 
-// Social cards and search engines need absolute URLs: Vite gives the social
-// card a relative one (./images/social-card-<hash>.jpg).
-const absolute = path => new URL(path, SITE_URL).href;
-page = page.replace(
-  /(<meta (?:property="og:image"|name="twitter:image") content=")([^"]+)"/g,
-  (_, start, path) => `${start}${absolute(path)}"`,
-);
-const socialCard = page.match(
-  /<meta property="og:image" content="([^"]+)"/,
-)?.[1];
-if (!socialCard) throw new Error('No og:image in the built page');
-
 const { version } = JSON.parse(await readFile('package.json', 'utf8'));
-page = page
-  .replaceAll('__SITE_URL__', SITE_URL)
-  .replaceAll('__SOCIAL_CARD__', socialCard)
-  .replaceAll('__VERSION__', version);
-if (/__[A-Z_]+__/.test(page))
-  throw new Error('A placeholder in site-src/index.html was not filled in');
-await writeFile(html, page);
+/** The addresses of the pages, for the sitemap. */
+const addresses = [];
+for (const folder of ['', ...GUIDES]) {
+  const address = new URL(folder && `${folder}/`, SITE_URL).href;
+  addresses.push(address);
+  const file = resolve(outDir, folder, 'index.html');
+  let page = sameOrigin(await readFile(file, 'utf8'));
+  // Social cards and search engines need absolute URLs: Vite gives the social
+  // card a relative one (./images/social-card-<hash>.jpg).
+  page = page.replace(
+    /(<meta (?:property="og:image"|name="twitter:image") content=")([^"]+)"/g,
+    (_, start, path) => `${start}${new URL(path, address).href}"`,
+  );
+  const socialCard = page.match(
+    /<meta property="og:image" content="([^"]+)"/,
+  )?.[1];
+  if (!socialCard) throw new Error(`No og:image in the built ${file}`);
+  page = page
+    .replaceAll('__SITE_URL__', SITE_URL)
+    .replaceAll('__SOCIAL_CARD__', socialCard)
+    .replaceAll('__VERSION__', version);
+  if (/__[A-Z_]+__/.test(page))
+    throw new Error(`A placeholder in ${file} was not filled in`);
+  // a link to another page of the site must have one
+  for (const [, link] of page.matchAll(/<a\b[^>]*\shref="([^":#]+)[#"]/g)) {
+    const target = resolve(dirname(file), link, 'index.html');
+    if (!existsSync(target)) throw new Error(`${file} links to ${link}`);
+  }
+  await writeFile(file, page);
+}
 
 // For search engines: crawl everything, and where the sitemap is.
 await writeFile(
   resolve(outDir, 'robots.txt'),
-  `User-agent: *\nAllow: /\n\nSitemap: ${absolute('sitemap.xml')}\n`,
+  `User-agent: *\nAllow: /\n\nSitemap: ${new URL('sitemap.xml', SITE_URL).href}\n`,
 );
 await writeFile(
   resolve(outDir, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>${SITE_URL}</loc>
-    <lastmod>${new Date().toISOString().slice(0, 10)}</lastmod>
-  </url>
+${addresses.map(address => `  <url><loc>${address}</loc></url>`).join('\n')}
 </urlset>
 `,
 );

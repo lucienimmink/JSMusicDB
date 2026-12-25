@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The website has guides to
+  [installing a music server](https://www.jsmusicdb.com/install/),
+  [plugins](https://www.jsmusicdb.com/plugins/),
+  [Play on](https://www.jsmusicdb.com/play-on/) and
+  [scrobbling](https://www.jsmusicdb.com/scrobbling/).
+
 ### Fixed
 
 - A file of the app or the website that is missing is no longer remembered as

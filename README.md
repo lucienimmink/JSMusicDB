@@ -914,9 +914,15 @@ The `screenshot-plugin-*` images there are copies of those in `docs/screenshots/
 
 They are kept out of `public/` so they don't end up in the app. To work on the page, open `site-src/index.html` in a browser. After retaking screenshots, run `pnpm site:images` and rebuild the site.
 
+### Guides
+
+Next to the home page there are guides: `/install/`, `/plugins/`, `/play-on/` and `/scrobbling/`. Each is a folder in `site-src/` with an `index.html` that only has its own title, description and text. The build takes the header bar, footer, icons and social card from the home page, where a `<!-- shared:… -->` comment says so (`scripts/site-pages.mjs`), and adds the canonical URL and breadcrumb. So look at a guide after `pnpm site:build`, not straight from `site-src/`.
+
+For a new guide, add its folder to `GUIDES` in `scripts/site-pages.mjs`, which also puts it in `sitemap.xml`, and link to it from the footer in `site-src/index.html`. Run `pnpm site:images` when it shows a screenshot the site didn't have yet.
+
 ### One address for both
 
-[www.jsmusicdb.com](https://www.jsmusicdb.com/) has the website at the root, the app at `/app/` and the Cast receiver at `/cast/`. `pnpm build:deploy` (`scripts/build-deploy.mjs`) builds all of it into `deploy/` (ignored by git), and each release puts that on Netlify. So a change to the website goes online with the next release.
+[www.jsmusicdb.com](https://www.jsmusicdb.com/) has the website at the root, the app at `/app/` and the Cast receiver at `/cast/`. `pnpm build:deploy` (`scripts/build-deploy.mjs`) builds all of it into `deploy/` (ignored by git), and each release puts that on Netlify. A change to only the website needs no release: `pnpm bzd` builds the working folder and puts it online at once. That takes the app along as it is there, so do it without unfinished changes to the app, and commit the website too, or the next release puts the old one back.
 
 `deploy-src/` has what only that address needs:
 
