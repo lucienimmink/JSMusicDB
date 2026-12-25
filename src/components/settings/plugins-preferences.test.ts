@@ -140,6 +140,54 @@ describe('Preferences › Plugins', () => {
     expect(root.querySelector('input[role=switch]')).toBeNull();
   });
 
+  it('groups the plugins by type, also those that are turned off', async () => {
+    const plugin = (id: string, description: string, contributes = {}) => ({
+      ...starter(false),
+      manifest: {
+        ...starter().manifest,
+        id,
+        name: id,
+        description,
+        contributes,
+      },
+    });
+    const { page, service } = await render({
+      canManage: true,
+      plugins: [
+        plugin('dusk', 'A skin after sunset'),
+        { ...plugin('lyrics', 'Words'), enabled: true },
+        plugin('waves', 'Moves', {
+          nowPlayingVisualizers: [{ id: 'waves', title: 'Waves' }],
+        }),
+      ],
+    });
+    const groups = () =>
+      [...page.shadowRoot!.querySelectorAll('.preferences-group')].flatMap(
+        group => {
+          const rows = [...group.querySelectorAll('[data-plugin]')];
+          const title = group.querySelector('h3')?.textContent?.trim();
+          return rows.length
+            ? [[title, ...rows.map(row => row.getAttribute('data-plugin'))]]
+            : [];
+        },
+      );
+    expect(groups()).toEqual([
+      ['Skins', 'dusk'],
+      ['Visualizers', 'waves'],
+      ['Other', 'lyrics'],
+    ]);
+
+    // once it runs, what it adds counts
+    const lyrics = service.entry('lyrics')!;
+    lyrics.status = 'active';
+    vi.spyOn(service, 'skins').mockReturnValue([
+      { entry: lyrics, item: { key: 'lyrics/lyrics', title: 'Lyrics' } },
+    ] as unknown as ReturnType<typeof service.skins>);
+    (page as unknown as { requestUpdate(): void }).requestUpdate();
+    await settled(page);
+    expect(groups()[0]).toEqual(['Skins', 'dusk', 'lyrics']);
+  });
+
   it("opens a plugin's page as a sub-page, and goes back", async () => {
     const { page } = await render({ canManage: true, plugins: [starter()] });
     const root = page.shadowRoot!;

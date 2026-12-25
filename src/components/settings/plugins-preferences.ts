@@ -37,6 +37,31 @@ const STATUS: Record<PluginStatus, string> = {
   failed: 'Failed to load',
 };
 
+/** The groups of the overview, in order. */
+const TYPES = [
+  ['skins', 'Skins'],
+  ['visualizers', 'Visualizers'],
+  ['other', 'Other'],
+] as const;
+
+/**
+ * What type of plugin it is. A skin is not in the manifest: a plugin adds it
+ * when it runs. One that does not run goes by its description, so that it
+ * keeps its place when it is turned on.
+ */
+const typeOf = (
+  entry: PluginEntry,
+  skins: Set<PluginEntry>,
+): (typeof TYPES)[number][0] => {
+  const { contributes, description } = entry.plugin.manifest;
+  if (contributes?.nowPlayingVisualizers?.length) return 'visualizers';
+  const isSkin =
+    entry.status === 'active'
+      ? skins.has(entry)
+      : /\bskins?\b/i.test(description ?? '');
+  return isSkin ? 'skins' : 'other';
+};
+
 const failure = (error: unknown, fallback: string) => {
   if (error instanceof NodeMp3StreamApiError && error.status === 403) {
     return 'Your account may not manage plugins';
@@ -323,18 +348,27 @@ export class PluginsPreferences extends LitElement {
     </button>`;
   }
 
-  private _renderOverview(list: PluginEntry[]) {
-    return html`<section
-      class="preferences-group"
-      aria-labelledby="plugins-installed-title"
-    >
-      <header class="group-header">
-        <h3 class="group-title" id="plugins-installed-title">Installed</h3>
-      </header>
-      <div class="boxed-list">${list.map(entry => this._renderRow(entry))}</div>
-    </section>`;
+  /** The plugins by type, as their repository has them. */
+  private _renderOverview(plugins: PluginService, list: PluginEntry[]) {
+    const skins = new Set(plugins.skins().map(({ entry }) => entry));
+    const groups = Map.groupBy(list, entry => typeOf(entry, skins));
+    return TYPES.filter(([type]) => groups.has(type)).map(
+      ([type, title]) =>
+        html`<section
+          class="preferences-group"
+          aria-labelledby="plugins-${type}-title"
+        >
+          <header class="group-header">
+            <h3 class="group-title" id="plugins-${type}-title">
+              ${groups.size > 1 ? title : 'Installed'}
+            </h3>
+          </header>
+          <div class="boxed-list">
+            ${groups.get(type)?.map(entry => this._renderRow(entry))}
+          </div>
+        </section>`,
+    );
   }
-
   /** A plugin's page: what it is, where it is on, its settings. */
   private _renderDetail(plugins: PluginService, entry: PluginEntry) {
     const { manifest, enabled } = entry.plugin;
@@ -685,7 +719,7 @@ export class PluginsPreferences extends LitElement {
             ? this._renderEmpty(plugins.canManage)
             : nothing
       }
-      ${list.length ? this._renderOverview(list) : nothing}
+      ${list.length ? this._renderOverview(plugins, list) : nothing}
     `;
   }
 }

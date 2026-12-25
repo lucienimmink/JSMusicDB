@@ -444,7 +444,9 @@ Once a plugin has added a skin, Preferences › Appearance has a choice between
 the skins and _Default_, the app's own look. Each person chooses on their own
 device, and a new skin changes nothing until it is chosen. One plugin can have
 several. A skin is not listed in `plugin.json`, so it works with any
-node-mp3stream that has plugins.
+node-mp3stream that has plugins. Do call it a skin in the `description`:
+Preferences › Plugins groups the plugins by type, and goes by that word for a
+plugin that is turned off.
 
 `skin.css` is a file in the plugin that gives the app's
 [custom properties](#styling) other values, over its own:
