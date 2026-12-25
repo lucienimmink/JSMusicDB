@@ -76,3 +76,48 @@ describe('the playlist on now-playing', () => {
     element.remove();
   });
 });
+
+describe('a click on the art on now-playing', () => {
+  const press = async (isPaused: boolean, event: Event) => {
+    const element = document.createElement('now-playing') as any;
+    element.track = {
+      id: 't',
+      title: 'Song',
+      duration: 1000,
+      isPaused,
+      isPlaying: !isPaused,
+      album: { name: 'Album', artist: { name: 'Artist' } },
+    };
+    element._togglePlayPause = vi.fn();
+    element._openModal = vi.fn();
+    document.body.append(element);
+    await new Promise(resolve => setTimeout(resolve));
+    await element.updateComplete;
+    const art = element.shadowRoot.querySelector(
+      '.current-album-art > album-art',
+    ) as HTMLElement;
+    art.dispatchEvent(event);
+    element.remove();
+    return {
+      label: art.getAttribute('aria-label'),
+      plays: element._togglePlayPause.mock.calls.length,
+      opens: element._openModal.mock.calls.length,
+    };
+  };
+
+  it('plays on while paused, from the keyboard as well', async () => {
+    const played = { label: 'Play', plays: 1, opens: 0 };
+    expect(await press(true, new MouseEvent('click'))).toEqual(played);
+    expect(
+      await press(true, new KeyboardEvent('keydown', { key: 'Enter' })),
+    ).toEqual(played);
+  });
+
+  it('opens the large art while playing', async () => {
+    expect(await press(false, new MouseEvent('click'))).toEqual({
+      label: 'Show large album art',
+      plays: 0,
+      opens: 1,
+    });
+  });
+});

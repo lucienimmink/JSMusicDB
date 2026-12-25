@@ -460,7 +460,7 @@ export class PreferencesDialog extends AppDialog {
                 title: 'Skin',
                 subtitle: 'The look of the app, on this device',
                 value: chosen?.item.key ?? '',
-                choices: { '': 'Adwaita', ...namesByKey(skins) },
+                choices: { '': 'Default', ...namesByKey(skins) },
                 onChange: key => void this._save('skin', key),
               })
             : nothing

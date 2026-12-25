@@ -89,6 +89,21 @@ describe('the skin', () => {
     expect(shown()).toBe('');
   });
 
+  it('has no gradient in a title unless it says so', async () => {
+    const own = ':root { --title-gradient: 1; }';
+    stored.set('choice', 'dusk/dusk');
+    stored.set('skin', { key: 'dusk/dusk', css: DUSK });
+    await service.restore();
+    expect(shown()).toContain('--title-gradient: 0');
+    stored.set('skin', { key: 'dusk/dusk', css: own });
+    service = new SkinService();
+    await service.restore();
+    // the skin's own comes last, so it wins
+    expect(shown().lastIndexOf('--title-gradient: 1')).toBeGreaterThan(
+      shown().lastIndexOf('--title-gradient: 0'),
+    );
+  });
+
   it('goes with its plugin', async () => {
     stored.set('choice', 'dusk/dusk');
     stored.set('skin', { key: 'dusk/dusk', css: DUSK });

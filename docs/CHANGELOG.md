@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.7.1] - 2026-12-25
+
+### Changed
+
+- **Play on from the album art**: while paused, a click on the art on Now
+  playing, with the pause symbol over it, plays on. While it plays, a click
+  on the small art next to a visualizer still opens the large art.
+- **Titles with a skin**: the title of an album no longer runs from the accent
+  colour into the text colour. A skin turns that on with `--title-gradient: 1`;
+  the app's own look keeps it.
+- The app's own look is called _Default_ in Preferences › Appearance.
+  _Adwaita_ is now a skin of its own, from the
+  [plugins](https://github.com/lucienimmink/jsmusicdb-plugins).
+
 ## [5.7.0] - 2026-12-25
 
 ### Added
@@ -1922,7 +1936,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.7.0...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.7.1...HEAD
+[5.7.1]: https://github.com/lucienimmink/JSMusicDB/compare/v5.7.0...v5.7.1
 [5.7.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.6.0...v5.7.0
 [5.6.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.10...v5.6.0
 [5.5.10]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.9...v5.5.10

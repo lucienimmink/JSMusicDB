@@ -8,6 +8,8 @@ import type { PluginEntry, PluginService } from './plugin-service';
 
 /** The stylesheet of the skin that showed last, to start with. */
 const SAVED = 'skin';
+/** What the app's own look has, and a skin only when it says so itself. */
+const NOT_BY_DEFAULT = ':root { --title-gradient: 0; }\n';
 interface SavedSkin {
   key: string;
   css: string;
@@ -110,7 +112,7 @@ export class SkinService {
     if (css === this.css) return;
     this.css = css;
     const apply = () => {
-      setDocumentStyles('skin', css || undefined);
+      setDocumentStyles('skin', css ? NOT_BY_DEFAULT + css : undefined);
       syncThemeColor();
     };
     if (animate) startViewTransition(apply, ['theme']);

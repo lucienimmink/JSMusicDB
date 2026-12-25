@@ -335,6 +335,11 @@ export default css`
       transition: opacity var(--motion) linear;
     }
   }
+  /* a click on the pause symbol plays on; a swipe still goes to the wrapper */
+  .current-album-art > .paused {
+    pointer-events: auto;
+    cursor: pointer;
+  }
   .previous-album-art {
     transform: translateX(-100%);
     z-index: 2;

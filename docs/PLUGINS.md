@@ -441,7 +441,7 @@ export function activate(host) {
 ```
 
 Once a plugin has added a skin, Preferences › Appearance has a choice between
-the skins and _Adwaita_, the app's own look. Each person chooses on their own
+the skins and _Default_, the app's own look. Each person chooses on their own
 device, and a new skin changes nothing until it is chosen. One plugin can have
 several. A skin is not listed in `plugin.json`, so it works with any
 node-mp3stream that has plugins.
@@ -465,14 +465,17 @@ node-mp3stream that has plugins.
   `--dynamic-primary` is that colour, made light or dark enough for text. So
   `--primary: var(--dynamic-primary, #005fb8)` follows the art, with blue
   without it.
-- **Glass, greys and art**: a skin says yes (`1`) or no (`0`) to three things.
-  They are part of its look, not a preference:
+- **Glass, greys, art and titles**: a skin says yes (`1`) or no (`0`) to four
+  things. They are part of its look, not a preference. A skin that does not say
+  has the app's own, except for `--title-gradient`: that is `0` until a skin
+  turns it on.
 
-  | Custom property        | With `1`                                                                                                                                       | The app's own |
-  | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
-  | `--frosted-glass`      | The player, Now playing and what floats show what is behind them, blurred. With `0` they are solid, and a shade of black lies behind a dialog. | `1`           |
-  | `--backdrop-greyscale` | The page behind a dialog is in greys                                                                                                           | `0`           |
-  | `--album-header-art`   | The header of an album has its art as background                                                                                               | `1`           |
+  | Custom property        | With `1`                                                                                                                                       | The app's own            |
+  | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+  | `--frosted-glass`      | The player, Now playing and what floats show what is behind them, blurred. With `0` they are solid, and a shade of black lies behind a dialog. | `1`                      |
+  | `--backdrop-greyscale` | The page behind a dialog is in greys                                                                                                           | `0`                      |
+  | `--album-header-art`   | The header of an album has its art as background                                                                                               | `1`                      |
+  | `--title-gradient`     | The title of an album runs from the accent colour into the text colour                                                                         | `1`, but `0` with a skin |
 
 - **Contrast**: a skin must meet WCAG 2.2 AA, in light and dark and with any
   accent. Text, also when dimmed by `--dim-opacity`, and the accent need 4.5:1
