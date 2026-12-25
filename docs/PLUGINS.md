@@ -465,17 +465,14 @@ node-mp3stream that has plugins.
   `--dynamic-primary` is that colour, made light or dark enough for text. So
   `--primary: var(--dynamic-primary, #005fb8)` follows the art, with blue
   without it.
-- **Glass, greys, art and titles**: a skin says yes (`1`) or no (`0`) to four
-  things. They are part of its look, not a preference. A skin that does not say
-  has the app's own, except for `--title-gradient`: that is `0` until a skin
-  turns it on.
+- **Glass, greys and art**: a skin says yes (`1`) or no (`0`) to three things.
+  They are part of its look, not a preference:
 
-  | Custom property        | With `1`                                                                                                                                       | The app's own            |
-  | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-  | `--frosted-glass`      | The player, Now playing and what floats show what is behind them, blurred. With `0` they are solid, and a shade of black lies behind a dialog. | `1`                      |
-  | `--backdrop-greyscale` | The page behind a dialog is in greys                                                                                                           | `0`                      |
-  | `--album-header-art`   | The header of an album has its art as background                                                                                               | `1`                      |
-  | `--title-gradient`     | The title of an album runs from the accent colour into the text colour                                                                         | `1`, but `0` with a skin |
+  | Custom property        | With `1`                                                                                                                                       | The app's own |
+  | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+  | `--frosted-glass`      | The player, Now playing and what floats show what is behind them, blurred. With `0` they are solid, and a shade of black lies behind a dialog. | `1`           |
+  | `--backdrop-greyscale` | The page behind a dialog is in greys                                                                                                           | `0`           |
+  | `--album-header-art`   | The header of an album has its art as background                                                                                               | `1`           |
 
 - **Contrast**: a skin must meet WCAG 2.2 AA, in light and dark and with any
   accent. Text, also when dimmed by `--dim-opacity`, and the accent need 4.5:1

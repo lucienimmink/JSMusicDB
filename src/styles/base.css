@@ -125,13 +125,10 @@
   --letter-color: contrast-color(var(--primary));
 
   /* What a skin says yes (1) or no (0) to: glass that shows what is behind it,
-     a page in greys behind a dialog, the art behind an album's header, and a
-     title that runs from the accent into the text colour. That last one is no
-     for a skin that does not say: see skin-service.ts. */
+     a page in greys behind a dialog, and the art behind an album's header. */
   --frosted-glass: 1;
   --backdrop-greyscale: 0;
   --album-header-art: 1;
-  --title-gradient: 1;
 
   --panel-info-filter: blur(calc(15px * var(--frosted-glass)))
     saturate(calc(1 + var(--frosted-glass)));

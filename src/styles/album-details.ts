@@ -77,24 +77,6 @@ export default css`
     font-weight: 800;
     margin-top: -5px;
     font-size: 1.5rem;
-    span {
-      -webkit-background-clip: text !important;
-      background-clip: text !important;
-      -webkit-text-fill-color: transparent;
-      background: linear-gradient(
-        90deg,
-        color-mix(
-          in srgb,
-          var(--primary) calc(100% * var(--title-gradient)),
-          var(--text-color)
-        ),
-        var(--text-color)
-      );
-      display: inline-block;
-      &::selection {
-        -webkit-text-fill-color: var(--letter-color);
-      }
-    }
   }
   h3 {
     font-size: 1.25rem;

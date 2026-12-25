@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.7.2] - 2026-12-26
+
+### Removed
+
+- The title of an album no longer runs from the accent colour into the text
+  colour, in any look. `--title-gradient`, with which a skin could turn that
+  on since 5.7.1, does nothing any more.
+
 ## [5.7.1] - 2026-12-25
 
 ### Changed
@@ -1936,7 +1944,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.7.1...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.7.2...HEAD
+[5.7.2]: https://github.com/lucienimmink/JSMusicDB/compare/v5.7.1...v5.7.2
 [5.7.1]: https://github.com/lucienimmink/JSMusicDB/compare/v5.7.0...v5.7.1
 [5.7.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.6.0...v5.7.0
 [5.6.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.10...v5.6.0
