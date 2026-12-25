@@ -19,7 +19,7 @@ Working plugins, and the tools to validate, test and build them, are in the
   to a URL from its settings.
 - **loudness**: the equalizer, switched from a Now playing button.
 - **lyrics**: an overlay on Now playing that follows the music.
-- **material-you**, **fluent**, **aqua**, **breeze**, **yaru** and more: skins,
+- **material-you**, **fluent**, **aqua**, **adwaita**, **breeze**, **yaru** and more: skins,
   which are only CSS. **system** chooses between them by the system the app runs on.
 - **spectrum-analyser** and **vu-meters**: visualizers on Now playing, the
   first on a canvas, the second with SVG and CSS.
