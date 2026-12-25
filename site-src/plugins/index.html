@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Plugins: lyrics, visualizers and more · JSMusicDB</title>
-    <meta name="description" content="Add synced lyrics, VU meters, a spectrum analyser, listening statistics and artist biographies to your self-hosted music player. Free and open source plugins." />
+    <title>Plugins: lyrics, skins, visualizers and more · JSMusicDB</title>
+    <meta name="description" content="Add synced lyrics, skins, VU meters, a spectrum analyser, listening statistics and artist biographies to your self-hosted music player. Free and open source plugins." />
     <!-- the name in the breadcrumb search engines show -->
     <meta name="page-name" content="Plugins" />
     <!-- shared:head -->
@@ -19,7 +19,7 @@
           <div class="hero-copy">
             <span class="eyebrow">Plugins</span>
             <h1>Lyrics, visualizers<br /><span class="accent-text">and more</span></h1>
-            <p class="lead dim-label">Plugins add pages, buttons and visualizers to JSMusicDB. One person adds a plugin to the server, and everyone who signs in there can use it. All of these are free and open source.</p>
+            <p class="lead dim-label">Plugins add pages, buttons, skins and visualizers to JSMusicDB. One person adds a plugin to the server, and everyone who signs in there can use it. All of these are free and open source.</p>
             <div class="button-row">
               <a class="btn suggested large" href="#install">How to add one</a>
               <a class="btn large" href="https://github.com/lucienimmink/jsmusicdb-plugins/releases/latest">All downloads</a>
@@ -64,6 +64,52 @@
               <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/biography">Biography</a></h3>
               <p>The story behind an artist or album, from Last.fm and Wikipedia, with facts from MusicBrainz.</p>
               <a class="download" href="https://github.com/lucienimmink/jsmusicdb-plugins/releases/latest/download/biography.zip" aria-label="Download Biography">Download</a>
+            </article>
+          </div>
+        </div>
+      </section>
+      <section id="skins" class="alt">
+        <div class="container">
+          <div class="section-head">
+            <span class="eyebrow">Another look</span>
+            <h2>Skins</h2>
+            <p class="dim-label">Give the whole app the look of your phone or desktop, in light and dark. Everyone chooses their own in Preferences › Appearance. Needs JSMusicDB 5.6, which you have already: the app updates itself.</p>
+          </div>
+
+          <div class="hero-shots plugin-shots">
+            <div class="window">
+              <img class="light-only" src="../images/screenshot-plugin-material-you-light.webp" srcset="../images/screenshot-plugin-material-you-light-960.webp 960w, ../images/screenshot-plugin-material-you-light.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="An album page with the Material You skin: every surface takes a little of the colour of the album art, in light mode" />
+              <img class="dark-only" src="../images/screenshot-plugin-material-you-dark.webp" srcset="../images/screenshot-plugin-material-you-dark-960.webp 960w, ../images/screenshot-plugin-material-you-dark.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="An album page with the Material You skin: every surface takes a little of the colour of the album art, in dark mode" />
+            </div>
+            <div class="phone">
+              <img class="light-only" src="../images/screenshot-plugin-breeze-light-xs.webp" width="824" height="1830" loading="lazy" decoding="async" alt="The same album on a phone with the Breeze skin, in light mode" />
+              <img class="dark-only" src="../images/screenshot-plugin-breeze-dark-xs.webp" width="824" height="1830" loading="lazy" decoding="async" alt="The same album on a phone with the Breeze skin, in dark mode" />
+            </div>
+          </div>
+          <div class="features">
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-palette" /></svg></span>
+              <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/material-you">Material You</a></h3>
+              <p>After Android: the whole app takes its colours from the album art.</p>
+              <a class="download" href="https://github.com/lucienimmink/jsmusicdb-plugins/releases/latest/download/material-you.zip" aria-label="Download Material You">Download</a>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-palette" /></svg></span>
+              <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/fluent">Fluent</a></h3>
+              <p>After Windows 11: small corners, thin outlines and a hint of the accent colour.</p>
+              <a class="download" href="https://github.com/lucienimmink/jsmusicdb-plugins/releases/latest/download/fluent.zip" aria-label="Download Fluent">Download</a>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-palette" /></svg></span>
+              <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/aqua">Aqua</a></h3>
+              <p>After macOS: white panels, soft shadows and round buttons.</p>
+              <a class="download" href="https://github.com/lucienimmink/jsmusicdb-plugins/releases/latest/download/aqua.zip" aria-label="Download Aqua">Download</a>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-palette" /></svg></span>
+              <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/breeze">Breeze</a></h3>
+              <p>After KDE Plasma: cool greys and thin frames. The page behind a dialog loses its colour.</p>
+              <a class="download" href="https://github.com/lucienimmink/jsmusicdb-plugins/releases/latest/download/breeze.zip" aria-label="Download Breeze">Download</a>
             </article>
           </div>
         </div>
@@ -202,7 +248,7 @@
             </li>
             <li class="step card">
               <h3>Turn it on</h3>
-              <p>A new plugin starts turned off. Turn it on, and everyone on your server has it. Anyone can still turn it off on their own device. Choose a visualizer in Preferences › Appearance.</p>
+              <p>A new plugin starts turned off. Turn it on, and everyone on your server has it. Anyone can still turn it off on their own device. Choose a skin or a visualizer in Preferences › Appearance.</p>
             </li>
           </ol>
           <p class="spotlight-how dim-label"><svg class="icon" aria-hidden="true"><use href="#i-lock" /></svg><span><strong>Only add plugins you trust.</strong> A plugin runs in the app, and can do anything the app can for everyone who signs in to your server.</span></p>
@@ -213,7 +259,7 @@
           <div class="section-head">
             <span class="eyebrow">For developers</span>
             <h2>Make your own</h2>
-            <p class="dim-label">A plugin is a small manifest and a JavaScript module. It can add pages, panels, buttons, settings and visualizers, or work without any interface.</p>
+            <p class="dim-label">A plugin is a small manifest and a JavaScript module. It can add pages, panels, buttons, settings, skins and visualizers, or work without any interface.</p>
           </div>
 
           <div class="button-row">

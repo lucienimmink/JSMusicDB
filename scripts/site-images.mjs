@@ -67,6 +67,8 @@ const RESIZE = [
   ['screenshot-upload-dark.webp', 960],
   ['screenshot-plugin-lyrics-light.webp', 960],
   ['screenshot-plugin-lyrics-dark.webp', 960],
+  ['screenshot-plugin-material-you-light.webp', 960],
+  ['screenshot-plugin-material-you-dark.webp', 960],
   ['screenshot-plugin-history-light.webp', 960],
   ['screenshot-plugin-history-dark.webp', 960],
   ['screenshot-played-from-device-light.webp', 960],
