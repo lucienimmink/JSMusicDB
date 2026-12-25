@@ -1,4 +1,5 @@
 import { get, set } from 'idb-keyval';
+import { ToastEvent } from '../components/toast/toast-event';
 import { syncThemeColor } from '../utils/colour';
 import { setDocumentStyles } from '../utils/document-styles';
 import { getSettingByName } from '../utils/settings';
@@ -22,8 +23,14 @@ interface SavedSkin {
  */
 export class SkinService {
   private css = '';
-  /** What shows, or is being loaded: an entry is made anew with a new version. */
-  private current: { key: string; entry?: PluginEntry } = { key: '' };
+  /**
+   * What was chosen and the skin that shows for it, or is being loaded. Without
+   * a key it is not known yet; an entry is made anew with a new version.
+   */
+  private current: { choice: string; key?: string; entry?: PluginEntry } = {
+    choice: '',
+    key: '',
+  };
 
   /** The skin of the last time, before the plugins are known. */
   async restore() {
@@ -32,8 +39,8 @@ export class SkinService {
         getSettingByName('skin'),
         get<SavedSkin>(SAVED),
       ]);
-      if (!key || saved?.key !== key || this.current.key) return;
-      this.current = { key };
+      if (!key || saved?.key !== key || this.current.choice) return;
+      this.current = { choice: key };
       this.show(saved.css, false);
     } catch (error) {
       console.error('Unable to restore the skin:', error);
@@ -43,6 +50,7 @@ export class SkinService {
   /**
    * Shows the chosen skin, or the app's own look when there is none or its
    * plugin is off or gone. It stays the choice, for when the plugin is back.
+   * One that uses another skin shows that one, and a toast when it is missing.
    */
   async sync(plugins: PluginService, animate = false) {
     // not known yet, or the server cannot be reached: it stays as it is, as
@@ -50,21 +58,45 @@ export class SkinService {
     if (plugins.supported === undefined || plugins.listError) return;
     const choice = await getSettingByName('skin');
     if (choice && plugins.toLoad(choice.split('/')[0])) return;
-    const skin = plugins.skins().find(({ item }) => item.key === choice);
-    const next = { key: skin?.item.key ?? '', entry: skin?.entry };
-    if (next.key === this.current.key && next.entry === this.current.entry)
+    const skins = plugins.skins();
+    const chosen = skins.find(({ item }) => item.key === choice);
+    const uses = chosen?.item.uses;
+    if (uses && plugins.toLoad(uses.key.split('/')[0])) return;
+    const skin = uses
+      ? skins.find(({ item }) => item.key === uses.key)
+      : chosen;
+    // one that uses another skin in turn has no address: that ends here
+    const address = skin?.item.address;
+    const { current } = this;
+    const next = {
+      choice,
+      key: address ? skin?.item.key : '',
+      entry: address ? skin?.entry : undefined,
+    };
+    if (
+      next.choice === current.choice &&
+      next.key === current.key &&
+      next.entry === current.entry
+    )
       return;
     this.current = next;
+    if (uses && !address) {
+      window.dispatchEvent(
+        new ToastEvent(
+          `The ${uses.name} skin is missing: JSMusicDB has its own look`,
+        ),
+      );
+    }
     try {
-      const css = skin ? await this.load(skin.item.address) : '';
+      const css = address ? await this.load(address) : '';
       // another one was chosen while this one loaded
       if (this.current !== next) return;
       this.show(css, animate);
-      await set(SAVED, { key: next.key, css } satisfies SavedSkin);
+      await set(SAVED, { key: choice, css } satisfies SavedSkin);
     } catch (error) {
       console.error('Unable to load the skin:', error);
       // the next change of the plugins or the choice tries again
-      if (this.current === next) this.current = { key: next.key };
+      if (this.current === next) this.current = { choice };
     }
   }
 

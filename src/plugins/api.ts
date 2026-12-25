@@ -260,6 +260,25 @@ export interface PluginSkin {
   stylesheet: string;
 }
 
+/**
+ * A look that follows something else, such as the system: it shows another
+ * skin. Define it again to switch to another one. Since API 5.7.
+ */
+export interface PluginSkinReference {
+  /** Its name in Preferences. */
+  title: string;
+  /**
+   * The skin to show, or null for the app's own look. When its plugin is not
+   * there or turned off, the app shows its own look and says so in a toast.
+   */
+  uses: {
+    /** `{plugin}/{skin}`, such as `aqua/aqua`: a skin with a stylesheet. */
+    key: string;
+    /** Its name, for that toast. */
+    name: string;
+  } | null;
+}
+
 /** What a visualizer draws with. */
 export interface PluginVisualizer {
   /** Aborts when the visualizer is taken off the page. */
@@ -690,7 +709,7 @@ export interface PluginHost {
    * Appearance. They need not be in the manifest. Since API 5.6.
    */
   skins: {
-    define(id: string, skin: PluginSkin): void;
+    define(id: string, skin: PluginSkin | PluginSkinReference): void;
   };
   /** The plugin's pages in Preferences › Plugins. Only ids in the manifest. */
   settingsPages: {

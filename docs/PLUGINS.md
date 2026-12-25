@@ -19,7 +19,8 @@ Working plugins, and the tools to validate, test and build them, are in the
   to a URL from its settings.
 - **loudness**: the equalizer, switched from a Now playing button.
 - **lyrics**: an overlay on Now playing that follows the music.
-- **material-you**, **fluent**, **aqua** and **breeze**: skins, which are only CSS.
+- **material-you**, **fluent**, **aqua**, **breeze**, **yaru** and more: skins,
+  which are only CSS. **system** chooses between them by the system the app runs on.
 - **spectrum-analyser** and **vu-meters**: visualizers on Now playing, the
   first on a canvas, the second with SVG and CSS.
 - **biography** and **manual-scrobbling**: complete plugins, with tests.
@@ -481,6 +482,20 @@ node-mp3stream that has plugins.
   itself.
 - **Fonts and images** by a relative address don't load. Name fonts people
   may have, and end with `system-ui, sans-serif`.
+
+Since API 5.7 a skin can use another one in place of a stylesheet, to follow
+something such as the system:
+
+```js
+host.skins.define('system', {
+  title: 'System',
+  uses: { key: 'aqua/aqua', name: 'Aqua' }, // {plugin}/{skin}, or null
+});
+```
+
+Define it again to switch. `null` is the app's own look. When the plugin of
+that skin is not installed or turned off, the app has its own look and says in
+a toast that the skin is missing. It must be a skin with a stylesheet.
 
 The app keeps the chosen skin on the device, so it starts with it. When the
 plugin is turned off or removed, the app has its own look again.

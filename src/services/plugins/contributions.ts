@@ -8,6 +8,7 @@ import type {
   PluginPageAction,
   PluginSettingsPage,
   PluginSkin,
+  PluginSkinReference,
   PlaylistSourceRenderer,
   VisualizerRenderer,
 } from '../../plugins/api.js';
@@ -30,7 +31,7 @@ export interface Registry {
   actions: Map<string, PluginAction>;
   overlays: Map<string, PanelRenderer>;
   visualizers: Map<string, VisualizerRenderer>;
-  skins: Map<string, PluginSkin>;
+  skins: Map<string, PluginSkin | PluginSkinReference>;
   playlistSources: Map<string, PlaylistSourceRenderer>;
   artistActions: Map<string, PluginPageAction<PluginArtist>>;
   albumActions: Map<string, PluginPageAction<PluginAlbum>>;
@@ -59,6 +60,12 @@ export const emptyRegistry = (): Registry => ({
   subtitles: new Map(),
   hidden: new Set(),
 });
+
+/** A skin to choose: with a stylesheet of its own, or that of another one. */
+export type SkinItem = { key: string; title: string } & (
+  | { address: string; uses?: undefined }
+  | { address?: undefined; uses: PluginSkinReference['uses'] }
+);
 
 type PageAction<P extends PageActionPoint> =
   Registry[P] extends Map<string, infer A> ? A : never;
@@ -191,20 +198,25 @@ export class PluginContributions {
       });
   }
 
-  /** The skins of running plugins, with a key and an address for each. */
-  skins(): Contribution<{ key: string; title: string; address: string }>[] {
+  /**
+   * The skins of running plugins, each with a key, and the address of its
+   * stylesheet or the skin it uses.
+   */
+  skins(): Contribution<SkinItem>[] {
     return this.source
       .list()
       .filter(entry => entry.status === 'active')
       .flatMap(entry => {
         const { id } = entry.plugin.manifest;
         const skins = this.source.registryOf(id)?.skins ?? [];
-        return [...skins].map(([skin, { title, stylesheet }]) => ({
+        return [...skins].map(([skin, look]) => ({
           entry,
           item: {
             key: `${id}/${skin}`,
-            title,
-            address: new URL(stylesheet, entry.base).href,
+            title: look.title,
+            ...('uses' in look
+              ? { uses: look.uses }
+              : { address: new URL(look.stylesheet, entry.base).href }),
           },
         }));
       });

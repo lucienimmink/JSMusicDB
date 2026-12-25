@@ -97,6 +97,66 @@ describe('the skin', () => {
     expect(shown()).toBe('');
   });
 
+  describe('one that uses another skin', () => {
+    const toasts = vi.fn();
+    const system = (uses: object | null) => ({
+      entry: {},
+      item: { key: 'system/system', title: 'System', uses },
+    });
+    const dusk = { key: 'dusk/dusk', name: 'Dusk' };
+    beforeEach(() => {
+      toasts.mockReset();
+      stored.set('choice', 'system/system');
+      window.addEventListener('show-toast', toasts);
+      return () => window.removeEventListener('show-toast', toasts);
+    });
+
+    it('shows that one, and starts with it the next time', async () => {
+      await service.sync(
+        plugins({ skins: () => [system(dusk), skin('dusk')] }),
+      );
+      expect(shown()).toContain('0px');
+      expect(toasts).not.toHaveBeenCalled();
+      document.adoptedStyleSheets = [];
+      await new SkinService().restore();
+      expect(shown()).toContain('0px');
+    });
+
+    it('waits for that one to load', async () => {
+      const toLoad = (id: string) => id === 'dusk';
+      await service.sync(plugins({ skins: () => [system(dusk)], toLoad }));
+      expect(toasts).not.toHaveBeenCalled();
+    });
+
+    it('says once that it is missing, and has the own look', async () => {
+      stored.set('skin', { key: 'system/system', css: DUSK });
+      await service.restore();
+      expect(shown()).toContain('0px');
+      const missing = [system(dusk)];
+      await service.sync(plugins({ skins: () => missing }));
+      await service.sync(plugins({ skins: () => missing }));
+      expect(shown()).toBe('');
+      expect(toasts).toHaveBeenCalledOnce();
+      expect(toasts.mock.calls[0][0].title).toContain('Dusk');
+      // it comes with its plugin
+      await service.sync(plugins({ skins: () => [...missing, skin('dusk')] }));
+      expect(shown()).toContain('0px');
+    });
+
+    it('has the own look without a toast when it asks for that', async () => {
+      await service.sync(plugins({ skins: () => [system(null)] }));
+      expect(shown()).toBe('');
+      expect(toasts).not.toHaveBeenCalled();
+    });
+
+    it('does not follow one that uses another in turn', async () => {
+      const self = { key: 'system/system', name: 'System' };
+      await service.sync(plugins({ skins: () => [system(self)] }));
+      expect(shown()).toBe('');
+      expect(toasts).toHaveBeenCalledOnce();
+    });
+  });
+
   it('keeps what shows when a stylesheet does not load, and tries again', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     stored.set('choice', 'dusk/dusk');

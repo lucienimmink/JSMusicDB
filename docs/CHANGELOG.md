@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.7.0] - 2026-12-25
+
+### Added
+
+- **A skin that follows your system**: a plugin's skin can use another skin, as
+  the new System plugin does: Fluent on Windows, Aqua on a Mac or iPhone and
+  Material You on Android. On Linux you say which desktop you have. When that skin is missing, a toast says so and the
+  app has its own look.
+
 ## [5.6.0] - 2026-12-25
 
 ### Added
@@ -1913,7 +1922,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.6.0...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.7.0...HEAD
+[5.7.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.6.0...v5.7.0
 [5.6.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.10...v5.6.0
 [5.5.10]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.9...v5.5.10
 [5.5.9]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.8...v5.5.9
