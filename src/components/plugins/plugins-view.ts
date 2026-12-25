@@ -1,3 +1,4 @@
+import { toAddress } from '../../utils/base-path';
 import { css, html, LitElement } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { styleMap } from 'lit/directives/style-map.js';
@@ -108,7 +109,7 @@ export class PluginsView extends LitElement {
                 page =>
                   html`<a
                     class="row"
-                    href=${pluginRoute(page.entry.plugin.manifest.id, page.item.address)}
+                    href=${toAddress(pluginRoute(page.entry.plugin.manifest.id, page.item.address))}
                   >
                     ${this._icon(page)}
                     <span class="row-text">

@@ -23,6 +23,7 @@ import litMusicdb from './styles/lit-musicdb';
 import statusPage from './styles/status-page';
 import { getSK } from './utils/lastfm-session';
 import { isListenBrainzSetUp } from './utils/listenbrainz-session';
+import { currentRoute, toRoute } from './utils/base-path';
 import { launchQueue } from './utils/launch-queue';
 import { DropZone } from './utils/drop/drop-zone';
 import { cdIcon } from './components/icons/cd';
@@ -401,14 +402,33 @@ export class LitMusicdb extends LitElement {
     }
     const url = new URL(event.destination.url);
     if (url.origin !== location.origin) return;
+    const route = toRoute(url.pathname);
+    if (route === undefined) {
+      this._bringIntoApp(event, url);
+      return;
+    }
     event.intercept({
       scroll: 'manual',
       focusReset: 'manual',
       handler: async () => {
-        await this._changeUrl(url.pathname);
+        await this._changeUrl(route);
       },
     });
   };
+  /**
+   * A link to a page of the app without the folder the app is in, such as
+   * /albums in a plugin's own HTML, goes to that page. Any other address
+   * outside the app, such as the website's, is the browser's.
+   */
+  private _bringIntoApp(event: NavigateEvent, { pathname, search }: URL) {
+    if (pathname === '/' || !event.cancelable) return;
+    const known = this.appRouter.routes.some(
+      route => 'pattern' in route && !!route.pattern?.test({ pathname }),
+    );
+    if (!known) return;
+    event.preventDefault();
+    queueMicrotask(() => this.navigation.navigate(`${pathname}${search}`));
+  }
   /** A server too old for format 2 says so in place of the library. */
   private collectionFailed(error: unknown) {
     if (error instanceof CollectionError && error.code === 'server-too-old') {
@@ -483,7 +503,7 @@ export class LitMusicdb extends LitElement {
       await this._resumePlaylist();
     }
     launchQueue();
-    this._changeUrl(window.location.pathname);
+    this._changeUrl(currentRoute());
     this.loading = false;
     // plugins load once the app is usable, never before it
     void this._loadPlugins().then(plugins => {

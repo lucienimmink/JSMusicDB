@@ -34,12 +34,12 @@ jobs:
           echo VITE_FANART_APIKEY=${{ secrets.FANART_APIKEY }} >> .env
 
       - name: Build
-        run: pnpm build
+        run: pnpm build:deploy
 
       - name: Deploy to Netlify
         uses: nwtgck/actions-netlify@v4.0
         with:
-          publish-dir: './dist'
+          publish-dir: './deploy'
           production-branch: main
           production-deploy: true
           deploy-message: 'Deploy from GitHub Actions'
@@ -49,4 +49,4 @@ jobs:
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
           NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
-        timeout-minutes: 1
+        timeout-minutes: 5

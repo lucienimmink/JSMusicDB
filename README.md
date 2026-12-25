@@ -2,7 +2,7 @@
 
 **Your music collection, beautifully played, anywhere.** JSMusicDB is a fast, installable web app for the music you already own. Keep your files at home on your own computer or NAS with [node-mp3stream](https://github.com/lucienimmink/node-mp3stream), and play them from any browser, on your desktop or your phone. No subscription, no ads, no uploading your library to someone else's cloud.
 
-[Open www.jsmusicdb.com](https://www.jsmusicdb.com) · [What's new](docs/CHANGELOG.md) · [Getting started](#getting-started)
+[Open JSMusicDB](https://www.jsmusicdb.com/app/) · [Website](https://www.jsmusicdb.com/) · [What's new](docs/CHANGELOG.md) · [Getting started](#getting-started)
 
 > **New in 5.2: your phone is the remote.** Play on lists the JSMusicDB app on your other devices, signed in to the same account: pick your desktop on your phone, and the desktop plays your whole playlist while the phone steers it. Since 5.1 Play on also sends the music to a TV, receiver or speaker on your network, by Cast or DLNA, through your node-mp3stream server. Both need an up-to-date node-mp3stream. See the [screenshots](#play-on) and the [changelog](docs/CHANGELOG.md).
 
@@ -888,7 +888,7 @@ The icons are in `public/assets/icons/<version>/`, which is served as immutable 
 
 The promotional website for JSMusicDB lives in `site-src/`: `index.html` and `site.css`, with the screenshots and icons taken straight from `public/assets/`. Everything works without JavaScript; a small inline script only adds previous/next navigation (buttons and arrow keys) to the screenshot viewer.
 
-Run `pnpm site:build` to build it into `site/` (ignored by git). Copy that folder to the web server as-is, or deploy it with `pnpm site:deploy`, which builds it and copies it to the root of the web share on the NAS, `smb://diskstation/web`: `W:\` on Windows, `/Volumes/web` on macOS, and on Linux the share as GNOME mounts it, which the script mounts with `gio` when it is not yet. `DEPLOY_ROOT` points it somewhere else. Other sites share that root, so `scripts/deploy-site.mjs` replaces only what `site/` has: first the new files in `css/`, `icons/` and `images/`, then `index.html`, `robots.txt` and `sitemap.xml`, and last the files in those folders that the site no longer uses. The page that is online keeps working until the new one is in place. The build, done by `scripts/build-site.mjs` with Vite:
+Run `pnpm site:build` to build it into `site/` (ignored by git). It goes online with the app, see [One address for both](#one-address-for-both). The build, done by `scripts/build-site.mjs` with Vite:
 
 - copies only the images and icons the page uses, into `site/images/` and `site/icons/`,
 - minifies the stylesheet into `site/css/`,
@@ -914,10 +914,22 @@ The `screenshot-plugin-*` images there are copies of those in `docs/screenshots/
 
 They are kept out of `public/` so they don't end up in the app. To work on the page, open `site-src/index.html` in a browser. After retaking screenshots, run `pnpm site:images` and rebuild the site.
 
-The web server should also send `Strict-Transport-Security: max-age=31536000` (HSTS), which tells browsers to always use HTTPS. That is a response header, so it can't be set from the page itself.
+### One address for both
+
+[www.jsmusicdb.com](https://www.jsmusicdb.com/) has the website at the root, the app at `/app/` and the Cast receiver at `/cast/`. `pnpm build:deploy` (`scripts/build-deploy.mjs`) builds all of it into `deploy/` (ignored by git), and each release puts that on Netlify. So a change to the website goes online with the next release.
+
+`deploy-src/` has what only that address needs:
+
+- `netlify.toml`: which addresses are the app's, how long files are cached, `noindex` for the app, and HSTS,
+- `404.html`,
+- `sw.js`: clears up the service worker of the app from when it was at the root. Keep it, as someone may open the app again after a long time.
+
+The app and the website share an origin, and so the browser's storage: don't put third-party scripts on the website, as they could read the app's sign-in.
+
+Hosting the app yourself takes none of this: `pnpm build` makes an app for the root of a server. For a folder, set `APP_BASE`, with a slash at both ends: `APP_BASE=/music/ pnpm build`. The server has to answer addresses in that folder that are not files with its `index.html`.
 
 ## PWA
 
 ![Build and deploy](https://github.com/lucienimmink/JSMusicDB/workflows/Build%20and%20deploy/badge.svg)
 
-Use [jsmusicdb](https://www.jsmusicdb.com) as frontend if you don't want to host your version.
+Use [JSMusicDB](https://www.jsmusicdb.com/app/) as frontend if you don't want to host your version.

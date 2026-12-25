@@ -1,0 +1,56 @@
+# www.jsmusicdb.com: the website at the root, the app at /app/. Files that
+# exist go before these rules.
+
+# A missing file of the app is a 404, not the app's page.
+[[redirects]]
+  from = "/app/assets/*"
+  to = "/404.html"
+  status = 404
+
+[[redirects]]
+  from = "/app/*"
+  to = "/app/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Strict-Transport-Security = "max-age=31536000"
+
+# The app has nothing for search engines; the website does.
+[[headers]]
+  for = "/app/*"
+  [headers.values]
+    X-Robots-Tag = "noindex"
+
+[[headers]]
+  for = "/app/manifest.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json"
+
+# Names with a content hash. The app's icons and screenshots have none: a
+# changed one needs a new name.
+[[headers]]
+  for = "/app/assets/*"
+  [headers.values]
+    Cache-Control = "max-age=31536000, immutable"
+
+[[headers]]
+  for = "/css/*"
+  [headers.values]
+    Cache-Control = "max-age=31536000, immutable"
+
+[[headers]]
+  for = "/js/*"
+  [headers.values]
+    Cache-Control = "max-age=31536000, immutable"
+
+[[headers]]
+  for = "/images/*"
+  [headers.values]
+    Cache-Control = "max-age=31536000, immutable"
+
+[[headers]]
+  for = "/icons/*"
+  [headers.values]
+    Cache-Control = "max-age=31536000, immutable"

@@ -1,3 +1,4 @@
+import { toAddress } from '../../utils/base-path';
 import { html, nothing, PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import popoverMenu from '../../styles/popover-menu';
@@ -249,7 +250,7 @@ export class TrackInList extends PopoverMenu {
       html`<a
         role="menuitem"
         tabindex="-1"
-        href=${href}
+        href=${toAddress(href)}
         @click=${this._followLink}
         >${label}</a
       >`;

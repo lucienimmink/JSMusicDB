@@ -726,7 +726,10 @@ can store.
 - `host.sanitize(html)`: outside HTML cut down to paragraphs, line breaks,
   lists, emphasis and http(s) links, which open in a new tab. Everything
   else goes; the text stays. Since API 4.7.
-- `host.navigation.navigate(path)`, `host.navigation.route`.
+- `host.navigation.navigate(path)`, `host.navigation.route`. A path is the
+  app's own, such as `/albums`, also where the app is in a folder of its server
+  (`/app/albums`). A link in your own HTML can use it too, but opens the wrong
+  address in a new tab.
 - `host.server.fetch(path, init)`: a request to the signed-in node-mp3stream
   server, such as `/proxy?remote=…`. The host adds the sign-in; plugins never
   see a token.

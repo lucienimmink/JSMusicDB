@@ -1,3 +1,4 @@
+import { toAddress } from '../../utils/base-path';
 import { css, html, LitElement, nothing } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
@@ -219,7 +220,9 @@ export class PluginHomePanels extends LitElement {
                 ${panel.title}
                 ${
                   panel.link
-                    ? html`<a class="header-link" href=${panel.link.path}
+                    ? html`<a
+                        class="header-link"
+                        href=${toAddress(panel.link.path)}
                         >${panel.link.title}</a
                       >`
                     : nothing
