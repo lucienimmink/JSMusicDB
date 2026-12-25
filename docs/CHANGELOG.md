@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.9.0] - 2026-12-26
+
+### Added
+
+- **Update plugins from a folder**: Preferences › Plugins has a button to choose
+  a folder. The plugins in it and in its subfolders that are newer than the
+  installed ones are updated; the same or a lower version is skipped. It asks
+  before it installs plugins that are not on the server yet.
+
 ## [5.8.0] - 2026-12-26
 
 ### Added
@@ -1961,7 +1970,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.8.0...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.9.0...HEAD
+[5.9.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.8.0...v5.9.0
 [5.8.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.7.3...v5.8.0
 [5.7.3]: https://github.com/lucienimmink/JSMusicDB/compare/v5.7.2...v5.7.3
 [5.7.2]: https://github.com/lucienimmink/JSMusicDB/compare/v5.7.1...v5.7.2

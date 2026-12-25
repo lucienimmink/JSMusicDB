@@ -38,7 +38,10 @@ starter/
 
 In jsmusicdb-plugins, `pnpm build starter` writes
 `dist/other/starter-1.0.0.zip`, ready to upload: the zips are grouped by type, in
-`skins`, `visualizers` and `other`. Here, `pnpm plugin:zip <folder>`
+`skins`, `visualizers` and `other`. To update many at once, choose `dist/` with
+**Choose folder** in Preferences › Plugins: it looks in the subfolders too, takes
+the newest version of each plugin and skips versions that are the same as or
+lower than the installed one. Here, `pnpm plugin:zip <folder>`
 does the same for any plugin folder, into `dist-plugins/`. Allowed files are `.js`,
 `.css`, `.json`, `.svg`, `.png`, `.webp`, `.woff2`, `.txt` and `.md`.
 
