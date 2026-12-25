@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Now playing has larger buttons on wide windows, and more air between the
+  progress bar and the titles, also with small album art.
+
 ## [5.5.7] - 2026-12-24
 
 ### Changed

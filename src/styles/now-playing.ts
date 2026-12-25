@@ -165,13 +165,22 @@ export default css`
          last of the controls, in the corner below. From there to the page's
          edges: the controls' own inset and padding, and half the button. */
       --button-inset: calc(
-        var(--panel-inset) + 2 * var(--panel-padding) + 22px
+        var(--panel-inset) + 2 * var(--panel-padding) + var(--button-size) / 2
+      );
+      /* the middle of the button's row, which is under the 22px of the time */
+      --button-middle: calc(
+        var(--panel-gap) + var(--panel-padding) +
+          (var(--controls-height) - 22px) / 2
       );
       transform-origin: calc(100% + var(--pane-gap) - var(--button-inset))
-        calc(100% + var(--controls-room) + var(--pane-gap) - 47px);
+        calc(
+          100% + var(--controls-room) + var(--pane-gap) - var(--button-middle)
+        );
       &:dir(rtl) {
         transform-origin: calc(var(--button-inset) - var(--pane-gap))
-          calc(100% + var(--controls-room) + var(--pane-gap) - 47px);
+          calc(
+            100% + var(--controls-room) + var(--pane-gap) - var(--button-middle)
+          );
       }
       scale: var(--playlist-progress, 0);
       opacity: var(--playlist-progress, 0);
@@ -626,6 +635,25 @@ export default css`
       --panel-padding: 0.5rem;
       --controls-height: 85px;
       --panel-gap: var(--panel-inset);
+      --controls-room: calc(
+        var(--controls-height) + 2 * var(--panel-padding) + var(--panel-gap)
+      );
+      --button-size: 44px;
+      --button-icon: 20px;
+      --play-size: 44px;
+      --play-icon: 22px;
+      --small-art-size: 200px;
+    }
+    /* room for larger buttons, and air between the time and the titles */
+    @media (min-width: 1000px) and (min-height: 600px) {
+      .wrapper {
+        --controls-height: 104px;
+        --button-size: 48px;
+        --button-icon: 24px;
+        --play-size: 56px;
+        --play-icon: 28px;
+        --small-art-size: 240px;
+      }
     }
     .image-wrapper {
       min-height: 0;
@@ -643,24 +671,36 @@ export default css`
     .text-details {
       width: 33%;
       flex-grow: 0;
+      align-self: center;
     }
     .controls {
       width: 33%;
       flex-grow: 1;
       padding-right: 0;
       gap: 1.25rem;
-      .btn.play {
-        width: 44px;
+      .btn {
+        width: var(--button-size);
+        svg {
+          width: var(--button-icon);
+        }
+        &.play {
+          width: var(--play-size);
+          svg {
+            width: var(--play-icon);
+          }
+        }
       }
     }
     .controls-meta {
       position: static;
       gap: 0.5rem;
+      --menu-button-size: var(--button-size);
+      --menu-button-icon: var(--button-icon);
       .btn {
-        width: 44px;
+        width: var(--button-size);
         svg,
         .plugin-icon {
-          width: 20px;
+          width: var(--button-icon);
         }
       }
     }
@@ -707,7 +747,6 @@ export default css`
     }
 
     .smallArt {
-      --small-art-size: 200px;
       --small-art-padding: 1rem;
       --controls-room: calc(
         var(--small-art-size) + 2 * var(--small-art-padding) + var(--panel-gap)
@@ -757,6 +796,9 @@ export default css`
         position: absolute;
         inset-block: 0;
         right: 0;
+        /* as wide as its buttons, up to those in the middle of the page */
+        width: auto;
+        max-width: calc(50vw - 128px);
       }
       /* above the glass panel with the art and the title */
       plugin-overlay {
