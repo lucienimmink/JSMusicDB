@@ -1,3 +1,4 @@
+import { toAddress } from '../../utils/base-path';
 import { html, LitElement, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { customElement, property } from 'lit/decorators.js';
@@ -31,7 +32,7 @@ export default class Link extends LitElement {
     return html`
       <a
         title="${this.title || nothing}"
-        href="${ifDefined(this.href)}"
+        href="${ifDefined(this.href && toAddress(this.href))}"
         aria-current="${ifDefined(this.current)}"
         class="${this.inline ? 'inline ' : ''}${this.flex ? 'flex ' : ''}${
           this.letter ? 'letter ' : ''

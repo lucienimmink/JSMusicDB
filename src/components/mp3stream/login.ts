@@ -15,7 +15,7 @@ import {
   loginRow,
 } from '../login/login-step';
 
-const GET_STARTED_URL = 'https://www.arielext.org/';
+const GET_STARTED_URL = 'https://www.jsmusicdb.com/';
 
 const encrypt = async (
   user: { name: string; password: string },

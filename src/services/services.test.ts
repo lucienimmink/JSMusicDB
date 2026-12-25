@@ -316,6 +316,31 @@ describe('NavigationService', () => {
     });
   });
 
+  it('does not go back from the app to the website next to it', () => {
+    vi.stubEnv('BASE_URL', '/app/');
+    const pages = (before: string) => {
+      const fake = {
+        canGoBack: true,
+        currentEntry: { index: 1 },
+        entries: () => [{ url: before }, { url: 'https://music.example/app/' }],
+        back: vi.fn(() => ({})),
+        navigate: vi.fn(() => ({})),
+      };
+      new NavigationService(
+        () => undefined,
+        () => fake as any,
+      ).goBack('/letter/C/artist/CURE');
+      return fake;
+    };
+    const website = pages('https://music.example/');
+    expect(website.back).not.toHaveBeenCalled();
+    expect(website.navigate).toHaveBeenCalledWith('/app/artists', {
+      history: 'replace',
+    });
+    expect(pages('https://music.example/app/albums').back).toHaveBeenCalled();
+    vi.unstubAllEnvs();
+  });
+
   it('pushes a new entry, or replaces the current one', () => {
     const fake = new FakeNavigation();
     const navigation = new NavigationService(

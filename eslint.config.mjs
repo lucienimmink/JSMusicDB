@@ -10,6 +10,9 @@ export default [
       'dev-dist',
       // the built site
       'site',
+      // the built site and app, and the service worker that goes with them
+      'deploy',
+      'deploy-src',
       'scripts',
       '.screenshots-profile',
     ],

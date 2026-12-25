@@ -1,3 +1,4 @@
+import { currentRoute, toAddress, toRoute } from '../utils/base-path';
 import { browseUrl } from '../utils/browse-index';
 import { parentOf } from '../utils/views';
 import { TypedEventTarget } from './typed-event-target';
@@ -52,8 +53,7 @@ interface TrackLocation {
   album?: { escapedName?: string } | null;
 }
 
-const inColumnBrowser = () =>
-  /^\/browse(\/|$)/.test(globalThis.location?.pathname ?? '');
+const inColumnBrowser = () => /^\/browse(\/|$)/.test(currentRoute());
 
 /** An artist's page; in the column browser, the artist selected there. */
 export const artistPath = (artist: ArtistLocation) =>
@@ -74,6 +74,16 @@ const ignoreAbort = (error: unknown) => {
   console.error('Navigation failed:', error);
 };
 
+/** Whether the page before this one is the app's: next to it, on the same
+ *  server, there may be a website, and Back must not go there. */
+const cameFromApp = (navigation: Navigation) => {
+  if (!navigation.canGoBack) return false;
+  const here = navigation.currentEntry?.index;
+  if (here === undefined) return true;
+  const before = navigation.entries()[here - 1]?.url;
+  return !before || toRoute(new URL(before).pathname) !== undefined;
+};
+
 /**
  * Moves around the app with the Navigation API: the app shell intercepts
  * every navigation, from here, from links and from Back and Forward.
@@ -91,7 +101,7 @@ export class NavigationService extends TypedEventTarget<NavigationEvents> {
   navigate(path: string, { replace = false } = {}) {
     const navigation = this.history();
     if (!navigation) return;
-    const { committed, finished } = navigation.navigate(path, {
+    const { committed, finished } = navigation.navigate(toAddress(path), {
       history: replace ? 'replace' : 'auto',
     });
     committed?.catch(ignoreAbort);
@@ -111,9 +121,8 @@ export class NavigationService extends TypedEventTarget<NavigationEvents> {
    * app's, or else the page's parent in place of it.
    */
   goBack(route: string) {
-    // the Navigation API lists only this app's own entries
     const navigation = this.history();
-    if (navigation?.canGoBack) {
+    if (navigation && cameFromApp(navigation)) {
       navigation.back().finished?.catch(ignoreAbort);
       return;
     }

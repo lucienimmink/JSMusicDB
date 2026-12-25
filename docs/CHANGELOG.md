@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.5.9] - 2026-12-25
+
+### Changed
+
+- The app is at [www.jsmusicdb.com/app/](https://www.jsmusicdb.com/app/) now,
+  and [www.jsmusicdb.com](https://www.jsmusicdb.com/) is the website. You stay
+  signed in and keep your settings. Install the app again from its new address
+  if the installed one opens the website. Old links to pages of the app no
+  longer work.
+- Hosting the app yourself: `APP_BASE` builds it for a folder of your server.
+  Without it, nothing changes.
+
 ## [5.5.8] - 2026-12-25
 
 ### Changed
@@ -1869,7 +1881,9 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.7...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.9...HEAD
+[5.5.9]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.8...v5.5.9
+[5.5.8]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.7...v5.5.8
 [5.5.7]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.6...v5.5.7
 [5.5.6]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.5...v5.5.6
 [5.5.5]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.4...v5.5.5

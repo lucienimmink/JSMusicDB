@@ -1,3 +1,4 @@
+import { currentRoute } from '../utils/base-path';
 import type { PlaybackTarget } from '../api/node-mp3stream/playback';
 import type { Track } from '../components/musicdb';
 import { libraryService } from '../services/library-service';
@@ -102,7 +103,7 @@ export const followApp = async (
   );
   globalThis.navigation?.addEventListener(
     'navigatesuccess',
-    () => emit(lifecycle, 'navigate', { path: location.pathname }),
+    () => emit(lifecycle, 'navigate', { path: currentRoute() }),
     options,
   );
   libraryService.on(

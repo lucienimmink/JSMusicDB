@@ -1,3 +1,4 @@
+import { currentRoute } from '../../utils/base-path';
 import { css, html, LitElement } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
 import { navigationContext } from '../../services/contexts';
@@ -184,7 +185,7 @@ export class SearchBar extends LitElement {
     this.open = false;
     this.origin = null;
     this.navigation.value?.setSearchOpen(false);
-    if (this.pushed && queryOf(location.pathname) !== undefined) {
+    if (this.pushed && queryOf(currentRoute()) !== undefined) {
       history.back();
     }
     this.pushed = false;
@@ -256,9 +257,9 @@ export class SearchBar extends LitElement {
     clearTimeout(this.timer);
     this.timer = undefined;
     const query = this.input?.value.trim() ?? '';
-    if (!query || query === queryOf(location.pathname)) return;
+    if (!query || query === queryOf(currentRoute())) return;
     const path = `/search/${encodeURIComponent(query)}`;
-    const replace = this.pushed && queryOf(location.pathname) !== undefined;
+    const replace = this.pushed && queryOf(currentRoute()) !== undefined;
     this.pushed = true;
     this.navigation.value?.navigate(path, { replace });
   }

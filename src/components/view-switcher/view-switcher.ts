@@ -1,3 +1,4 @@
+import { toAddress } from '../../utils/base-path';
 import { html, LitElement, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import viewSwitcher from '../../styles/view-switcher';
@@ -65,7 +66,7 @@ export class ViewSwitcher extends LitElement {
                   : '';
             return html`<li class=${kind}>
               <a
-                href=${path}
+                href=${toAddress(path)}
                 aria-current=${current ? (this.top ? 'page' : 'true') : nothing}
               >
                 <span class="icon" aria-hidden="true">${ICONS[id]}</span>

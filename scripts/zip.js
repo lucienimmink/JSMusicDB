@@ -1,6 +1,7 @@
 import { zip } from 'zip-a-folder';
 
-zip('./dist', 'dist.zip')
+// what build:deploy makes, for scripts/deploy.js to upload
+zip('./deploy', 'dist.zip')
   .then(() => {
     process.exit(0);
   })

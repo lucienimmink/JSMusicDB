@@ -1,3 +1,4 @@
+import process from 'node:process';
 import { defineConfig } from 'vite';
 import version from 'vite-plugin-package-version';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -5,12 +6,11 @@ import { minifyCssTemplates } from './scripts/minify-css-templates.mjs';
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
-  const id =
-    mode !== 'development'
-      ? 'https://www.jsmusicdb.com/'
-      : 'http://localhost:5173/';
-  const scope = id;
+  // Where the app lives on its server: the root, or a folder, such as /app/ on
+  // www.jsmusicdb.com (scripts/build-deploy.mjs)
+  const base = process.env.APP_BASE || '/';
   return {
+    base,
     // when this version was built, for Preferences › About › Troubleshooting
     define: {
       'import.meta.env.BUILD_TIME': JSON.stringify(new Date().toISOString()),
@@ -58,8 +58,10 @@ export default defineConfig(({ mode }) => {
           name: 'JSMusicDB',
           short_name: 'JSDB',
           lang: 'en-US',
-          start_url: '/',
-          id,
+          start_url: base,
+          // the same wherever the app lives, so an installed app stays the same
+          // app: resolved against the origin of start_url
+          id: '/',
           display: 'standalone',
           theme_color: '#1a5fb4',
           background_color: '#222226',
@@ -73,7 +75,7 @@ export default defineConfig(({ mode }) => {
           // them, as dropping them does (src/utils/launch-queue.ts)
           file_handlers: [
             {
-              action: '/',
+              action: base,
               accept: {
                 'audio/mpeg': ['.mp3'],
                 'audio/flac': ['.flac'],
@@ -88,75 +90,75 @@ export default defineConfig(({ mode }) => {
           shortcuts: [
             {
               name: 'Previous track',
-              url: '/?nav=prev',
+              url: `${base}?nav=prev`,
               description: 'Previous track in playlist',
               icons: [
                 {
-                  src: '/assets/shortcut_previous.png',
+                  src: 'assets/shortcut_previous.png',
                   sizes: '96x96',
                 },
               ],
             },
             {
               name: 'Play or Pause',
-              url: '/?nav=playpause',
+              url: `${base}?nav=playpause`,
               description: 'Play or pause current track',
               icons: [
                 {
-                  src: '/assets/shortcut_playpause.png',
+                  src: 'assets/shortcut_playpause.png',
                   sizes: '96x96',
                 },
               ],
             },
             {
               name: 'Next track',
-              url: '/?nav=next',
+              url: `${base}?nav=next`,
               description: 'Next track in playlist',
               icons: [
                 {
-                  src: '/assets/shortcut_next.png',
+                  src: 'assets/shortcut_next.png',
                   sizes: '96x96',
                 },
               ],
             },
           ],
           dir: 'ltr',
-          scope,
+          scope: base,
           icons: [
             {
-              src: '/assets/icons/v2/android-chrome-48x48.png',
+              src: 'assets/icons/v2/android-chrome-48x48.png',
               sizes: '48x48',
             },
             {
-              src: '/assets/icons/v2/android-chrome-72x72.png',
+              src: 'assets/icons/v2/android-chrome-72x72.png',
               sizes: '72x72',
             },
             {
-              src: '/assets/icons/v2/android-chrome-96x96.png',
+              src: 'assets/icons/v2/android-chrome-96x96.png',
               sizes: '96x96',
             },
             {
-              src: '/assets/icons/v2/android-chrome-144x144.png',
+              src: 'assets/icons/v2/android-chrome-144x144.png',
               sizes: '144x144',
             },
             {
-              src: '/assets/icons/v2/android-chrome-192x192.png',
+              src: 'assets/icons/v2/android-chrome-192x192.png',
               sizes: '192x192',
               type: 'image/png',
             },
             {
-              src: '/assets/icons/v2/android-chrome-512x512.png',
+              src: 'assets/icons/v2/android-chrome-512x512.png',
               sizes: '512x512',
               type: 'image/png',
             },
             {
-              src: '/assets/icons/v2/android-chrome-512x512.png',
+              src: 'assets/icons/v2/android-chrome-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/assets/icons/v2/maskable_icon.png',
+              src: 'assets/icons/v2/maskable_icon.png',
               sizes: '256x256',
               type: 'image/png',
               purpose: 'maskable',
@@ -165,7 +167,7 @@ export default defineConfig(({ mode }) => {
           categories: ['entertainment', 'music'],
           screenshots: [
             {
-              src: '/assets/screenshot-home-light.webp',
+              src: 'assets/screenshot-home-light.webp',
               sizes: '1920x1040',
               type: 'image/webp',
               form_factor: 'wide',
@@ -173,91 +175,91 @@ export default defineConfig(({ mode }) => {
                 'Home with recently listened tracks and recently added albums',
             },
             {
-              src: '/assets/screenshot-album-dark.webp',
+              src: 'assets/screenshot-album-dark.webp',
               sizes: '1920x1040',
               type: 'image/webp',
               form_factor: 'wide',
               label: 'Album details in dark mode',
             },
             {
-              src: '/assets/screenshot-playing-light.webp',
+              src: 'assets/screenshot-playing-light.webp',
               sizes: '1920x1040',
               type: 'image/webp',
               form_factor: 'wide',
               label: 'Now playing with a spectrum analyzer',
             },
             {
-              src: '/assets/screenshot-playing-led-dark.webp',
+              src: 'assets/screenshot-playing-led-dark.webp',
               sizes: '1920x1040',
               type: 'image/webp',
               form_factor: 'wide',
               label: 'Now playing with classic LEDs in dark mode',
             },
             {
-              src: '/assets/screenshot-album-art-dark.webp',
+              src: 'assets/screenshot-album-art-dark.webp',
               sizes: '1920x1040',
               type: 'image/webp',
               form_factor: 'wide',
               label: 'Now playing in the album art view in dark mode',
             },
             {
-              src: '/assets/screenshot-letter-light.webp',
+              src: 'assets/screenshot-letter-light.webp',
               sizes: '1920x1040',
               type: 'image/webp',
               form_factor: 'wide',
               label: 'All artists starting with the same letter',
             },
             {
-              src: '/assets/screenshot-update-light.webp',
+              src: 'assets/screenshot-update-light.webp',
               sizes: '1920x1040',
               type: 'image/webp',
               form_factor: 'wide',
               label: 'Preferences announcing a new version, ready to restart',
             },
             {
-              src: '/assets/screenshot-login-light.webp',
+              src: 'assets/screenshot-login-light.webp',
               sizes: '1920x1040',
               type: 'image/webp',
               form_factor: 'wide',
               label: 'Sign in to your own node-mp3stream server',
             },
             {
-              src: '/assets/screenshot-home-light-xs.webp',
+              src: 'assets/screenshot-home-light-xs.webp',
               sizes: '824x1830',
               type: 'image/webp',
               form_factor: 'narrow',
               label: 'Home with recently listened tracks',
             },
             {
-              src: '/assets/screenshot-playing-light-xs.webp',
+              src: 'assets/screenshot-playing-light-xs.webp',
               sizes: '824x1830',
               type: 'image/webp',
               form_factor: 'narrow',
               label: 'Now playing with a spectrum analyzer',
             },
             {
-              src: '/assets/screenshot-album-dark-xs.webp',
+              src: 'assets/screenshot-album-dark-xs.webp',
               sizes: '824x1830',
               type: 'image/webp',
               form_factor: 'narrow',
               label: 'Album details in dark mode',
             },
             {
-              src: '/assets/screenshot-album-art-light-xs.webp',
+              src: 'assets/screenshot-album-art-light-xs.webp',
               sizes: '824x1830',
               type: 'image/webp',
               form_factor: 'narrow',
               label: 'Now playing in the album art view',
             },
             {
-              src: '/assets/screenshot-playlists-light-xs.webp',
+              src: 'assets/screenshot-playlists-light-xs.webp',
               sizes: '824x1830',
               type: 'image/webp',
               form_factor: 'narrow',
               label: 'Playlists',
             },
             {
-              src: '/assets/screenshot-login-dark-xs.webp',
+              src: 'assets/screenshot-login-dark-xs.webp',
               sizes: '824x1830',
               type: 'image/webp',
               form_factor: 'narrow',

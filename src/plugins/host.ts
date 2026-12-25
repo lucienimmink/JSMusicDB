@@ -1,3 +1,4 @@
+import { currentRoute } from '../utils/base-path';
 import musicdb from '../components/musicdb';
 import { ToastEvent } from '../components/toast/toast-event';
 import { navigationService } from '../services/navigation-service';
@@ -144,7 +145,7 @@ export async function createHost(
     navigation: {
       navigate: path => navigationService.navigate(path),
       get route() {
-        return location.pathname;
+        return currentRoute();
       },
     },
     ...contributions.api,

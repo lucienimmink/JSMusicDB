@@ -1,3 +1,4 @@
+import { toAddress } from '../../utils/base-path';
 import { css, html, nothing } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import boxedList from '../../styles/boxed-list';
@@ -248,7 +249,10 @@ export class AboutDialog extends AppDialog {
     const version = import.meta.env.PACKAGE_VERSION;
     return html`<div class="about">
       <div class="identity">
-        <img src="/assets/icons/v2/android-chrome-192x192.png" alt="" />
+        <img
+          src=${toAddress('/assets/icons/v2/android-chrome-192x192.png')}
+          alt=""
+        />
         <h2 id="about-title">JSMusicDB</h2>
         <p>Lucien Immink</p>
         <button

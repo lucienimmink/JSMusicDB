@@ -97,6 +97,29 @@ describe('<lit-musicdb>', () => {
     expect(bar().shadowRoot?.querySelectorAll('a')).toHaveLength(5);
   });
 
+  it('in a folder, keeps to its own addresses', async () => {
+    vi.stubEnv('BASE_URL', '/app/');
+    try {
+      await navigation.navigate('/app/albums').finished;
+      expect(app.route).toBe('/albums');
+
+      // a plugin's own link, without the folder
+      void navigation.navigate('/artists');
+      await waitFor(() => app.route === '/artists');
+      expect(location.pathname).toBe('/app/artists');
+
+      // the website's pages are not the app's
+      await navigation.navigate('/').finished;
+      await navigation.navigate('/cast/').finished;
+      expect(app.route).toBe('/artists');
+      expect(location.pathname).toBe('/cast/');
+    } finally {
+      vi.unstubAllEnvs();
+      history.replaceState({}, '', '/');
+      await app._changeUrl('/');
+    }
+  });
+
   it('redirects the old addresses into their views', async () => {
     for (const [from, to] of [
       ['/letters', '/artists'],
