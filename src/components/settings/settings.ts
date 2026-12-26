@@ -29,10 +29,12 @@ import {
 } from '../../utils/listenbrainz-session';
 import { getServer, resetServer } from '../../utils/node-mp3stream';
 import { defaultDeviceName, runsAsApp } from '../../services/receiver-service';
-import type { PluginService } from '../../services/plugin-service';
+import type { Contribution } from '../../services/plugin-service';
+import type { SkinItem } from '../../services/plugins/contributions';
 import {
   DEFAULT_SETTINGS,
   getSettings,
+  type Headings,
   PLAYLIST_SIZE,
   RECENTLY_LISTENED_LIMIT,
   type SettingName,
@@ -49,19 +51,50 @@ import '../alerts/update-alert';
 import { entryRow } from '../entry-row/entry-row';
 import { actionRow, choiceRow, group, numberRow, switchRow } from './rows';
 
-/** The visualizers by key, with their plugin's name when a title is not
+/** Visualizers or skins by key, with their plugin's name when a title is not
  * theirs alone. */
-const visualizerNames = (
-  visualizers: ReturnType<PluginService['nowPlayingVisualizers']>,
+const namesByKey = (
+  contributions: Contribution<{ key: string; title: string }>[],
 ) =>
   Object.fromEntries(
-    visualizers.map(({ entry, item: { key, title } }) => {
+    contributions.map(({ entry, item: { key, title } }) => {
       const shared =
-        visualizers.filter(({ item }) => item.title === title).length > 1;
+        contributions.filter(({ item }) => item.title === title).length > 1;
       const { name } = entry.plugin.manifest;
       return [key, shared ? `${title} (${name})` : title];
     }),
   );
+
+/**
+ * The skins to choose from: modern ones with frosted glass, as the app's own
+ * look has, and classic ones. What follows something else comes first. In one
+ * list while no skin says which it is.
+ */
+export const skinChoices = (skins: Contribution<SkinItem>[]) => {
+  const names = namesByKey(skins);
+  if (!skins.some(({ item }) => item.modern)) {
+    return { choices: { '': 'Default', ...names } };
+  }
+  const those = (which: (item: SkinItem) => boolean) =>
+    Object.fromEntries(
+      skins
+        .filter(({ item }) => which(item))
+        .map(({ item }) => [item.key, names[item.key]]),
+    );
+  const classic = those(item => !!item.address && !item.modern);
+  return {
+    choices: those(item => !item.address),
+    groups: [
+      {
+        title: 'Modern',
+        choices: { '': 'Default', ...those(item => !!item.modern) },
+      },
+      ...(Object.keys(classic).length
+        ? [{ title: 'Classic', choices: classic }]
+        : []),
+    ],
+  };
+};
 
 type SwitchSetting = {
   [K in SettingName]: Settings[K] extends boolean ? K : never;
@@ -447,10 +480,24 @@ export class PreferencesDialog extends AppDialog {
     );
   }
   private _renderAppearance() {
+    const skins = this.plugins.value?.skins() ?? [];
+    const chosen = skins.find(({ item }) => item.key === this.settings?.skin);
     return group(
       'appearance',
       '',
       html`<div class="boxed-list">
+        ${
+          skins.length
+            ? choiceRow({
+                name: 'skin',
+                title: 'Skin',
+                subtitle: 'The look of the app, on this device',
+                value: chosen?.item.key ?? '',
+                ...skinChoices(skins),
+                onChange: key => void this._save('skin', key),
+              })
+            : nothing
+        }
         ${this._switchRow(
           'dynamicTheme',
           'Dynamic accent colour',
@@ -459,8 +506,8 @@ export class PreferencesDialog extends AppDialog {
       </div>`,
     );
   }
-  /* How you move around. Both need a wide window: on a narrower one they
-     are greyed out, with a note, as libadwaita does with what does not
+  /* How you move around. The first two need a wide window: on a narrower one
+     they are greyed out, with a note, as libadwaita does with what does not
      apply. */
   private _renderLayout() {
     const wide = this.wide.browse;
@@ -483,6 +530,18 @@ export class PreferencesDialog extends AppDialog {
           note('Show a bar of letters under the header bar to jump to artists'),
           !wide || Boolean(this.settings?.browseColumns),
         )}
+        ${choiceRow<Headings>({
+          name: 'headings',
+          title: 'Headings in lists',
+          subtitle: 'What they do while you scroll. A skin has its own default',
+          value: this.settings?.headings ?? '',
+          choices: {
+            '': 'Default',
+            sticky: 'Stay in sight',
+            scroll: 'Scroll along',
+          },
+          onChange: value => void this._save('headings', value),
+        })}
       </div>`,
     );
   }
@@ -519,7 +578,7 @@ export class PreferencesDialog extends AppDialog {
                 value:
                   this.plugins.value?.visualizer(this.settings.visualizer)?.item
                     .key ?? '',
-                choices: visualizerNames(visualizers),
+                choices: namesByKey(visualizers),
                 disabled: !wide || !visual,
                 onChange: key => void this._save('visualizer', key),
               })
@@ -602,6 +661,7 @@ export class PreferencesDialog extends AppDialog {
     if (plugins?.supported === undefined) void plugins?.refresh();
     this.open = true;
     await this.showModal();
+    this._orientTabs();
   }
   protected override goBack() {
     this.subpage?.back();
@@ -653,16 +713,34 @@ export class PreferencesDialog extends AppDialog {
     </button>`;
   }
   private _select(page: PageId) {
+    // a list along the side stays beside a sub-page: this leaves it
+    this.subpage?.close();
+    this.subpage = null;
     if (page === this.page) return;
     this.page = page;
     if (this.content) this.content.scrollTop = 0;
   }
+  /** Whether the tabs are a list along the side, which the skin decides. */
+  private _tabsAreVertical = (tabs: Element) =>
+    getComputedStyle(tabs).flexDirection === 'column';
+  private _orientTabs = () => {
+    const tabs = this.shadowRoot?.querySelector('.switcher');
+    if (!tabs) return;
+    tabs.ariaOrientation = this._tabsAreVertical(tabs)
+      ? 'vertical'
+      : 'horizontal';
+  };
   /* A tab list: the arrow keys, Home and End move to a page and show it. */
   private _onTabKeydown = (e: KeyboardEvent) => {
     const pages = this.pages;
     const index = pages.findIndex(({ id }) => id === this.page);
-    const forward = this.matches(':dir(rtl)') ? 'ArrowLeft' : 'ArrowRight';
-    const back = forward === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
+    const keys = this._tabsAreVertical(e.currentTarget as HTMLElement)
+      ? ['ArrowUp', 'ArrowDown']
+      : ['ArrowLeft', 'ArrowRight'];
+    const [back, forward] =
+      keys[0] === 'ArrowLeft' && this.matches(':dir(rtl)')
+        ? keys.reverse()
+        : keys;
     const next = {
       [forward]: (index + 1) % pages.length,
       [back]: (index - 1 + pages.length) % pages.length,
@@ -678,8 +756,9 @@ export class PreferencesDialog extends AppDialog {
         ?.focus(),
     );
   };
-  /* The view switcher sits in the header bar on wide screens and in a bar
-     at the bottom on phones, as AdwViewSwitcherBar does (settings styles). */
+  /* The view switcher sits in the header bar on wide screens, or where the
+     skin has it, and in a bar at the bottom on phones, as AdwViewSwitcherBar
+     does (settings styles). */
   render() {
     const pages = this.pages;
     const current = pages.find(({ id }) => id === this.page) ?? pages[0];
@@ -694,6 +773,7 @@ export class PreferencesDialog extends AppDialog {
         class="switcher"
         role="tablist"
         aria-label="Preferences pages"
+        @focusin=${this._orientTabs}
         @keydown=${this._onTabKeydown}
       >
         ${pages.map(({ id, title, icon }) => {

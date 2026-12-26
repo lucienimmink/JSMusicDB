@@ -27,7 +27,7 @@ export default css`
       flex: 0 0 auto;
       display: grid;
       opacity: var(--dim-opacity);
-      transition: rotate 0.2s ease-out;
+      transition: rotate var(--motion-fast) var(--state-easing);
       svg {
         width: 1rem;
         height: 1rem;
@@ -43,8 +43,8 @@ export default css`
       block-size: 0;
       overflow-y: clip;
       transition:
-        block-size 0.2s ease-out,
-        content-visibility 0.2s allow-discrete;
+        block-size var(--motion-fast) var(--state-easing),
+        content-visibility var(--motion-fast) allow-discrete;
     }
     &[open]::details-content {
       block-size: auto;

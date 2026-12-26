@@ -39,6 +39,7 @@ import {
 } from '../../utils/player';
 import musicdb from '../musicdb';
 import '../loading-indicator/loading-indicator';
+import '../progress-line/progress-line';
 import './../track/track.js';
 import forms from '../../styles/forms';
 import '../plugins/plugin-playlist-source';

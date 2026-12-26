@@ -38,7 +38,7 @@ export default css`
   h1 {
     margin: 0;
     font-size: 1.75rem;
-    font-weight: 800;
+    font-weight: var(--title-weight);
     line-height: 1.2;
   }
   .description {
@@ -106,7 +106,7 @@ export default css`
     gap: 1rem;
     padding: 0.375rem 1rem;
     background: color-mix(in srgb, var(--primary) 18%, var(--background));
-    font-weight: 700;
+    font-weight: var(--strong-weight);
     transition: var(--colour-transition);
   }
   .alert {
@@ -136,7 +136,7 @@ export default css`
   :is(.get-started, .hint) {
     a {
       color: var(--primary);
-      font-weight: 700;
+      font-weight: var(--strong-weight);
       text-decoration: none;
       transition: var(--colour-transition);
       &:hover {

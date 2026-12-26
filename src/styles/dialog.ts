@@ -2,10 +2,33 @@ import { css } from 'lit';
 import dialogBackdrop from './dialog-backdrop';
 import { flatButton } from './flat-button';
 
+/* opens where it is: it fades in and grows, or shrinks, into place */
+const opensInPlace = css`
+  opacity: 0;
+  scale: var(--dialog-scale);
+  transition:
+    opacity var(--motion-dialog) var(--open-easing),
+    scale var(--motion-dialog) var(--open-easing),
+    overlay var(--motion-dialog) allow-discrete,
+    display var(--motion-dialog) allow-discrete;
+  &[open] {
+    opacity: 1;
+    scale: 1;
+    @starting-style {
+      opacity: 0;
+      scale: var(--dialog-scale);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+`;
+
 /* AdwDialog: a modal <dialog> over the window, with a header bar of its own
    and a round close button at its end. On phones it is a bottom sheet, as
    an AdwDialog is there: the width of the screen, at its bottom, with
-   rounded top corners, sliding up. --dialog-width sets its width.
+   rounded top corners, sliding up; a skin can keep it a window there, or let
+   it fill the screen. --dialog-width sets its width.
    The dialog closes on Escape, on its close button and, with
    closedby="any", on a click outside it. */
 export default css`
@@ -14,40 +37,27 @@ export default css`
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    width: min(100% - 2rem, var(--dialog-width, 40rem));
+    width: min(
+      100% - 2 * var(--dialog-margin),
+      var(--dialog-width, 40rem),
+      var(--dialog-max-width)
+    );
     max-width: none;
     height: var(--dialog-height, fit-content);
-    max-height: 90dvh;
+    max-height: var(--dialog-max-height);
     padding: 0;
     overflow: hidden;
     border: 0;
-    border-radius: var(--radius-large);
+    border-radius: var(--radius-dialog);
     background: var(--background);
     color: var(--text-color);
     box-shadow: var(--dialog-shadow);
-    opacity: 0;
-    scale: 0.95;
-    transition:
-      opacity 0.2s ease-out,
-      scale 0.2s ease-out,
-      overlay 0.2s allow-discrete,
-      display 0.2s allow-discrete;
+    ${opensInPlace}
     &:not([open]) {
       display: none;
     }
-    &[open] {
-      opacity: 1;
-      scale: 1;
-      @starting-style {
-        opacity: 0;
-        scale: 0.95;
-      }
-    }
     &:focus {
       outline: none;
-    }
-    @media (prefers-reduced-motion: reduce) {
-      transition: none;
     }
   }
   /* phones: a bottom sheet */
@@ -56,14 +66,14 @@ export default css`
       width: 100%;
       max-height: calc(100dvh - 2.5rem);
       margin: auto 0 0;
-      border-radius: var(--radius-large) var(--radius-large) 0 0;
+      border-radius: var(--radius-dialog) var(--radius-dialog) 0 0;
       opacity: 1;
       scale: 1;
       translate: 0 100%;
       transition:
-        translate 0.2s ease-out,
-        overlay 0.2s allow-discrete,
-        display 0.2s allow-discrete;
+        translate var(--motion-dialog) var(--edge-easing),
+        overlay var(--motion-dialog) allow-discrete,
+        display var(--motion-dialog) allow-discrete;
       &[open] {
         opacity: 1;
         scale: 1;
@@ -80,11 +90,44 @@ export default css`
     }
   }
 
+  @media (max-width: 575.98px) {
+    /* or a window in the centre, as on a wide screen */
+    @container style(--dialog-narrow: window) {
+      dialog {
+        width: min(
+          100% - 2 * var(--dialog-margin),
+          var(--dialog-width, 40rem),
+          var(--dialog-max-width)
+        );
+        max-height: var(--dialog-max-height);
+        margin: auto;
+        border-radius: var(--radius-dialog);
+        translate: none;
+        ${opensInPlace}
+        &[open] {
+          translate: none;
+          @starting-style {
+            translate: none;
+          }
+        }
+      }
+    }
+    /* or the whole screen */
+    @container style(--dialog-narrow: full) {
+      dialog {
+        height: 100dvh;
+        max-height: none;
+        padding-block-start: env(safe-area-inset-top, 0px);
+        border-radius: 0;
+      }
+    }
+  }
+
   /* AdwHeaderBar inside the dialog: start, a centred title, end. */
   .dialog-header {
     flex: 0 0 auto;
     display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    grid-template-columns: var(--dialog-header-columns);
     align-items: center;
     gap: 0.5rem;
     min-height: 3rem;
@@ -102,8 +145,9 @@ export default css`
     grid-column: 2;
     margin: 0;
     font-size: 1rem;
-    font-weight: 700;
-    text-align: center;
+    font-weight: var(--strong-weight);
+    justify-self: var(--title-align);
+    text-align: var(--title-align);
   }
   .dialog-content {
     flex: 1 1 auto;

@@ -15,7 +15,7 @@ export default css`
     box-shadow: var(--dialog-shadow);
     padding: 0;
     opacity: 0;
-    transition: opacity 0.2s ease-in-out;
+    transition: opacity var(--motion) var(--fade-easing);
     outline: none;
     &.album-art-modal {
       background: transparent;

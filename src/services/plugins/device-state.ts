@@ -5,7 +5,7 @@ import { HISTORY_PLUGIN, migrateHistory } from './migrate-history';
 
 /**
  * What this device keeps about plugins, apart from the server: which are
- * turned off here, their settings, the overlay that is open on Now playing,
+ * turned off here, their settings, the overlays that are open on Now playing,
  * and the list it saw last.
  */
 const store = () => createStore('jsmusicdb-plugins', 'state');
@@ -13,6 +13,7 @@ const DEVICE_OFF = 'device-off';
 const SETTINGS = 'settings';
 const LIST = 'list';
 const OVERLAY = 'overlay';
+const OVERLAY_ON_TOP = 'overlay-on-top';
 /** Set once listening history's settings have moved to its plugin. */
 const HISTORY_MOVED = 'history-moved';
 
@@ -45,20 +46,24 @@ export class PluginDeviceState {
   private values: Values = {};
   /** The key of the overlay that is open on Now playing. */
   overlay: string | undefined;
+  /** The same for the small one that opens over it. */
+  overlayOnTop: string | undefined;
   private loaded: Promise<void> | undefined;
 
   /** Reads the state once; later calls wait for that same read. */
   load() {
     return (this.loaded ??= (async () => {
       try {
-        const [off, values, overlay] = await Promise.all([
+        const [off, values, overlay, overlayOnTop] = await Promise.all([
           get<string[]>(DEVICE_OFF, store()),
           get<Values>(SETTINGS, store()),
           get<string>(OVERLAY, store()),
+          get<string>(OVERLAY_ON_TOP, store()),
         ]);
         this.off = new Set(off ?? []);
         this.values = values ?? {};
         this.overlay = overlay;
+        this.overlayOnTop = overlayOnTop;
       } catch (error) {
         console.error('Unable to read plugin state:', error);
         return;
@@ -97,10 +102,11 @@ export class PluginDeviceState {
   }
 
   /** Takes effect at once; that it cannot be kept only shows next time. */
-  async setOverlay(key: string | undefined) {
-    this.overlay = key;
+  async setOverlay(key: string | undefined, onTop = false) {
+    if (onTop) this.overlayOnTop = key;
+    else this.overlay = key;
     try {
-      await set(OVERLAY, key, store());
+      await set(onTop ? OVERLAY_ON_TOP : OVERLAY, key, store());
     } catch (error) {
       console.warn('Unable to remember the open overlay:', error);
     }

@@ -13,6 +13,7 @@ const { pluginContext } = await import('../../services/contexts');
 const { PluginService } = await import('../../services/plugin-service');
 await import('./plugins-preferences');
 const { SubpageEvent } = await import('./subpage-event');
+type ToastEvent = import('../toast/toast-event').ToastEvent;
 type Subpage = import('./subpage-event').Subpage;
 
 class TestRoot extends HTMLElement {}
@@ -20,6 +21,29 @@ customElements.define('plugins-preferences-test-root', TestRoot);
 
 const zip = () =>
   new File(['PK'], 'starter-1.0.0.zip', { type: 'application/zip' });
+
+/** A zip with only an uncompressed plugin.json. */
+const pluginZip = (id: string, version: string) => {
+  const name = new TextEncoder().encode('plugin.json');
+  const data = new TextEncoder().encode(
+    JSON.stringify({ id, name: id, version }),
+  );
+  const local = new DataView(new ArrayBuffer(30));
+  local.setUint32(0, 0x04034b50, true);
+  local.setUint16(26, name.length, true);
+  const entry = new DataView(new ArrayBuffer(46));
+  entry.setUint32(0, 0x02014b50, true);
+  entry.setUint32(20, data.length, true);
+  entry.setUint16(28, name.length, true);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true);
+  end.setUint32(12, 46 + name.length, true);
+  end.setUint32(16, 30 + name.length + data.length, true);
+  return new File(
+    [local, name, data, entry, name, end],
+    `${id}-${version}.zip`,
+  );
+};
 
 /** The page over a server whose list is `list`. */
 const render = async (list: PluginList | null) => {
@@ -106,6 +130,107 @@ describe('Preferences › Plugins', () => {
     );
   });
 
+  describe('from a folder', () => {
+    const choose = (page: Element, files: File[]) => {
+      const input = page.shadowRoot!.querySelector<HTMLInputElement>(
+        'input[webkitdirectory]',
+      )!;
+      Object.defineProperty(input, 'files', { value: files });
+      input.dispatchEvent(new Event('change'));
+    };
+    const toasted = (page: Element) =>
+      new Promise<string>(resolve =>
+        page.addEventListener(
+          'show-toast',
+          event => resolve((event as ToastEvent).title),
+          {
+            once: true,
+          },
+        ),
+      );
+    const answer = async (label: string) => {
+      const button = await vi.waitFor(() => {
+        const found = [
+          ...(document
+            .querySelector('alert-dialog')
+            ?.shadowRoot?.querySelectorAll('button') ?? []),
+        ].find(({ textContent }) => textContent?.trim() === label);
+        expect(found).toBeTruthy();
+        return found!;
+      });
+      button.click();
+    };
+
+    it('updates to the newest version and leaves other files alone', async () => {
+      const { page, install } = await render({
+        canManage: true,
+        plugins: [starter()],
+      });
+      const newest = pluginZip('starter', '1.10.0');
+      const message = toasted(page);
+      choose(page, [
+        pluginZip('starter', '1.9.0'),
+        newest,
+        new File(['PK'], 'photos.zip'),
+        new File(['text'], 'README.md'),
+      ]);
+      expect(await message).toBe('starter updated');
+      expect(install).toHaveBeenCalledTimes(1);
+      expect(install).toHaveBeenCalledWith('https://music.example', newest);
+    });
+
+    it.each(['1.0.0', '0.9.0'])('skips version %s', async version => {
+      const { page, install } = await render({
+        canManage: true,
+        plugins: [starter()],
+      });
+      const message = toasted(page);
+      choose(page, [pluginZip('starter', version)]);
+      expect(await message).toBe('The installed plugins are up to date');
+      expect(install).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['Cancel', 1, 'starter updated'],
+      ['Install', 2, 'starter updated, other installed'],
+    ])('asks about new plugins: %s', async (label, times, text) => {
+      const { page, install } = await render({
+        canManage: true,
+        plugins: [starter()],
+      });
+      const message = toasted(page);
+      choose(page, [
+        pluginZip('starter', '1.1.0'),
+        pluginZip('other', '1.0.0'),
+      ]);
+      await answer(label);
+      expect(await message).toBe(text);
+      expect(install).toHaveBeenCalledTimes(times);
+    });
+
+    it('goes on after one that fails, and says which', async () => {
+      const { page, install } = await render({
+        canManage: true,
+        plugins: [
+          starter(),
+          { ...starter(), manifest: { ...starter().manifest, id: 'another' } },
+        ],
+      });
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      install.mockRejectedValueOnce(new Error('offline'));
+      const message = toasted(page);
+      choose(page, [
+        pluginZip('another', '1.1.0'),
+        pluginZip('starter', '1.1.0'),
+      ]);
+      expect(await message).toBe('starter updated');
+      await settled(page);
+      expect(
+        page.shadowRoot!.querySelector('.problems')?.textContent?.trim(),
+      ).toBe('another: The plugin was not installed');
+    });
+  });
+
   it('tells other accounts to ask the server owner', async () => {
     const { page } = await render({ canManage: false, plugins: [] });
     const root = page.shadowRoot!;
@@ -138,6 +263,54 @@ describe('Preferences › Plugins', () => {
     expect(row.textContent).toContain('Turned off on the server');
     expect(root.querySelector('input[name="starter-greeting"]')).toBeNull();
     expect(root.querySelector('input[role=switch]')).toBeNull();
+  });
+
+  it('groups the plugins by type, also those that are turned off', async () => {
+    const plugin = (id: string, description: string, contributes = {}) => ({
+      ...starter(false),
+      manifest: {
+        ...starter().manifest,
+        id,
+        name: id,
+        description,
+        contributes,
+      },
+    });
+    const { page, service } = await render({
+      canManage: true,
+      plugins: [
+        plugin('dusk', 'A skin after sunset'),
+        { ...plugin('lyrics', 'Words'), enabled: true },
+        plugin('waves', 'Moves', {
+          nowPlayingVisualizers: [{ id: 'waves', title: 'Waves' }],
+        }),
+      ],
+    });
+    const groups = () =>
+      [...page.shadowRoot!.querySelectorAll('.preferences-group')].flatMap(
+        group => {
+          const rows = [...group.querySelectorAll('[data-plugin]')];
+          const title = group.querySelector('h3')?.textContent?.trim();
+          return rows.length
+            ? [[title, ...rows.map(row => row.getAttribute('data-plugin'))]]
+            : [];
+        },
+      );
+    expect(groups()).toEqual([
+      ['Skins', 'dusk'],
+      ['Visualizers', 'waves'],
+      ['Other', 'lyrics'],
+    ]);
+
+    // once it runs, what it adds counts
+    const lyrics = service.entry('lyrics')!;
+    lyrics.status = 'active';
+    vi.spyOn(service, 'skins').mockReturnValue([
+      { entry: lyrics, item: { key: 'lyrics/lyrics', title: 'Lyrics' } },
+    ] as unknown as ReturnType<typeof service.skins>);
+    (page as unknown as { requestUpdate(): void }).requestUpdate();
+    await settled(page);
+    expect(groups()[0]).toEqual(['Skins', 'dusk', 'lyrics']);
   });
 
   it("opens a plugin's page as a sub-page, and goes back", async () => {

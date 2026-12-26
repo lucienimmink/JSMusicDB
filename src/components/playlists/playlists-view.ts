@@ -307,16 +307,10 @@ const renderStatus = (view: PlaylistsViewModel) => {
       nothing,
       'Loading playlist',
       `${view.newPlaylistLength} of ${view.max} tracks`,
-      html`<div
-        class="progress-bar"
-        role="progressbar"
-        aria-label="Loading playlist"
-        aria-valuemin="0"
-        aria-valuemax="100"
-        aria-valuenow=${percentage}
-      >
-        <div style="width: ${percentage}%"></div>
-      </div>`,
+      html`<progress-line
+        label="Loading playlist"
+        value=${percentage}
+      ></progress-line>`,
     );
   }
   if (view.playlist || view.showStartArtistSelection || view.source) {

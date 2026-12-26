@@ -19,6 +19,8 @@ Working plugins, and the tools to validate, test and build them, are in the
   to a URL from its settings.
 - **loudness**: the equalizer, switched from a Now playing button.
 - **lyrics**: an overlay on Now playing that follows the music.
+- **material-you**, **fluent**, **aqua**, **adwaita**, **breeze**, **yaru** and more: skins,
+  which are only CSS. **system** chooses between them by the system the app runs on.
 - **spectrum-analyser** and **vu-meters**: visualizers on Now playing, the
   first on a canvas, the second with SVG and CSS.
 - **biography** and **manual-scrobbling**: complete plugins, with tests.
@@ -35,7 +37,11 @@ starter/
 ```
 
 In jsmusicdb-plugins, `pnpm build starter` writes
-`dist/starter-1.0.0.zip`, ready to upload. Here, `pnpm plugin:zip <folder>`
+`dist/other/starter-1.0.0.zip`, ready to upload: the zips are grouped by type, in
+`skins`, `visualizers` and `other`. To update many at once, choose `dist/` with
+**Choose folder** in Preferences › Plugins: it looks in the subfolders too, takes
+the newest version of each plugin and skips versions that are the same as or
+lower than the installed one. Here, `pnpm plugin:zip <folder>`
 does the same for any plugin folder, into `dist-plugins/`. Allowed files are `.js`,
 `.css`, `.json`, `.svg`, `.png`, `.webp`, `.woff2`, `.txt` and `.md`.
 
@@ -333,6 +339,13 @@ host.nowPlayingOverlays.setHidden('lyrics', true); // and false
   such as a lookup only then, not while nobody sees it.
 - One overlay is open at a time. The app remembers which on the device, so it
   is still open for the next track and the next visit. Escape closes it.
+- Since API 5.6 a small one, such as a volume slider, can open over another
+  overlay instead of in place of it:
+  `define('volume', render, { onTop: true })`. It is always as small as a
+  message, one of them is open at a time, and Escape closes it first.
+  Its button on the player bar, or its item in the ⋯ menu there, opens it
+  in a popover on the spot instead of on Now playing. `render` is called for
+  that one too, with a `container` and a `signal` of its own.
 - `container` covers the art, not the controls, and scrolls when its content is
   higher. Swipes and clicks on it do not change the track or open the large art.
 - Since API 4.13 the app draws the panel around it: the margin, the rounded
@@ -426,6 +439,96 @@ several, as variants of its look.
   album art), and `--visualizer-bottom` the height of what is at the bottom.
 - Its shadow root has no `host.styles`. For styles that only your visualizer
   gets, use `container.attachShadow()`.
+
+### Skins: `host.skins`
+
+Since API 5.6 a plugin can give the whole app another look:
+
+```js
+export function activate(host) {
+  host.skins.define('dusk', { title: 'Dusk', stylesheet: 'skin.css' });
+}
+```
+
+Once a plugin has added a skin, Preferences › Appearance has a choice between
+the skins and _Default_, the app's own look. Each person chooses on their own
+device, and a new skin changes nothing until it is chosen. One plugin can have
+several. A skin is not listed in `plugin.json`, so it works with any
+node-mp3stream that has plugins. A skin with frosted glass says so with
+`modern: true`: Preferences then lists it under _Modern_, with
+the app's own look, and the others under _Classic_. Do call it a skin in the `description`:
+Preferences › Plugins groups the plugins by type, and goes by that word for a
+plugin that is turned off.
+
+`skin.css` is a file in the plugin that gives the app's
+[custom properties](#styling) other values, over its own:
+
+```css
+:root {
+  --background: light-dark(#fdf6e3, #002b36);
+  --radius-large: 4px;
+  --font: 'Atkinson Hyperlegible', system-ui, sans-serif;
+}
+```
+
+- **Only custom properties** on `:root` reach the app: its components are
+  shadow roots, where other rules do nothing.
+- **Light and dark**: give both, with `light-dark()`.
+- **The accent colour**: `--dynamic-accent` is the album art's colour, as it
+  is, and is not set when there is none or it is turned off in Preferences.
+  `--dynamic-primary` is that colour, made light or dark enough for text. So
+  `--primary: var(--dynamic-primary, #005fb8)` follows the art, with blue
+  without it.
+- **The system's accent colour**: `--system-accent`, and `--system-primary`,
+  which is readable as text. For a skin after a system:
+  `var(--dynamic-primary, var(--system-primary, #005fb8))`. They are only set
+  where the browser gives the real colour: Firefox (on Windows always a blue),
+  and Chrome or Edge on a computer with JSMusicDB installed as an app.
+- **Glass, greys and art**: a skin says yes (`1`) or no (`0`) to five things.
+  They are part of its look, not a preference:
+
+  | Custom property        | With `1`                                                                                                                                                                                                                | The app's own        |
+  | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+  | `--frosted-glass`      | The player, Now playing and what floats show what is behind them, blurred. With `0` they are solid, and a shade of black lies behind a dialog. The player also floats with `1`, and is a bar along the bottom with `0`. | `1`                  |
+  | `--backdrop-greyscale` | The page behind a dialog is in greys                                                                                                                                                                                    | `0`                  |
+  | `--album-header-art`   | The header of an album has its art as background                                                                                                                                                                        | `1`                  |
+  | `--sticky-headings`    | Headings stay in sight while their list scrolls (5.6); the user can choose otherwise                                                                                                                                    | `1`                  |
+  | `--heading-glass`      | Those that stay in sight are frosted glass, and solid with `0` (5.6)                                                                                                                                                    | as `--frosted-glass` |
+
+  A skin must look right with `--sticky-headings` both ways, whatever it says
+  itself: the user can choose in Preferences.
+
+- **Controls**: a skin can also shape buttons, switches, tabs, menus, toasts,
+  tooltips, the chosen row, menus under the pointer, fields, scrollbars, and the
+  sizes of rows and switches: see the [properties](#styling) marked 5.6.
+- **Contrast**: a skin must meet WCAG 2.2 AA, in light and dark and with any
+  accent. Text, also when dimmed by `--dim-opacity`, and the accent need 4.5:1
+  on every surface, and `--focus-ring` needs 3:1. So do the header bar, the
+  chosen tab, toasts and tooltips on their own background (4.5:1), the
+  chosen row, a menu's item under the pointer and a field (4.5:1), and a
+  switch of your own (3:1). `pnpm check-skin skin.css` in
+  the [plugins repository](https://github.com/lucienimmink/jsmusicdb-plugins#checking-a-skin)
+  measures it; every skin there has to pass. The app does not check a skin
+  itself.
+- **Fonts and images** by a relative address don't load. Name fonts people
+  may have, and end with `system-ui, sans-serif`.
+
+Since API 5.6 a skin can use another one in place of a stylesheet, to follow
+something such as the system:
+
+```js
+host.skins.define('system', {
+  title: 'System',
+  uses: { key: 'aqua/aqua', name: 'Aqua' }, // {plugin}/{skin}, or null
+});
+```
+
+Define it again to switch. `null` is the app's own look. When the plugin of
+that skin is not installed or turned off, the app has its own look and says in
+a toast that the skin is missing. It must be a skin with a stylesheet.
+
+The app keeps the chosen skin on the device, so it starts with it. When the
+plugin is turned off or removed, the app has its own look again.
 
 ### Playlist sources: `host.playlistSources`
 
@@ -713,6 +816,32 @@ host.equalizer.on('change', ({ enabled, active }) => …);
 The [Loudness](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/loudness) plugin uses it. See the
 [equalizer plan](EQ-PLAN.md) for how it works.
 
+### Volume: `host.volume`
+
+The volume where the music plays: on this device, or on the TV or speaker it
+plays on. Since API 5.6.
+
+```js
+host.volume.available; // whether it can be changed there
+host.volume.canMute;
+host.volume.level; // 0 to 1; undefined while a device has not said
+host.volume.muted;
+await host.volume.setLevel(0.5);
+await host.volume.setMuted(true);
+host.volume.on('change', ({ available, canMute, level, muted }) => …);
+```
+
+- It is not available on a TV that leaves the volume to its own remote, nor
+  on another JSMusicDB. `change` tells when the music goes to another device.
+- On this device it starts at 1 and the app does not keep it: keep it in
+  `host.storage` and set it in `activate`, but only while
+  `host.player.target` is `undefined`. Once the plugin stops, it is 1 again,
+  as there is no control left.
+- The level is in even steps to the ear. Visualizers do not see it.
+- Call `setLevel` as often as a slider moves: a device gets only the last.
+
+The [Volume](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/volume) plugin uses it.
+
 ### Storage: `host.storage`
 
 A key-value store in IndexedDB, of the plugin's own, on this device:
@@ -777,24 +906,76 @@ Plugins follow the app's look with CSS, never with script:
   from the album art by themselves. They are part of the plugin API: the app
   does not rename them in a minor version.
 
-  | Property                                                 | For                                                 |
-  | -------------------------------------------------------- | --------------------------------------------------- |
-  | `--primary`, `--primary-hover`                           | The accent colour                                   |
-  | `--text-color`                                           | Text                                                |
-  | `--background`, `--background2`, `--background3`         | The page, cards, raised surfaces                    |
-  | `--border-colour`                                        | Lines and borders                                   |
-  | `--error-color`, `--error-bg`                            | Errors                                              |
-  | `--dim-opacity`                                          | Dimmed text and icons                               |
-  | `--radius-small`, `--radius-medium`, `--radius-large`    | Corners                                             |
-  | `--card-shadow`, `--dialog-shadow`                       | Elevation                                           |
-  | `--colour-transition`                                    | Following the accent colour smoothly                |
-  | `--motion`                                               | How long anything that moves or fades takes: 0.2s   |
-  | `--primary-subtle`                                       | The accent colour, faint, as a background           |
-  | `--button-bg`, `--button-hover-bg`, `--button-active-bg` | Buttons                                             |
-  | `--hover-bg`, `--active-bg`                              | Rows and links under the pointer, and pressed       |
-  | `--focus-ring`                                           | The outline of what has the keyboard focus          |
-  | `--background-album-art`, `--default-art-color`          | A placeholder for album art                         |
-  | `--app-top`, `--app-bottom`                              | The room the app's bars take above and below a page |
+  | Property                                                                                                                                                                                            | For                                                                                                                                                                                                                                        |
+  | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+  | `--primary`, `--primary-hover`                                                                                                                                                                      | The accent colour                                                                                                                                                                                                                          |
+  | `--text-color`                                                                                                                                                                                      | Text                                                                                                                                                                                                                                       |
+  | `--background`, `--background2`, `--background3`                                                                                                                                                    | The page, cards, raised surfaces                                                                                                                                                                                                           |
+  | `--border-colour`                                                                                                                                                                                   | Lines and borders                                                                                                                                                                                                                          |
+  | `--error-color`, `--error-bg`                                                                                                                                                                       | Errors                                                                                                                                                                                                                                     |
+  | `--dim-opacity`                                                                                                                                                                                     | Dimmed text and icons                                                                                                                                                                                                                      |
+  | `--radius-small`, `--radius-medium`, `--radius-large`                                                                                                                                               | Corners                                                                                                                                                                                                                                    |
+  | `--radius-button`, `--radius-dialog`                                                                                                                                                                | Corners of buttons and tabs, and of dialogs                                                                                                                                                                                                |
+  | `--font`                                                                                                                                                                                            | The font                                                                                                                                                                                                                                   |
+  | `--headerbar-bg`, `--headerbar-shade`                                                                                                                                                               | The bars at the top and bottom, and their line                                                                                                                                                                                             |
+  | `--sidebar-bg`, `--secondary-sidebar-bg`                                                                                                                                                            | Sidebars                                                                                                                                                                                                                                   |
+  | `--panel-info-filter`                                                                                                                                                                               | The glass of the player and panels                                                                                                                                                                                                         |
+  | `--card-shadow`, `--dialog-shadow`                                                                                                                                                                  | Elevation                                                                                                                                                                                                                                  |
+  | `--colour-transition`                                                                                                                                                                               | Following the accent colour smoothly                                                                                                                                                                                                       |
+  | `--motion`                                                                                                                                                                                          | How long anything that moves or fades takes: 0.2s, or what the skin has for it                                                                                                                                                             |
+  | `--primary-subtle`                                                                                                                                                                                  | The accent colour, faint, as a background                                                                                                                                                                                                  |
+  | `--button-bg`, `--button-hover-bg`, `--button-active-bg`                                                                                                                                            | Buttons                                                                                                                                                                                                                                    |
+  | `--hover-bg`, `--active-bg`                                                                                                                                                                         | Rows and links under the pointer, and pressed                                                                                                                                                                                              |
+  | `--radius-popover`, `--radius-toast`, `--radius-control`                                                                                                                                            | Corners of menus, of toasts, and of what is round: switches, sliders, progress bars and tags (5.6)                                                                                                                                         |
+  | `--title-weight`, `--strong-weight`                                                                                                                                                                 | How bold titles are, and headings, buttons and tabs (5.6)                                                                                                                                                                                  |
+  | `--button-border`                                                                                                                                                                                   | The line around buttons and fields (5.6)                                                                                                                                                                                                   |
+  | `--switch-track`, `--switch-border`, `--switch-thumb`, `--switch-thumb-on`                                                                                                                          | A switch that is off, and its round part while off and on (5.6)                                                                                                                                                                            |
+  | `--tab-selected-bg`, `--tab-selected-color`                                                                                                                                                         | The chosen tab (5.6)                                                                                                                                                                                                                       |
+  | `--headerbar-color`, `--headerbar-height`                                                                                                                                                           | Text in the header bar, and its height (5.6)                                                                                                                                                                                               |
+  | `--toast-bg`, `--toast-color`, `--tooltip-bg`, `--tooltip-color`                                                                                                                                    | Toasts and tooltips (5.6)                                                                                                                                                                                                                  |
+  | `--undershoot-line`                                                                                                                                                                                 | The line where a list has more to scroll to, an image: dashes, as in GTK 3. `none` for no line (5.6)                                                                                                                                       |
+  | `--scrollbar-thumb`, `--scrollbar-track`                                                                                                                                                            | Scrollbars (5.6)                                                                                                                                                                                                                           |
+  | `--selected-bg`, `--selected-hover-bg`, `--selected-color`, `--selected-dim-opacity`, `--selected-weight`                                                                                           | The chosen row of a list (5.6)                                                                                                                                                                                                             |
+  | `--selected-focus-bg`, `--selected-focus-hover-bg`, `--selected-focus-color`, `--selected-focus-dim-opacity`                                                                                        | The chosen row while its list has the focus (5.6)                                                                                                                                                                                          |
+  | `--selected-line`, `--tab-selected-line`                                                                                                                                                            | The colour of a short line at the start of the chosen row, and under the chosen tab (5.6)                                                                                                                                                  |
+  | `--menu-hover-bg`, `--menu-active-bg`, `--menu-hover-color`                                                                                                                                         | The item of a menu under the pointer (5.6)                                                                                                                                                                                                 |
+  | `--toggle-selected-bg`, `--toggle-selected-color`                                                                                                                                                   | The chosen one of linked buttons (5.6)                                                                                                                                                                                                     |
+  | `--field-bg`, `--field-shadow`                                                                                                                                                                      | Text fields (5.6)                                                                                                                                                                                                                          |
+  | `--control-weight`                                                                                                                                                                                  | How bold buttons and tabs are (5.6)                                                                                                                                                                                                        |
+  | `--title-align`, `--dialog-header-columns`                                                                                                                                                          | Where titles of dialogs and columns stand: `center`, or `start` with `auto 1fr auto` (5.6)                                                                                                                                                 |
+  | `--window-title-align`, `--window-title-size`, `--window-title-weight`                                                                                                                              | The page's title in the header bar, on phones and with the views at the side: `center`, `start`, or `start-wide` for at the start on wide windows only (5.6)                                                                               |
+  | `--window-subtitle`                                                                                                                                                                                 | The artist of an album there: `below` the title, `beside` it, or `none` (5.6)                                                                                                                                                              |
+  | `--row-height`, `--list-row-height`                                                                                                                                                                 | How high the rows of a card are, and of a list to choose from (5.6)                                                                                                                                                                        |
+  | `--radius-icon-button`                                                                                                                                                                              | Corners of round buttons with an icon, in rows and dialogs (5.6)                                                                                                                                                                           |
+  | `--switch-width`, `--switch-height`, `--switch-thumb-size`, `--switch-thumb-off-scale`                                                                                                              | The size of a switch, and how much smaller its round part is while off (5.6)                                                                                                                                                               |
+  | `--navigation`                                                                                                                                                                                      | Where the views are on a wide window: `top`, tabs in the header bar; `sidebar`, a list along the side; `rail`, icons with small labels there (5.6)                                                                                         |
+  | `--menu-side`                                                                                                                                                                                       | Where the main menu is in the header bar: `end`, `start` or `before-search`; on phones `start` is the end too (5.6)                                                                                                                        |
+  | `--back-side`                                                                                                                                                                                       | Where the back button is: `start`, `before-menu` (with the menu at the `start`) or `page`, beside the views at the side (5.6)                                                                                                              |
+  | `--dialog-tab-radius`, `--dialog-tab-selected-bg`, `--dialog-tab-selected-color`, `--dialog-tab-line`, `--dialog-tab-line-size`, `--dialog-tab-line-position`                                       | The tabs in Preferences, with a line at the `top` or `bottom` of the chosen one (5.6)                                                                                                                                                      |
+  | `--motion-colour`, `--motion-fast`, `--motion-dialog`                                                                                                                                               | How long colours, controls such as a switch, and dialogs take, apart from `--motion` (5.6)                                                                                                                                                 |
+  | `--state-easing`, `--fade-easing`, `--open-easing`, `--edge-easing`, `--slide-easing`                                                                                                               | The easing of controls, of fades, of what opens in place, of what comes in from an edge, and of a change of track (5.6)                                                                                                                    |
+  | `--dialog-scale`                                                                                                                                                                                    | The size a dialog opens from: 0.95 (5.6)                                                                                                                                                                                                   |
+  | `--dialog-max-width`, `--dialog-max-height`, `--dialog-margin`                                                                                                                                      | How wide and high a dialog can be, and what it keeps free of the window at its sides. Preferences keeps its own width (5.6)                                                                                                                |
+  | `--dialog-narrow`, `--alert-narrow`                                                                                                                                                                 | What a dialog, and an alert, is on phones: a `sheet` at the bottom or a `window` in the centre; a dialog can also be `full`, the whole screen (5.6)                                                                                        |
+  | `--alert-min-width`, `--alert-max-width`, `--alert-align`, `--alert-button`                                                                                                                         | An alert is as wide as its text, between these two; its text is at the `center` or the `start`; the `flex` of its buttons: `1 1 40%` fills the width, `0 0 auto` puts them at the end (5.6)                                                |
+  | `--preferences`                                                                                                                                                                                     | Preferences on a wide window: `tabs` in its header bar; `tabs-start`, below the title; `tabs-stacked`, there in the centre, with icons above the labels; a `sidebar`; a `drawer` at the end of the window; or a `page` that fills it (5.6) |
+  | `--spinner-color`, `--spinner-turn`, `--spinner-arc`, `--spinner-dash`, `--spinner-still-dash`, `--spinner-radius`, `--spinner-width`, `--spinner-cap`, `--spinner-track-opacity`, `--spinner-fade` | The spinner: its turn, its arc over a track, and whether it fades out around the ring (5.6)                                                                                                                                                |
+  | `--spinner-spokes`, `--spinner-spokes-dash`, `--spinner-spokes-radius`, `--spinner-spokes-width`                                                                                                    | Spokes in the spinner: `1` shows them (5.6)                                                                                                                                                                                                |
+  | `--progress-height`                                                                                                                                                                                 | How high a progress bar is (5.6)                                                                                                                                                                                                           |
+  | `--progress-track`, `--progress-radius`, `--progress-fill-radius`, `--progress-fill`, `--progress-fill-shadow`, `--progress-track-color`, `--progress-track-shadow`                                 | The track of a progress bar, which can be lower than the bar, and the corners, colours and lines of both (5.6)                                                                                                                             |
+  | `--progress-split`, `--progress-gap`, `--progress-stop`                                                                                                                                             | With `1` the track starts after the filled part, with this gap, and with a dot of this size at its end (5.6)                                                                                                                               |
+  | `--progress-pulse`, `--progress-pulse-size`, `--progress-pulse-fill`                                                                                                                                | How a bar moves while the progress is not known: `progress-bounce`, `progress-run` or `progress-stripes` (a pattern of 28px) with a time and an easing, how long the moving part is, and its colour (5.6)                                  |
+  | `--ring-width`, `--ring-cap`, `--ring-track-opacity`, `--ring-gap`                                                                                                                                  | The ring of a scan or an upload in the header bar, in a box of 16, and the gap between its two parts (5.6)                                                                                                                                 |
+  | `--popover-shadow`, `--popover-padding`, `--popover-arrow`                                                                                                                                          | The shadow and edge of menus and popovers, the room in those without a menu, and with `1` an arrow on that of a scan (5.6)                                                                                                                 |
+  | `--popover-motion`, `--popover-shift`, `--popover-scale`                                                                                                                                            | How long menus and popovers take to open, `0s` for at once, and from where and which size (5.6)                                                                                                                                            |
+  | `--drop-border`, `--drop-radius`, `--drop-tint`                                                                                                                                                     | The card that shows when files are dragged over the window: its line, its corners and a colour over its background (5.6)                                                                                                                   |
+  | `--icon-size`                                                                                                                                                                                       | How large a skin's own icons are in the room for them, such as `80%`; `contain` fills it (5.6)                                                                                                                                             |
+  | `--icon-menu`, `--icon-back`, `--icon-forward`, …                                                                                                                                                   | An icon of the system instead of the app's: `url("data:image/svg+xml,...")`, any SVG, drawn in the colour of the text. The names are below (5.6)                                                                                           |
+  | `--focus-ring`                                                                                                                                                                                      | The outline of what has the keyboard focus                                                                                                                                                                                                 |
+  | `--background-album-art`, `--default-art-color`                                                                                                                                                     | A placeholder for album art                                                                                                                                                                                                                |
+  | `--app-top`, `--app-bottom`                                                                                                                                                                         | The room the app's bars take above and below a page                                                                                                                                                                                        |
+
+  The icons a skin can replace, each on its own, are `--icon-` with: `menu`, `back`, `forward`, `close`, `search`, `more`, `home`, `artists`, `albums`, `playlists`, `browse`, `plugin`, `library`, `people`, `appearance`, `play`, `pause`, `next`, `previous`, `shuffle`, `heart`, `loved`, `cd`, `speaker`, `cast`, `computer`, `phone`, `upload`, `disconnect`, `external-link`, `check`, `info`, `redo`, `trash`, `sun`, `moon`, `hq`. One it leaves out stays the app's.
 
 ## Developing
 

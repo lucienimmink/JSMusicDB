@@ -70,10 +70,19 @@ export const choiceRow = <T extends string>(options: {
   subtitle?: unknown;
   value: T;
   choices: Record<T, string>;
+  /** More choices, below those, each under a title. */
+  groups?: { title: string; choices: Record<string, string> }[];
   disabled?: boolean;
   onChange: (value: T) => void;
-}) =>
-  html`<label class="row">
+}) => {
+  const items = (choices: Record<string, string>) =>
+    Object.entries(choices).map(
+      ([value, title]) =>
+        html`<option value=${value} .selected=${value === options.value}>
+          ${title}
+        </option>`,
+    );
+  return html`<label class="row">
     ${rowText(options.title, options.subtitle)}
     <select
       name=${options.name}
@@ -81,14 +90,14 @@ export const choiceRow = <T extends string>(options: {
       @change=${(e: Event) =>
         options.onChange((e.target as HTMLSelectElement).value as T)}
     >
-      ${(Object.entries(options.choices) as [T, string][]).map(
-        ([value, title]) =>
-          html`<option value=${value} .selected=${value === options.value}>
-            ${title}
-          </option>`,
+      ${items(options.choices)}
+      ${options.groups?.map(
+        ({ title, choices }) =>
+          html`<optgroup label=${title}>${items(choices)}</optgroup>`,
       )}
     </select>
   </label>`;
+};
 
 /** AdwSpinRow: a number, between `min` and `max`. */
 export const numberRow = (options: {

@@ -53,7 +53,7 @@ export class JumpList extends LitElement {
       color: var(--text-color);
       box-shadow: var(--dialog-shadow);
       opacity: 0;
-      transition: opacity 0.2s ease-in-out;
+      transition: opacity var(--motion) var(--fade-easing);
       &[open] {
         opacity: 1;
       }
@@ -73,8 +73,8 @@ export class JumpList extends LitElement {
         border-radius: var(--radius-large) var(--radius-large) 0 0;
         transform: translateY(100%);
         transition:
-          opacity 0.2s ease-in-out,
-          transform 0.2s ease-out;
+          opacity var(--motion) var(--fade-easing),
+          transform var(--motion) var(--open-easing);
         &[open] {
           transform: none;
         }
@@ -114,7 +114,7 @@ export class JumpList extends LitElement {
       color: inherit;
       font: inherit;
       font-size: 1.25rem;
-      font-weight: 700;
+      font-weight: var(--strong-weight);
       font-variant-numeric: tabular-nums;
       cursor: pointer;
       /* no double-tap zoom delay or grey tap flash on touch screens */

@@ -12,18 +12,23 @@ export default css`
     --banner-height: 0px;
     --app-top: calc(var(--top-bars) + var(--banner-height));
     --player-height: 0px;
-    --player-gap: 16px;
-    /* the floating player's card: its album art, and 1px borders */
+    --player-gap: calc(16px * var(--frosted-glass));
+    /* the player's card: its album art, and 1px borders above and, while it
+       floats, below. It floats as frosted glass; with a skin without that it
+       is a bar along the bottom, over the window's width: --docked is 1. */
+    --docked: calc(1 - var(--frosted-glass));
     --player-art: 75px;
-    --player-card: calc(var(--player-art) + 2px);
+    --player-card: calc(var(--player-art) + 1px + 1px * var(--frosted-glass));
     --switcher-height: 0px;
+    /* what a skin with the views along the side takes there */
+    --nav-width: 0px;
     --app-bottom: calc(var(--player-height) + var(--switcher-height));
     touch-action: pan-y pinch-zoom;
     &:has(> connection-banner[lost]) {
       --banner-height: 3rem;
     }
     &:has(> lit-player) {
-      /* the floating player, with its gap below and above it */
+      /* the player, while it floats with its gap below and above it */
       --player-height: calc(var(--player-card) + 2 * var(--player-gap));
     }
     @media (min-width: 768px) {
@@ -31,7 +36,7 @@ export default css`
     }
     @media (max-width: 575.98px) {
       /* above the view switcher bar, and clear of a phone's narrow edges */
-      --player-gap: 8px;
+      --player-gap: calc(8px * var(--frosted-glass));
       /* 4px + 48px tab + 4px, the hairline, and the phone's home bar */
       --switcher-height: calc(57px + env(safe-area-inset-bottom, 0px));
     }
@@ -73,12 +78,12 @@ export default css`
        entry can take the focus */
     visibility: hidden;
     transition:
-      translate 0.2s ease-out,
-      visibility 0s 0.2s;
+      translate var(--motion) var(--edge-easing),
+      visibility 0s var(--motion);
     &[open] {
       translate: 0 0;
       visibility: visible;
-      transition: translate 0.2s ease-out;
+      transition: translate var(--motion) var(--edge-easing);
     }
     @media (prefers-reduced-motion: reduce) {
       transition: none;
@@ -101,7 +106,7 @@ export default css`
     top: calc(env(titlebar-area-y, 0px) + var(--top-bars));
     z-index: 3;
     /* it slides out from under the bars */
-    transition: translate 0.2s ease-out;
+    transition: translate var(--motion) var(--edge-easing);
     &[lost] {
       @starting-style {
         translate: 0 -100%;
@@ -114,16 +119,19 @@ export default css`
   #outlet {
     display: block;
     margin-top: var(--app-top);
+    margin-inline-start: var(--nav-width);
     padding-bottom: calc(var(--app-bottom) + 50px);
     min-height: calc(100dvh - var(--app-top) - var(--app-bottom) - 50px);
   }
   /* The column browser fills the window below the top bars, so its columns
-     and playlist scroll on their own; the player floats over the playlist,
-     which leaves room at its end. It needs a wide window: below that, it
+     and playlist scroll on their own; a floating player is over the playlist,
+     which leaves room at its end, and a docked one below it. It needs a wide window: below that, it
      only says so. */
   @media (min-width: 1024px) {
     #outlet.browse {
-      --browse-height: calc(100dvh - var(--app-top));
+      --browse-height: calc(
+        100dvh - var(--app-top) - var(--app-bottom) * var(--docked)
+      );
       height: var(--browse-height);
       min-height: 0;
       padding-bottom: 0;
@@ -140,18 +148,43 @@ export default css`
       display: none;
     }
   }
+  /* or along the side of a wide window, as a skin has it: --navigation */
+  @media (min-width: 1024px) {
+    @container style(--navigation: sidebar) {
+      main:not(.playing) {
+        --nav-width: 13.5rem;
+      }
+    }
+    @container style(--navigation: rail) {
+      main:not(.playing) {
+        --nav-width: 6rem;
+      }
+    }
+    @container style(--navigation: sidebar) or style(--navigation: rail) {
+      main:not(.playing) view-switcher[bar] {
+        display: block;
+        inset: var(--app-top) auto calc(var(--app-bottom) * var(--docked)) 0;
+        inset-inline: 0 auto;
+        box-sizing: border-box;
+        width: var(--nav-width);
+      }
+    }
+  }
   /* The player floats over the page, a card clear of the window's edges
      and of the view switcher bar on phones, at most as wide as the page's
-     content. */
+     content. Docked, it is a bar from edge to edge. */
   lit-player {
     position: fixed;
-    inset-inline: var(--player-gap);
+    inset-inline: calc(
+        var(--nav-width) * var(--frosted-glass) + var(--player-gap)
+      )
+      var(--player-gap);
     bottom: calc(var(--switcher-height) + var(--player-gap));
-    max-width: 75rem;
+    max-width: calc(75rem + 1000rem * var(--docked));
     margin-inline: auto;
     height: var(--player-card);
     box-sizing: border-box;
-    border-radius: var(--radius-large);
+    border-radius: calc(var(--radius-large) * var(--frosted-glass));
     z-index: 2;
     /* it rises from the bottom when the music starts */
     transition:
@@ -176,9 +209,9 @@ export default css`
     display: grid;
     place-items: center;
     padding: 1.5rem;
-    background: var(--panel-info-background);
-    backdrop-filter: var(--panel-info-filter);
-    animation: drop-backdrop-in 0.2s ease-in-out;
+    background: var(--dialog-backdrop-background);
+    backdrop-filter: var(--dialog-backdrop-filter);
+    animation: drop-backdrop-in var(--motion) var(--fade-easing);
     * {
       pointer-events: none;
     }
@@ -190,16 +223,16 @@ export default css`
     }
   }
   .drop-target {
-    animation: drop-target-in 0.2s ease-out;
+    animation: drop-target-in var(--motion) var(--open-easing);
     display: grid;
     justify-items: center;
     gap: 0.75rem;
     box-sizing: border-box;
     width: min(100%, 28rem);
     padding: 3rem 1.5rem;
-    border: 2px dashed var(--primary);
-    border-radius: var(--radius-large);
-    background: var(--background3);
+    border: var(--drop-border);
+    border-radius: var(--drop-radius);
+    background: linear-gradient(var(--drop-tint) 0 0), var(--background3);
     color: var(--text-color);
     box-shadow: var(--dialog-shadow);
     transition: var(--colour-transition);
@@ -211,7 +244,7 @@ export default css`
     p {
       margin: 0;
       font-size: 1.5rem;
-      font-weight: 800;
+      font-weight: var(--title-weight);
     }
   }
   @keyframes drop-backdrop-in {
@@ -222,7 +255,7 @@ export default css`
   @keyframes drop-target-in {
     from {
       opacity: 0;
-      scale: 0.95;
+      scale: var(--dialog-scale);
     }
   }
   .loading-wrapper {
@@ -243,11 +276,11 @@ export default css`
     .loading-title {
       margin: 0;
       font-size: 1.75rem;
-      font-weight: 800;
+      font-weight: var(--title-weight);
     }
     transition:
-      opacity 0.2s ease-out,
-      display 0.2s allow-discrete;
+      opacity var(--motion) var(--open-easing),
+      display var(--motion) allow-discrete;
     &[hidden] {
       display: none;
       opacity: 0;

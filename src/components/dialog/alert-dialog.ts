@@ -14,11 +14,20 @@ export interface Alert {
   suggested?: boolean;
 }
 
+/* as wide as its text, between the least and the most of the skin */
+const alertWidth = css`
+  --room: calc(100% - 2 * var(--dialog-margin));
+  width: fit-content;
+  min-width: min(var(--room), var(--alert-min-width));
+  max-width: min(var(--room), var(--alert-max-width));
+`;
+
 /**
  * AdwAlertDialog: a small dialog that asks before something that cannot be
  * undone, with Cancel and a destructive button that says what it does, or
- * a suggested one when it is not destructive. It
- * stays a small dialog on phones, and Escape or a click outside cancels.
+ * a suggested one when it is not destructive. On
+ * phones it is a sheet at the bottom, or stays a small dialog, as the skin
+ * has it. Escape or a click outside cancels.
  */
 @customElement('alert-dialog')
 export class AlertDialog extends AppDialog {
@@ -32,30 +41,43 @@ export class AlertDialog extends AppDialog {
     css`
       :host {
         display: contents;
+        --dialog-narrow: var(--alert-narrow);
       }
-      dialog {
-        --dialog-width: 22rem;
+      @media (min-width: 576px) {
+        dialog {
+          ${alertWidth}
+        }
+      }
+      @container style(--dialog-narrow: window) {
+        dialog {
+          ${alertWidth}
+        }
       }
       .body {
         display: grid;
         gap: 0.5rem;
         padding: 1.5rem 1.5rem 1rem;
-        text-align: center;
+        text-align: var(--alert-align);
       }
       h2 {
         margin: 0;
         font-size: 1.25rem;
-        font-weight: 800;
+        font-weight: var(--title-weight);
       }
       p {
         margin: 0;
       }
       .responses {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
+        /* beside each other, or the action above Cancel when their labels
+           do not fit */
+        display: flex;
+        flex-wrap: wrap-reverse;
+        justify-content: flex-end;
         gap: 0.75rem;
         padding: 0.5rem 1.5rem 1.5rem;
         .btn {
+          flex: var(--alert-button);
+          min-width: max-content;
           margin: 0;
         }
       }

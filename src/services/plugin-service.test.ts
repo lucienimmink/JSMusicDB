@@ -279,6 +279,30 @@ describe('PluginService', () => {
     expect(service.entry('lyrics')?.status).toBe('active');
   });
 
+  it('starts the new version when the old one is still loading', async () => {
+    const { service, modules, setList } = setup([plugin('lyrics')]);
+    let finish = () => {};
+    const activate = vi
+      .fn<() => void | Promise<void>>()
+      .mockImplementationOnce(() => new Promise<void>(r => (finish = r)));
+    modules.set('lyrics', { activate });
+    await service.refresh();
+    await vi.waitFor(() => expect(activate).toHaveBeenCalledTimes(1));
+
+    setList({
+      canManage: true,
+      plugins: [plugin('lyrics', { version: '1.1.0' })],
+    });
+    await service.refresh();
+    await vi.waitFor(() =>
+      expect(service.entry('lyrics')?.status).toBe('active'),
+    );
+    finish();
+    await service.activateAll();
+    expect(activate).toHaveBeenCalledTimes(2);
+    expect(service.entry('lyrics')?.status).toBe('active');
+  });
+
   it('stops and forgets a removed plugin', async () => {
     const { service, modules, setList } = setup([plugin('lyrics')]);
     const deactivate = vi.fn();

@@ -56,8 +56,9 @@ surface at 90%. The top bars are always solid.
 
 - `--primary` is the accent. With _Dynamic accent colour_ on, it comes from the
   album art of the playing album, or the selected one in the column browser;
-  otherwise it is libadwaita blue (`#1a5fb4` light, `#78aeed` dark). Its
-  lightness is clamped per theme so text on it stays readable.
+  otherwise it is libadwaita blue (`#1a5fb4` light, `#78aeed` dark). From the
+  art it takes the strongest hue, so a colour that is on it. Its lightness is
+  clamped per theme so text on it stays readable.
 - Use it for: the current item in a bar (the letter you are on), links, the
   playing position, switches that are on, suggested buttons and focus rings.
 - Don't use it for large areas or decoration. For a tinted background, such as
@@ -136,7 +137,8 @@ describes.
   header bar. On wide screens the switcher stays in the centre, with the
   view the page was opened from marked, and the page shows its own title
   (`page-title.ts`, or the album's own heading). On phones the header bar
-  has the page's title, with a subtitle where it helps, and the switcher
+  has the page's title, with a dimmed subtitle where it helps (a skin says where
+  they stand: `--window-title-align`, `--window-subtitle`), and the switcher
   bar stays at the bottom. The back button, Alt+Left and the browser's
   Back go up one page.
 - **Back and dialogs:** while a dialog is open, Back leaves its sub-page, or
@@ -174,7 +176,8 @@ describes.
   bar casts the shade: the letter bar when it shows, otherwise the search
   bar while it is open, otherwise the header bar.
   A new bar under the header follows the same rule.
-- **The player** floats: a card 16px (`--player-gap`) clear of the
+- **The player** floats (a skin without frosted glass has it as a bar along
+  the bottom, from edge to edge): a card 16px (`--player-gap`) clear of the
   window's edges, 8px on phones, where it sits above the view switcher
   bar. It is at most 75rem wide, with
   `--radius-large` corners, a hairline edge and the popover shade. It is
@@ -193,7 +196,8 @@ describes.
   header bar, which stays solid with its shade, as on every page, and
   above the view switcher bar on phones.
 
-Pages that scroll set their sticky headings below `--app-top`, the height of
+Pages that scroll set their sticky headings (a skin can let them scroll along:
+`--sticky-headings`, and _Headings in lists_ in Preferences goes over that) below `--app-top`, the height of
 the bars above them, and keep `--app-bottom` free at the end: the player
 and, on phones, the view switcher bar.
 
@@ -259,7 +263,7 @@ Track lists use the same card from [`track-list.ts`](../src/styles/track-list.ts
 
 A list that scrolls in a pane of its own shows a dashed line along its top or
 bottom edge while there is more to scroll to on that side, like GTK's
-undershoot: see [`undershoot.ts`](../src/styles/undershoot.ts). Lists that
+undershoot, which a skin can change (`--undershoot-line`): see [`undershoot.ts`](../src/styles/undershoot.ts). Lists that
 scroll with the page don't: the header bar's shade is their edge.
 
 ### Track rows
@@ -346,7 +350,9 @@ button at the end and, on a page inside the dialog, a back button at the
 start. It closes on Escape, the close button or a click outside it
 (`closedby="any"`), and gives the focus back to what had it. It is
 `--dialog-width` wide and at most 90% of the window high; on phones (below
-576px) it fills the screen.
+576px) it is a sheet at the bottom. An alert, which asks something, is small
+and only as wide as its text needs. A skin can set other sizes, and keep
+either a window in the centre on phones or let a dialog fill the screen.
 
 Behind every modal dialog the page is behind frosted glass, where Adwaita only
 dims it
@@ -355,7 +361,8 @@ includes), so the focus is on the dialog.
 
 - **Preferences** (AdwPreferencesDialog): a view switcher for its pages
   takes the title's place in the header bar; on phones it is a bar at the
-  bottom, icon above label. The arrow keys move between pages. Each page is
+  bottom, icon above label. A skin can have the pages elsewhere on a wide
+  window (`--preferences`). The arrow keys move between pages. Each page is
   a column of preferences groups made of boxed lists. An update waiting
   shows as a banner (AdwBanner) under the header bar.
 - **About** (AdwAboutDialog): the app icon, name, developer and version,
@@ -452,6 +459,9 @@ the dialog shadow, appears as a dialog does, over 0.2 s (at once with reduced
 motion), and never takes pointer events. It shows only when a drop can play: signed in, the
 collection loaded, and no dialog open.
 
+A skin sets its line, corners and colour with `--drop-border`, `--drop-radius`
+and `--drop-tint`.
+
 ### Tags
 
 [`tag.ts`](../src/styles/tag.ts): `.tag` is a small neutral pill on
@@ -530,7 +540,8 @@ in the app. As a page to read rather than an app to use, it differs in:
 
 ## Motion
 
-- **Everything takes 0.2s** (`--motion`), however far it moves: longer feels
+- **Everything takes 0.2s** (`--motion`, and `--motion-fast`, `--motion-colour`
+  and `--motion-dialog`, which a skin can set apart to follow its system), however far it moves: longer feels
   slow. Only what loops, such as a spinner, or follows the music, such as the
   seek bar, has a time of its own. A delay before something shows, as for a
   tooltip, is not part of it.

@@ -4,7 +4,7 @@ export default css`
   app-link {
     album-art {
       display: block;
-      transition: transform 0.2s ease-in-out;
+      transition: transform var(--motion-fast) var(--fade-easing);
       @media (prefers-reduced-motion: reduce) {
         transition: none;
       }

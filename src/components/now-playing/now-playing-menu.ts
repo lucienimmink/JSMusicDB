@@ -1,4 +1,4 @@
-import { html, nothing } from 'lit';
+import { css, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import {
   navigationContext,
@@ -23,6 +23,7 @@ import { randomIcon } from '../icons/random';
 import { viewMoreIcon } from '../icons/view-more';
 import { PopoverMenu } from '../main-menu/popover-menu';
 import { renderPluginIcon } from '../plugins/plugin-icon';
+import '../plugins/plugin-popover';
 import { runPluginAction } from '../plugins/run-action';
 import type { Track } from '../musicdb';
 import {
@@ -37,7 +38,8 @@ import {
  * The styles around it show it on narrow screens, in place of the buttons.
  * Now playing keeps its previous and next buttons there. With `player`, on
  * the player bar, the menu has previous and next, and closing the player;
- * there is no room for a plugin's overlay: its item opens Now playing with it.
+ * there is no room for a plugin's overlay: its item opens Now playing with it,
+ * and that of a small one (`onTop`) opens it in a popover at the button.
  * Play on is in it too, as a group, once the server has a device.
  */
 @customElement('now-playing-menu')
@@ -87,15 +89,39 @@ export class NowPlayingMenu extends PopoverMenu {
   );
   protected readonly uploads = new UploadWatch(this);
 
-  static styles = [playerMenu, pluginIcon, targetChoiceStyles];
+  static styles = [
+    playerMenu,
+    pluginIcon,
+    targetChoiceStyles,
+    css`
+      /* above the button: below it are the views of a phone */
+      plugin-popover[popover] {
+        position-area: block-start span-inline-start;
+        position-try-fallbacks: flip-block;
+        margin: 0 0 6px;
+        padding: var(--popover-padding);
+      }
+    `,
+  ];
 
   /** On its button, as when an overlay that it opened closes. */
   focus(options?: FocusOptions) {
     this.button?.focus(options);
   }
 
-  private _toggleOverlay(key: string, open: boolean) {
-    void this.plugins.value?.setOverlay(this.player || !open ? key : undefined);
+  private _toggleOverlay(key: string, open: boolean, onTop: boolean) {
+    if (this.player && onTop) {
+      const popover = this.shadowRoot?.querySelector<HTMLElement>(
+        `plugin-popover[data-overlay="${key}"]`,
+      );
+      popover?.showPopover();
+      popover?.focus();
+      return;
+    }
+    void this.plugins.value?.setOverlay(
+      this.player || !open ? key : undefined,
+      onTop,
+    );
     if (this.player) this.navigation.value?.navigate('/playing');
   }
 
@@ -131,7 +157,6 @@ export class NowPlayingMenu extends PopoverMenu {
     const plugins = this.plugins.value;
     const overlays = plugins?.nowPlayingOverlays() ?? [];
     const actions = plugins?.nowPlayingActions() ?? [];
-    const open = plugins?.openOverlay()?.item.key;
     const canUpload =
       uploadService.canUpload && uploadable(this.playlist).length > 0;
     const places = targetChoices(this.targets.value, this.track);
@@ -188,14 +213,15 @@ export class NowPlayingMenu extends PopoverMenu {
             ? html`<div role="separator"></div>`
             : nothing
         }
-        ${overlays.map(({ entry, item: { key, title, icon } }) =>
-          this._item(
+        ${overlays.map(({ entry, item: { key, title, icon, onTop } }) => {
+          const open = plugins?.openOverlay(onTop)?.item.key === key;
+          return this._item(
             renderPluginIcon(entry, icon),
             title,
-            () => this._toggleOverlay(key, key === open),
-            this.player ? undefined : key === open,
-          ),
-        )}
+            () => this._toggleOverlay(key, open, onTop),
+            this.player ? undefined : open,
+          );
+        })}
         ${actions.map(({ entry, item: { title, icon, action } }) =>
           this._item(renderPluginIcon(entry, icon), title, () =>
             runPluginAction(title, action, this.playback.value),
@@ -208,6 +234,23 @@ export class NowPlayingMenu extends PopoverMenu {
             : nothing
         }
       </div>
+      ${
+        this.player
+          ? overlays
+              .filter(({ item }) => item.onTop)
+              .map(
+                ({ item }) =>
+                  html`<plugin-popover
+                    popover
+                    role="dialog"
+                    tabindex="-1"
+                    data-overlay=${item.key}
+                    aria-label=${item.title}
+                    .item=${item}
+                  ></plugin-popover>`,
+              )
+          : nothing
+      }
     `;
   }
 }

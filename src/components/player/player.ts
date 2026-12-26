@@ -1,5 +1,6 @@
 import { LitElement } from 'lit';
 import { SettingWatch } from '../../services/setting-watch';
+import { volumeService } from '../../services/volume-service';
 import { customElement, property, state } from 'lit/decorators.js';
 import buttons from '../../styles/buttons';
 import controls from '../../styles/controls';
@@ -377,6 +378,9 @@ export class Album extends LitElement {
     this.listeners = new AbortController();
     const { signal } = this.listeners;
     handlePlaybackKeys(this.keyActions, signal);
+    const setVolume = () => this.localOutput.setVolume(volumeService.gain);
+    volumeService.on('change', setVolume, { signal });
+    setVolume();
     window.addEventListener('pagehide', this._flushPosition, { signal });
     document.addEventListener('visibilitychange', this._flushPosition, {
       signal,

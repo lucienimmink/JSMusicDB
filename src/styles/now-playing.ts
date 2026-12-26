@@ -156,8 +156,8 @@ export default css`
       width: 22.5rem;
       overflow: hidden;
       border-radius: var(--radius-large);
-      background: var(--panel-info-background);
-      backdrop-filter: var(--panel-info-filter);
+      background: var(--dialog-backdrop-background);
+      backdrop-filter: var(--dialog-backdrop-filter);
       box-shadow: var(--dialog-shadow);
       /* it grows out of its button, and shrinks back into it: that is the
          last of the controls, in the corner below. From there to the page's
@@ -207,7 +207,7 @@ export default css`
         margin: 0;
         padding: 0;
         font-size: 1rem;
-        font-weight: 700;
+        font-weight: var(--strong-weight);
       }
     }
     .playlist-backdrop,
@@ -335,6 +335,11 @@ export default css`
       transition: opacity var(--motion) linear;
     }
   }
+  /* a click on the pause symbol plays on; a swipe still goes to the wrapper */
+  .current-album-art > .paused {
+    pointer-events: auto;
+    cursor: pointer;
+  }
   .previous-album-art {
     transform: translateX(-100%);
     z-index: 2;
@@ -416,7 +421,7 @@ export default css`
       top: 50%;
       bottom: auto;
       translate: 0 -50%;
-      border-radius: 999px;
+      border-radius: var(--radius-control);
     }
   }
   @media (hover: hover) {
@@ -449,7 +454,7 @@ export default css`
     overflow: hidden;
   }
   h4 {
-    font-weight: 700;
+    font-weight: var(--strong-weight);
     font-size: 1.25rem;
   }
   h5 {
@@ -712,7 +717,7 @@ export default css`
       background: var(--background3);
       opacity: 1;
       padding-inline: 8px;
-      border-radius: 999px;
+      border-radius: var(--radius-control);
     }
     .album-art {
       position: relative;

@@ -8,12 +8,40 @@
 }
 
 /*
+ * The accent colour of the system, only where the browser gives the real one:
+ * Firefox, and Chrome and Edge as an installed app. Safari and a tab in Chrome
+ * have the same blue for everyone. Not set otherwise, so that a skin falls back
+ * to a colour of its own.
+ */
+@supports (color: AccentColor) and (-moz-orient: inline) {
+  :root {
+    --system-accent: AccentColor;
+  }
+}
+@supports (color: AccentColor) and (not (font: -apple-system-body)) {
+  @media (display-mode: standalone),
+    (display-mode: window-controls-overlay),
+    (display-mode: minimal-ui) {
+    :root {
+      --system-accent: AccentColor;
+    }
+  }
+}
+
+/*
  * The theme. Every colour that differs between light and dark is a
  * light-dark() pair, so the colour scheme alone picks the theme: the system's
  * by default, or the one chosen in Preferences (data-theme on the root).
  */
 :root {
   color-scheme: light dark;
+  /* what the user chose in Preferences goes over what a skin has */
+  &[data-headings='sticky'] {
+    --sticky-headings: 1;
+  }
+  &[data-headings='scroll'] {
+    --sticky-headings: 0;
+  }
   &[data-theme='light'] {
     color-scheme: light;
   }
@@ -27,6 +55,11 @@
   --dynamic-primary: light-dark(
     oklch(from var(--dynamic-accent) min(l, 0.46) min(c, 0.2) h),
     oklch(from var(--dynamic-accent) max(l, 0.78) min(c, 0.2) h)
+  );
+  /* the system's accent, for skins: readable like the album art's */
+  --system-primary: light-dark(
+    oklch(from var(--system-accent) min(l, 0.46) min(c, 0.2) h),
+    oklch(from var(--system-accent) max(l, 0.78) min(c, 0.2) h)
   );
   --primary-hover: light-dark(var(--darken), var(--lighten));
 
@@ -47,8 +80,14 @@
   --sidebar-shade: light-dark(rgb(0 0 6 / 7%), rgb(0 0 6 / 25%));
   --text-color: light-dark(rgb(0 0 6 / 80%), #ffffff);
   --border-colour: light-dark(rgb(0 0 6 / 15%), rgb(255 255 255 / 15%));
-  /* the dashed line where a list has more to scroll to (undershoot.ts) */
+  /* the line where a list has more to scroll to (undershoot.ts): dashes, as
+     in GTK, or another image; none for no line */
   --undershoot-color: light-dark(rgb(0 0 6 / 40%), rgb(255 255 255 / 40%));
+  --undershoot-line: repeating-linear-gradient(
+    to right,
+    var(--undershoot-color) 0 5px,
+    transparent 5px 10px
+  );
 
   --card-shadow:
     0 0 0 1px light-dark(rgb(0 0 6 / 3%), rgb(0 0 6 / 9%)),
@@ -70,6 +109,35 @@
   --radius-small: 6px;
   --radius-medium: 9px;
   --radius-large: 12px;
+  /* apart, so that a skin can shape them on their own */
+  --radius-button: var(--radius-small);
+  --radius-dialog: var(--radius-large);
+  --radius-popover: var(--radius-medium);
+  --radius-toast: 9999px;
+  /* what is round: switches, sliders, progress bars and tags */
+  --radius-control: 9999px;
+  /* buttons with only an icon, in a row or a dialog's header bar */
+  --radius-icon-button: 50%;
+
+  /* titles of pages, and headings, buttons, tabs and what is stressed */
+  --title-weight: 800;
+  --strong-weight: 700;
+  --control-weight: var(--strong-weight);
+  /* where the title of a dialog and of a column stands: center or start; in a
+     dialog, start needs columns of auto 1fr auto too */
+  --title-align: center;
+  --dialog-header-columns: 1fr auto 1fr;
+  /* the page's title in the header bar, on phones and with the views at the
+     side: in the center, at the start, or there on wide windows only
+     (start-wide). And its artist: below it, beside it, or none. */
+  --window-title-align: center;
+  --window-title-size: 1rem;
+  --window-title-weight: var(--strong-weight);
+  --window-subtitle: below;
+
+  --font:
+    'Adwaita Sans', Cantarell, system-ui, 'Segoe UI', Roboto, Helvetica, Arial,
+    sans-serif;
 
   /* libadwaita-style state layers, mixed from the element's own text colour */
   --hover-bg: color-mix(in srgb, currentColor 7%, transparent);
@@ -77,6 +145,67 @@
   --button-bg: color-mix(in srgb, currentColor 10%, transparent);
   --button-hover-bg: color-mix(in srgb, currentColor 15%, transparent);
   --button-active-bg: color-mix(in srgb, currentColor 30%, transparent);
+  /* a line around buttons, fields and lists of choices */
+  --button-border: transparent;
+
+  /* text fields */
+  --field-bg: var(--button-bg);
+  --field-shadow: none;
+
+  /* the chosen row of a list, with a line at its start for a skin */
+  --selected-bg: var(--button-bg);
+  --selected-hover-bg: var(--button-hover-bg);
+  --selected-color: currentColor;
+  --selected-dim-opacity: var(--dim-opacity);
+  --selected-weight: var(--strong-weight);
+  --selected-line: transparent;
+  /* and while its list has the focus */
+  --selected-focus-bg: var(--selected-bg);
+  --selected-focus-hover-bg: var(--selected-hover-bg);
+  --selected-focus-color: var(--selected-color);
+  --selected-focus-dim-opacity: var(--selected-dim-opacity);
+  /* the item of a menu under the pointer */
+  --menu-hover-bg: var(--hover-bg);
+  --menu-active-bg: var(--active-bg);
+  --menu-hover-color: currentColor;
+  /* the chosen one of linked buttons */
+  --toggle-selected-bg: var(--button-active-bg);
+  --toggle-selected-color: currentColor;
+
+  /* how high a row is: of a card, and of a list to choose from */
+  --row-height: 3.5rem;
+  --list-row-height: 2.75rem;
+
+  /* the round part of a switch is smaller while off with a scale below 1 */
+  --switch-width: 2.875rem;
+  --switch-height: 1.625rem;
+  --switch-thumb-size: 1.25rem;
+  --switch-thumb-off-scale: 1;
+
+  /* a switch, and the round part of it while it is off and on */
+  --switch-track: var(--button-hover-bg);
+  --switch-border: transparent;
+  --switch-thumb: #fff;
+  --switch-thumb-on: var(--switch-thumb);
+
+  /* the chosen tab, in the header bar and in a dialog */
+  --tab-selected-bg: var(--active-bg);
+  --tab-selected-color: currentColor;
+  /* a short line under it, for a skin */
+  --tab-selected-line: transparent;
+
+  --scrollbar-thumb: var(--progress);
+  --scrollbar-track: var(--background);
+
+  /* text and icons in the header bar */
+  --headerbar-color: var(--text-color);
+
+  /* the on-screen-display colours: dark in both themes */
+  --toast-bg: rgb(0 0 6 / 80%);
+  --toast-color: #fff;
+  --tooltip-bg: rgb(0 0 6 / 80%);
+  --tooltip-color: #fff;
+
   /* Adwaita's focus ring: the accent at half strength */
   --focus-ring: color-mix(in srgb, var(--primary) 50%, transparent);
   /* Adwaita's .dim-label */
@@ -86,12 +215,121 @@
 
   /* every colour change animates the same way; append to a transition list */
   --colour-transition:
-    color 0.2s linear, background-color 0.2s linear, border-color 0.2s linear,
-    outline-color 0.2s linear, fill 0.2s linear, stroke 0.2s linear;
+    color var(--motion-colour) linear,
+    background-color var(--motion-colour) linear,
+    border-color var(--motion-colour) linear,
+    outline-color var(--motion-colour) linear, fill var(--motion-colour) linear,
+    stroke var(--motion-colour) linear;
 
   /* everything that moves or fades takes this long; what slides also starts
      quickly and settles slowly */
   --motion: 0.2s;
+  /* a skin has the pace of its system: colours under the pointer, controls such
+     as a switch, and dialogs, on their own */
+  --motion-colour: 0.2s;
+  --motion-fast: 0.2s;
+  --motion-dialog: var(--motion);
+  --state-easing: ease-out;
+  --fade-easing: ease-in-out;
+  /* what opens in place, and what slides in from an edge: that one must not
+     go too far and come back */
+  --open-easing: ease-out;
+  --edge-easing: ease-out;
+  /* the size a dialog grows from, or shrinks from above 1 */
+  --dialog-scale: 0.95;
+  /* how wide and high a dialog can be, and what it keeps free of the window
+     at its sides */
+  --dialog-max-width: 100%;
+  --dialog-max-height: 90dvh;
+  --dialog-margin: 1rem;
+  /* on phones: a sheet at the bottom, a window in the centre, or full */
+  --dialog-narrow: sheet;
+  /* an alert, which asks something: as wide as its text, between these */
+  --alert-min-width: 22rem;
+  --alert-max-width: 22rem;
+  --alert-align: center;
+  --alert-button: 1 1 40%;
+  --alert-narrow: sheet;
+  /* Preferences on a wide window: tabs in its header bar, or below its title
+     (tabs-start, tabs-stacked), a sidebar, a drawer, or a page */
+  --preferences: tabs;
+
+  /* the spinner (loading-indicator.ts): an arc that grows and shrinks over a
+     faint track. Or spokes, or a ring, which can fade out around it. */
+  --spinner-color: currentColor;
+  --spinner-turn: 1.2s linear;
+  --spinner-arc: spinner-arc 1.5s ease-in-out infinite;
+  --spinner-dash: 1 120;
+  /* and with less motion, when it only turns, slowly */
+  --spinner-still-dash: 25 120;
+  --spinner-radius: 28px;
+  --spinner-width: 6;
+  --spinner-cap: round;
+  --spinner-track-opacity: 0.15;
+  --spinner-spokes: 0;
+  --spinner-spokes-dash: 3.5 6.5;
+  --spinner-spokes-radius: 22px;
+  --spinner-spokes-width: 16;
+  --spinner-fade: 0;
+
+  /* the progress bar (progress-line.ts): how high it and its track are. The
+     track can be split from the fill, with a gap, and have a dot at its end.
+     Without a known progress a part of it moves: progress-bounce, -run, or
+     -stripes with a pattern of 28px. */
+  --progress-height: 6px;
+  --progress-track: var(--progress-height);
+  --progress-radius: 3px;
+  --progress-fill-radius: var(--progress-radius);
+  --progress-fill: var(--primary);
+  --progress-fill-shadow: none;
+  --progress-track-color: rgb(from var(--text-color) r g b / 15%);
+  --progress-track-shadow: none;
+  --progress-split: 0;
+  --progress-gap: 0px;
+  --progress-stop: 0px;
+  --progress-pulse: progress-bounce 1.2s ease-in-out alternate;
+  --progress-pulse-size: 30%;
+  --progress-pulse-fill: var(--progress-fill);
+
+  /* the ring of a scan or an upload, 16 wide */
+  --ring-width: 3;
+  --ring-cap: round;
+  --ring-track-opacity: 0.25;
+  --ring-gap: 0;
+
+  /* popovers: their shadow and edge, how they open, and the arrow and the
+     padding of the one below the ring */
+  --popover-shadow: var(--dialog-shadow);
+  --popover-motion: 0s;
+  --popover-shift: 0px;
+  --popover-scale: 1;
+  --popover-arrow: 0;
+  --popover-padding: 12px;
+
+  /* the card that shows when files are dragged over the window: its line, its
+     corners, and a colour over its background */
+  --drop-border: 2px dashed var(--primary);
+  --drop-radius: var(--radius-large);
+  --drop-tint: transparent;
+
+  /* how large a skin's own icons are, in the room the app has for one. The
+     icons are --icon-menu and the like, see components/icons/symbol.ts */
+  --icon-size: contain;
+  /* the main menu in the header bar: end, start, or before-search */
+  --menu-side: end;
+  /* the back button there: start, before-menu for a menu at the start, or
+     page, where the page starts beside the views */
+  --back-side: start;
+  /* the views on a wide window: tabs in the header bar (top), a list along
+     its side (sidebar), or icons with small labels there (rail) */
+  --navigation: top;
+  /* the tabs in Preferences, with a line under or over the chosen one */
+  --dialog-tab-radius: var(--radius-button);
+  --dialog-tab-selected-bg: var(--tab-selected-bg);
+  --dialog-tab-selected-color: var(--tab-selected-color);
+  --dialog-tab-line: var(--tab-selected-line);
+  --dialog-tab-line-size: 16px 3px;
+  --dialog-tab-line-position: bottom;
   --slide-easing: cubic-bezier(0.2, 0, 0, 1);
 
   --primary-seethrough: rgb(from var(--primary) r g b / 90%);
@@ -102,7 +340,9 @@
   --lighten30: oklch(from var(--primary) calc(l + 0.3) c h);
 
   --background-seethrough: rgb(from var(--background) r g b / 90%);
-  --background2-seethrough: rgb(from var(--background2) r g b / 90%);
+  --background2-seethrough: rgb(
+    from var(--background2) r g b / calc(100% - 10% * var(--frosted-glass))
+  );
   --sidebar-bg-seethrough: rgb(from var(--sidebar-bg) r g b / 90%);
   /* a raised top bar: the shade line under it, and a soft shadow */
   --headerbar-raised-shadow:
@@ -115,17 +355,69 @@
 
   --letter-color: contrast-color(var(--primary));
 
-  --panel-info-filter: blur(15px) saturate(2);
+  /* What a skin says yes (1) or no (0) to: glass that shows what is behind it,
+     a page in greys behind a dialog, and the art behind an album's header. */
+  --frosted-glass: 1;
+  --backdrop-greyscale: 0;
+  --album-header-art: 1;
+  /* Without that glass the player is a bar along the window's edge; with it, it
+     floats (lit-musicdb.ts). And whether headings stay in sight while their
+     list scrolls, as glass or solid. */
+  --sticky-headings: 1;
+  --heading-glass: var(--frosted-glass);
+
+  --panel-info-filter: blur(calc(15px * var(--frosted-glass)))
+    saturate(calc(1 + var(--frosted-glass)));
   --panel-info-opacity: 0.6;
   --panel-info-background: linear-gradient(
     to top,
     light-dark(
-      rgb(from var(--background2) r g b / 75%),
-      rgb(from var(--background2) r g b / 55%)
+      rgb(
+        from var(--background2) r g b / calc(100% - 25% * var(--frosted-glass))
+      ),
+      rgb(
+        from var(--background2) r g b / calc(100% - 45% * var(--frosted-glass))
+      )
     ),
     light-dark(
-      rgb(from var(--background2) r g b / 65%),
-      rgb(from var(--background2) r g b / 45%)
+      rgb(
+        from var(--background2) r g b / calc(100% - 35% * var(--frosted-glass))
+      ),
+      rgb(
+        from var(--background2) r g b / calc(100% - 55% * var(--frosted-glass))
+      )
+    )
+  );
+
+  /* Behind a dialog: the same glass, or a shade of black without it. In greys,
+     the glass has no colour of its own either. */
+  --dialog-backdrop-filter: var(--panel-info-filter)
+    grayscale(var(--backdrop-greyscale));
+  --dialog-backdrop-tint: oklch(
+    from var(--background2) calc(l * var(--frosted-glass))
+      calc(c * var(--frosted-glass) * (1 - var(--backdrop-greyscale))) h
+  );
+  --dialog-backdrop-background: linear-gradient(
+    to top in srgb,
+    light-dark(
+      rgb(
+        from var(--dialog-backdrop-tint) r g b /
+          calc(40% + 35% * var(--frosted-glass))
+      ),
+      rgb(
+        from var(--dialog-backdrop-tint) r g b /
+          calc(50% + 5% * var(--frosted-glass))
+      )
+    ),
+    light-dark(
+      rgb(
+        from var(--dialog-backdrop-tint) r g b /
+          calc(40% + 25% * var(--frosted-glass))
+      ),
+      rgb(
+        from var(--dialog-backdrop-tint) r g b /
+          calc(50% - 5% * var(--frosted-glass))
+      )
     )
   );
 }
@@ -136,13 +428,12 @@ body {
   background: var(--background);
   color: var(--text-color);
   font-family:
-    'Adwaita Sans', Cantarell, system-ui, 'Segoe UI', Roboto, Helvetica, Arial,
-    sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol';
+    var(--font), 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol';
   font-variant-ligatures: normal;
   font-size: 1rem;
   line-height: 1.3;
 
-  scrollbar-color: var(--progress) var(--background);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
   scrollbar-width: thin;
 }
 

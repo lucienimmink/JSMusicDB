@@ -94,7 +94,7 @@ export class AboutDialog extends AppDialog {
         h2 {
           margin: 0;
           font-size: 1.5rem;
-          font-weight: 800;
+          font-weight: var(--title-weight);
         }
         p {
           margin: 0;
@@ -104,12 +104,12 @@ export class AboutDialog extends AppDialog {
         margin-top: 0.5rem;
         padding: 0.25rem 0.75rem;
         border: 0;
-        border-radius: 9999px;
+        border-radius: var(--radius-control);
         font: inherit;
         cursor: pointer;
         background: var(--button-bg);
         color: var(--primary);
-        font-weight: 700;
+        font-weight: var(--strong-weight);
         text-decoration: none;
         transition: var(--colour-transition);
         &:hover {
@@ -141,7 +141,7 @@ export class AboutDialog extends AppDialog {
           margin: 0;
           padding-inline: 0.125rem;
           font-size: 0.9375rem;
-          font-weight: 700;
+          font-weight: var(--strong-weight);
         }
         p {
           margin: 0;

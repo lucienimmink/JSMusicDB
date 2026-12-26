@@ -28,7 +28,7 @@ export default css`
     filter: blur(24px) saturate(1.2);
     transform: scale(1.2);
     transform-origin: center !important;
-    opacity: 0.12;
+    opacity: calc(0.12 * var(--album-header-art));
     pointer-events: none;
   }
   album-art {
@@ -74,19 +74,9 @@ export default css`
     font-weight: 400;
   }
   h2 {
-    font-weight: 800;
+    font-weight: var(--title-weight);
     margin-top: -5px;
     font-size: 1.5rem;
-    span {
-      -webkit-background-clip: text !important;
-      background-clip: text !important;
-      -webkit-text-fill-color: transparent;
-      background: linear-gradient(90deg, var(--primary), var(--text-color));
-      display: inline-block;
-      &::selection {
-        -webkit-text-fill-color: var(--letter-color);
-      }
-    }
   }
   h3 {
     font-size: 1.25rem;
@@ -129,7 +119,7 @@ export default css`
   @media (min-width: 1024px) {
     @keyframes jumbotron {
       to {
-        backdrop-filter: blur(2px);
+        backdrop-filter: blur(calc(2px * var(--frosted-glass)));
         background-color: var(--background2-seethrough);
         padding: 1rem 2rem;
       }

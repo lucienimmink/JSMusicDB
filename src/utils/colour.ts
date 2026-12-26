@@ -1,3 +1,4 @@
+import { accentOf } from './accent';
 import { setDocumentStyles } from './document-styles';
 
 export interface RGBColor {
@@ -9,13 +10,12 @@ export interface RGBColor {
 
 type ColorCallback = (color: RGBColor) => void;
 
-/** How small the art is drawn to average it: plenty for one colour. */
-const SAMPLE_SIZE = 16;
+/** How small the art is drawn to look at it: plenty for one colour. */
+const SAMPLE_SIZE = 32;
 
 /**
- * The art's average colour, as a root mean square of its pixels (which
- * keeps it from turning muddy), from a small copy of the image: the browser
- * scales it down, so few pixels are read.
+ * The colour the art is known by, see accentOf(), from a small copy of the
+ * image: the browser scales it down, so few pixels are read.
  */
 export function getDominantColorByURL(url: string, cb: ColorCallback): void {
   const image = new Image();
@@ -28,25 +28,12 @@ export function getDominantColorByURL(url: string, cb: ColorCallback): void {
     if (!context) return;
     context.imageSmoothingQuality = 'high';
     context.drawImage(image, 0, 0, SAMPLE_SIZE, SAMPLE_SIZE);
-    const { data } = context.getImageData(0, 0, SAMPLE_SIZE, SAMPLE_SIZE);
-    let r = 0;
-    let g = 0;
-    let b = 0;
-    let weight = 0;
-    for (let i = 0; i < data.length; i += 4) {
-      const alpha = data[i + 3] / 255;
-      r += data[i] ** 2 * alpha;
-      g += data[i + 1] ** 2 * alpha;
-      b += data[i + 2] ** 2 * alpha;
-      weight += alpha;
-    }
-    if (!weight) return;
-    cb({
-      r: Math.floor(Math.sqrt(r / weight)),
-      g: Math.floor(Math.sqrt(g / weight)),
-      b: Math.floor(Math.sqrt(b / weight)),
-      a: 1,
-    });
+    const accent = accentOf(
+      context.getImageData(0, 0, SAMPLE_SIZE, SAMPLE_SIZE).data,
+    );
+    if (!accent) return;
+    const [r, g, b] = accent;
+    cb({ r, g, b, a: 1 });
   });
   image.src = url;
 }

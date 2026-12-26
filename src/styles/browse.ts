@@ -62,8 +62,8 @@ export default css`
       background: var(--text-color);
       opacity: 0.2;
       transition:
-        opacity 0.2s ease-out,
-        background-color 0.2s ease-out;
+        opacity var(--motion-fast) var(--state-easing),
+        background-color var(--motion-fast) var(--state-easing);
     }
     &:hover::after,
     &:active::after {
@@ -98,7 +98,8 @@ export default css`
     z-index: 2;
     display: grid;
     grid-template-rows: 3.25rem auto;
-    place-items: center;
+    align-items: center;
+    justify-items: var(--title-align);
     box-sizing: border-box;
     /* exact, whatever the font makes of the filter: the undershoot's line
        is right below it */
@@ -111,12 +112,9 @@ export default css`
       margin: 0;
       overflow: hidden;
       font-size: 1.125rem;
-      font-weight: 800;
+      font-weight: var(--title-weight);
       text-overflow: ellipsis;
       white-space: nowrap;
-    }
-    app-link {
-      color: inherit;
     }
   }
   /* The title with plugins' buttons beside it, for the artist or album:
@@ -178,7 +176,7 @@ export default css`
     align-items: center;
     gap: 0.75rem;
     box-sizing: border-box;
-    min-height: 2.75rem;
+    min-height: var(--list-row-height);
     margin: 0.125rem 0.375rem;
     padding: 0.375rem 0.625rem;
     border-radius: var(--radius-small);
@@ -194,12 +192,25 @@ export default css`
     &:active {
       background-color: var(--active-bg);
     }
-    /* selected like the app's side menu: neutral, not the accent */
+    /* selected like the app's side menu: neutral, unless a skin has the
+       accent */
     &[aria-selected='true'] {
-      background-color: var(--button-bg);
-      font-weight: 700;
+      --dim-opacity: var(--selected-dim-opacity);
+      background-color: var(--selected-bg);
+      background-image: linear-gradient(
+        var(--selected-line),
+        var(--selected-line)
+      );
+      background-repeat: no-repeat;
+      background-position: left;
+      background-size: 3px 16px;
+      &:dir(rtl) {
+        background-position: right;
+      }
+      color: var(--selected-color);
+      font-weight: var(--selected-weight);
       &:hover {
-        background-color: var(--button-hover-bg);
+        background-color: var(--selected-hover-bg);
       }
     }
   }
@@ -220,6 +231,12 @@ export default css`
   #artists > .first {
     margin-top: var(--column-header-height);
   }
+  [role='listbox']:focus {
+    --selected-bg: var(--selected-focus-bg);
+    --selected-hover-bg: var(--selected-focus-hover-bg);
+    --selected-color: var(--selected-focus-color);
+    --selected-dim-opacity: var(--selected-focus-dim-opacity);
+  }
   /* The keyboard position, shown only while the list has keyboard focus */
   [role='listbox']:focus-visible [data-active] {
     outline: 2px solid var(--focus-ring);
@@ -231,7 +248,7 @@ export default css`
     box-sizing: border-box;
     padding: 1rem 1rem 0.375rem;
     font-size: 1rem;
-    font-weight: 700;
+    font-weight: var(--strong-weight);
   }
   /* Letters stand apart from the artists: large, in the accent colour, with
      room above. Choosing one opens the jump list. */
@@ -241,7 +258,7 @@ export default css`
     gap: 0.5rem;
     padding: 1.25rem 1rem 0.25rem;
     font-size: 1.375rem;
-    font-weight: 800;
+    font-weight: var(--title-weight);
     line-height: 1.2;
     opacity: 1;
     button {

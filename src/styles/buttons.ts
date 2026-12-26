@@ -5,9 +5,9 @@ export default css`
     font-family: inherit;
     padding: 0.375rem 0.75rem;
     font-size: 1rem;
-    font-weight: 700;
+    font-weight: var(--control-weight);
     line-height: 1.5;
-    border-radius: var(--radius-small);
+    border-radius: var(--radius-button);
     cursor: pointer;
     text-align: center;
     vertical-align: middle;
@@ -43,7 +43,7 @@ export default css`
     }
   }
   .btn-secondary {
-    border: 1px solid transparent;
+    border: 1px solid var(--button-border);
     background-color: var(--button-bg);
     color: var(--text-color);
     &:hover {

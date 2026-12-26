@@ -79,7 +79,7 @@ export class SearchBar extends LitElement {
         height: var(--headerbar-height);
         padding: 0 7px;
         background: var(--headerbar-bg);
-        color: var(--text-color);
+        color: var(--headerbar-color);
         box-shadow: var(--search-bar-shadow, var(--headerbar-raised-shadow));
         transition: var(--colour-transition);
       }

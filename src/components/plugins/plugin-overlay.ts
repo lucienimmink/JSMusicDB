@@ -1,5 +1,5 @@
 import { css, html, LitElement, nothing } from 'lit';
-import { customElement, state } from 'lit/decorators.js';
+import { customElement, property, state } from 'lit/decorators.js';
 import { pluginContext } from '../../services/contexts';
 import type { PluginService } from '../../services/plugin-service';
 import { ServiceConsumer } from '../../services/service-consumer';
@@ -19,7 +19,8 @@ interface Shown {
 }
 
 /** Where Escape has something else to close or clear first. */
-const OWN_ESCAPE = 'dialog[open], [popover], input, textarea, select';
+const OWN_ESCAPE =
+  'dialog[open], [popover], input:not([type=range]), textarea, select';
 
 /**
  * The open overlay of the `nowPlayingOverlays` extension point, over the art
@@ -30,9 +31,14 @@ const OWN_ESCAPE = 'dialog[open], [popover], input, textarea, select';
  * plugin draws; with `data-message` on that, the panel is only as large as a
  * message, and the art stays in sight. While it loads something else, such as
  * the lyrics of the next track, the panel stays as it was.
+ *
+ * With `on-top` it shows the one that opens over another: always small, and
+ * around it the overlay below can be used.
  */
 @customElement('plugin-overlay')
 export class PluginOverlay extends LitElement {
+  @property({ type: Boolean, attribute: 'on-top' })
+  onTop = false;
   @state()
   private shown: Shown | undefined;
   @state()
@@ -55,6 +61,13 @@ export class PluginOverlay extends LitElement {
         display: block;
         box-sizing: border-box;
         padding: 0.5rem;
+      }
+      :host([on-top]) {
+        pointer-events: none;
+      }
+      .plugin-overlay,
+      .failed {
+        pointer-events: auto;
       }
       /* a panel of frosted glass (.frosted-glass), as the track's details */
       .plugin-overlay,
@@ -88,7 +101,7 @@ export class PluginOverlay extends LitElement {
          whole panel waits, and later only the text in it */
       .plugin-overlay.first:has(> [data-message='loading']),
       .plugin-overlay:not(.first) > [data-message='loading'] {
-        animation: appear 0.2s 0.6s both;
+        animation: appear var(--motion) 0.6s both;
       }
       .plugin-overlay:not(.message):has(> [data-message='loading']) {
         display: grid;
@@ -141,7 +154,7 @@ export class PluginOverlay extends LitElement {
    */
   private shape() {
     const container = this.shown?.container;
-    if (!container?.hasChildNodes()) return;
+    if (this.onTop || !container?.hasChildNodes()) return;
     const message = container.querySelector<HTMLElement>(
       ':scope > [data-message]',
     );
@@ -152,7 +165,7 @@ export class PluginOverlay extends LitElement {
 
   private sync(plugins: PluginService) {
     if (!this.isConnected) return;
-    const item = plugins.openOverlay()?.item;
+    const item = plugins.openOverlay(this.onTop)?.item;
     // the same render function: still the same run of the same plugin
     if (item?.key === this.shown?.key && item?.render === this.shown?.render) {
       return;
@@ -187,6 +200,8 @@ export class PluginOverlay extends LitElement {
   private readonly _onKeydown = (event: KeyboardEvent) => {
     const { shown } = this;
     if (!shown || event.key !== 'Escape' || event.defaultPrevented) return;
+    // the one on top closes first
+    if (!this.onTop && this.plugins.value?.openOverlay(true)) return;
     const path = event.composedPath();
     const taken = path.some(
       target => target instanceof Element && target.matches(OWN_ESCAPE),
@@ -204,7 +219,7 @@ export class PluginOverlay extends LitElement {
         page.querySelector<HTMLElement>('now-playing-menu')?.focus();
       } else button?.focus();
     }
-    void this.plugins.value?.setOverlay(undefined);
+    void this.plugins.value?.setOverlay(undefined, this.onTop);
   };
 
   render() {

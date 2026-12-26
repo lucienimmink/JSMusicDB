@@ -7,9 +7,15 @@ const SETTINGS = 'settings';
 
 export type Theme = 'light' | 'dark' | 'system';
 
+/** Headings of lists stay in sight or scroll along; as the skin has it when empty. */
+export type Headings = '' | 'sticky' | 'scroll';
+
 export interface Settings {
   theme: Theme;
+  /** The chosen skin, as `{plugin}/{id}`; the app's own look when empty. */
+  skin: string;
   dynamicTheme: boolean;
+  headings: Headings;
   visual: boolean;
   /** The chosen visualizer, as `{plugin}/{id}`; the first when empty. */
   visualizer: string;
@@ -46,7 +52,9 @@ export const setLastParsed = (timestamp: Date) => set(LAST_PARSED, timestamp);
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = {
   theme: 'system',
+  skin: '',
   dynamicTheme: true,
+  headings: '',
   visual: true,
   visualizer: '',
   smallArt: true,

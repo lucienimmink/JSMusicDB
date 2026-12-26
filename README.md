@@ -928,6 +928,8 @@ The home page shows only the newest feature, in the section `#new`, and the bann
 
 [www.jsmusicdb.com](https://www.jsmusicdb.com/) has the website at the root, the app at `/app/` and the Cast receiver at `/cast/`. `pnpm build:deploy` (`scripts/build-deploy.mjs`) builds all of it into `deploy/` (ignored by git), and each release puts that on Netlify. A change to only the website needs no release: `pnpm bzd` builds the working folder and puts it online at once. That takes the app along as it is there, so do it without unfinished changes to the app, and commit the website too, or the next release puts the old one back.
 
+`pnpm site:deploy` publishes only the website: it keeps the app that is live as it is, so nobody gets an update of it. It needs `NETLIFY_SITE_ID` and `NETLIFY_AUTH_TOKEN` in `.env`. `pnpm bzd` builds and publishes both.
+
 `deploy-src/` has what only that address needs:
 
 - `netlify.toml`: which addresses are the app's, `noindex` for the app, and HSTS. How long files are cached is in `_headers`, which the build writes,

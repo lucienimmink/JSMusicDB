@@ -7,6 +7,88 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.6.0] - 2026-12-26
+
+The look of your own system. This version takes the place of the 5.6.0 to 5.18.0
+that came out before it, within a day.
+
+### Added
+
+- **Skins**: a plugin can give the whole app another look. With one or more of
+  them, Preferences › Appearance has a choice between the skins and the app's
+  own look, for this device: the modern ones, with frosted glass, and the
+  classic ones. The
+  [plugins](https://github.com/lucienimmink/jsmusicdb-plugins) have them after
+  Android, Windows, macOS, GNOME, KDE Plasma and six more Linux desktops. See
+  [the plugin docs](PLUGINS.md#skins-hostskins) to make one.
+- **A skin that follows your system**: the System plugin uses Fluent on Windows,
+  Aqua on a Mac or iPhone and Material You on Android. On Linux you say which
+  desktop you have. When that skin is missing, a toast says so and the app has
+  its own look.
+- **Skins look and work as their system does**. A skin can have its own:
+  - icons, font, corners, buttons, fields, switches, tabs, menus, toasts,
+    tooltips and scrollbars;
+  - place for the views (in the header bar or along the side), the menu, the
+    back button and the titles;
+  - size and place of dialogs, on phones too, and layout of Preferences: tabs, a
+    list along the side, a drawer or a page;
+  - loading indicator, progress bars, popovers and the card that shows when you
+    drag files over the window;
+  - speed of animations, and a floating player or a bar along the bottom.
+- **The accent colour of your system, for skins**: a skin can use it when there
+  is no colour of the album art. It works in Firefox, and in Chrome and Edge
+  with JSMusicDB installed as an app; other browsers do not tell it.
+- **Headings in lists**: choose in Preferences, under Appearance, whether they
+  stay in sight while you scroll or scroll along. The default is that of the
+  skin.
+- **Plugins can control the volume**, on this device and on a TV or speaker that
+  allows it: see [host.volume](PLUGINS.md#volume-hostvolume). The new
+  [Volume](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/volume)
+  plugin has a slider, which opens at its button on the player.
+- **A plugin's small panel can open over another plugin's**: the volume slider
+  does not close the lyrics. For plugins this is `onTop` of
+  [host.nowPlayingOverlays](PLUGINS.md#now-playing-overlays-hostnowplayingoverlays).
+- **Update plugins from a folder**: Preferences › Plugins has a button to choose
+  a folder. The plugins in it and in its subfolders that are newer than the
+  installed ones are updated; the same or a lower version is skipped. It asks
+  before it installs plugins that are not on the server yet.
+
+### Changed
+
+- **The accent colour is one you see on the album art**: its strongest hue, where
+  it was the average of the whole cover. A red logo on black now gives red, not
+  a dull grey, and red with green no longer gives brown. The Cast screen takes
+  its colour the same way.
+- **Play on from the album art**: while paused, a click on the art on Now
+  playing, with the pause symbol over it, plays on. While it plays, a click
+  on the small art next to a visualizer still opens the large art.
+- **The artist in the header bar** is dimmed instead of in the accent colour. It
+  still leads to the artist.
+- **Browse with columns**: the album's name above the tracks, and above the
+  playlist when that is an album, is no longer a link. It led to the same view.
+- Preferences › Plugins groups the plugins by type: skins, visualizers and
+  other.
+- Escape also closes a plugin's panel while a slider in it has the focus.
+
+### Removed
+
+- The title of an album no longer runs from the accent colour into the text
+  colour.
+
+### Fixed
+
+- **Headings that stick while you scroll** sit right under the header bar again on
+  phones and small windows, where they left a gap. While the server cannot be
+  reached, they no longer slide under the message about it.
+- **Smaller album art** on Now playing stays small while another device plays.
+- **Updating your collection**: while the server gives no percentage, the bar
+  moves instead of staying empty.
+- A plugin that is updated while its old version is still loading starts right
+  away. It stayed off until the app was opened again.
+- The buttons of a question stand above each other when their labels do not fit
+  beside each other.
+- The tabs of Preferences show their whole labels on phones.
+
 ## [5.5.10] - 2026-12-25
 
 ### Added
@@ -1900,7 +1982,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.10...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.6.0...HEAD
+[5.6.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.10...v5.6.0
 [5.5.10]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.9...v5.5.10
 [5.5.9]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.8...v5.5.9
 [5.5.8]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.7...v5.5.8

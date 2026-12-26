@@ -10,7 +10,7 @@ const PART = /^(\d+|x|\*)$/i;
 
 /** The parts of a version; missing or wildcard parts are undefined. */
 const parse = (text: string): (number | undefined)[] | null => {
-  const parts = text.replace(/^v/, '').split('-')[0].split('.');
+  const parts = text.replace(/^v/, '').split(/[-+]/)[0].split('.');
   if (parts.length > 3 || !parts.every(part => PART.test(part))) return null;
   return parts.map(part => (/^\d+$/.test(part) ? Number(part) : undefined));
 };
@@ -88,4 +88,21 @@ export function satisfies(version: string, range: string): boolean {
     const tests = comparators.map(comparator);
     return tests.every(test => test?.(target) ?? false);
   });
+}
+
+/**
+ * Whether `version` is higher than `other`. A release is higher than its own
+ * pre-releases. A version that cannot be read is never higher.
+ */
+export function isNewer(version: string, other: string): boolean {
+  const a = parse(version);
+  const b = parse(other);
+  if (!a || !b) return false;
+  const order = compare(full(a), full(b));
+  if (order !== 0) return order > 0;
+  const tag = (text: string) => /-([^+]+)/.exec(text)?.[1];
+  const [mine, theirs] = [tag(version), tag(other)];
+  if (!theirs) return false;
+  if (!mine) return true;
+  return mine.localeCompare(theirs, 'en', { numeric: true }) > 0;
 }

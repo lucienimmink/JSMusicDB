@@ -1,6 +1,7 @@
 import { css } from 'lit';
 
-/* GTK's undershoot: a dashed line along the top or bottom edge of a list that
+/* GTK's undershoot: a line, dashed unless a skin has another
+   (--undershoot-line), along the top or bottom edge of a list that
    has more to scroll to on that side.
 
    Markup: .undershoot around the scroller, which names its scroll timeline:
@@ -21,11 +22,7 @@ export default css`
       inset-inline: 0;
       z-index: 2;
       block-size: 1px;
-      background: repeating-linear-gradient(
-        to right,
-        var(--undershoot-color) 0 5px,
-        transparent 5px 10px
-      );
+      background: var(--undershoot-line);
       opacity: 0;
       pointer-events: none;
     }

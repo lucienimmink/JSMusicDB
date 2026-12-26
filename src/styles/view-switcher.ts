@@ -9,6 +9,7 @@ export default css`
   :host {
     display: block;
     min-width: 0;
+    color: var(--headerbar-color);
   }
   ul {
     display: flex;
@@ -45,9 +46,9 @@ export default css`
     height: 36px;
     box-sizing: border-box;
     padding: 0 12px;
-    border-radius: var(--radius-small);
-    color: var(--text-color);
-    font-weight: 700;
+    border-radius: var(--radius-button);
+    color: inherit;
+    font-weight: var(--control-weight);
     text-decoration: none;
     white-space: nowrap;
     -webkit-tap-highlight-color: transparent;
@@ -55,9 +56,19 @@ export default css`
     &:hover {
       background: var(--hover-bg);
     }
-    &:active,
-    &[aria-current] {
+    &:active {
       background: var(--active-bg);
+    }
+    &[aria-current] {
+      background-color: var(--tab-selected-bg);
+      background-image: linear-gradient(
+        var(--tab-selected-line),
+        var(--tab-selected-line)
+      );
+      background-repeat: no-repeat;
+      background-position: bottom;
+      background-size: 16px 3px;
+      color: var(--tab-selected-color);
     }
     &:focus-visible {
       outline: 2px solid var(--focus-ring);
@@ -84,7 +95,8 @@ export default css`
     :host(:not([bar])) a {
       flex-direction: column;
       gap: 0;
-      height: 44px;
+      /* less in a skin's lower header bar */
+      height: min(44px, var(--headerbar-height) - 3px);
       padding: 0 10px;
       font-size: 0.6875rem;
     }
@@ -116,6 +128,68 @@ export default css`
       max-width: 100%;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+  }
+
+  /* The same bar on a wide window, with a skin that has the views along the
+     side (--navigation): a list of rows, or a rail of icons over labels. */
+  @media (min-width: 1024px) {
+    @container style(--navigation: sidebar) or style(--navigation: rail) {
+      :host([bar]) {
+        padding: 0.5rem 0.375rem;
+        overflow-y: auto;
+        border-top: 0;
+        border-inline-end: 1px solid var(--sidebar-shade);
+        background: var(--sidebar-bg);
+        color: var(--text-color);
+        ul {
+          flex-direction: column;
+        }
+        li {
+          flex: none;
+        }
+        a {
+          height: 56px;
+        }
+      }
+      :host([bar][columns]) {
+        li.browse {
+          display: block;
+        }
+        li.browsable {
+          display: none;
+        }
+      }
+    }
+    @container style(--navigation: sidebar) {
+      :host([bar]) {
+        ul {
+          gap: 2px;
+        }
+        a {
+          flex-direction: row;
+          justify-content: flex-start;
+          gap: 0.75rem;
+          height: auto;
+          min-height: var(--list-row-height);
+          padding-inline: 0.75rem;
+          border-radius: var(--radius-small);
+          font-size: 1rem;
+          &[aria-current] {
+            background-color: var(--selected-bg);
+            background-image: linear-gradient(
+              var(--selected-line),
+              var(--selected-line)
+            );
+            background-position: left;
+            background-size: 3px 16px;
+            color: var(--selected-color);
+            &:dir(rtl) {
+              background-position: right;
+            }
+          }
+        }
+      }
     }
   }
 `;

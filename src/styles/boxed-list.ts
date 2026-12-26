@@ -34,7 +34,7 @@ export default css`
     display: flex;
     align-items: center;
     gap: 0.75rem;
-    min-height: 3.5rem;
+    min-height: var(--row-height);
     box-sizing: border-box;
     padding: 0.5rem 0.75rem 0.5rem 0.875rem;
     transition: var(--colour-transition);
@@ -99,36 +99,46 @@ export default css`
     appearance: none;
     flex: 0 0 auto;
     box-sizing: border-box;
-    width: 2.875rem;
-    height: 1.625rem;
+    width: var(--switch-width);
+    height: var(--switch-height);
     margin: 0;
-    padding: 0.1875rem;
+    padding: calc((var(--switch-height) - var(--switch-thumb-size)) / 2);
     border: 0;
-    border-radius: 9999px;
-    background-color: var(--button-hover-bg);
+    border-radius: var(--radius-control);
+    background-color: var(--switch-track);
+    box-shadow: inset 0 0 0 1px var(--switch-border);
     cursor: inherit;
-    transition: background-color 0.2s ease-out;
+    transition:
+      background-color var(--motion-fast) var(--state-easing),
+      box-shadow var(--motion-fast) var(--state-easing);
     &::before {
       content: '';
       position: static;
       display: block;
       transform: none;
       clip-path: none;
-      width: 1.25rem;
-      height: 1.25rem;
-      border-radius: 50%;
-      background-color: #fff;
+      width: var(--switch-thumb-size);
+      height: var(--switch-thumb-size);
+      scale: var(--switch-thumb-off-scale);
+      border-radius: var(--radius-control);
+      background-color: var(--switch-thumb);
       box-shadow: 0 2px 4px rgb(0 0 0 / 20%);
-      transition: translate 0.2s ease-out;
+      transition:
+        translate var(--motion-fast) var(--state-easing),
+        scale var(--motion-fast) var(--state-easing),
+        background-color var(--motion-fast) var(--state-easing);
     }
     &:checked {
       background-color: var(--primary);
+      box-shadow: none;
       &::before {
-        translate: 1.25rem;
+        translate: calc(var(--switch-width) - var(--switch-height));
+        scale: 1;
+        background-color: var(--switch-thumb-on);
       }
     }
     &:dir(rtl):checked::before {
-      translate: -1.25rem;
+      translate: calc(var(--switch-height) - var(--switch-width));
     }
     &:focus-visible {
       outline: 2px solid var(--focus-ring);
@@ -212,9 +222,9 @@ export default css`
       opacity: var(--dim-opacity);
       pointer-events: none;
       transition:
-        top 0.2s ease-out,
-        translate 0.2s ease-out,
-        font-size 0.2s ease-out,
+        top var(--motion-fast) var(--state-easing),
+        translate var(--motion-fast) var(--state-easing),
+        font-size var(--motion-fast) var(--state-easing),
         var(--colour-transition);
     }
     input:focus + label,

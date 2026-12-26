@@ -6,7 +6,7 @@ export default css`
     border-radius: inherit;
     width: 100%;
     height: 100%;
-    transition: opacity 0.2s ease-in-out;
+    transition: opacity var(--motion-fast) var(--fade-easing);
     background: var(--background-album-art);
   }
   ::selection {

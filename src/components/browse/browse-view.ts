@@ -859,15 +859,7 @@ export class BrowseView extends LitElement {
     return this._renderColumn(
       'tracks',
       html`<div class="title">
-          <h2 id="tracks-title">
-            ${
-              album
-                ? html`<app-link href=${album.url()} title="Open the album page"
-                    >${album.name}</app-link
-                  >`
-                : 'Tracks'
-            }
-          </h2>
+          <h2 id="tracks-title">${album?.name ?? 'Tracks'}</h2>
           <plugin-page-actions
             point="albumActions"
             .subject=${albumSubject(album)}

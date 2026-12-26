@@ -94,7 +94,7 @@ const chainKey = (bands: readonly Band[], balanced: boolean) =>
  * The visualisers listen to the input that the elements play into, before
  * all of it.
  *
- * The gain is ReplayGain and the equalizer's preamp together. An equalizer
+ * The gain is ReplayGain, the equalizer's preamp and the volume together. An equalizer
  * that is off and a balance in the centre are not in the graph at all.
  * Values glide to a change; a change that needs other nodes fades the sound
  * out and in around the swap.
@@ -111,6 +111,8 @@ export class AudioGraph {
   /** The equalizer's preset, or null when it is off. */
   private eq: EqPreset | null = null;
   private balance = 0;
+  /** The volume, as a factor. */
+  private volume = 1;
   private chain?: Chain;
   private swapping?: ReturnType<typeof setTimeout>;
 
@@ -180,11 +182,17 @@ export class AudioGraph {
     this.update();
   }
 
+  /** Sets the volume, as a factor from 0 to 1. */
+  setVolume(volume: number) {
+    this.volume = volume;
+    this.update();
+  }
+
   private get bands() {
     return this.eq?.bands.filter(band => band.enabled) ?? [];
   }
 
-  /** The gain with the preamp, as a factor. */
+  /** The gain with the preamp and the volume, as a factor. */
   private get level() {
     const { eq, context } = this;
     let db = this.gain;
@@ -193,7 +201,7 @@ export class AudioGraph {
         ? autoPreamp(this.bands, context.sampleRate)
         : eq.preamp;
     }
-    return dbToGain(db);
+    return dbToGain(db) * this.volume;
   }
 
   /** Brings the graph in line with the settings. */

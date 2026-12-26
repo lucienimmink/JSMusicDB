@@ -26,7 +26,7 @@ export default css`
       color: var(--text-color);
       background-color: transparent;
       border: 0;
-      transition: opacity 0.2s ease-in-out;
+      transition: opacity var(--motion-fast) var(--fade-easing);
       position: relative;
       opacity: 1;
       svg {

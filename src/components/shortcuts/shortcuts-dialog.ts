@@ -123,7 +123,7 @@ export class ShortcutsDialog extends AppDialog {
         margin: 0;
         padding-inline: 0.125rem;
         font-size: 0.9375rem;
-        font-weight: 700;
+        font-weight: var(--strong-weight);
       }
       .boxed-list {
         list-style: none;
@@ -151,7 +151,7 @@ export class ShortcutsDialog extends AppDialog {
         background: var(--button-bg);
         box-shadow: inset 0 -1px var(--border-colour);
         font: inherit;
-        font-weight: 700;
+        font-weight: var(--strong-weight);
         text-align: center;
       }
     `,

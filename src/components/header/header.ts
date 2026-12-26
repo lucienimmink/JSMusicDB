@@ -442,9 +442,10 @@ export class Header extends LitElement {
     if (alb) {
       const artist = alb.artist;
       return html`<span class="title album">${alb.name}</span>
-        <span class="subtitle"
+        <span class="subtitle artist"
           ><app-link
             inline
+            text
             href="/letter/${artist.letter.escapedLetter}/artist/${
               artist.escapedName
             }"

@@ -295,8 +295,11 @@ export class PluginService extends TypedEventTarget<PluginServiceEvents> {
     if (entry.status === 'failed') return Promise.resolve();
     let pending = this.loading.get(id);
     if (!pending) {
-      pending = this._activate(entry).finally(() => this.loading.delete(id));
-      this.loading.set(id, pending);
+      const loading = this._activate(entry).finally(() => {
+        if (this.loading.get(id) === loading) this.loading.delete(id);
+      });
+      pending = loading;
+      this.loading.set(id, loading);
     }
     return pending;
   }
@@ -367,6 +370,8 @@ export class PluginService extends TypedEventTarget<PluginServiceEvents> {
     const running = this.running.get(id);
     if (!running) return;
     this.running.delete(id);
+    // what comes in its place does not wait for this one: it loads itself
+    this.loading.delete(id);
     running.controller.abort();
     try {
       await running.module?.deactivate?.();
@@ -462,22 +467,36 @@ export class PluginService extends TypedEventTarget<PluginServiceEvents> {
   }
   /**
    * The overlay that shows on Now playing. The one that was open stays the
-   * choice while its plugin is loading, hides it or is turned off.
+   * choice while its plugin is loading, hides it or is turned off. With
+   * `onTop`, the small one that shows over it.
    */
-  openOverlay() {
-    const key = this.device.overlay;
+  openOverlay(onTop = false) {
+    const key = onTop ? this.device.overlayOnTop : this.device.overlay;
     return key === undefined
       ? undefined
-      : this.nowPlayingOverlays().find(({ item }) => item.key === key);
+      : this.nowPlayingOverlays().find(
+          ({ item }) => item.key === key && item.onTop === onTop,
+        );
   }
-  /** Shows an overlay, by its key, in place of any other; or none. */
-  setOverlay(key: string | undefined) {
-    const saved = this.device.setOverlay(key);
+  /**
+   * Shows an overlay, by its key, in place of any other; or none. Those that
+   * open on top have a place of their own.
+   */
+  setOverlay(key: string | undefined, onTop = false) {
+    const saved = this.device.setOverlay(key, onTop);
     this.emit('change', {});
     return saved;
   }
   nowPlayingVisualizers() {
     return this.contributions.nowPlayingVisualizers();
+  }
+  skins() {
+    return this.contributions.skins();
+  }
+  /** Whether a plugin is still to load, so what it adds is not known yet. */
+  toLoad(id: string) {
+    const status = this.entries.get(id)?.status;
+    return status === 'idle' || status === 'loading';
   }
   playlistSources() {
     return this.contributions.playlistSources();

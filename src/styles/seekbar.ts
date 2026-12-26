@@ -31,7 +31,7 @@ export default css`
       white-space: nowrap;
       pointer-events: none;
       opacity: 0;
-      transition: opacity 0.2s ease-out;
+      transition: opacity var(--motion-fast) var(--state-easing);
     }
   }
   /* The input takes the pointer and the keyboard; the bars below show the
@@ -71,7 +71,7 @@ export default css`
     height: var(--track-height);
     overflow: hidden;
     background: var(--progress-background);
-    transition: height 0.2s ease-out;
+    transition: height var(--motion-fast) var(--state-easing);
     &::after {
       content: '';
       position: absolute;
@@ -81,12 +81,12 @@ export default css`
       translate: -50% 0;
       background: var(--text-color);
       opacity: 0;
-      transition: opacity 0.2s ease-out;
+      transition: opacity var(--motion-fast) var(--state-easing);
     }
   }
   .progress-bar {
     height: 100%;
-    border-radius: 0 999px 999px 0;
+    border-radius: 0 var(--radius-control) var(--radius-control) 0;
   }
   @media (hover: hover) {
     .progress:hover {

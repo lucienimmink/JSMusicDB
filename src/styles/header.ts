@@ -35,7 +35,7 @@ export default css`
     /* solid, on every page and screen size */
     background: var(--headerbar-bg);
     box-shadow: var(--main-header-shadow, var(--headerbar-raised-shadow));
-    color: var(--text-color);
+    color: var(--headerbar-color);
     transition: var(--colour-transition);
     font-size: 1rem;
     font-weight: 400;
@@ -62,7 +62,7 @@ export default css`
   }
   ${flatButton('button')}
   button {
-    color: var(--text-color);
+    color: var(--headerbar-color);
   }
   svg {
     width: 20px;
@@ -70,6 +70,48 @@ export default css`
   .back svg {
     &:dir(rtl) {
       scale: -1 1;
+    }
+  }
+  /* where a skin has the main menu: first in the bar, as a menu bar is, or
+     before the search button instead of after it. On phones it is never
+     beside the back button. */
+  @media (min-width: 576px) {
+    @container style(--menu-side: start) {
+      .headerbar {
+        position: relative;
+      }
+      .start {
+        padding-inline-start: 42px;
+      }
+      main-menu {
+        position: absolute;
+        inset-inline-start: 7px;
+      }
+    }
+    /* the back button before that menu, which makes room for it */
+    @container style(--menu-side: start) and style(--back-side: before-menu) {
+      .start:has(.back) {
+        padding-inline-start: 0;
+      }
+      .back {
+        margin-inline-end: 42px;
+      }
+      .start:has(.back) ~ .end main-menu {
+        inset-inline-start: 49px;
+      }
+    }
+  }
+  /* or the back button where the page starts, beside the views */
+  @media (min-width: 1024px) {
+    @container style(--back-side: page) {
+      .back {
+        margin-inline-start: var(--nav-width, 0px);
+      }
+    }
+  }
+  @container style(--menu-side: before-search) {
+    .search-toggle {
+      order: 1;
     }
   }
   .centre {
@@ -113,10 +155,88 @@ export default css`
     }
   }
   .title {
-    font-weight: 700;
+    font-size: var(--window-title-size);
+    font-weight: var(--window-title-weight);
   }
   .subtitle {
     font-size: 0.8125rem;
     opacity: 0.7;
+  }
+  /* a link, in the colour of the text */
+  .artist {
+    --text-color: var(--headerbar-color);
+    app-link:hover {
+      text-decoration: underline;
+    }
+  }
+  @media (min-width: 1024px) {
+    /* the views are along the side of the window (view-switcher.ts): the bar
+       has the page's title */
+    @container style(--navigation: sidebar) or style(--navigation: rail) {
+      .centre view-switcher {
+        display: none;
+      }
+      .window-title {
+        position: static;
+        width: auto;
+        height: auto;
+        overflow: visible;
+        clip-path: none;
+      }
+    }
+  }
+  /* the title at the start, after the back button, on phones; between that
+     and the wide windows below the bar has the switcher */
+  @media (max-width: 575.98px) {
+    @container style(--window-title-align: start) {
+      .headerbar {
+        grid-template-columns: max-content minmax(0, 1fr) max-content;
+      }
+      .centre {
+        justify-content: start;
+        padding-inline-start: 6px;
+      }
+      .window-title {
+        align-items: start;
+        text-align: start;
+      }
+    }
+  }
+  /* there it starts where the page does, beside the views */
+  @media (min-width: 1024px) {
+    @container (style(--window-title-align: start) or style(--window-title-align: start-wide)) and (style(--navigation: sidebar) or style(--navigation: rail)) {
+      .headerbar {
+        grid-template-columns: max-content minmax(0, 1fr) max-content;
+      }
+      .start {
+        box-sizing: border-box;
+        min-width: calc(var(--nav-width, 0px) - 7px);
+      }
+      .centre {
+        justify-content: start;
+        padding-inline-start: 6px;
+      }
+      .window-title {
+        align-items: start;
+        text-align: start;
+      }
+    }
+  }
+  @container style(--window-subtitle: beside) {
+    .window-title {
+      flex-direction: row;
+      align-items: baseline;
+      gap: 0.5rem;
+    }
+    /* the title is the last to be cut short */
+    .subtitle {
+      flex-shrink: 9999;
+    }
+  }
+  /* only of an album, whose page has it too */
+  @container style(--window-subtitle: none) {
+    .artist {
+      display: none;
+    }
   }
 `;

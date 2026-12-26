@@ -11,12 +11,12 @@ export default css`
     min-height: 1.375rem;
     padding: 0 0.5rem;
     border: 0;
-    border-radius: 9999px;
+    border-radius: var(--radius-control);
     background: var(--button-bg);
     color: inherit;
     font: inherit;
     font-size: 0.75rem;
-    font-weight: 700;
+    font-weight: var(--strong-weight);
     line-height: 1;
     white-space: nowrap;
     vertical-align: middle;

@@ -69,6 +69,7 @@ export const contributionsApi = (
     | 'nowPlayingActions'
     | 'nowPlayingOverlays'
     | 'nowPlayingVisualizers'
+    | 'skins'
     | 'playlistSources'
     | 'artistActions'
     | 'albumActions'
@@ -123,9 +124,11 @@ export const contributionsApi = (
       },
     },
     nowPlayingOverlays: {
-      define(overlay, render) {
+      define(overlay, render, { onTop } = {}) {
         declared('nowPlayingOverlays', overlay);
-        register(registry => registry.overlays.set(overlay, render));
+        register(registry =>
+          registry.overlays.set(overlay, { render, onTop: onTop === true }),
+        );
       },
       setHidden(overlay, hidden) {
         declared('nowPlayingOverlays', overlay);
@@ -139,6 +142,38 @@ export const contributionsApi = (
       define(visualizer, render) {
         declared('nowPlayingVisualizers', visualizer);
         register(registry => registry.visualizers.set(visualizer, render));
+      },
+    },
+    skins: {
+      define(skin, look) {
+        if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(skin)) {
+          throw new Error(
+            "A skin's id is lowercase letters, digits and dashes",
+          );
+        }
+        const title = String(look.title);
+        if ('uses' in look) {
+          const { uses } = look;
+          if (uses && !/^[a-z0-9-]+\/[a-z0-9-]+$/.test(uses.key)) {
+            throw new Error('A skin uses another one by {plugin}/{skin}');
+          }
+          register(registry =>
+            registry.skins.set(skin, {
+              title,
+              uses: uses && { key: uses.key, name: String(uses.name) },
+            }),
+          );
+          return;
+        }
+        const { stylesheet } = look;
+        // a file of the plugin itself: a relative path, and never upwards
+        if (!/^([\w-][\w.-]*\/)*[\w-][\w.-]*\.css$/.test(stylesheet)) {
+          throw new Error("A skin's stylesheet is a .css file in the plugin");
+        }
+        const modern = look.modern === true;
+        register(registry =>
+          registry.skins.set(skin, { title, stylesheet, modern }),
+        );
       },
     },
     playlistSources: {

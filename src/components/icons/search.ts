@@ -2,5 +2,6 @@ import { symbolIcon } from './symbol';
 
 /** libadwaita's system-search-symbolic: a magnifying glass. */
 export const searchIcon = symbolIcon(
-  `<circle cx="10.5" cy="10.5" r="6" /><path d="m15 15 5 5" />`,
+  'search',
+  `<path d="M4.5 10.5a6 6 0 1 0 12 0a6 6 0 1 0-12 0M15 15l5 5" />`,
 );
