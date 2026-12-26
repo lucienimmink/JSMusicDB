@@ -1,4 +1,5 @@
 import { css } from 'lit';
+import { focusRingInside } from './focus-ring';
 
 /* GtkPopoverMenu: the popover of a PopoverMenu, in the top layer, anchored
    below its .menu-button: lined up with the button's end, or with its start
@@ -22,11 +23,25 @@ export default css`
     min-width: 12rem;
     padding: 6px;
     border: 0;
-    border-radius: var(--radius-medium);
+    border-radius: var(--radius-popover);
     background: var(--background3);
     color: var(--text-color);
-    box-shadow: var(--dialog-shadow);
-    transition: var(--colour-transition);
+    box-shadow: var(--popover-shadow);
+    transform-origin: top;
+    transition:
+      var(--colour-transition),
+      opacity var(--popover-motion) var(--fade-easing),
+      translate var(--popover-motion) var(--open-easing),
+      scale var(--popover-motion) var(--open-easing);
+    @media (prefers-reduced-motion: reduce) {
+      transition: var(--colour-transition);
+    }
+    /* how it opens; at once without --popover-motion */
+    @starting-style {
+      opacity: 0;
+      translate: 0 var(--popover-shift);
+      scale: var(--popover-scale);
+    }
     &:focus {
       outline: none;
     }
@@ -49,14 +64,14 @@ export default css`
     text-decoration: none;
     cursor: pointer;
     &:hover {
-      background: var(--hover-bg);
+      background: var(--menu-hover-bg);
+      color: var(--menu-hover-color);
     }
     &:active {
-      background: var(--active-bg);
+      background: var(--menu-active-bg);
     }
     &:focus-visible {
-      outline: 2px solid var(--focus-ring);
-      outline-offset: -2px;
+      ${focusRingInside}
     }
     .accel,
     .update-badge {
@@ -112,7 +127,7 @@ export default css`
   .section-label {
     padding: 6px 12px 3px;
     font-size: 0.875rem;
-    font-weight: 700;
+    font-weight: var(--strong-weight);
     opacity: var(--dim-opacity);
   }
   [role='separator'] {

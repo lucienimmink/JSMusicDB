@@ -26,6 +26,8 @@ import { confirmAction } from '../dialog/alert-dialog';
 import type { SettingValue } from '../../plugins/api.js';
 import { entryRow } from '../entry-row/entry-row';
 import { numberRow, rowText, switchRow } from './rows';
+import { newestPlugins, type PluginZip } from '../../utils/plugin-zip';
+import { isNewer } from '../../plugins/semver';
 
 const STATUS: Record<PluginStatus, string> = {
   off: 'Turned off on the server',
@@ -36,6 +38,35 @@ const STATUS: Record<PluginStatus, string> = {
   active: 'Running',
   failed: 'Failed to load',
 };
+
+/** The groups of the overview, in order. */
+const TYPES = [
+  ['skins', 'Skins'],
+  ['visualizers', 'Visualizers'],
+  ['other', 'Other'],
+] as const;
+
+/**
+ * What type of plugin it is. A skin is not in the manifest: a plugin adds it
+ * when it runs. One that does not run goes by its description, so that it
+ * keeps its place when it is turned on.
+ */
+const typeOf = (
+  entry: PluginEntry,
+  skins: Set<PluginEntry>,
+): (typeof TYPES)[number][0] => {
+  const { contributes, description } = entry.plugin.manifest;
+  if (contributes?.nowPlayingVisualizers?.length) return 'visualizers';
+  const isSkin =
+    entry.status === 'active'
+      ? skins.has(entry)
+      : /\bskins?\b/i.test(description ?? '');
+  return isSkin ? 'skins' : 'other';
+};
+
+/** One plugin by its name, more by their number. */
+const count = (zips: PluginZip[]) =>
+  zips.length === 1 ? zips[0].name : `${zips.length} plugins`;
 
 const failure = (error: unknown, fallback: string) => {
   if (error instanceof NodeMp3StreamApiError && error.status === 403) {
@@ -60,7 +91,7 @@ const failure = (error: unknown, fallback: string) => {
  */
 @customElement('plugins-preferences')
 export class PluginsPreferences extends LitElement {
-  /** The problems the server found in the last zip, to fix them all. */
+  /** The problems the server found in the last zips, to fix them all. */
   @state()
   private problems: string[] = [];
   @state()
@@ -100,6 +131,12 @@ export class PluginsPreferences extends LitElement {
       .file-button:has(input:focus-visible) {
         outline: 2px solid var(--primary);
         outline-offset: 2px;
+      }
+      .install-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.5rem;
       }
       /* no plugins yet: a status page in the dialog, not a whole page */
       .status-page {
@@ -172,6 +209,77 @@ export class PluginsPreferences extends LitElement {
     } finally {
       this.installing = false;
     }
+  }
+
+  /* Every plugin in a folder and its subfolders. One that is installed is
+     updated when the folder has a newer version; the same or a lower version
+     is skipped. New ones are only installed after asking. */
+  private async _installFolder(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const files = [...(input.files ?? [])];
+    input.value = '';
+    const plugins = this.plugins.value;
+    if (!files.length || !plugins) return;
+    this.problems = [];
+    this.installing = true;
+    try {
+      const found = await newestPlugins(files);
+      if (!found.length) {
+        this.toast('There are no plugins in this folder');
+        return;
+      }
+      const updates: PluginZip[] = [];
+      const added: PluginZip[] = [];
+      for (const zip of found) {
+        const installed = plugins.entry(zip.id)?.plugin.manifest.version;
+        if (installed === undefined) added.push(zip);
+        else if (isNewer(zip.version, installed)) updates.push(zip);
+      }
+      const updated = await this._installAll(updates);
+      const install =
+        added.length > 0 &&
+        (await confirmAction({
+          heading:
+            added.length === 1
+              ? `Install ${added[0].name} too?`
+              : `Install ${added.length} new plugins too?`,
+          body: `Not on the server yet: ${added.map(({ name }) => name).join(', ')}. A new plugin stays off until you turn it on.`,
+          action: 'Install',
+          suggested: true,
+        }));
+      const installed = install ? await this._installAll(added) : [];
+      const done = [
+        ...(updated.length ? [`${count(updated)} updated`] : []),
+        ...(installed.length ? [`${count(installed)} installed`] : []),
+      ];
+      if (done.length) this.toast(done.join(', '));
+      else if (this.problems.length) this.toast('No plugins were updated');
+      else this.toast('The installed plugins are up to date');
+    } finally {
+      this.installing = false;
+    }
+  }
+
+  /** Uploads zips one by one, and gives those that the server took. */
+  private async _installAll(zips: PluginZip[]) {
+    const done: PluginZip[] = [];
+    for (const zip of zips) {
+      try {
+        await this.plugins.value?.install(zip.file);
+        done.push(zip);
+      } catch (error) {
+        console.error(`Unable to install ${zip.id}:`, error);
+        const problems = pluginProblems(error);
+        if (!problems.length) {
+          problems.push(failure(error, 'The plugin was not installed'));
+        }
+        this.problems = [
+          ...this.problems,
+          ...problems.map(problem => `${zip.name}: ${problem}`),
+        ];
+      }
+    }
+    return done;
   }
 
   private async _setEnabled(entry: PluginEntry, event: Event) {
@@ -323,18 +431,27 @@ export class PluginsPreferences extends LitElement {
     </button>`;
   }
 
-  private _renderOverview(list: PluginEntry[]) {
-    return html`<section
-      class="preferences-group"
-      aria-labelledby="plugins-installed-title"
-    >
-      <header class="group-header">
-        <h3 class="group-title" id="plugins-installed-title">Installed</h3>
-      </header>
-      <div class="boxed-list">${list.map(entry => this._renderRow(entry))}</div>
-    </section>`;
+  /** The plugins by type, as their repository has them. */
+  private _renderOverview(plugins: PluginService, list: PluginEntry[]) {
+    const skins = new Set(plugins.skins().map(({ entry }) => entry));
+    const groups = Map.groupBy(list, entry => typeOf(entry, skins));
+    return TYPES.filter(([type]) => groups.has(type)).map(
+      ([type, title]) =>
+        html`<section
+          class="preferences-group"
+          aria-labelledby="plugins-${type}-title"
+        >
+          <header class="group-header">
+            <h3 class="group-title" id="plugins-${type}-title">
+              ${groups.size > 1 ? title : 'Installed'}
+            </h3>
+          </header>
+          <div class="boxed-list">
+            ${groups.get(type)?.map(entry => this._renderRow(entry))}
+          </div>
+        </section>`,
+    );
   }
-
   /** A plugin's page: what it is, where it is on, its settings. */
   private _renderDetail(plugins: PluginService, entry: PluginEntry) {
     const { manifest, enabled } = entry.plugin;
@@ -495,6 +612,18 @@ export class PluginsPreferences extends LitElement {
     </label>`;
   }
 
+  private _folderButton() {
+    return html`<label class="btn btn-secondary file-button">
+      ${this.installing ? 'Installing…' : 'Choose folder'}
+      <input
+        type="file"
+        webkitdirectory
+        ?disabled=${this.installing}
+        @change=${this._installFolder}
+      />
+    </label>`;
+  }
+
   private _renderProblems() {
     return this.problems.length
       ? html`<ul class="problems" aria-label="Problems with the plugin">
@@ -519,6 +648,13 @@ export class PluginsPreferences extends LitElement {
           )}
           <span class="row-suffix">${this._fileButton('Choose file')}</span>
         </div>
+        <div class="row">
+          ${rowText(
+            'Update from a folder',
+            'Updates the plugins that have a newer version in the folder or its subfolders.',
+          )}
+          <span class="row-suffix">${this._folderButton()}</span>
+        </div>
         ${this._renderProblems()}
       </div>
     </section>`;
@@ -537,7 +673,13 @@ export class PluginsPreferences extends LitElement {
               : 'No plugins are turned on on your server. Ask its owner to add some.'
           }
         </p>
-        ${canManage ? this._fileButton('Install a plugin…') : nothing}
+        ${
+          canManage
+            ? html`<div class="install-buttons">
+                ${this._fileButton('Install a plugin…')} ${this._folderButton()}
+              </div>`
+            : nothing
+        }
       </div>
       ${canManage ? this._renderProblems() : nothing}`;
   }
@@ -685,7 +827,7 @@ export class PluginsPreferences extends LitElement {
             ? this._renderEmpty(plugins.canManage)
             : nothing
       }
-      ${list.length ? this._renderOverview(list) : nothing}
+      ${list.length ? this._renderOverview(plugins, list) : nothing}
     `;
   }
 }

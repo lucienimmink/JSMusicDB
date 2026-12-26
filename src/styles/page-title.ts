@@ -12,7 +12,7 @@ export default css`
     margin: 0;
     padding: 1rem 1rem 0;
     font-size: 1.75rem;
-    font-weight: 800;
+    font-weight: var(--title-weight);
     line-height: 1.2;
     text-align: center;
     overflow-wrap: anywhere;

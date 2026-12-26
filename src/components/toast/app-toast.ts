@@ -3,6 +3,7 @@ import { customElement, state } from 'lit/decorators.js';
 import { timesIcon } from '../icons/times';
 import '../loading-indicator/loading-indicator';
 import { ToastEvent, type ToastAction } from './toast-event';
+import { focusRing } from '../../styles/focus-ring';
 
 /** How long a toast stays, as an AdwToast's default timeout. */
 export const TOAST_TIMEOUT = 5000;
@@ -27,7 +28,10 @@ export class AppToast extends LitElement {
     :host {
       position: fixed;
       z-index: 10;
-      inset: auto 0 calc(var(--app-bottom, 0px) + 0.75rem);
+      inset: auto 0
+        calc(
+          var(--app-bottom, 0px) + var(--toast-lift, 0px) + var(--toast-margin)
+        );
       display: flex;
       /* not a popover's box: it is one only to be above an open dialog */
       width: auto;
@@ -38,32 +42,41 @@ export class AppToast extends LitElement {
       overflow: visible;
       background: none;
       color: inherit;
-      justify-content: center;
+      justify-content: var(--toast-align);
       pointer-events: none;
+      --from: 0.75rem;
+    }
+    /* a skin can have it at the top, below the header bar */
+    @container style(--toast-side: top) {
+      :host {
+        inset: calc(var(--app-top, 0px) + var(--toast-margin)) 0 auto;
+        --from: -0.75rem;
+      }
     }
     .toast {
       display: flex;
       align-items: center;
       gap: 0.75rem;
       box-sizing: border-box;
+      min-width: min(var(--toast-min-width), 100vw - 1.5rem);
       min-height: 2.75rem;
       max-width: calc(100vw - 1.5rem);
+      margin-inline: 0.75rem;
       padding-block: 0.375rem;
       padding-inline: 1.25rem 0.375rem;
-      border-radius: 9999px;
-      /* the on-screen-display colours: dark in both themes */
-      background: rgb(0 0 6 / 80%);
-      color: #fff;
+      border-radius: var(--toast-corners);
+      background: var(--toast-bg);
+      color: var(--toast-color);
       box-shadow:
         0 0 0 1px rgb(0 0 6 / 3%),
         0 2px 8px 2px rgb(0 0 6 / 20%);
       pointer-events: auto;
       transition:
-        opacity 0.2s ease-out,
-        translate 0.2s ease-out;
+        opacity var(--motion) var(--open-easing),
+        translate var(--motion) var(--open-easing);
       @starting-style {
         opacity: 0;
-        translate: 0 0.75rem;
+        translate: 0 var(--from);
       }
       @media (prefers-reduced-motion: reduce) {
         transition: none;
@@ -79,24 +92,24 @@ export class AppToast extends LitElement {
       min-height: 2rem;
       padding: 0 0.75rem;
       border: 0;
-      border-radius: 9999px;
-      background: rgb(255 255 255 / 10%);
+      border-radius: var(--radius-toast);
+      background: color-mix(in srgb, currentColor 10%, transparent);
       color: inherit;
       font: inherit;
-      font-weight: 700;
+      font-weight: var(--strong-weight);
       cursor: pointer;
       &:hover {
-        background: rgb(255 255 255 / 15%);
+        background: color-mix(in srgb, currentColor 15%, transparent);
       }
       &:active {
-        background: rgb(255 255 255 / 25%);
+        background: color-mix(in srgb, currentColor 25%, transparent);
       }
       &:focus-visible {
-        outline: 2px solid var(--focus-ring);
-        outline-offset: 2px;
+        ${focusRing}
       }
     }
     .title {
+      flex: 1 1 auto;
       overflow-wrap: anywhere;
     }
     .close {
@@ -112,14 +125,13 @@ export class AppToast extends LitElement {
       color: inherit;
       cursor: pointer;
       &:hover {
-        background: rgb(255 255 255 / 10%);
+        background: color-mix(in srgb, currentColor 10%, transparent);
       }
       &:active {
-        background: rgb(255 255 255 / 20%);
+        background: color-mix(in srgb, currentColor 20%, transparent);
       }
       &:focus-visible {
-        outline: 2px solid var(--focus-ring);
-        outline-offset: 2px;
+        ${focusRing}
       }
       svg {
         width: 1rem;

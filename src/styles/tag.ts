@@ -1,4 +1,5 @@
 import { css } from 'lit';
+import { focusRing } from './focus-ring';
 
 /* A libadwaita tag: a small neutral pill with a short fact about an item,
    such as where it comes from or how often it was played. Never the accent,
@@ -11,12 +12,12 @@ export default css`
     min-height: 1.375rem;
     padding: 0 0.5rem;
     border: 0;
-    border-radius: 9999px;
+    border-radius: var(--radius-control);
     background: var(--button-bg);
     color: inherit;
     font: inherit;
     font-size: 0.75rem;
-    font-weight: 700;
+    font-weight: var(--strong-weight);
     line-height: 1;
     white-space: nowrap;
     vertical-align: middle;
@@ -31,8 +32,7 @@ export default css`
       background: var(--button-active-bg);
     }
     &:focus-visible {
-      outline: 2px solid var(--focus-ring);
-      outline-offset: 2px;
+      ${focusRing}
     }
   }
   @media (forced-colors: active) {

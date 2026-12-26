@@ -4,8 +4,15 @@ export default css`
   /* Sticky headings blend in with the page: frosted glass in its background
      colour, a little see-through so the blur shows, and no shadow */
   .header {
-    background: rgb(from var(--background) r g b / 70%);
-    backdrop-filter: var(--panel-info-filter);
+    /* none on headings that scroll along: they have nothing below them, and
+       it would only tint the page */
+    --glass: calc(var(--heading-glass) * var(--sticky-headings));
+    background: rgb(
+      from var(--background) r g b /
+        calc((100% - 30% * var(--glass)) * var(--sticky-headings))
+    );
+    backdrop-filter: blur(calc(15px * var(--glass)))
+      saturate(calc(1 + var(--glass)));
     transition: var(--colour-transition);
     box-sizing: border-box;
     min-height: 60px;
@@ -20,9 +27,15 @@ export default css`
     }
     position: sticky;
     z-index: 1;
-    top: 49px;
+    /* Right under the fixed bars, however high a skin makes them. A skin
+       without sticky headings has them stick far above the window, so they
+       scroll along. */
+    top: calc(
+      var(--app-top, var(--headerbar-height)) - (1 - var(--sticky-headings)) *
+        99999px
+    );
     font-size: 1.25rem;
-    font-weight: 700;
+    font-weight: var(--strong-weight);
     /* bottom corners rounded like the cards of tracks below it */
     border-end-start-radius: var(--radius-large);
     border-end-end-radius: var(--radius-large);
@@ -56,11 +69,11 @@ export default css`
     }
   }
   @media (min-width: 1024px) {
-    .header {
-      top: var(--app-top, 100px);
-    }
     .album-details .header {
-      top: calc(var(--app-top, 100px) + 109px);
+      top: calc(
+        var(--app-top, var(--headerbar-height)) + 109px -
+          (1 - var(--sticky-headings)) * 99999px
+      );
     }
   }
 `;

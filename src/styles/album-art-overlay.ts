@@ -1,5 +1,6 @@
 import { css } from 'lit';
 import dialogBackdrop from './dialog-backdrop';
+import { focusRing } from './focus-ring';
 
 /* The album art, large, in a modal dialog with what is playing below it. */
 export default css`
@@ -15,7 +16,7 @@ export default css`
     box-shadow: var(--dialog-shadow);
     padding: 0;
     opacity: 0;
-    transition: opacity 0.2s ease-in-out;
+    transition: opacity var(--motion) var(--fade-easing);
     outline: none;
     &.album-art-modal {
       background: transparent;
@@ -131,8 +132,7 @@ export default css`
       outline: none;
     }
     .bar:has(.progress:focus-visible) {
-      outline: 2px solid var(--focus-ring);
-      outline-offset: 2px;
+      ${focusRing}
     }
     @media (forced-colors: active) {
       .bar {

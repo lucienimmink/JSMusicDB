@@ -5,11 +5,21 @@
 // - from deploy-src/: Netlify's rules, the 404 page, and the service worker
 //   that clears up the one from when the app was at the root.
 //
+// With --site it keeps the app that is live and only builds the website, for
+// `pnpm site:deploy`.
+//
 // Hosting the app yourself takes none of this: `pnpm build` makes an app for
 // the root of a server.
 import { execFileSync } from 'node:child_process';
 import { cp, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { relative, resolve, sep } from 'node:path';
+import { parseArgs } from 'node:util';
+import * as dotenv from 'dotenv';
+import { getLiveApp } from './live-app.mjs';
+
+const { values: options } = parseArgs({
+  options: { site: { type: 'boolean', default: false } },
+});
 
 const APP_BASE = '/app/';
 const SITE_URL = 'https://www.jsmusicdb.com/';
@@ -25,14 +35,25 @@ const run = (args, env) =>
 
 await rm(deploy, { recursive: true, force: true });
 
-run(['node_modules/vite/bin/vite.js', 'build', '.', '--outDir', app], {
-  APP_BASE,
-});
-// These are about a whole domain, and that is the website's now.
-for (const file of ['robots.txt', 'llm.txt', 'netlify.toml']) {
-  await rm(resolve(app, file));
+if (options.site) {
+  dotenv.config({ quiet: true });
+  await getLiveApp(deploy, SITE_URL, {
+    siteId: process.env.NETLIFY_SITE_ID,
+    token: process.env.NETLIFY_AUTH_TOKEN,
+  });
+  await cp(resolve('public/.well-known'), resolve(deploy, '.well-known'), {
+    recursive: true,
+  });
+} else {
+  run(['node_modules/vite/bin/vite.js', 'build', '.', '--outDir', app], {
+    APP_BASE,
+  });
+  // These are about a whole domain, and that is the website's now.
+  for (const file of ['robots.txt', 'llm.txt', 'netlify.toml']) {
+    await rm(resolve(app, file));
+  }
+  await rename(resolve(app, '.well-known'), resolve(deploy, '.well-known'));
 }
-await rename(resolve(app, '.well-known'), resolve(deploy, '.well-known'));
 
 run(['scripts/build-site.mjs'], { SITE_URL });
 

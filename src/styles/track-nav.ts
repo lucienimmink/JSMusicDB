@@ -1,5 +1,6 @@
 import { css } from 'lit';
 import { flatButton } from './flat-button';
+import { focusRingInside } from './focus-ring';
 
 /* A track row as an activatable AdwActionRow: the number as a prefix, the
    title over a dimmed subtitle, the time and a menu button as suffixes, all
@@ -53,7 +54,7 @@ export default css`
         );
       }
       .title {
-        font-weight: 700;
+        font-weight: var(--strong-weight);
       }
     }
   }
@@ -125,8 +126,7 @@ export default css`
     &:focus-visible {
       outline: none;
       &::after {
-        outline: 2px solid var(--focus-ring);
-        outline-offset: -2px;
+        ${focusRingInside}
       }
     }
   }

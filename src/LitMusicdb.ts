@@ -54,6 +54,7 @@ import {
   followAccentArt,
   syncThemeColor,
 } from './utils/colour';
+import { startRipples } from './utils/ripple';
 import { OpenTrackInfoEvent } from './components/track/track-info-event';
 import type { TrackInfoModal } from './components/track/track-info';
 import {
@@ -94,6 +95,7 @@ import { telemetryTransport } from './api/node-mp3stream/telemetry-transport';
 import type { Routes } from '@lit-labs/router';
 import type { NowPlaying } from './components/now-playing/now-playing';
 import type { LetterNav } from './components/playlists/playlists';
+import { skinService } from './services/skin-service';
 
 const systemDarkMode = window.matchMedia('(prefers-color-scheme: dark)');
 
@@ -299,6 +301,7 @@ export class LitMusicdb extends LitElement {
       signal,
     });
     window.addEventListener('keydown', this._handleKeydown, { signal });
+    startRipples(signal);
     this.addEventListener(OpenTrackInfoEvent.eventName, this._openTrackInfo, {
       signal,
     });
@@ -492,6 +495,8 @@ export class LitMusicdb extends LitElement {
       .then(({ initPwaUpdates }) => initPwaUpdates(this.player, this.updates));
     void telemetry.start(telemetryTransport);
     void this._getTheme();
+    void this._getHeadings();
+    void skinService.restore();
     await Promise.all([
       this._initLastFM(),
       this._initListenBrainz(),
@@ -681,6 +686,11 @@ export class LitMusicdb extends LitElement {
     if (animate) startViewTransition(apply, ['theme']);
     else apply();
   }
+  /** Whether headings stay in sight, for base.css; the skin decides when empty. */
+  private async _getHeadings() {
+    document.documentElement.dataset.headings =
+      await getSettingByName('headings');
+  }
   _toggleSetting({ setting, value }: SettingChange) {
     if (setting === 'letterBar') {
       this.letterBar = !!value;
@@ -690,6 +700,12 @@ export class LitMusicdb extends LitElement {
     }
     if (setting === 'theme') {
       void this._getTheme(true);
+    }
+    if (setting === 'headings') {
+      void this._getHeadings();
+    }
+    if (setting === 'skin' && this.plugins) {
+      void skinService.sync(this.plugins, true);
     }
     if (setting === 'dynamicTheme') {
       void this._updateAccent();
@@ -705,7 +721,10 @@ export class LitMusicdb extends LitElement {
         const syncPluginPages = () =>
           (this.pluginPages = pluginService.pages().length > 0);
         syncPluginPages();
-        pluginService.on('change', syncPluginPages);
+        pluginService.on('change', () => {
+          syncPluginPages();
+          void skinService.sync(pluginService);
+        });
         this.plugins = pluginService;
         return pluginService;
       },
@@ -818,6 +837,7 @@ export class LitMusicdb extends LitElement {
                   part="view-switcher"
                   bar
                   view=${this.view}
+                  ?columns=${this.browseColumns}
                   .top=${top}
                   ?plugins=${this.pluginPages}
                   .routes=${this.viewRoutes}

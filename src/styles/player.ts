@@ -4,16 +4,28 @@ export default css`
   :host {
     --player-accent: var(--primary);
     /* frosted glass, floating: a card with a hairline edge and the shade of
-       a popover */
+       a popover. Without the glass, a bar with only a line above it. */
+    --player-radius: calc(var(--radius-large) * var(--frosted-glass));
     display: block;
     background: var(--panel-info-background);
     backdrop-filter: var(--panel-info-filter);
     color: var(--text-color);
     text-shadow: 0 1px 2px light-dark(transparent, rgb(0 0 0 / 0.4));
-    border: 1px solid var(--headerbar-shade);
-    border-radius: var(--radius-large);
-    box-shadow: var(--dialog-shadow);
+    border: solid var(--headerbar-shade);
+    border-width: 1px calc(1px * var(--frosted-glass))
+      calc(1px * var(--frosted-glass));
+    border-radius: var(--player-radius);
     transition: var(--colour-transition);
+  }
+  :host::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    box-shadow: var(--dialog-shadow);
+    opacity: var(--frosted-glass);
+    pointer-events: none;
   }
   ::selection {
     background-color: var(--primary);
@@ -39,7 +51,7 @@ export default css`
      border), as it grows down into the card on hover. The time under the
      pointer shows above the bar, outside the card, as everywhere else. */
   .progress {
-    --corner: calc(var(--radius-large) - 1px);
+    --corner: max(0px, var(--player-radius) - 1px);
     flex: 0 0 auto;
     &::before {
       inset: -6px 0 -10px;
@@ -52,7 +64,7 @@ export default css`
           no-repeat,
         radial-gradient(
           circle at calc(100% - var(--corner)) var(--corner),
-          #000 calc(var(--corner) - 0.5px),
+          #000 max(0px, var(--corner) - 0.5px),
           transparent var(--corner)
         );
     }
@@ -75,8 +87,8 @@ export default css`
     height: var(--player-art, 75px);
     overflow: hidden;
     /* the card's corners at its start */
-    border-start-start-radius: calc(var(--radius-large) - 1px);
-    border-end-start-radius: calc(var(--radius-large) - 1px);
+    border-start-start-radius: max(0px, var(--player-radius) - 1px);
+    border-end-start-radius: max(0px, var(--player-radius) - 1px);
     .arts {
       height: 100%;
       border-radius: inherit;
@@ -120,7 +132,7 @@ export default css`
   }
   /* smaller on phones, so more of a long name fits */
   h4 {
-    font-weight: 700;
+    font-weight: var(--strong-weight);
     font-size: 1.0625rem;
     line-height: 1.25;
     @media (min-width: 576px) {
@@ -203,6 +215,15 @@ export default css`
         --menu-button-size: 44px;
       }
     }
+  }
+  /* a small panel of a plugin, above its button (plugin-popover.ts) */
+  .btn:has(+ plugin-popover:popover-open) {
+    anchor-name: --plugin-popover;
+  }
+  plugin-popover {
+    position-anchor: --plugin-popover;
+    position-area: block-start;
+    position-try-fallbacks: flip-block;
   }
   .error {
     display: flex;

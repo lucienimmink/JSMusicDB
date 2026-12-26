@@ -43,6 +43,7 @@ import {
 } from './host-services.js';
 import * as lit from './lit-exports.js';
 import { sanitize } from './sanitize.js';
+import { createVolume } from './volume.js';
 
 export { toPluginAlbum, toPluginArtist, toPluginTrack } from './convert.js';
 
@@ -214,6 +215,7 @@ export async function createHost(
     styles: stylesApi(),
     lit,
     equalizer: await createEqualizer(id, manifest.permissions, signal),
+    volume: createVolume(signal),
     server: serverApi(),
   };
   return host;

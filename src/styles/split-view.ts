@@ -20,8 +20,9 @@ export default css`
     .sidebar {
       position: fixed;
       top: var(--app-top, var(--headerbar-height));
-      bottom: 0;
-      inset-inline-start: 0;
+      /* above a player that is docked */
+      bottom: calc(var(--app-bottom, 0px) * (1 - var(--frosted-glass)));
+      inset-inline-start: var(--nav-width, 0px);
       z-index: 1;
       width: var(--pane-width);
       box-sizing: border-box;
@@ -36,8 +37,11 @@ export default css`
     .split-view::before,
     .split-view::after {
       position: fixed;
-      inset-inline: 0 auto;
+      inset-inline: var(--nav-width, 0px) auto;
       width: var(--pane-width);
+    }
+    .split-view::after {
+      bottom: calc(var(--app-bottom, 0px) * (1 - var(--frosted-glass)));
     }
     .split-view::before {
       top: var(--app-top, var(--headerbar-height));
@@ -61,12 +65,24 @@ export default css`
         border-top: 0;
       }
       .row {
-        min-height: 2.75rem;
+        min-height: var(--list-row-height);
         border-radius: var(--radius-medium);
       }
       app-link[current='page'] .row {
-        background-color: var(--button-bg);
-        font-weight: 700;
+        --dim-opacity: var(--selected-dim-opacity);
+        background-color: var(--selected-bg);
+        background-image: linear-gradient(
+          var(--selected-line),
+          var(--selected-line)
+        );
+        background-repeat: no-repeat;
+        background-position: left;
+        background-size: 3px 16px;
+        &:dir(rtl) {
+          background-position: right;
+        }
+        color: var(--selected-color);
+        font-weight: var(--selected-weight);
       }
     }
   }

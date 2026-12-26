@@ -27,13 +27,13 @@ export default css`
     flex: 1;
     min-width: 0;
     text-align: center;
-    --letter-color: var(--text-color);
+    --letter-color: var(--headerbar-color);
   }
   app-link {
     display: block;
     height: 34px;
-    border-radius: var(--radius-small);
-    font-weight: 700;
+    border-radius: var(--radius-button);
+    font-weight: var(--strong-weight);
     cursor: pointer;
     transition: var(--colour-transition);
     &:hover {

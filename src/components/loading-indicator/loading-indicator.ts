@@ -21,6 +21,7 @@ export class Loading extends LitElement {
       >
         <circle class="track" cx="32" cy="32" r="28" />
         <circle class="arc" cx="32" cy="32" r="28" pathLength="100" />
+        <circle class="spokes" cx="32" cy="32" r="22" pathLength="120" />
       </svg>
     `;
   }

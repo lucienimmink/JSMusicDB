@@ -126,10 +126,16 @@ const renderArt = (
   player: PlayingViewModel,
   track: Track,
   position: ArtPosition,
-) =>
-  html`<div
+) => {
+  const current = position === 'current';
+  /* The pause symbol over the art asks for a click to play on; otherwise that
+     opens the large art. */
+  const paused = current && track.isPaused;
+  const label = paused ? 'Play' : 'Show large album art';
+  const activate = paused ? player.onTogglePlayPause : player.onOpenModal;
+  return html`<div
     class="${position}-album-art album-art ${
-      position === 'current' && player.artFades ? 'fade-in' : ''
+      current && player.artFades ? 'fade-in' : ''
     }"
   >
     <album-art
@@ -141,17 +147,17 @@ const renderArt = (
       .mbid=${track.album.mbid}
       .albumKey=${track.album.key}
       .src=${localArtUrl(track)}
-      class=${position === 'current' && track.isPaused ? 'paused' : nothing}
-      part=${position === 'current' ? 'np-art' : nothing}
-      role=${position === 'current' ? 'button' : nothing}
-      tabindex=${position === 'current' ? '0' : nothing}
-      aria-label=${position === 'current' ? 'Show large album art' : nothing}
-      title=${position === 'current' ? 'Show large album art' : nothing}
-      @click=${player.onOpenModal}
-      @keydown=${onActivate(player.onOpenModal)}
+      class=${paused ? 'paused' : nothing}
+      part=${current ? 'np-art' : nothing}
+      role=${current ? 'button' : nothing}
+      tabindex=${current ? '0' : nothing}
+      aria-label=${current ? label : nothing}
+      title=${current ? label : nothing}
+      @click=${activate}
+      @keydown=${onActivate(activate)}
     ></album-art>
     ${
-      position === 'current'
+      current
         ? html`<dialog @cancel=${player.onCancelModal}>
             <album-art
               part="np-art"
@@ -173,6 +179,7 @@ const renderArt = (
         : nothing
     }
   </div>`;
+};
 
 const titlesOf =
   ({ playingOn, controlledBy, onTakeOver }: NowPlayingViewModel) =>
@@ -313,6 +320,7 @@ const renderStage = (player: PlayingViewModel) => html`
       }
       ${renderArtStrip(player)} ${renderFloatingText(player, player.track)}
       <plugin-overlay data-swipe-ignore></plugin-overlay>
+      <plugin-overlay on-top data-swipe-ignore></plugin-overlay>
     </div>
     ${
       player.hasError

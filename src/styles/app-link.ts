@@ -1,4 +1,5 @@
 import { css } from 'lit';
+import { focusRingInside } from './focus-ring';
 
 export default css`
   a {
@@ -54,8 +55,7 @@ export default css`
      A band in the page colour between ring and fill keeps it visible on a
      link filled with the accent colour, such as the current letter. */
   a:focus-visible {
-    outline: 2px solid var(--focus-ring);
-    outline-offset: -2px;
+    ${focusRingInside}
     box-shadow: inset 0 0 0 4px var(--background);
     border-radius: inherit;
   }

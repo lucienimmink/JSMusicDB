@@ -55,12 +55,22 @@ const mount = async ({
   const plugins = {
     on: () => () => {},
     nowPlayingOverlays: () => [
-      { entry, item: { key: 'lyrics/l', title: 'Lyrics' } },
+      { entry, item: { key: 'lyrics/l', title: 'Lyrics', onTop: false } },
+      {
+        entry,
+        item: {
+          key: 'volume/v',
+          title: 'Volume',
+          onTop: true,
+          render: vi.fn(),
+        },
+      },
     ],
     nowPlayingActions: () => [
       { entry, item: { title: 'Remember', icon: 'star.svg', action: { run } } },
     ],
-    openOverlay: () => (open ? { item: { key: open } } : undefined),
+    openOverlay: (onTop?: boolean) =>
+      open && !onTop ? { item: { key: open } } : undefined,
     setOverlay: vi.fn(),
   };
   const track = { id: 't' };
@@ -108,7 +118,13 @@ describe('<now-playing-menu>', () => {
 
   it('has every button but play, previous, next and the playlist', async () => {
     const { menu, labels } = await mount();
-    expect(labels()).toEqual(['Love track', 'Shuffle', 'Lyrics', 'Remember']);
+    expect(labels()).toEqual([
+      'Love track',
+      'Shuffle',
+      'Lyrics',
+      'Volume',
+      'Remember',
+    ]);
     menu.loved = true;
     await menu.updateComplete;
     expect(labels()).toContain('Unlove track');
@@ -128,6 +144,7 @@ describe('<now-playing-menu>', () => {
       'This device',
       'Living room',
       'Lyrics',
+      'Volume',
       'Remember',
     ]);
     expect(item('This device').getAttribute('aria-checked')).toBe('true');
@@ -168,6 +185,7 @@ describe('<now-playing-menu>', () => {
       'Love track',
       'Shuffle',
       'Lyrics',
+      'Volume',
       'Remember',
       'Stop and close player',
     ]);
@@ -193,13 +211,13 @@ describe('<now-playing-menu>', () => {
     const off = await mount();
     expect(off.item('Lyrics').getAttribute('aria-checked')).toBe('false');
     off.item('Lyrics').click();
-    expect(off.plugins.setOverlay).toHaveBeenCalledWith('lyrics/l');
+    expect(off.plugins.setOverlay).toHaveBeenCalledWith('lyrics/l', false);
 
     const on = await mount({ open: 'lyrics/l' });
     expect(on.item('Lyrics').getAttribute('aria-checked')).toBe('true');
     expect(on.item('Love track').hasAttribute('aria-checked')).toBe(false);
     on.item('Lyrics').click();
-    expect(on.plugins.setOverlay).toHaveBeenCalledWith(undefined);
+    expect(on.plugins.setOverlay).toHaveBeenCalledWith(undefined, false);
     expect(on.navigate).not.toHaveBeenCalled();
   });
 
@@ -210,7 +228,17 @@ describe('<now-playing-menu>', () => {
     });
     expect(item('Lyrics').hasAttribute('aria-checked')).toBe(false);
     item('Lyrics').click();
-    expect(plugins.setOverlay).toHaveBeenCalledWith('lyrics/l');
+    expect(plugins.setOverlay).toHaveBeenCalledWith('lyrics/l', false);
     expect(navigate).toHaveBeenCalledWith('/playing');
+  });
+
+  it('opens a small overlay at its button on the player bar', async () => {
+    const { item, menu, navigate, plugins } = await mount({ player: true });
+    const popover = menu.shadowRoot!.querySelector('plugin-popover')!;
+    popover.showPopover = vi.fn();
+    item('Volume').click();
+    expect(popover.showPopover).toHaveBeenCalled();
+    expect(plugins.setOverlay).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
   });
 });

@@ -68,7 +68,11 @@ export default css`
 
     li.pinned-header {
       position: sticky;
-      top: 49px;
+      /* not in sight with a skin without sticky headings: see headers.ts */
+      top: calc(
+        var(--app-top, var(--headerbar-height)) - (1 - var(--sticky-headings)) *
+          99999px
+      );
       z-index: 1;
       height: 0 !important;
       border: 0;
@@ -80,9 +84,6 @@ export default css`
         position: relative;
         top: 0;
         container-type: normal;
-      }
-      @media (min-width: 1024px) {
-        top: var(--app-top, 100px);
       }
     }
   }

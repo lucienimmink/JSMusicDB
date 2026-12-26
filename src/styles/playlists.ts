@@ -37,7 +37,7 @@ export default css`
   .page-title {
     margin: 0;
     font-size: 1.25rem;
-    font-weight: 700;
+    font-weight: var(--strong-weight);
     overflow-wrap: anywhere;
   }
 
@@ -112,26 +112,16 @@ export default css`
   .group-title {
     margin: 0;
     font-size: 1.25rem;
-    font-weight: 700;
+    font-weight: var(--strong-weight);
   }
   .row select {
     max-width: 50%;
   }
 
   /* AdwProgressBar, once the progress is known */
-  .progress-bar {
+  progress-line {
     width: min(20rem, 100%);
-    height: 6px;
     margin-top: 0.75rem;
-    overflow: hidden;
-    border-radius: 3px;
-    background: rgb(from var(--text-color) r g b / 15%);
-    div {
-      height: 100%;
-      border-radius: inherit;
-      background: var(--primary);
-      transition: width 0.2s linear;
-    }
   }
   /* a loading page: only once it takes longer than 0.6s */
   .status-page.slow {

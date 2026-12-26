@@ -36,9 +36,11 @@ vi.mock('./naming-scheme-preferences', () => ({}));
 vi.mock('./equalizer-preferences', () => ({}));
 vi.mock('../alerts/update-alert', () => ({}));
 
-const { sessionContext } = await import('../../services/contexts');
+const { sessionContext, settingsContext } =
+  await import('../../services/contexts');
 const { SessionService } = await import('../../services/session-service');
-const { PreferencesDialog } = await import('./settings');
+const { PreferencesDialog, skinChoices } = await import('./settings');
+const { SubpageEvent } = await import('./subpage-event');
 
 const changed = vi.fn();
 
@@ -113,5 +115,136 @@ describe('<preferences-dialog> pages', () => {
     expect(
       dialog.querySelectorAll('.preferences-page:not([hidden])'),
     ).toHaveLength(1);
+  });
+
+  it('moves with the arrow keys along the tabs, also when a skin has them in a list', async () => {
+    const { dialog } = await mount();
+    const tabs = dialog.querySelector<HTMLElement>('.switcher')!;
+    const press = async (key: string) => {
+      tabs.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      await new Promise(resolve => setTimeout(resolve));
+      return tabs.querySelector('[aria-selected="true"]')!.id;
+    };
+    expect(tabs.ariaOrientation).toBe('horizontal');
+    expect(await press('ArrowDown')).toBe('tab-accounts');
+    expect(await press('ArrowRight')).toBe('tab-playback');
+    tabs.style.flexDirection = 'column';
+    tabs.dispatchEvent(new FocusEvent('focusin'));
+    expect(tabs.ariaOrientation).toBe('vertical');
+    expect(await press('ArrowRight')).toBe('tab-playback');
+    expect(await press('ArrowDown')).toBe('tab-appearance');
+    expect(await press('ArrowUp')).toBe('tab-playback');
+  });
+
+  it('starts with a list of the pages where a skin has one', async () => {
+    const { dialog } = await mount();
+    const host = (dialog.getRootNode() as ShadowRoot).host as InstanceType<
+      typeof PreferencesDialog
+    >;
+    host.close();
+    dialog.style.setProperty('--starts-with-list', '1');
+    await host.show();
+    await host.updateComplete;
+    expect(dialog.dataset.picked).toBeUndefined();
+    const tabs = dialog.querySelector<HTMLElement>('.switcher')!;
+    tabs.style.flexDirection = 'column';
+    // the arrows only move along the list
+    const selected = () => tabs.querySelector('[aria-selected="true"]')!.id;
+    const before = selected();
+    dialog
+      .querySelector(`#${before}`)!
+      .dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
+      );
+    await host.updateComplete;
+    expect(selected()).toBe(before);
+    dialog.querySelector<HTMLElement>('#tab-library')!.click();
+    await host.updateComplete;
+    expect(dialog.dataset.picked).toBe('');
+    expect(dialog.querySelector('.this-page')!.textContent).toBe('Library');
+    // back to the list, then out of the dialog
+    const goBack = () => (host as unknown as { goBack(): boolean }).goBack();
+    expect(goBack()).toBe(true);
+    await host.updateComplete;
+    expect(dialog.dataset.picked).toBeUndefined();
+    expect(goBack()).toBe(false);
+  });
+
+  it('leaves a sub-page when a tab beside it is chosen', async () => {
+    const { dialog } = await mount();
+    const close = vi.fn();
+    dialog
+      .querySelector('.preferences-page')!
+      .dispatchEvent(
+        new SubpageEvent({ title: 'Deeper', depth: 1, back: vi.fn(), close }),
+      );
+    await vi.waitFor(() =>
+      expect(dialog.querySelector('.subpage-title')).toBeTruthy(),
+    );
+    dialog.querySelector<HTMLElement>('#tab-library')!.click();
+    await vi.waitFor(() =>
+      expect(dialog.querySelector('.subpage-title')).toBeNull(),
+    );
+    expect(close).toHaveBeenCalledOnce();
+  });
+});
+
+describe('<preferences-dialog> appearance', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it('saves what the headings of lists do', async () => {
+    const set = vi.fn(async () => {});
+    const root = document.createElement('div');
+    new ContextProvider(root, {
+      context: settingsContext,
+      initialValue: { set } as never,
+    });
+    document.body.append(root);
+    const preferences = new PreferencesDialog();
+    root.append(preferences);
+    await preferences.show('appearance');
+    const select = await vi.waitFor(() => {
+      const found = preferences.shadowRoot!.querySelector<HTMLSelectElement>(
+        'select[name=headings]',
+      );
+      expect(found).toBeTruthy();
+      return found!;
+    });
+    expect(select.value).toBe('');
+    select.value = 'scroll';
+    select.dispatchEvent(new Event('change'));
+    await vi.waitFor(() =>
+      expect(set).toHaveBeenCalledWith('headings', 'scroll', preferences),
+    );
+  });
+});
+
+describe('the skins to choose from', () => {
+  const skin = (key: string, look: object) =>
+    ({
+      entry: { plugin: { manifest: { name: key } } },
+      item: { key, title: key, ...look },
+    }) as never;
+  const system = skin('system', { uses: null });
+  const dusk = skin('dusk', { address: '/dusk.css', modern: true });
+  const dawn = skin('dawn', { address: '/dawn.css', modern: false });
+
+  it('are in groups once one says that it is modern', () => {
+    expect(skinChoices([dawn, system, dusk])).toEqual({
+      choices: { system: 'system' },
+      groups: [
+        { title: 'Modern', choices: { '': 'Default', dusk: 'dusk' } },
+        { title: 'Classic', choices: { dawn: 'dawn' } },
+      ],
+    });
+    expect(skinChoices([dusk]).groups).toHaveLength(1);
+  });
+
+  it('are one list before that', () => {
+    expect(skinChoices([dawn, system])).toEqual({
+      choices: { '': 'Default', dawn: 'dawn', system: 'system' },
+    });
   });
 });

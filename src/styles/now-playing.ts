@@ -1,6 +1,7 @@
 import { css } from 'lit';
 import dialogBackdrop from './dialog-backdrop';
 import { flatButton } from './flat-button';
+import { focusRingInside } from './focus-ring';
 
 export default css`
   ${dialogBackdrop}
@@ -61,8 +62,7 @@ export default css`
   }
   /* the art acts as a button: inside, where an edge around it may be cut off */
   album-art[role='button']:focus-visible {
-    outline: 2px solid var(--focus-ring);
-    outline-offset: -2px;
+    ${focusRingInside}
   }
   dialog {
     border: 0;
@@ -156,8 +156,8 @@ export default css`
       width: 22.5rem;
       overflow: hidden;
       border-radius: var(--radius-large);
-      background: var(--panel-info-background);
-      backdrop-filter: var(--panel-info-filter);
+      background: var(--dialog-backdrop-background);
+      backdrop-filter: var(--dialog-backdrop-filter);
       box-shadow: var(--dialog-shadow);
       /* it grows out of its button, and shrinks back into it: that is the
          last of the controls, in the corner below. From there to the page's
@@ -207,7 +207,7 @@ export default css`
         margin: 0;
         padding: 0;
         font-size: 1rem;
-        font-weight: 700;
+        font-weight: var(--strong-weight);
       }
     }
     .playlist-backdrop,
@@ -285,8 +285,7 @@ export default css`
         opacity: 0.4;
       }
       &:focus-visible {
-        outline: 2px solid var(--focus-ring);
-        outline-offset: -2px;
+        ${focusRingInside}
       }
     }
   }
@@ -334,6 +333,11 @@ export default css`
     &.fade-in {
       transition: opacity var(--motion) linear;
     }
+  }
+  /* a click on the pause symbol plays on; a swipe still goes to the wrapper */
+  .current-album-art > .paused {
+    pointer-events: auto;
+    cursor: pointer;
   }
   .previous-album-art {
     transform: translateX(-100%);
@@ -416,12 +420,64 @@ export default css`
       top: 50%;
       bottom: auto;
       translate: 0 -50%;
-      border-radius: 999px;
+      border-radius: var(--radius-control);
     }
   }
   @media (hover: hover) {
     .progress:hover {
       --track-height: calc(1lh + 2 * var(--time-padding-block));
+    }
+  }
+  /* a skin can have it as the sliders of its system: it keeps its height and
+     has the handle, which glides along with the bar */
+  @container style(--seek: slider) {
+    .progress,
+    .progress:hover {
+      --track-height: var(--slider-track);
+    }
+    .track {
+      background: var(--slider-track-color);
+    }
+    .progress-bar {
+      background: var(--slider-fill);
+    }
+    .seek-handle {
+      --half: calc(var(--slider-thumb-width) / 2 + 4px);
+      display: block;
+      position: absolute;
+      inset: 0 calc(-1 * var(--half));
+      overflow-x: clip;
+      overflow-y: visible;
+      pointer-events: none;
+      > div {
+        position: absolute;
+        inset: 0 var(--half);
+        transform: translateX(var(--progress-perc, 0%));
+        transition: transform 1s linear;
+        &[data-jump] {
+          transition: transform var(--motion-fast) ease-out;
+        }
+        &::before {
+          content: '';
+          position: absolute;
+          top: 50%;
+          left: 0;
+          width: var(--slider-thumb-width);
+          height: var(--slider-thumb-height);
+          translate: -50% -50%;
+          border-radius: var(--slider-thumb-radius);
+          background: var(--slider-thumb);
+          box-shadow: var(--slider-thumb-shadow);
+        }
+      }
+    }
+    @media (hover: hover) {
+      .progress:hover {
+        --slider-thumb: var(--slider-thumb-hover);
+      }
+    }
+    .progress:active {
+      --slider-thumb: var(--slider-thumb-active);
     }
   }
   h3 {
@@ -449,7 +505,7 @@ export default css`
     overflow: hidden;
   }
   h4 {
-    font-weight: 700;
+    font-weight: var(--strong-weight);
     font-size: 1.25rem;
   }
   h5 {
@@ -712,7 +768,7 @@ export default css`
       background: var(--background3);
       opacity: 1;
       padding-inline: 8px;
-      border-radius: 999px;
+      border-radius: var(--radius-control);
     }
     .album-art {
       position: relative;

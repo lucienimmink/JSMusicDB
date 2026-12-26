@@ -290,7 +290,7 @@ the [Listening history plugin](plugins/history.md).
 | **Browse** / **column browser** | See [Browse](#browse).                                                                                                                                                                                             |
 | **Panes** / **columns**         | The artists, albums and tracks lists of the browse page.                                                                                                                                                           |
 | **Divider** / **split**         | The handle between the browse panes and the playlist. Its position is the `browseSplit` setting, in percent of the window height.                                                                                  |
-| **Album art overlay**           | The large album art that opens when the album art is clicked, with what is playing below it.                                                                                                                       |
+| **Album art overlay**           | The large album art that opens when the album art is clicked while it plays, with what is playing below it.                                                                                                        |
 | **Wide** / **narrow**           | Windows at least 1024 pixels wide, and smaller ones. Phones are narrow.                                                                                                                                            |
 
 ## Album art

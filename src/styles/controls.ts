@@ -1,5 +1,6 @@
 import { css } from 'lit';
 import pluginIcon from './plugin-icon';
+import { focusRing } from './focus-ring';
 
 export default css`
   /* a plugin's buttons among the page's own */
@@ -26,7 +27,7 @@ export default css`
       color: var(--text-color);
       background-color: transparent;
       border: 0;
-      transition: opacity 0.2s ease-in-out;
+      transition: opacity var(--motion-fast) var(--fade-easing);
       position: relative;
       opacity: 1;
       svg {
@@ -46,8 +47,7 @@ export default css`
         outline: none;
       }
       &:focus-visible {
-        outline: 2px solid var(--focus-ring);
-        outline-offset: 2px;
+        ${focusRing}
       }
       &:active {
         background-color: var(--active-bg);

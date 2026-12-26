@@ -310,6 +310,9 @@ export class LocalOutput implements PlayerOutput {
   setBalance(balance: number) {
     this.graph.setBalance(balance);
   }
+  setVolume(volume: number) {
+    this.graph.setVolume(volume);
+  }
 
   detach() {
     this.segmentClock.clear();

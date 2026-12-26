@@ -1,4 +1,5 @@
 import { css } from 'lit';
+import { focusRing } from './focus-ring';
 
 /* How plugin content lines up with the app's own pages, as host.styles.layout.
    - .section: a block of content under an h2.header, such as a boxed list,
@@ -33,8 +34,7 @@ export default css`
       text-decoration: underline;
     }
     &:focus-visible {
-      outline: 2px solid var(--focus-ring);
-      outline-offset: 2px;
+      ${focusRing}
     }
   }
   a.row-title {

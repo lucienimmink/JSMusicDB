@@ -249,6 +249,41 @@ export interface VisualizerAnimation {
   draw(now: number): boolean;
 }
 
+/** A look for the whole app. */
+export interface PluginSkin {
+  /** Its name in Preferences. */
+  title: string;
+  /**
+   * A `.css` file in the plugin, such as `skin.css`, that gives the app's
+   * custom properties other values.
+   */
+  stylesheet: string;
+  /**
+   * It has frosted glass (`--frosted-glass: 1`): Preferences lists it with
+   * the modern skins, and others with the classic ones. Since API 5.6.
+   */
+  modern?: boolean;
+}
+
+/**
+ * A look that follows something else, such as the system: it shows another
+ * skin. Define it again to switch to another one. Since API 5.6.
+ */
+export interface PluginSkinReference {
+  /** Its name in Preferences. */
+  title: string;
+  /**
+   * The skin to show, or null for the app's own look. When its plugin is not
+   * there or turned off, the app shows its own look and says so in a toast.
+   */
+  uses: {
+    /** `{plugin}/{skin}`, such as `aqua/aqua`: a skin with a stylesheet. */
+    key: string;
+    /** Its name, for that toast. */
+    name: string;
+  } | null;
+}
+
 /** What a visualizer draws with. */
 export interface PluginVisualizer {
   /** Aborts when the visualizer is taken off the page. */
@@ -498,6 +533,37 @@ export interface PluginEqualizer {
   on: On<{ change: { enabled: boolean; active: PluginEqPreset } }>;
 }
 
+/** The volume where the music plays (`PluginVolume`). */
+export interface PluginVolumeState {
+  available: boolean;
+  canMute: boolean;
+  level: number | undefined;
+  muted: boolean;
+}
+
+/**
+ * The volume where the music plays: on this device, or on the one it plays on
+ * (`player.target`). On this device it is the plugin's: it starts at 1, the
+ * app does not keep it, and it is 1 again once the plugin stops. Since API
+ * 5.6.
+ */
+export interface PluginVolume {
+  /**
+   * Whether it can be changed: not on a TV that leaves it to its own remote,
+   * nor on another JSMusicDB.
+   */
+  readonly available: boolean;
+  readonly canMute: boolean;
+  /** From 0 to 1; undefined while another device has not said. */
+  readonly level: number | undefined;
+  readonly muted: boolean;
+  /** Rejects when it cannot be changed. */
+  setLevel(level: number): Promise<void>;
+  setMuted(muted: boolean): Promise<void>;
+  /** Also when the music goes to another device, or that one changes it. */
+  on: On<{ change: PluginVolumeState }>;
+}
+
 /** A plugin's page in Preferences › Plugins (`settingsPages`). */
 export interface PluginSettingsPage {
   /** The custom element of the page. Its name starts with `{id}-`. */
@@ -574,8 +640,16 @@ export interface PluginHost {
    * Only ids in the manifest.
    */
   nowPlayingOverlays: {
-    /** `render` is called each time the overlay opens. */
-    define(id: string, render: PanelRenderer): void;
+    /**
+     * `render` is called each time the overlay opens. With `onTop`, a small
+     * panel, such as a control, that opens over another overlay instead of
+     * in place of it. `onTop` since API 5.6.
+     */
+    define(
+      id: string,
+      render: PanelRenderer,
+      options?: { onTop?: boolean },
+    ): void;
     /** Hides or shows the overlay with its buttons. */
     setHidden(id: string, hidden: boolean): void;
   };
@@ -674,6 +748,13 @@ export interface PluginHost {
      */
     holdBack(holder: ScrobbleHolder): void;
   };
+  /**
+   * Looks for the whole app, for each person to choose from in Preferences ›
+   * Appearance. They need not be in the manifest. Since API 5.6.
+   */
+  skins: {
+    define(id: string, skin: PluginSkin | PluginSkinReference): void;
+  };
   /** The plugin's pages in Preferences › Plugins. Only ids in the manifest. */
   settingsPages: {
     define(id: string, page: PluginSettingsPage): void;
@@ -702,6 +783,8 @@ export interface PluginHost {
   settings: PluginSettings;
   /** The parametric equalizer: needs `equalizer:read` or `equalizer:write`. */
   equalizer: PluginEqualizer;
+  /** The volume where the music plays. Since API 5.6. */
+  volume: PluginVolume;
   /** A key-value store of the plugin's own. */
   storage: PluginStorage;
   /** A short message at the bottom of the window. */

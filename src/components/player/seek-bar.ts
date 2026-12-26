@@ -135,18 +135,25 @@ export const renderSeekBar = ({ track, onSeek }: SeekBarModel) => {
     ${keyed(
       track?.id,
       html`<div class="track">
-        <div
-          class="progress-bar progress-buffered-bar"
-          style=${styleMap({
-            '--progress-perc': percent(track?.buffered?.end ?? 0),
-          })}
-        ></div>
-        <div
-          class="progress-bar ${track?.isPlaying ? '' : 'paused'}"
-          style=${styleMap({ '--progress-perc': percent(position) })}
-          ${jump(position)}
-        ></div>
-      </div>`,
+          <div
+            class="progress-bar progress-buffered-bar"
+            style=${styleMap({
+              '--progress-perc': percent(track?.buffered?.end ?? 0),
+            })}
+          ></div>
+          <div
+            class="progress-bar ${track?.isPlaying ? '' : 'paused'}"
+            style=${styleMap({ '--progress-perc': percent(position) })}
+            ${jump(position)}
+          ></div>
+        </div>
+        <!-- the handle, where a skin has the seek bar as a slider -->
+        <div class="seek-handle">
+          <div
+            style=${styleMap({ '--progress-perc': percent(position) })}
+            ${jump(position)}
+          ></div>
+        </div>`,
     )}
   </div>`;
 };

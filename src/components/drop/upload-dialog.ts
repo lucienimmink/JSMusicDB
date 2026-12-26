@@ -29,6 +29,7 @@ import { AppDialog, DIALOG_ID, dialogHeader } from '../dialog/app-dialog';
 import { chevronRightIcon } from '../icons/chevron-right';
 import { ToastEvent } from '../toast/toast-event';
 import { artistName } from '../../utils/album-info';
+import '../progress-line/progress-line';
 
 const FIELD_NAMES: Record<string, string> = {
   title: 'Title',
@@ -215,25 +216,6 @@ export class UploadDialog extends AppDialog {
         th,
         td {
           padding: 0.125rem 0.5rem 0.125rem 0;
-        }
-      }
-      progress {
-        display: block;
-        width: 100%;
-        height: 6px;
-        appearance: none;
-        border: 0;
-        border-radius: 999px;
-        overflow: hidden;
-        background: var(--progress-background);
-        &::-webkit-progress-bar {
-          background: var(--progress-background);
-        }
-        &::-webkit-progress-value {
-          background: var(--primary);
-        }
-        &::-moz-progress-bar {
-          background: var(--primary);
         }
       }
       .error {
@@ -445,11 +427,11 @@ export class UploadDialog extends AppDialog {
       }
       ${
         sending && !sent && progress.sent
-          ? html`<progress
+          ? html`<progress-line
               max=${size || 1}
               value=${progress.sent}
-              aria-label="${name} uploaded"
-            ></progress>`
+              label="${name} uploaded"
+            ></progress-line>`
           : nothing
       }
     </span>`;
@@ -606,11 +588,11 @@ export class UploadDialog extends AppDialog {
         }
       </p>`;
     }
-    const total = html`<progress
+    const total = html`<progress-line
       max=${job.total || 1}
       value=${job.done}
-      aria-label=${this.heading}
-    ></progress>`;
+      label=${this.heading}
+    ></progress-line>`;
     switch (job.phase) {
       case 'reading':
         return html`<p class="description">

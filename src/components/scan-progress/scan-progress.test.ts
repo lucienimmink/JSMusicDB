@@ -23,7 +23,7 @@ describe('<scan-progress>', () => {
     expect(root.querySelector('.bar')!.getAttribute('stroke-dashoffset')).toBe(
       '58',
     );
-    expect(root.querySelector('progress')!.getAttribute('value')).toBe('42');
+    expect(root.querySelector('progress-line')!.value).toBe(42);
     expect(root.querySelector('.estimate')!.textContent).toBe('42%');
     element.remove();
   });
@@ -33,8 +33,8 @@ describe('<scan-progress>', () => {
     const root = element.shadowRoot!;
     expect(root.querySelector('loading-indicator')).not.toBeNull();
     expect(root.querySelector('.ring')).toBeNull();
-    // an indeterminate progress bar has no value
-    expect(root.querySelector('progress')!.hasAttribute('value')).toBe(false);
+    // without a value the bar moves
+    expect(root.querySelector('progress-line')!.value).toBeUndefined();
     expect(root.querySelector('.menu-button')!.getAttribute('aria-label')).toBe(
       'Updating your collection',
     );

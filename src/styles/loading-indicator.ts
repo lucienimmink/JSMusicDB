@@ -5,26 +5,38 @@ export const loadingIndicator = css`
     display: inline-block;
     width: 32px;
     aspect-ratio: 1;
-    color: inherit;
+    color: var(--spinner-color);
   }
   svg {
     display: block;
     width: 100%;
     height: 100%;
-    animation: spinner-turn 1.2s linear infinite;
+    animation: spinner-turn var(--spinner-turn) infinite;
+    mask: conic-gradient(
+      rgb(0 0 0 / calc(1 - 0.85 * var(--spinner-fade))),
+      #000
+    );
   }
   circle {
     fill: none;
     stroke: currentColor;
-    stroke-width: 6;
+    stroke-width: var(--spinner-width);
+    r: var(--spinner-radius);
   }
   .track {
-    opacity: 0.15;
+    opacity: var(--spinner-track-opacity);
   }
   .arc {
-    stroke-linecap: round;
-    stroke-dasharray: 1 120;
-    animation: spinner-arc 1.5s ease-in-out infinite;
+    stroke-linecap: var(--spinner-cap);
+    stroke-dasharray: var(--spinner-dash);
+    animation: var(--spinner-arc);
+  }
+  /* lines around the middle: a circle with a wide stroke, cut into dashes */
+  .spokes {
+    r: var(--spinner-spokes-radius);
+    stroke-width: var(--spinner-spokes-width);
+    stroke-dasharray: var(--spinner-spokes-dash);
+    opacity: var(--spinner-spokes);
   }
   @keyframes spinner-turn {
     to {
@@ -52,7 +64,7 @@ export const loadingIndicator = css`
     }
     .arc {
       animation: none;
-      stroke-dasharray: 25 120;
+      stroke-dasharray: var(--spinner-still-dash);
     }
   }
 `;

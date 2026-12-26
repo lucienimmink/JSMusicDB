@@ -1,4 +1,5 @@
 import { css } from 'lit';
+import { focusRingInside } from './focus-ring';
 
 export default css`
   .container {
@@ -55,8 +56,7 @@ export default css`
     }
   }
   .track:focus-visible {
-    outline: 2px solid var(--focus-ring);
-    outline-offset: -2px;
+    ${focusRingInside}
   }
   .track {
     display: flex;

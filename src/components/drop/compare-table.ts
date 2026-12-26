@@ -45,7 +45,7 @@ export const compareTableStyles = css`
       text-align: start;
     }
     .better {
-      font-weight: 700;
+      font-weight: var(--strong-weight);
     }
     .sr-only {
       position: absolute;

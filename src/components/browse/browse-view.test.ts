@@ -227,6 +227,8 @@ describe('<browse-view>', () => {
     expect(meta?.querySelector('album-art')?.getAttribute('album')).toBe(
       'Arrival',
     );
+    expect(meta?.querySelector('h2')?.textContent).toBe('Arrival');
+    expect(meta?.querySelector('app-link')).toBeNull();
     expect(meta?.querySelector('.facts')?.textContent?.trim()).toMatch(
       /^1976 • 2 tracks • 2 min/,
     );
@@ -669,9 +671,8 @@ describe('<browse-view>', () => {
       expect(text).toContain('Arrival');
       expect(text).toContain('ABBA');
       expect(text).toContain('1976 • 2 tracks');
-      expect(header.querySelector('app-link')?.getAttribute('href')).toBe(
-        arrival.url(),
-      );
+      // it is this view already
+      expect(header.querySelector('app-link')).toBeNull();
     } finally {
       current.playlist = before;
     }

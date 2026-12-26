@@ -1,4 +1,5 @@
 import { css } from 'lit';
+import { focusRingInside } from './focus-ring';
 
 /* AdwExpanderRow: a row of a boxed list that opens to show more, a
    <details class="expander"> with a <summary class="row">. The chevron at
@@ -19,15 +20,14 @@ export default css`
         background-color: var(--active-bg);
       }
       &:focus-visible {
-        outline: 2px solid var(--focus-ring);
-        outline-offset: -2px;
+        ${focusRingInside}
       }
     }
     .chevron {
       flex: 0 0 auto;
       display: grid;
       opacity: var(--dim-opacity);
-      transition: rotate 0.2s ease-out;
+      transition: rotate var(--motion-fast) var(--state-easing);
       svg {
         width: 1rem;
         height: 1rem;
@@ -43,8 +43,8 @@ export default css`
       block-size: 0;
       overflow-y: clip;
       transition:
-        block-size 0.2s ease-out,
-        content-visibility 0.2s allow-discrete;
+        block-size var(--motion-fast) var(--state-easing),
+        content-visibility var(--motion-fast) allow-discrete;
     }
     &[open]::details-content {
       block-size: auto;

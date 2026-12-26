@@ -26,13 +26,13 @@ import musicdb from '../musicdb';
 import '../album-art/album-art';
 import '../album/album-art-overlay';
 import type { AlbumArtOverlay } from '../album/album-art-overlay';
-import '../app-link/app-link';
 import '../replaygain/replaygain-action';
 import '../track/track';
 import { numbersTracks, renderTrackInList } from '../track/track-in-list-view';
 import { followScroll } from '../../utils/follow-scroll';
 import { formatFileType } from '../../utils/file-type';
 import type { Album, Track } from '../musicdb';
+import { focusRing } from '../../styles/focus-ring';
 
 const signature = (playlist: Playlist | null) =>
   playlist
@@ -110,7 +110,8 @@ export class BrowsePlaylist extends LitElement {
         box-sizing: border-box;
         /* the floating player covers the end of the pane: room to scroll
            the last track clear of it */
-        padding: 1.5rem 1.5rem calc(3rem + var(--player-height, 0px));
+        padding: 1.5rem 1.5rem
+          calc(3rem + var(--player-height, 0px) * var(--frosted-glass));
       }
       header {
         display: flex;
@@ -120,7 +121,7 @@ export class BrowsePlaylist extends LitElement {
         h2 {
           margin: 0;
           font-size: 1.5rem;
-          font-weight: 800;
+          font-weight: var(--title-weight);
         }
         p {
           margin: 0;
@@ -130,9 +131,6 @@ export class BrowsePlaylist extends LitElement {
           overflow: hidden;
           text-overflow: ellipsis;
           white-space: nowrap;
-        }
-        app-link {
-          color: inherit;
         }
       }
       .details {
@@ -153,8 +151,7 @@ export class BrowsePlaylist extends LitElement {
         box-shadow: var(--card-shadow);
         cursor: pointer;
         &:focus-visible {
-          outline: 2px solid var(--focus-ring);
-          outline-offset: 2px;
+          ${focusRing}
         }
         /* the large art in the overlay takes over its transition name */
         &:has(~ album-art-overlay[open]) {
@@ -169,7 +166,7 @@ export class BrowsePlaylist extends LitElement {
         margin: 0;
         padding-inline: 0.125rem;
         font-size: 1rem;
-        font-weight: 700;
+        font-weight: var(--strong-weight);
       }
       .empty {
         display: grid;
@@ -339,11 +336,7 @@ export class BrowsePlaylist extends LitElement {
         album-key=${album.key}
       ></album-art-overlay>
       <div class="details">
-        <h2>
-          <app-link href=${album.url()} title="Open the album page"
-            >${album.name}</app-link
-          >
-        </h2>
+        <h2>${album.name}</h2>
         <p>${artist}</p>
         <p class="small muted">
           ${album.year ? html`${album.year} • ` : nothing}${countOf(

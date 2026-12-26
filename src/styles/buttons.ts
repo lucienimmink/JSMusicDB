@@ -1,19 +1,19 @@
 import { css } from 'lit';
+import { focusRing } from './focus-ring';
 
 export default css`
   .btn {
     font-family: inherit;
     padding: 0.375rem 0.75rem;
     font-size: 1rem;
-    font-weight: 700;
+    font-weight: var(--control-weight);
     line-height: 1.5;
-    border-radius: var(--radius-small);
+    border-radius: var(--radius-button);
     cursor: pointer;
     text-align: center;
     vertical-align: middle;
     &:focus-visible {
-      outline: 2px solid var(--focus-ring);
-      outline-offset: 2px;
+      ${focusRing}
     }
     & + .btn {
       margin-inline-start: 0.75rem;
@@ -43,7 +43,7 @@ export default css`
     }
   }
   .btn-secondary {
-    border: 1px solid transparent;
+    border: 1px solid var(--button-border);
     background-color: var(--button-bg);
     color: var(--text-color);
     &:hover {
@@ -125,8 +125,7 @@ export default css`
       background-color: rgb(0 0 6 / 85%);
     }
     &:focus-visible {
-      outline: 2px solid var(--focus-ring);
-      outline-offset: 2px;
+      ${focusRing}
     }
   }
 `;

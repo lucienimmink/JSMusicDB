@@ -1,9 +1,10 @@
 # Hello world
 
-**Status:** built as a plugin, in the
-[jsmusicdb-plugins](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/hello-world)
-repository, for JSMusicDB 4.7 and newer. This page says what it does and which parts of the
-[plugin API](../PLUGINS.md) it uses; its README says how it works now.
+**Status:** no longer a plugin of its own in the
+[jsmusicdb-plugins](https://github.com/lucienimmink/jsmusicdb-plugins) repository. Its
+[step-by-step guide](https://github.com/lucienimmink/jsmusicdb-plugins#your-first-plugin-step-by-step)
+makes the same plugin. This page says what it does and which parts of the
+[plugin API](../PLUGINS.md) it uses.
 
 The smallest plugin there is, and the one to start from when you write your
 own. It shows up in Preferences › Plugins with one switch and does nothing
@@ -37,7 +38,7 @@ from the manifest, so a settings row needs no code of its own.
   "version": "1.0.0",
   "description": "The smallest plugin: it shows up in Preferences › Plugins with one switch, and does nothing else.",
   "author": "Lucien Immink",
-  "homepage": "https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/hello-world",
+  "homepage": "https://github.com/lucienimmink/jsmusicdb-plugins",
   "jsmusicdb": "^4.7",
   "entry": "index.js",
   "icon": "icon.svg",

@@ -30,7 +30,7 @@ export default css`
   album-details {
     @media (min-width: 1024px) {
       position: fixed;
-      width: 100vw;
+      width: calc(100vw - var(--nav-width, 0px));
       z-index: 3;
     }
   }

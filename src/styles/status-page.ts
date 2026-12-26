@@ -32,7 +32,7 @@ export default css`
   .status-title {
     margin: 0;
     font-size: 1.75rem;
-    font-weight: 800;
+    font-weight: var(--title-weight);
   }
   .status-description {
     margin: 0;

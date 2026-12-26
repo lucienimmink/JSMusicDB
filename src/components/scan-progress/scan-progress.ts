@@ -3,6 +3,7 @@ import { customElement, property, state } from 'lit/decorators.js';
 import mainMenu from '../../styles/main-menu';
 import { PopoverMenu } from '../main-menu/popover-menu';
 import '../loading-indicator/loading-indicator';
+import '../progress-line/progress-line';
 import {
   estimateRemaining,
   formatRemaining,
@@ -56,15 +57,25 @@ export class ScanProgress extends PopoverMenu {
         circle {
           fill: none;
           stroke: currentColor;
-          stroke-width: 3;
+          stroke-width: var(--ring-width);
+          stroke-linecap: var(--ring-cap);
+          r: calc((16px - var(--ring-width) * 1px) / 2);
         }
+        /* with a gap the track is only what is left */
         .track {
-          opacity: 0.25;
+          opacity: var(--ring-track-opacity);
+          stroke-dasharray: calc(
+              100px - min(var(--ring-gap), 1) * var(--done) *
+                1px - var(--ring-gap) * 2px
+            )
+            200px;
+          stroke-dashoffset: calc(
+            min(var(--ring-gap), 1) * var(--done) * -1px - var(--ring-gap) * 1px
+          );
         }
         .bar {
-          stroke-linecap: round;
           transition:
-            stroke-dashoffset 0.2s ease-out,
+            stroke-dashoffset var(--motion-fast) var(--state-easing),
             var(--colour-transition);
           @media (prefers-reduced-motion: reduce) {
             transition: none;
@@ -77,11 +88,32 @@ export class ScanProgress extends PopoverMenu {
       [popover] {
         box-sizing: border-box;
         width: 18rem;
-        padding: 12px;
+        padding: var(--popover-padding);
+        /* from the start of the button, where the arrow is */
+        position-area: block-end span-inline-end;
+        margin-top: calc(6px + 5px * var(--popover-arrow));
+        overflow: visible;
+      }
+      /* half of a square on its corner, with the popover's edge */
+      [popover]::before {
+        content: '';
+        position: absolute;
+        top: calc(-7px * var(--popover-arrow));
+        inset-inline-start: 11px;
+        width: calc(14px * var(--popover-arrow));
+        height: calc(14px * var(--popover-arrow));
+        rotate: 45deg;
+        background: inherit;
+        box-shadow: 0 0 0 calc(1px * var(--popover-arrow)) var(--border-colour);
+        clip-path: polygon(
+          -2px -2px,
+          calc(100% + 2px) -2px,
+          -2px calc(100% + 2px)
+        );
       }
       .title {
         margin: 0;
-        font-weight: 700;
+        font-weight: var(--strong-weight);
       }
       .subtitle,
       .current,
@@ -108,30 +140,6 @@ export class ScanProgress extends PopoverMenu {
       .estimate {
         margin: 0.5rem 0 0;
         font-variant-numeric: tabular-nums;
-      }
-      /* GtkProgressBar: a thin accent bar on a faint track */
-      progress {
-        display: block;
-        width: 100%;
-        height: 6px;
-        appearance: none;
-        border: 0;
-        border-radius: 999px;
-        overflow: hidden;
-        background: var(--progress-background);
-        color: var(--primary);
-        &::-webkit-progress-bar {
-          background: var(--progress-background);
-        }
-        &::-webkit-progress-value {
-          border-radius: 999px;
-          background: var(--primary);
-          transition: width 0.2s ease-out;
-        }
-        &::-moz-progress-bar {
-          border-radius: 999px;
-          background: var(--primary);
-        }
       }
     `,
   ];
@@ -167,8 +175,13 @@ export class ScanProgress extends PopoverMenu {
       return html`<loading-indicator label=${this._label}></loading-indicator>`;
     }
     const done = Math.min(100, Math.max(0, this.progress ?? 0));
-    return html`<svg class="ring" viewBox="0 0 16 16" aria-hidden="true">
-      <circle class="track" cx="8" cy="8" r="6.5" />
+    return html`<svg
+      class="ring"
+      viewBox="0 0 16 16"
+      aria-hidden="true"
+      style="--done: ${done}"
+    >
+      <circle class="track" cx="8" cy="8" r="6.5" pathLength="100" />
       <circle
         class="bar"
         cx="8"
@@ -243,11 +256,10 @@ export class ScanProgress extends PopoverMenu {
           }
         </p>
         ${this._renderCurrent()}
-        <progress
-          max="100"
-          value=${this.known ? (this.progress ?? 0) : nothing}
-          aria-labelledby="scan-title"
-        ></progress>
+        <progress-line
+          .value=${this.known ? this.progress : undefined}
+          label=${this.heading}
+        ></progress-line>
         ${this._renderEstimate()}
       </div>
     `;

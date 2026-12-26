@@ -1,4 +1,5 @@
 import { css } from 'lit';
+import { focusRingInside } from './focus-ring';
 
 /* Rows of a boxed list that are links or buttons: activatable rows with a
    suffix icon, as the links and pages of AdwAboutDialog are. */
@@ -22,8 +23,7 @@ export default css`
       background-color: var(--active-bg);
     }
     &:focus-visible {
-      outline: 2px solid var(--focus-ring);
-      outline-offset: -2px;
+      ${focusRingInside}
     }
   }
   .row-icon {

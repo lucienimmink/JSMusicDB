@@ -49,7 +49,7 @@ export default css`
   }
   .balance-side {
     font-size: 0.875rem;
-    font-weight: 700;
+    font-weight: var(--strong-weight);
     opacity: var(--dim-opacity);
   }
 
@@ -68,7 +68,7 @@ export default css`
     font-size: 0.875rem;
     p {
       margin: 0 0 0.25rem;
-      font-weight: 700;
+      font-weight: var(--strong-weight);
     }
     ul {
       margin: 0;
@@ -193,7 +193,7 @@ export default css`
     margin-bottom: 0.25rem;
   }
   .band-number {
-    font-weight: 700;
+    font-weight: var(--strong-weight);
   }
   .field {
     margin-top: 0.25rem;
@@ -212,31 +212,44 @@ export default css`
       justify-self: start;
     }
   }
+  /* up and down, with a plain track: 0 is in its middle, so no part of it is
+     the filled one */
   .gain-slider[type='range'] {
     writing-mode: vertical-lr;
     direction: rtl;
-    width: var(--range-thumb);
+    width: var(--range-height);
     height: 8rem;
     margin: 0.5rem 0;
-    overflow: visible;
     &::-webkit-slider-runnable-track {
-      width: var(--range-track);
+      width: 100%;
       height: auto;
-      margin-inline: auto;
+      padding: 0;
+      background: linear-gradient(
+          var(--slider-track-color),
+          var(--slider-track-color)
+        )
+        center / var(--slider-track) 100% no-repeat;
+      mask: none;
     }
     &::-webkit-slider-thumb {
+      width: var(--slider-thumb-height);
+      height: var(--slider-thumb-width);
       margin: 0;
-      margin-left: calc((var(--range-track) - var(--range-thumb)) / 2);
+      margin-left: var(--range-room);
       border-image: none;
     }
     &::-moz-range-track {
-      width: var(--range-track);
+      width: var(--slider-track);
       height: auto;
     }
     &::-moz-range-progress {
-      width: var(--range-track);
+      width: var(--slider-track);
       height: auto;
       background-color: transparent;
+    }
+    &::-moz-range-thumb {
+      width: var(--slider-thumb-height);
+      height: var(--slider-thumb-width);
     }
   }
   .no-bands {
@@ -292,20 +305,26 @@ export default css`
       writing-mode: horizontal-tb;
       direction: ltr;
       width: auto;
-      height: var(--range-thumb);
+      height: var(--range-height);
       margin: 0;
       &::-webkit-slider-runnable-track {
         width: auto;
-        height: var(--range-track);
-        margin-inline: 0;
+        height: 100%;
+        background-size: 100% var(--slider-track);
       }
       &::-webkit-slider-thumb {
+        width: var(--slider-thumb-width);
+        height: var(--slider-thumb-height);
         margin: 0;
-        margin-top: calc((var(--range-track) - var(--range-thumb)) / 2);
+        margin-top: var(--range-room);
       }
       &::-moz-range-track {
         width: auto;
-        height: var(--range-track);
+        height: var(--slider-track);
+      }
+      &::-moz-range-thumb {
+        width: var(--slider-thumb-width);
+        height: var(--slider-thumb-height);
       }
     }
   }

@@ -62,7 +62,7 @@ export class PluginPageActions extends LitElement {
         height: calc(2.25rem + 2px);
         aspect-ratio: 1;
         padding: 0;
-        animation: fade-in 0.2s ease-out;
+        animation: fade-in var(--motion-fast) var(--state-easing);
         /* the page around it sets the gap */
         & + .btn {
           margin: 0;

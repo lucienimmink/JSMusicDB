@@ -259,6 +259,18 @@ describe('AudioGraph', () => {
     expect(path(context)).toEqual(['gain', 'destination']);
   });
 
+  it('plays at the volume, on top of the gain, also in a new context', async () => {
+    graph.setGain(-20);
+    graph.setVolume(0.5);
+    const context = await prepare(44_100);
+    const gain = nth(context, 0) as Gain;
+    expect(gain.gain.value).toBeCloseTo(0.05, 9);
+    graph.setVolume(0);
+    expect(gain.gain.value).toBe(0);
+    const second = await prepare(96_000);
+    expect((nth(second, 0) as Gain).gain.value).toBe(0);
+  });
+
   it('builds the same graph again in a context at a new sample rate', async () => {
     graph.setEq(preset([band('low-shelf', 100, 4, 0.7)]));
     graph.setBalance(0.2);

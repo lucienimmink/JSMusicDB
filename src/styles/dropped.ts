@@ -35,7 +35,7 @@ export default css`
       background: var(--button-active-bg);
     }
     &:focus-visible {
-      outline: 2px solid var(--focus-ring);
+      outline: var(--focus-width) solid var(--focus-ring);
       outline-offset: 1px;
     }
   }

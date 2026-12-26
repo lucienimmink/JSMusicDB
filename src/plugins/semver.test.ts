@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { satisfies } from './semver';
+import { isNewer, satisfies } from './semver';
 
 describe('satisfies', () => {
   it.each([
@@ -32,5 +32,21 @@ describe('satisfies', () => {
   it('matches nothing for an invalid range', () => {
     expect(satisfies('4.7.0', 'latest')).toBe(false);
     expect(satisfies('4.7.0', '')).toBe(false);
+  });
+});
+
+describe('isNewer', () => {
+  it.each([
+    ['1.0.1', '1.0.0', true],
+    ['1.10.0', '1.9.0', true],
+    ['1.0.0', '1.0.0', false],
+    ['1.0.0', '1.0.1', false],
+    ['1.0.0', '1.0.0-beta.1', true],
+    ['1.0.0-beta.1', '1.0.0', false],
+    ['1.0.0-beta.10', '1.0.0-beta.9', true],
+    ['1.0.0+2', '1.0.0+1', false],
+    ['new', '1.0.0', false],
+  ])('%s over %s: %s', (version, other, expected) => {
+    expect(isNewer(version, other)).toBe(expected);
   });
 });

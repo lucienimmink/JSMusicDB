@@ -7,6 +7,8 @@ import type {
   PluginPage,
   PluginPageAction,
   PluginSettingsPage,
+  PluginSkin,
+  PluginSkinReference,
   PlaylistSourceRenderer,
   VisualizerRenderer,
 } from '../../plugins/api.js';
@@ -22,13 +24,21 @@ export interface HomePanel {
   link?: HomePanelLink;
 }
 
+/** An overlay on Now playing, as the plugin defined it. */
+export interface Overlay {
+  render: PanelRenderer;
+  /** A small one, that opens over another. */
+  onTop: boolean;
+}
+
 /** What a plugin added while it was active. */
 export interface Registry {
   pages: Map<string, PluginPage>;
   panels: Map<string, HomePanel>;
   actions: Map<string, PluginAction>;
-  overlays: Map<string, PanelRenderer>;
+  overlays: Map<string, Overlay>;
   visualizers: Map<string, VisualizerRenderer>;
+  skins: Map<string, PluginSkin | PluginSkinReference>;
   playlistSources: Map<string, PlaylistSourceRenderer>;
   artistActions: Map<string, PluginPageAction<PluginArtist>>;
   albumActions: Map<string, PluginPageAction<PluginAlbum>>;
@@ -49,6 +59,7 @@ export const emptyRegistry = (): Registry => ({
   actions: new Map(),
   overlays: new Map(),
   visualizers: new Map(),
+  skins: new Map(),
   playlistSources: new Map(),
   artistActions: new Map(),
   albumActions: new Map(),
@@ -56,6 +67,16 @@ export const emptyRegistry = (): Registry => ({
   subtitles: new Map(),
   hidden: new Set(),
 });
+
+/** A skin to choose: with a stylesheet of its own, or that of another one. */
+export type SkinItem = { key: string; title: string } & (
+  | { address: string; modern?: boolean; uses?: undefined }
+  | {
+      address?: undefined;
+      modern?: undefined;
+      uses: PluginSkinReference['uses'];
+    }
+);
 
 type PageAction<P extends PageActionPoint> =
   Registry[P] extends Map<string, infer A> ? A : never;
@@ -144,6 +165,7 @@ export class PluginContributions {
     title: string;
     icon?: string;
     render: PanelRenderer;
+    onTop: boolean;
   }>[] {
     return this.shown(
       'nowPlayingOverlays',
@@ -153,8 +175,8 @@ export class PluginContributions {
       entry,
       item: {
         ...item,
+        ...value,
         key: `${entry.plugin.manifest.id}/${item.id}`,
-        render: value,
       },
     }));
   }
@@ -185,6 +207,33 @@ export class PluginContributions {
             { entry, item: { ...item, key: `${id}/${item.id}`, render } },
           ];
         });
+      });
+  }
+
+  /**
+   * The skins of running plugins, each with a key, and the address of its
+   * stylesheet or the skin it uses.
+   */
+  skins(): Contribution<SkinItem>[] {
+    return this.source
+      .list()
+      .filter(entry => entry.status === 'active')
+      .flatMap(entry => {
+        const { id } = entry.plugin.manifest;
+        const skins = this.source.registryOf(id)?.skins ?? [];
+        return [...skins].map(([skin, look]) => ({
+          entry,
+          item: {
+            key: `${id}/${skin}`,
+            title: look.title,
+            ...('uses' in look
+              ? { uses: look.uses }
+              : {
+                  address: new URL(look.stylesheet, entry.base).href,
+                  modern: look.modern,
+                }),
+          },
+        }));
       });
   }
 

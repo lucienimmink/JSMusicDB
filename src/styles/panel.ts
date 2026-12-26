@@ -52,7 +52,7 @@ export default css`
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      font-weight: 700;
+      font-weight: var(--strong-weight);
       line-height: 1.3;
     }
     > span.small {

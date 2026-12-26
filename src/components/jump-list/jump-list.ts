@@ -2,6 +2,7 @@ import { LitElement, css, html } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import dialogBackdrop from '../../styles/dialog-backdrop';
 import { showModalDialog } from '../../utils/open-layers';
+import { focusRingInside } from '../../styles/focus-ring';
 
 export class JumpEvent extends Event {
   static readonly eventName = 'jump';
@@ -53,7 +54,7 @@ export class JumpList extends LitElement {
       color: var(--text-color);
       box-shadow: var(--dialog-shadow);
       opacity: 0;
-      transition: opacity 0.2s ease-in-out;
+      transition: opacity var(--motion) var(--fade-easing);
       &[open] {
         opacity: 1;
       }
@@ -73,8 +74,8 @@ export class JumpList extends LitElement {
         border-radius: var(--radius-large) var(--radius-large) 0 0;
         transform: translateY(100%);
         transition:
-          opacity 0.2s ease-in-out,
-          transform 0.2s ease-out;
+          opacity var(--motion) var(--fade-easing),
+          transform var(--motion) var(--open-easing);
         &[open] {
           transform: none;
         }
@@ -114,7 +115,7 @@ export class JumpList extends LitElement {
       color: inherit;
       font: inherit;
       font-size: 1.25rem;
-      font-weight: 700;
+      font-weight: var(--strong-weight);
       font-variant-numeric: tabular-nums;
       cursor: pointer;
       /* no double-tap zoom delay or grey tap flash on touch screens */
@@ -138,8 +139,7 @@ export class JumpList extends LitElement {
       /* a band in the dialog colour keeps the ring visible on the
          highlighted label too */
       &:focus-visible {
-        outline: 2px solid var(--focus-ring);
-        outline-offset: -2px;
+        ${focusRingInside}
         box-shadow: inset 0 0 0 4px var(--background3);
       }
       @media (forced-colors: active) {

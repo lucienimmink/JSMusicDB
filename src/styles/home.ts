@@ -78,8 +78,8 @@ export default css`
   }
   li {
     transition:
-      filter 0.2s ease-in-out,
-      opacity 0.2s ease-in-out;
+      filter var(--motion-fast) var(--fade-easing),
+      opacity var(--motion-fast) var(--fade-easing);
     &.dummy {
       filter: blur(4px);
       opacity: 0.8;

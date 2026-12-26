@@ -160,6 +160,24 @@ export const seekPlaybackTarget = async (
     );
 };
 
+/** Sets the volume of the device, from 0 to 1, mutes it, or both. */
+export const setPlaybackVolume = async (
+  server: string,
+  targetId: string,
+  change: { volume?: number; muted?: boolean },
+) => {
+  const { error, response } = await clientFor(server).PUT(
+    '/api/playback/targets/{targetId}/volume',
+    { ...target(targetId), body: change, parseAs: 'text' },
+  );
+  if (!response.ok)
+    throw await normalizeApiError(
+      response,
+      'Unable to change the volume of the device',
+      error,
+    );
+};
+
 /** What the device plays, asked of it now. */
 export const getPlaybackState = async (
   server: string,

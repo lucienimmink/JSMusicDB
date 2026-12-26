@@ -1,4 +1,5 @@
 import { css } from 'lit';
+import { focusRing, focusRingInside } from './focus-ring';
 
 export default css`
   select,
@@ -18,17 +19,17 @@ export default css`
     font-size: 1rem;
     line-height: 1.5;
     color: var(--text-color);
-    background-color: var(--button-bg);
+    background-color: var(--field-bg);
     background-clip: padding-box;
-    border: 1px solid transparent;
+    box-shadow: var(--field-shadow);
+    border: 1px solid var(--button-border);
     border-radius: var(--radius-small);
     &::placeholder {
       color: var(--text-color);
       opacity: 0.75;
     }
     &:focus-visible {
-      outline: 2px solid var(--focus-ring);
-      outline-offset: -2px;
+      ${focusRingInside}
     }
     &:user-invalid {
       border-color: var(--error-color);
@@ -41,6 +42,8 @@ export default css`
       var(--text-color) 10%,
       var(--background)
     );
+    /* a menu, not a field */
+    box-shadow: none;
     option {
       background-color: var(--background3);
       color: var(--text-color);
@@ -64,7 +67,7 @@ export default css`
       inset: 15%;
       background-color: var(--letter-color);
       transform: scale(0);
-      transition: transform 0.2s ease-in-out;
+      transition: transform var(--motion-fast) var(--fade-easing);
       @media (prefers-reduced-motion: reduce) {
         transition: none;
       }
@@ -101,48 +104,79 @@ export default css`
     }
   }
   input[type='range'] {
-    --range-thumb: 1.25rem;
-    --range-track: 4px;
+    /* room for the shadow of the handle */
+    --range-height: calc(var(--slider-thumb-height) + 2 * var(--range-room));
+    --range-room: min(var(--slider-inset), 4px);
+    --range-to: 90deg;
     appearance: none;
-    height: var(--range-thumb);
+    height: var(--range-height);
     margin-inline: 1em;
-    overflow: hidden;
     background: transparent;
     color: var(--primary);
     cursor: pointer;
+    &:dir(rtl) {
+      --range-to: -90deg;
+    }
+    /* The handle draws the track, as its border image: the filled part before
+       it and the rest after it, each from the gap on. The mask gives that
+       track its round ends, and leaves the handle whole. */
     &::-webkit-slider-runnable-track {
-      height: var(--range-track);
-      border-radius: 999px;
-      background-color: var(--progress-background);
+      box-sizing: border-box;
+      height: 100%;
+      padding-inline: var(--slider-inset);
+      mask:
+        linear-gradient(#000 0 0) center / calc(100% - 2 * var(--slider-inset))
+          100% no-repeat,
+        linear-gradient(#000 0 0) center / calc(100% - var(--slider-track))
+          var(--slider-track) no-repeat,
+        radial-gradient(circle closest-side, #000 98%, transparent) left /
+          var(--slider-track) var(--slider-track) no-repeat,
+        radial-gradient(circle closest-side, #000 98%, transparent) right /
+          var(--slider-track) var(--slider-track) no-repeat;
     }
     &::-webkit-slider-thumb {
       appearance: none;
-      width: var(--range-thumb);
-      height: var(--range-thumb);
-      margin-top: calc((var(--range-track) - var(--range-thumb)) / 2);
-      border-radius: 50%;
-      color: var(--primary);
-      background-color: var(--primary);
-      border-image: linear-gradient(90deg, currentColor 50%, transparent 0) 0
-        1 / calc(50% - var(--range-track) / 2) 100vw / 0 100vw;
+      box-sizing: border-box;
+      width: var(--slider-thumb-width);
+      height: var(--slider-thumb-height);
+      margin-top: var(--range-room);
+      border-radius: var(--slider-thumb-radius);
+      background: var(--slider-thumb);
+      box-shadow: var(--slider-thumb-shadow);
+      border-image: linear-gradient(
+          var(--range-to),
+          var(--slider-fill) 50%,
+          var(--slider-track-color) 0
+        )
+        0 1 / calc(50% - var(--slider-track) / 2) 100vw / 0
+        calc(100vw + var(--slider-gap));
     }
     &::-moz-range-track {
-      height: var(--range-track);
-      border-radius: 999px;
-      background-color: var(--progress-background);
+      height: var(--slider-track);
+      border-radius: var(--radius-control);
+      background-color: var(--slider-track-color);
     }
     &::-moz-range-progress {
-      height: var(--range-track);
-      border-radius: 999px;
-      background-color: var(--primary);
+      height: var(--slider-track);
+      border-radius: var(--radius-control);
+      background-color: var(--slider-fill);
     }
     &::-moz-range-thumb {
       box-sizing: border-box;
-      width: var(--range-thumb);
-      height: var(--range-thumb);
+      width: var(--slider-thumb-width);
+      height: var(--slider-thumb-height);
       border: 0;
-      border-radius: 50%;
-      background-color: var(--primary);
+      border-radius: var(--slider-thumb-radius);
+      background: var(--slider-thumb);
+      box-shadow: var(--slider-thumb-shadow);
+    }
+    @media (hover: hover) {
+      &:hover {
+        --slider-thumb: var(--slider-thumb-hover);
+      }
+    }
+    &:active {
+      --slider-thumb: var(--slider-thumb-active);
     }
     + output {
       accent-color: var(--primary);
@@ -160,7 +194,6 @@ export default css`
   input[type='checkbox']:focus-visible,
   input[type='radio']:focus-visible,
   input[type='range']:focus-visible {
-    outline: 2px solid var(--focus-ring);
-    outline-offset: 2px;
+    ${focusRing}
   }
 `;

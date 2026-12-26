@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Plugins: lyrics, visualizers and more · JSMusicDB</title>
-    <meta name="description" content="Add synced lyrics, VU meters, a spectrum analyser, listening statistics and artist biographies to your self-hosted music player. Free and open source plugins." />
+    <title>Plugins: lyrics, skins, visualizers and more · JSMusicDB</title>
+    <meta name="description" content="Add synced lyrics, skins, VU meters, a spectrum analyser, listening history and biographies to your self-hosted music player. Free and open source plugins." />
     <!-- the name in the breadcrumb search engines show -->
     <meta name="page-name" content="Plugins" />
     <!-- shared:head -->
@@ -19,7 +19,7 @@
           <div class="hero-copy">
             <span class="eyebrow">Plugins</span>
             <h1>Lyrics, visualizers<br /><span class="accent-text">and more</span></h1>
-            <p class="lead dim-label">Plugins add pages, buttons and visualizers to JSMusicDB. One person adds a plugin to the server, and everyone who signs in there can use it. All of these are free and open source.</p>
+            <p class="lead dim-label">Plugins add pages, buttons, skins and visualizers to JSMusicDB. One person adds a plugin to the server, and everyone who signs in there can use it. All of these are free and open source.</p>
             <div class="button-row">
               <a class="btn suggested large" href="#install">How to add one</a>
               <a class="btn large" href="https://github.com/lucienimmink/jsmusicdb-plugins/releases/latest">All downloads</a>
@@ -54,6 +54,12 @@
               <a class="download" href="https://github.com/lucienimmink/jsmusicdb-plugins/releases/latest/download/lyrics.zip" aria-label="Download Lyrics">Download</a>
             </article>
             <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-speaker" /></svg></span>
+              <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/volume">Volume</a></h3>
+              <p>A slider and a mute button on the now playing screen, also over the lyrics. It sets the volume on this device, or on the TV or speaker you play on, if that allows it.</p>
+              <a class="download" href="https://github.com/lucienimmink/jsmusicdb-plugins/releases/latest/download/volume.zip" aria-label="Download Volume">Download</a>
+            </article>
+            <article class="feature card">
               <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-chart" /></svg></span>
               <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/history">Listening history</a></h3>
               <p>Your top artists, albums and tracks, a timeline and a listening clock, over a week, a month, a year or all time.</p>
@@ -64,6 +70,136 @@
               <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/biography">Biography</a></h3>
               <p>The story behind an artist or album, from Last.fm and Wikipedia, with facts from MusicBrainz.</p>
               <a class="download" href="https://github.com/lucienimmink/jsmusicdb-plugins/releases/latest/download/biography.zip" aria-label="Download Biography">Download</a>
+            </article>
+          </div>
+        </div>
+      </section>
+      <section id="skins" class="alt">
+        <div class="container">
+          <div class="section-head">
+            <span class="eyebrow">Another look</span>
+            <h2>Skins</h2>
+            <p class="dim-label">Give the whole app the look of your phone or desktop, in light and dark. Icons, menus, spinners and motion follow it too, and on a wide window some have the pages in a menu at the side. The accent colour is that of the album art, or else the skin's own. Everyone chooses their own in Preferences › Appearance.</p>
+          </div>
+
+          <div class="hero-shots plugin-shots">
+            <div class="window">
+              <img class="light-only" src="../images/screenshot-plugin-material-you-light.webp" srcset="../images/screenshot-plugin-material-you-light-960.webp 960w, ../images/screenshot-plugin-material-you-light.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="An album page with the Material You skin: every surface takes a little of the colour of the album art, in light mode" />
+              <img class="dark-only" src="../images/screenshot-plugin-material-you-dark.webp" srcset="../images/screenshot-plugin-material-you-dark-960.webp 960w, ../images/screenshot-plugin-material-you-dark.webp 1920w" sizes="(max-width: 1192px) calc(100vw - 40px), 1152px" width="1920" height="1040" loading="lazy" decoding="async" alt="An album page with the Material You skin: every surface takes a little of the colour of the album art, in dark mode" />
+            </div>
+            <div class="phone">
+              <img class="light-only" src="../images/screenshot-plugin-breeze-light-xs.webp" width="824" height="1830" loading="lazy" decoding="async" alt="The same album on a phone with the Breeze skin, in light mode" />
+              <img class="dark-only" src="../images/screenshot-plugin-breeze-dark-xs.webp" width="824" height="1830" loading="lazy" decoding="async" alt="The same album on a phone with the Breeze skin, in dark mode" />
+            </div>
+          </div>
+          <div class="features">
+            <article class="feature card">
+              <div class="skin-shot">
+                <img class="light-only" src="../images/skin-system-light.webp" width="824" height="480" loading="lazy" decoding="async" alt="The choice of a skin in Preferences, with System chosen, in light mode" />
+                <img class="dark-only" src="../images/skin-system-dark.webp" width="824" height="480" loading="lazy" decoding="async" alt="The choice of a skin in Preferences, with System chosen, in dark mode" />
+              </div>
+              <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/system">System</a></h3>
+              <p>Follows the device you are on and uses the skin that goes with it. Add the skins it should use as well.</p>
+              <a class="download" href="https://github.com/lucienimmink/jsmusicdb-plugins/releases/latest/download/system.zip" aria-label="Download System">Download</a>
+            </article>
+            <article class="feature card">
+              <div class="skin-shot">
+                <img class="light-only" src="../images/skin-material-you-light.webp" width="824" height="480" loading="lazy" decoding="async" alt="An album with the Material You skin, in light mode" />
+                <img class="dark-only" src="../images/skin-material-you-dark.webp" width="824" height="480" loading="lazy" decoding="async" alt="An album with the Material You skin, in dark mode" />
+              </div>
+              <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/material-you">Material You</a></h3>
+              <p>After Android: the whole app takes its colours from the album art. Also with frosted glass.</p>
+              <a class="download" href="https://github.com/lucienimmink/jsmusicdb-plugins/releases/latest/download/material-you.zip" aria-label="Download Material You">Download</a>
+            </article>
+            <article class="feature card">
+              <div class="skin-shot">
+                <img class="light-only" src="../images/skin-fluent-light.webp" width="824" height="480" loading="lazy" decoding="async" alt="An album with the Fluent skin, in light mode" />
+                <img class="dark-only" src="../images/skin-fluent-dark.webp" width="824" height="480" loading="lazy" decoding="async" alt="An album with the Fluent skin, in dark mode" />
+              </div>
+              <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/fluent">Fluent</a></h3>
+              <p>After Windows 11: small corners, thin outlines and a hint of the accent colour.</p>
+              <a class="download" href="https://github.com/lucienimmink/jsmusicdb-plugins/releases/latest/download/fluent.zip" aria-label="Download Fluent">Download</a>
+            </article>
+            <article class="feature card">
+              <div class="skin-shot">
+                <img class="light-only" src="../images/skin-aqua-light.webp" width="824" height="480" loading="lazy" decoding="async" alt="An album with the Aqua skin, in light mode" />
+                <img class="dark-only" src="../images/skin-aqua-dark.webp" width="824" height="480" loading="lazy" decoding="async" alt="An album with the Aqua skin, in dark mode" />
+              </div>
+              <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/aqua">Aqua</a></h3>
+              <p>After macOS: white panels, soft shadows and round buttons.</p>
+              <a class="download" href="https://github.com/lucienimmink/jsmusicdb-plugins/releases/latest/download/aqua.zip" aria-label="Download Aqua">Download</a>
+            </article>
+            <article class="feature card">
+              <div class="skin-shot">
+                <img class="light-only" src="../images/skin-adwaita-light.webp" width="824" height="480" loading="lazy" decoding="async" alt="An album with the Adwaita skin, in light mode" />
+                <img class="dark-only" src="../images/skin-adwaita-dark.webp" width="824" height="480" loading="lazy" decoding="async" alt="An album with the Adwaita skin, in dark mode" />
+              </div>
+              <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/adwaita">Adwaita</a></h3>
+              <p>After GNOME: solid surfaces, round corners and its own blue. Also with frosted glass.</p>
+              <a class="download" href="https://github.com/lucienimmink/jsmusicdb-plugins/releases/latest/download/adwaita.zip" aria-label="Download Adwaita">Download</a>
+            </article>
+            <article class="feature card">
+              <div class="skin-shot">
+                <img class="light-only" src="../images/skin-breeze-light.webp" width="824" height="480" loading="lazy" decoding="async" alt="An album with the Breeze skin, in light mode" />
+                <img class="dark-only" src="../images/skin-breeze-dark.webp" width="824" height="480" loading="lazy" decoding="async" alt="An album with the Breeze skin, in dark mode" />
+              </div>
+              <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/breeze">Breeze</a></h3>
+              <p>After KDE Plasma: cool greys and thin frames. The page behind a dialog loses its colour. Also with frosted glass.</p>
+              <a class="download" href="https://github.com/lucienimmink/jsmusicdb-plugins/releases/latest/download/breeze.zip" aria-label="Download Breeze">Download</a>
+            </article>
+            <article class="feature card">
+              <div class="skin-shot">
+                <img class="light-only" src="../images/skin-yaru-light.webp" width="824" height="480" loading="lazy" decoding="async" alt="An album with the Yaru skin, in light mode" />
+                <img class="dark-only" src="../images/skin-yaru-dark.webp" width="824" height="480" loading="lazy" decoding="async" alt="An album with the Yaru skin, in dark mode" />
+              </div>
+              <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/yaru">Yaru</a></h3>
+              <p>After Ubuntu: its font, soft greys and orange.</p>
+              <a class="download" href="https://github.com/lucienimmink/jsmusicdb-plugins/releases/latest/download/yaru.zip" aria-label="Download Yaru">Download</a>
+            </article>
+            <article class="feature card">
+              <div class="skin-shot">
+                <img class="light-only" src="../images/skin-mint-y-light.webp" width="824" height="480" loading="lazy" decoding="async" alt="An album with the Mint-Y skin, in light mode" />
+                <img class="dark-only" src="../images/skin-mint-y-dark.webp" width="824" height="480" loading="lazy" decoding="async" alt="An album with the Mint-Y skin, in dark mode" />
+              </div>
+              <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/mint-y">Mint-Y</a></h3>
+              <p>After Cinnamon on Linux Mint: cool greys and aqua blue.</p>
+              <a class="download" href="https://github.com/lucienimmink/jsmusicdb-plugins/releases/latest/download/mint-y.zip" aria-label="Download Mint-Y">Download</a>
+            </article>
+            <article class="feature card">
+              <div class="skin-shot">
+                <img class="light-only" src="../images/skin-greybird-light.webp" width="824" height="480" loading="lazy" decoding="async" alt="An album with the Greybird skin, in light mode" />
+                <img class="dark-only" src="../images/skin-greybird-dark.webp" width="824" height="480" loading="lazy" decoding="async" alt="An album with the Greybird skin, in dark mode" />
+              </div>
+              <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/greybird">Greybird</a></h3>
+              <p>After Xfce, as in Xubuntu: middle greys, clear lines and blue.</p>
+              <a class="download" href="https://github.com/lucienimmink/jsmusicdb-plugins/releases/latest/download/greybird.zip" aria-label="Download Greybird">Download</a>
+            </article>
+            <article class="feature card">
+              <div class="skin-shot">
+                <img class="light-only" src="../images/skin-menta-light.webp" width="824" height="480" loading="lazy" decoding="async" alt="An album with the Menta skin, in light mode" />
+                <img class="dark-only" src="../images/skin-menta-dark.webp" width="824" height="480" loading="lazy" decoding="async" alt="An album with the Menta skin, in dark mode" />
+              </div>
+              <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/menta">Menta</a></h3>
+              <p>After MATE: plain greys, small corners and a soft green.</p>
+              <a class="download" href="https://github.com/lucienimmink/jsmusicdb-plugins/releases/latest/download/menta.zip" aria-label="Download Menta">Download</a>
+            </article>
+            <article class="feature card">
+              <div class="skin-shot">
+                <img class="light-only" src="../images/skin-elementary-light.webp" width="824" height="480" loading="lazy" decoding="async" alt="An album with the elementary skin, in light mode" />
+                <img class="dark-only" src="../images/skin-elementary-dark.webp" width="824" height="480" loading="lazy" decoding="async" alt="An album with the elementary skin, in dark mode" />
+              </div>
+              <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/elementary">elementary</a></h3>
+              <p>After elementary OS: bright surfaces, soft shadows and blue.</p>
+              <a class="download" href="https://github.com/lucienimmink/jsmusicdb-plugins/releases/latest/download/elementary.zip" aria-label="Download elementary">Download</a>
+            </article>
+            <article class="feature card">
+              <div class="skin-shot">
+                <img class="light-only" src="../images/skin-cosmic-light.webp" width="824" height="480" loading="lazy" decoding="async" alt="An album with the COSMIC skin, in light mode" />
+                <img class="dark-only" src="../images/skin-cosmic-dark.webp" width="824" height="480" loading="lazy" decoding="async" alt="An album with the COSMIC skin, in dark mode" />
+              </div>
+              <h3><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/cosmic">COSMIC</a></h3>
+              <p>After COSMIC on Pop!_OS: calm greys, round shapes and teal.</p>
+              <a class="download" href="https://github.com/lucienimmink/jsmusicdb-plugins/releases/latest/download/cosmic.zip" aria-label="Download COSMIC">Download</a>
             </article>
           </div>
         </div>
@@ -197,12 +333,13 @@
             </li>
             <li class="step card">
               <h3>Upload it</h3>
-              <p>In JSMusicDB, open Preferences › Plugins and choose <em>Install a plugin…</em></p>
+              <p>In JSMusicDB, open Preferences › Plugins and press <em>Choose file</em>, or <em>Install a plugin…</em> for your first one.</p>
+              <p>More at once? Put the zips in a folder and press <em>Choose folder</em>. It looks in subfolders too, updates the plugins that have a newer version there, and asks before it adds new ones.</p>
               <p>No such button? Give your account the right on the server, with <code>pnpm users plugins your-name on</code>. In Docker, put <code>docker exec -it node-mp3stream</code> in front.</p>
             </li>
             <li class="step card">
               <h3>Turn it on</h3>
-              <p>A new plugin starts turned off. Turn it on, and everyone on your server has it. Anyone can still turn it off on their own device. Choose a visualizer in Preferences › Appearance.</p>
+              <p>A new plugin starts turned off. Turn it on, and everyone on your server has it. Anyone can still turn it off on their own device. Choose a skin or a visualizer in Preferences › Appearance.</p>
             </li>
           </ol>
           <p class="spotlight-how dim-label"><svg class="icon" aria-hidden="true"><use href="#i-lock" /></svg><span><strong>Only add plugins you trust.</strong> A plugin runs in the app, and can do anything the app can for everyone who signs in to your server.</span></p>
@@ -213,7 +350,7 @@
           <div class="section-head">
             <span class="eyebrow">For developers</span>
             <h2>Make your own</h2>
-            <p class="dim-label">A plugin is a small manifest and a JavaScript module. It can add pages, panels, buttons, settings and visualizers, or work without any interface.</p>
+            <p class="dim-label">A plugin is a small manifest and a JavaScript module. It can add pages, panels, buttons, settings, skins and visualizers, or work without any interface.</p>
           </div>
 
           <div class="button-row">

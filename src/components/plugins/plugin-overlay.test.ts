@@ -2,6 +2,7 @@
 import { ContextProvider } from '@lit/context';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PluginHost } from '../../plugins/api.js';
+import type { PluginOverlay } from './plugin-overlay';
 
 const db = vi.hoisted(() => new Map<string, unknown>());
 vi.mock('idb-keyval', () => ({
@@ -63,6 +64,7 @@ const open = async (plugins: Record<string, Activate>) => {
     initialValue: { navigate } as never,
   });
   root.innerHTML = `<plugin-overlay></plugin-overlay>
+    <plugin-overlay on-top></plugin-overlay>
     <plugin-overlay-buttons></plugin-overlay-buttons>`;
   document.body.append(root);
   const bar = document.createElement('plugin-overlay-buttons');
@@ -71,11 +73,13 @@ const open = async (plugins: Record<string, Activate>) => {
   await service.refresh();
   await service.activateAll();
   const overlay = root.querySelector('plugin-overlay')!;
+  const onTop = root.querySelector<PluginOverlay>('plugin-overlay[on-top]')!;
   const buttons = root.querySelector('plugin-overlay-buttons')!;
   const settled = async () => {
     await new Promise(resolve => setTimeout(resolve));
     await Promise.all([
       overlay.updateComplete,
+      onTop.updateComplete,
       buttons.updateComplete,
       bar.updateComplete,
     ]);
@@ -85,6 +89,7 @@ const open = async (plugins: Record<string, Activate>) => {
     service,
     root,
     overlay,
+    onTop,
     bar,
     navigate,
     settled,
@@ -261,6 +266,38 @@ describe('<plugin-overlay>', () => {
     expect(overlay.hasAttribute('open')).toBe(true);
   });
 
+  it('opens a small one over another, and closes that one first', async () => {
+    const { button, onTop, overlay, service, settled, text } = await open({
+      lyrics: draws('la la'),
+      volume: host =>
+        host.nowPlayingOverlays.define(
+          'over',
+          container => container.append('50%'),
+          { onTop: true },
+        ),
+    });
+    button('lyrics').click();
+    button('volume').click();
+    await settled();
+    expect(text()).toBe('la la');
+    const panel = onTop.shadowRoot!.querySelector('.plugin-overlay')!;
+    expect(panel.textContent).toBe('50%');
+    expect(panel.classList).toContain('message');
+    expect(button('lyrics').getAttribute('aria-pressed')).toBe('true');
+    expect(button('volume').getAttribute('aria-pressed')).toBe('true');
+    expect(db.get('overlay')).toBe('lyrics/over');
+    expect(db.get('overlay-on-top')).toBe('volume/over');
+
+    escape();
+    await settled();
+    expect(service.openOverlay(true)).toBeUndefined();
+    expect(onTop.hasAttribute('open')).toBe(false);
+    expect(overlay.hasAttribute('open')).toBe(true);
+    escape();
+    await settled();
+    expect(overlay.hasAttribute('open')).toBe(false);
+  });
+
   it('hides with its buttons', async () => {
     let host: PluginHost | undefined;
     const { bar, button, overlay, settled } = await open({
@@ -301,6 +338,47 @@ describe('<plugin-overlay>', () => {
     await settled();
     expect(service.openOverlay()?.item.key).toBe('lyrics/over');
     expect(navigate).toHaveBeenCalledWith('/playing');
+  });
+
+  it('opens a small one at its button on the player bar', async () => {
+    const signals: AbortSignal[] = [];
+    const { bar, navigate, service, settled } = await open({
+      volume: host =>
+        host.nowPlayingOverlays.define(
+          'over',
+          (container, signal) => {
+            signals.push(signal);
+            container.append('slider');
+          },
+          { onTop: true },
+        ),
+    });
+    const button = bar.querySelector('button')!;
+    const popover = bar.querySelector('plugin-popover')!;
+    expect(button.getAttribute('popovertarget')).toBe(popover.id);
+    expect(popover.hasAttribute('popover')).toBe(true);
+    const toggle = async (newState: string) => {
+      popover.dispatchEvent(
+        Object.assign(new Event('beforetoggle'), { newState }),
+      );
+      await popover.updateComplete;
+    };
+    expect(signals).toHaveLength(0);
+    await toggle('open');
+    expect(popover.shadowRoot!.textContent).toContain('slider');
+    await toggle('closed');
+    expect(signals[0].aborted).toBe(true);
+    expect(popover.shadowRoot!.textContent).not.toContain('slider');
+
+    // the plugin stops while it is open
+    await toggle('open');
+    await service.setOnThisDevice('volume', false);
+    await settled();
+    expect(signals).toHaveLength(2);
+    expect(signals[1].aborted).toBe(true);
+    expect(bar.querySelector('plugin-popover')).toBeNull();
+    expect(navigate).not.toHaveBeenCalled();
+    expect(service.openOverlay(true)).toBeUndefined();
   });
 
   it('only takes an overlay that is in the manifest', async () => {

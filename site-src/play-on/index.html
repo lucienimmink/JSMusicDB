@@ -23,6 +23,7 @@
             <div class="button-row">
               <a class="btn suggested large" href="#how">How it works</a>
               <a class="btn large" href="#formats">Formats</a>
+              <a class="btn large" href="#dac">On a DAC</a>
             </div>
           </div>
         </div>
@@ -116,6 +117,54 @@
               <p>Everything the browser on that device can play.</p>
             </article>
           </div>
+        </div>
+      </section>
+      <section id="dac" class="alt">
+        <div class="container">
+          <div class="section-head">
+            <span class="eyebrow">For the best sound</span>
+            <h2>Straight to your DAC</h2>
+            <p class="dim-label">A browser can mix and resample what it plays. The JSMusicDB player does not: it is a small program for the computer your DAC is connected to, with the app on your phone as its remote.</p>
+          </div>
+
+          <div class="features">
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-disc" /></svg></span>
+              <h3>Gapless</h3>
+              <p>The next track is ready before the current one ends, so a live album plays as it was recorded.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-wave" /></svg></span>
+              <h3>Every bit as it is</h3>
+              <p>The DAC switches to the sample rate of the file. No mixer, equalizer, ReplayGain or volume control comes in between.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-queue" /></svg></span>
+              <h3>Goes on by itself</h3>
+              <p>The player has your playlist: your phone can go to sleep. It can also start with the computer.</p>
+            </article>
+          </div>
+
+          <ol class="steps">
+            <li class="step card">
+              <h3>Download it</h3>
+              <p>Unpack it where it can stay. On Linux, also install mpv. It needs node-mp3stream 8.2 or later.</p>
+              <div class="button-row">
+                <a class="btn" href="https://github.com/lucienimmink/jsmusicdb-plugins/releases/download/player/jsmusicdb-player-windows-x64.zip">Windows</a>
+                <a class="btn" href="https://github.com/lucienimmink/jsmusicdb-plugins/releases/download/player/jsmusicdb-player-linux-x64.tar.gz">Linux</a>
+                <a class="btn" href="https://github.com/lucienimmink/jsmusicdb-plugins/releases/download/player/jsmusicdb-player-linux-arm64.tar.gz">Linux on ARM, such as a Raspberry Pi</a>
+              </div>
+            </li>
+            <li class="step card">
+              <h3>Start it</h3>
+              <p>The first time it asks for your server, your account and your DAC. Windows does not know its maker and warns: choose <em>More info</em> and then <em>Run anyway</em>. The <a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/player">guide</a> has every step.</p>
+              <p>The player is new: it was tested with a DAC on Linux, and on Windows it is still experimental.</p>
+            </li>
+            <li class="step card">
+              <h3>Turn your amplifier down</h3>
+              <p>The player always plays at full volume. Then choose it in the app under <em>Play on</em>, and set the volume on your DAC or amplifier.</p>
+            </li>
+          </ol>
         </div>
       </section>
       <section id="faq">

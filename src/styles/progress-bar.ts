@@ -33,7 +33,7 @@ export default css`
      move at once instead of in a second */
   .progress-bar[data-jump],
   .progress-buffered-bar {
-    transition-duration: 0.2s;
+    transition-duration: var(--motion-fast);
     transition-timing-function: ease-out;
   }
   .progress-buffered-bar {

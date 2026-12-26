@@ -1,4 +1,5 @@
 import { css, unsafeCSS } from 'lit';
+import { focusRing } from './focus-ring';
 
 interface FlatButtonOptions {
   /** Round, as in a row or a dialog's header bar; else a rounded square. */
@@ -24,7 +25,7 @@ export const flatButton = (
     height: ${unsafeCSS(size)};
     padding: 0;
     border: 0;
-    border-radius: ${round ? css`50%` : css`var(--radius-small)`};
+    border-radius: ${round ? css`var(--radius-icon-button)` : css`var(--radius-button)`};
     background: none;
     color: inherit;
     font-family: inherit;
@@ -39,8 +40,7 @@ export const flatButton = (
       background-color: var(--active-bg);
     }
     &:focus-visible {
-      outline: 2px solid var(--focus-ring);
-      outline-offset: 2px;
+      ${focusRing}
     }
   }
 `;
