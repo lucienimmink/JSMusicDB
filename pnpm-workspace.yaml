@@ -6,4 +6,4 @@ minimumReleaseAgeExclude:
 overrides:
   # workbox-build 7.4.1 (the latest) still asks for the deprecated glob 11;
   # it only calls globSync(pattern, { cwd, follow, ignore }), which glob 15 keeps
-  'workbox-build>glob': ^15.0.12
+  'workbox-build>glob': ^15.0.14
