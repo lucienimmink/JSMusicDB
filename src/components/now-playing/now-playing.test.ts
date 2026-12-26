@@ -14,12 +14,38 @@ await import('./now-playing');
 const { getSettingByName } = await import('../../utils/settings');
 
 describe('now-playing while a device on the network plays', () => {
-  it('shows the art in place of a visualizer: no audio plays here', () => {
+  it('shows no visualizer: no audio plays here', () => {
     const page = document.createElement('now-playing') as any;
     page.hasCanvas = true;
     expect(page.hasVisualizer).toBe(true);
     page.playingOn = 'Living room';
     expect(page.hasVisualizer).toBe(false);
+  });
+
+  it('keeps the art small when that is chosen', async () => {
+    const page = document.createElement('now-playing') as any;
+    page.track = {
+      id: 't',
+      title: 'Song',
+      duration: 1000,
+      album: { name: 'Album', artist: { name: 'Artist' } },
+    };
+    document.body.append(page);
+    // the stored settings are read
+    await new Promise(resolve => setTimeout(resolve));
+    const small = async (state: object) => {
+      Object.assign(page, state);
+      await page.updateComplete;
+      return page.shadowRoot
+        .querySelector('.wrapper')
+        .classList.contains('smallArt');
+    };
+    expect(await small({ hasCanvas: true, smallArt: true })).toBe(true);
+    expect(await small({ playingOn: 'Living room' })).toBe(true);
+    expect(await small({ smallArt: false })).toBe(false);
+    // without a visualizer it makes room for nothing
+    expect(await small({ smallArt: true, hasCanvas: false })).toBe(false);
+    page.remove();
   });
 });
 

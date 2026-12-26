@@ -246,11 +246,13 @@ export class NowPlaying extends LitElement {
     this.canVisualize =
       !plugins.listed || plugins.nowPlayingVisualizers().length > 0;
   }
-  /** Whether a visualizer shows; without one there is no small art either,
-   * as that makes room for it. */
+  /** Whether there is a visualizer to show, and it is on. */
+  private get visualizes() {
+    return this.hasCanvas && this.canVisualize;
+  }
   private get hasVisualizer() {
-    // a device on the network plays it: no audio here to show, so the art
-    return this.hasCanvas && this.canVisualize && !this.playingOn;
+    // a device on the network plays it: no audio here to show
+    return this.visualizes && !this.playingOn;
   }
   async _updatePlaylist() {
     const playlist = (await getCurrentPlaylist()) ?? null;
@@ -537,7 +539,9 @@ export class NowPlaying extends LitElement {
       playlistProgress: this.playlistProgress,
       artOffset: this.artOffset,
       hasVisualizer: this.hasVisualizer,
-      smallArt: this.smallArt && this.hasVisualizer,
+      // it makes room for a visualizer, and stays small on another device: the
+      // page does not change with where the music plays
+      smallArt: this.smallArt && this.visualizes,
       visualizer: this.visualizer,
       audioSource: this.audioSource,
       isPlaylistShown: this.isPlaylistShown,

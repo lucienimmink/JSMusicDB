@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Smaller album art** on Now playing stays small while another device plays.
+
 ## [5.9.0] - 2026-12-26
 
 ### Added
