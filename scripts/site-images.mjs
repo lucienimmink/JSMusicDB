@@ -109,6 +109,11 @@ const SKINS = [
   'cosmic',
 ].map(id => [id, '-xs', { x: 0, y: 0, width: SKIN_WIDTH }]);
 SKINS.push(['system', '', { x: 616, y: 150, width: 688 }]);
+// the sliders on Now playing, down to the buttons
+for (const id of ['material-you', 'fluent', 'breeze', 'adwaita']) {
+  const cut = { x: 0, y: 1040, width: SKIN_WIDTH };
+  SKINS.push([`volume-${id}`, '-xs', cut, 620]);
+}
 
 const run = promisify(execFile);
 try {
@@ -198,7 +203,7 @@ try {
   }
 
   for (const theme of existsSync(PLUGINS) ? ['light', 'dark'] : []) {
-    for (const [id, size, cut] of SKINS) {
+    for (const [id, size, cut, height = SKIN_HEIGHT] of SKINS) {
       const source = await readFile(
         join(PLUGINS, `${id}-${theme}${size}.webp`),
         'base64',
@@ -221,7 +226,7 @@ try {
         source,
         cut,
         SKIN_WIDTH,
-        SKIN_HEIGHT,
+        height,
       );
       const path = join(OUTPUT, `skin-${id}-${theme}.webp`);
       await writeFile(path, Buffer.from(dataUrl.split(',')[1], 'base64'));

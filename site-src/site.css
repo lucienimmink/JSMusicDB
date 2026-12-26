@@ -1459,6 +1459,30 @@ footer {
     height: auto;
   }
 }
+/* the same part of the app in some skins, beside each other */
+.looks-intro {
+  margin-block: 2.5rem 1rem;
+  text-align: center;
+}
+.looks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1rem;
+  figure {
+    margin: 0;
+    overflow: hidden;
+  }
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  figcaption {
+    padding: 0.75rem 1rem;
+    border-top: 1px solid var(--border-colour);
+    text-align: center;
+  }
+}
 /* a plugin's download, at the bottom of its card and at least 24px high */
 .download {
   justify-self: start;
