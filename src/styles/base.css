@@ -428,6 +428,17 @@
   --popover-arrow: 0;
   --popover-padding: 12px;
 
+  /* the screen while the app starts: its background; the app's icon, block or
+     none, at once; and after a while the spinner, with a title (block or
+     none), as an app that is there at once needs neither */
+  --loading-bg: var(--background);
+  --loading-gap: 3rem;
+  --loading-icon: none;
+  --loading-icon-size: 96px;
+  --loading-delay: 0.5s;
+  --loading-spinner-size: 64px;
+  --loading-title: block;
+
   /* the card that shows when files are dragged over the window: its line, its
      corners, and a colour over its background */
   --drop-border: 2px dashed var(--primary);
@@ -621,8 +632,10 @@ body:has(dialog[open]) {
   color: var(--letter-color);
 }
 
+/* before the app can be used (index.html): empty at first, as most of the time
+   it is there at once; then an AdwStatusPage with a spinner for its icon */
 .loader {
-  background: var(--background);
+  background: var(--loading-bg);
   color: var(--text-color);
   z-index: 101;
   position: fixed;
@@ -631,59 +644,48 @@ body:has(dialog[open]) {
   flex-direction: column;
   justify-content: center;
   align-items: center;
-}
+  gap: var(--loading-gap);
+  transition:
+    opacity var(--motion) var(--open-easing),
+    display var(--motion) allow-discrete;
 
-.progress-bar {
-  height: 6px;
-  display: block;
-  transition: width 0.2s linear;
-  position: relative;
-  background: transparent;
-  width: 180px;
-}
-
-.progress-circle {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  animation: progress-bar-animation 3s infinite;
-  background-color: var(--primary);
-
-  &:nth-child(2) {
-    animation-delay: 200ms;
-  }
-  &:nth-child(3) {
-    animation-delay: 400ms;
-  }
-  &:nth-child(4) {
-    animation-delay: 600ms;
-  }
-  &:nth-child(5) {
-    animation-delay: 800ms;
-  }
-}
-
-@keyframes progress-bar-animation {
-  0% {
-    transform: translate(0, 0);
-    animation-timing-function: ease-in;
+  &[hidden] {
+    display: none;
     opacity: 0;
+    pointer-events: none;
   }
-  30% {
-    transform: translate(60px, 0);
-    animation-timing-function: linear;
-    opacity: 1;
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
-  70% {
-    transform: translate(120px, 0);
-    animation-timing-function: ease-out;
-    opacity: 1;
+}
+
+.loader-icon {
+  display: var(--loading-icon);
+  width: var(--loading-icon-size);
+  height: var(--loading-icon-size);
+}
+
+.loader-wait {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+  animation: loader-wait var(--motion) var(--loading-delay) both;
+
+  loading-indicator {
+    width: var(--loading-spinner-size);
   }
-  100% {
-    transform: translate(180px, 0);
+}
+
+.loader-title {
+  display: var(--loading-title);
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: var(--title-weight);
+}
+
+@keyframes loader-wait {
+  from {
     opacity: 0;
   }
 }

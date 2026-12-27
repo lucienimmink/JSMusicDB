@@ -174,7 +174,9 @@ export class AppToast extends LitElement {
       })
       .then(result => {
         if (shown !== this.shown) return;
-        this.toast = { title: result, busy: false, actions: [] };
+        this.toast = result
+          ? { title: result, busy: false, actions: [] }
+          : undefined;
         this._dismissLater(shown);
       });
   };

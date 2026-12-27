@@ -470,7 +470,7 @@ const waitForApp = async () => {
       const root = document.querySelector('lit-musicdb')?.shadowRoot;
       return (
         root &&
-        !root.querySelector('.loading-wrapper:not([hidden])') &&
+        !document.querySelector('.loader:not([hidden])') &&
         root.querySelector(ready)
       );
     },
@@ -959,7 +959,7 @@ const appState = () =>
     return {
       address: location.pathname,
       route: app?.route,
-      loading: !!root?.querySelector('.loading-wrapper:not([hidden])'),
+      loading: !!document.querySelector('.loader:not([hidden])'),
       signIn: [
         ...(root?.querySelectorAll(
           'mp3stream-login, lastfm-login, listenbrainz-login',

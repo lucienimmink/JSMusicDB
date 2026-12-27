@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PLAY_PLAYER, PlayerService } from '../../services/player-service';
 
 vi.mock('idb-keyval', () => ({
@@ -194,6 +194,92 @@ describe('lit-player without a pause between tracks', () => {
     );
     await player._next();
     expect(play).toHaveBeenCalledWith(0, tracks[1]);
+  });
+});
+
+describe('lit-player at the end of a playlist', () => {
+  /** A player whose playlist ended; `next` settles the one that follows. */
+  const ended = async () => {
+    vi.useFakeTimers();
+    const { player } = playing();
+    const keyval = await import('idb-keyval');
+    const playlist = { type: 'radio', index: 0, tracks: [{ id: 'a' }] };
+    vi.spyOn(keyval, 'get').mockImplementation(async (key: unknown) =>
+      key === 'current-playlist'
+        ? playlist
+        : key === 'settings'
+          ? { continues: true }
+          : undefined,
+    );
+    const next = Promise.withResolvers<unknown>();
+    const make = vi
+      .spyOn(await import('../../utils/player'), 'getNextPlaylist')
+      .mockReturnValue(next.promise as never);
+    const play = vi.spyOn(player, '_play').mockResolvedValue(undefined);
+    const toasts: any[] = [];
+    player.addEventListener('show-toast', (event: Event) => toasts.push(event));
+    const loaded = vi.fn();
+    player.playback.value.on('playlist-loaded', loaded);
+    const done = player._next();
+    await vi.advanceTimersByTimeAsync(0);
+    return { player, next, make, play, toasts, loaded, done };
+  };
+  const radio = { type: 'radio', name: 'Radio', tracks: [{ id: 'b' }] };
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('says that the next one is being made, once that takes a while', async () => {
+    const { player, next, make, play, toasts, loaded, done } = await ended();
+    expect(toasts).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(300);
+    expect(toasts).toHaveLength(1);
+    // pressed again: it is on its way
+    await player._next();
+    expect(make).toHaveBeenCalledOnce();
+    next.resolve(radio);
+    await done;
+    expect(await toasts[0].pending).toBe('Playing Radio');
+    expect(play).toHaveBeenCalledOnce();
+    expect(player.playlist).toBe(radio);
+    expect(loaded).toHaveBeenCalledOnce();
+  });
+
+  it('says nothing when it is there at once', async () => {
+    const { next, play, toasts, done } = await ended();
+    next.resolve(radio);
+    await done;
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(toasts).toHaveLength(0);
+    expect(play).toHaveBeenCalledOnce();
+  });
+
+  it.each([0, 300])('pauses when it fails, and says so once', async after => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { player, next, play, toasts, loaded, done } = await ended();
+    Object.assign(player.output, { paused: true, position: () => 0 });
+    player.isPlaying = true;
+    await vi.advanceTimersByTimeAsync(after);
+    next.reject(new Error('offline'));
+    await done;
+    expect(toasts).toHaveLength(1);
+    if (after) await expect(toasts[0].pending).rejects.toThrow('offline');
+    expect(player.isPlaying).toBe(false);
+    expect(play).not.toHaveBeenCalled();
+    expect(loaded).toHaveBeenCalledOnce();
+  });
+
+  it('leaves what was chosen in the meantime alone', async () => {
+    const { player, next, play, toasts, done } = await ended();
+    await vi.advanceTimersByTimeAsync(300);
+    const chosen = { type: 'album', index: 0, tracks: [{ id: 'c' }] };
+    player.playlist = chosen;
+    next.resolve(radio);
+    await done;
+    expect(await toasts[0].pending).toBe('');
+    expect(play).not.toHaveBeenCalled();
+    expect(player.playlist).toBe(chosen);
   });
 });
 

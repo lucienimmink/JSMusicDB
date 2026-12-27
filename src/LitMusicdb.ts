@@ -1,5 +1,5 @@
 import './services/catch-errors';
-import { LitElement, html, nothing } from 'lit';
+import { LitElement, html, nothing, type PropertyValues } from 'lit';
 import { customElement, query, state } from 'lit/decorators.js';
 import { provide } from '@lit/context';
 import './components/album-art/album-art';
@@ -37,6 +37,7 @@ import {
 } from './utils/login-preview';
 import { layerTakesBack } from './utils/open-layers';
 import { startViewTransition } from './utils/view-transitions';
+import { saveBootLook } from './utils/boot-look';
 import { runsAsApp } from './utils/device';
 import { getSettingByName } from './utils/settings';
 import {
@@ -642,6 +643,12 @@ export class LitMusicdb extends LitElement {
       void import('./components/player/follow-bar');
     if (this.following) void import('./components/player/follow-player');
   }
+  protected updated(changed: PropertyValues<this>) {
+    if (!changed.has('loading')) return;
+    // in index.html, so that it shows before the app is there
+    const loader = document.querySelector<HTMLElement>('.loader');
+    if (loader) loader.hidden = !this.loading;
+  }
   /**
    * Where an address leads instead, or null when it shows as it is. An old
    * preferences address opens its dialog over Home.
@@ -766,6 +773,7 @@ export class LitMusicdb extends LitElement {
   /** The theme chosen, as the colour scheme base.css picks the colours by. */
   async _getTheme(animate = false) {
     const theme = await getSettingByName('theme');
+    saveBootLook({ theme });
     const apply = () => {
       document.documentElement.dataset.theme = theme;
       syncThemeColor();
@@ -948,10 +956,6 @@ export class LitMusicdb extends LitElement {
             : nothing
         }
         ${this.renderSetupStep()}
-        <div class="loading-wrapper" ?hidden=${!this.loading}>
-          <loading-indicator label="Loading your music"></loading-indicator>
-          <p class="loading-title">Loading your music</p>
-        </div>
         <app-toast></app-toast>
         <app-tooltip></app-tooltip>
         ${

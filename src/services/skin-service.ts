@@ -1,6 +1,7 @@
 import { get, set } from 'idb-keyval';
 import { ToastEvent } from '../components/toast/toast-event';
 import { syncThemeColor } from '../utils/colour';
+import { dropBootSkin, saveBootLook } from '../utils/boot-look';
 import { setDocumentStyles } from '../utils/document-styles';
 import { getSettingByName } from '../utils/settings';
 import { startViewTransition } from '../utils/view-transitions';
@@ -39,7 +40,11 @@ export class SkinService {
         getSettingByName('skin'),
         get<SavedSkin>(SAVED),
       ]);
-      if (!key || saved?.key !== key || this.current.choice) return;
+      if (this.current.choice) return;
+      if (!key || saved?.key !== key) {
+        dropBootSkin();
+        return;
+      }
       this.current = { choice: key };
       this.show(saved.css, false);
     } catch (error) {
@@ -107,10 +112,15 @@ export class SkinService {
   }
 
   private show(css: string, animate: boolean) {
-    if (css === this.css) return;
+    if (css === this.css) {
+      dropBootSkin();
+      return;
+    }
     this.css = css;
+    saveBootLook({ skin: css });
     const apply = () => {
       setDocumentStyles('skin', css || undefined);
+      dropBootSkin();
       syncThemeColor();
     };
     if (animate) startViewTransition(apply, ['theme']);

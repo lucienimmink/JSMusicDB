@@ -94,6 +94,9 @@ const loadRemoteOutput = async () => {
 };
 
 /** Playlists that another follows when they end (Preferences › Playback). */
+/** Making the next playlist takes longer than this, in ms: a toast says so. */
+const NEXT_PLAYLIST_TOAST_DELAY = 300;
+const NO_NEXT_PLAYLIST = 'Unable to get the next playlist';
 const CONTINUES = new Set([
   'album',
   'random',
@@ -237,6 +240,8 @@ export class Album extends LitElement {
   /** Stopped, not paused: no track is playing or paused until it plays again. */
   private isStopped = false;
   private readonly localFiles = new LocalFileUrls();
+  /** The playlist that ended, while the one that follows it is being made. */
+  private continuing: Playlist | undefined;
   /** A restored dropped file waits for the user to allow its folder. */
   private waitingForAccess: number | undefined;
   /** Whether ReplayGain is on, as last read: a track that follows needs it at once. */
@@ -1318,6 +1323,8 @@ export class Album extends LitElement {
     this._play(0, track);
   }
   async _next(atSegmentEnd = false) {
+    // the playlist that follows is on its way already
+    if (this.continuing && this.continuing === this.playlist) return;
     await this._ownMusic();
     const playlist = await getCurrentPlaylist();
     this.playlist = playlist;
@@ -1332,13 +1339,7 @@ export class Album extends LitElement {
       const continuesPlay =
         CONTINUES.has(playlist.type) && (await getSettingByName('continues'));
       if (continuesPlay) {
-        this.playback.value?.playlistLoading();
-        const nextPlaylist = await getNextPlaylist(playlist);
-        if (!nextPlaylist.index) nextPlaylist.index = 0;
-        this.playlist = nextPlaylist;
-        await setCurrentPlaylist(nextPlaylist);
-        this.playback.value?.playlistLoaded();
-        this._play();
+        await this._continueAfter(playlist);
         return;
       }
       this.navigation.value?.setNowPlayingTitle({ title: null, artist: null });
@@ -1366,6 +1367,61 @@ export class Album extends LitElement {
       return;
     }
     this._play(0, track ?? null);
+  }
+  /**
+   * Plays the playlist that follows this one. Making it can take a while, as
+   * it may ask Last.fm about many artists: a toast says so until it is there.
+   */
+  private async _continueAfter(playlist: Playlist) {
+    this.continuing = playlist;
+    this.isStopped = false;
+    this.playback.value?.playlistLoading();
+    // closed, or something else was chosen in the meantime
+    const isOver = () => this.isStopped || this.playlist !== playlist;
+    const make = async () => {
+      try {
+        const next = await getNextPlaylist(playlist);
+        if (isOver()) return;
+        if (!next.tracks.length) throw new Error('The next playlist is empty');
+        return next;
+      } catch (error) {
+        if (!isOver()) throw error;
+      }
+    };
+    const following = make();
+    let told = false;
+    // the next album is there at once: no toast for that
+    const toast = setTimeout(() => {
+      if (isOver()) return;
+      told = true;
+      const pending = following.then(next =>
+        next ? `Playing ${next.name}` : '',
+      );
+      this.dispatchEvent(
+        new ToastEvent('Getting the next playlist', {
+          pending,
+          failure: NO_NEXT_PLAYLIST,
+        }),
+      );
+    }, NEXT_PLAYLIST_TOAST_DELAY);
+    try {
+      const next = await following;
+      if (!next) return;
+      next.index ||= 0;
+      this.playlist = next;
+      await setCurrentPlaylist(next);
+      void this._play();
+    } catch (error) {
+      console.error('Unable to get the next playlist:', error);
+      // a toast that waits says it itself
+      if (!told) this.dispatchEvent(new ToastEvent(NO_NEXT_PLAYLIST));
+      // the last track ended: Play plays it again
+      if (this.output.paused) this._onpause();
+    } finally {
+      clearTimeout(toast);
+      if (this.continuing === playlist) this.continuing = undefined;
+      this.playback.value?.playlistLoaded();
+    }
   }
   /** The next track plays at once, from where the output loaded it. */
   private _switchTo(track: Track) {

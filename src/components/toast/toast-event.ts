@@ -7,7 +7,7 @@ export interface ToastAction {
 /**
  * Asks for a toast: a short message at the bottom of the window. With
  * `pending`, it shows a spinner until the promise settles, and then the
- * message the promise gives, or `failure` when it fails. With `actions`,
+ * message the promise gives (none: it goes), or `failure` when it fails. With `actions`,
  * it has a button for each, and stays until one is used or it is closed.
  */
 export class ToastEvent extends Event {

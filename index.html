@@ -44,7 +44,25 @@
       sizes="16x16"
       href="assets/icons/v2/favicon-16x16.png"
     />
-    <link rel="apple-touch-icon" href="assets/icons/v2/android-chrome-192x192.png" />
+    <link
+      rel="apple-touch-icon"
+      href="assets/icons/v2/android-chrome-192x192.png"
+    />
+    <script>
+      // the skin and theme of the last time, before anything shows: the app
+      // reads its settings later (src/utils/boot-look.ts)
+      try {
+        const look = JSON.parse(localStorage.getItem('look')) ?? {};
+        if (look.theme) document.documentElement.dataset.theme = look.theme;
+        if (look.skin) {
+          window.bootSkin = new CSSStyleSheet();
+          window.bootSkin.replaceSync(look.skin);
+          document.adoptedStyleSheets = [window.bootSkin];
+        }
+      } catch {
+        // it starts with its own look
+      }
+    </script>
     <link rel="stylesheet" href="./src/styles/base.css" />
     <link rel="stylesheet" href="./src/styles/view-transitions.css" />
 
@@ -55,17 +73,20 @@
   </head>
 
   <body>
-    <lit-musicdb>
-      <div class="loader">
-        Loading ...
-        <div class="progress-bar">
-          <div class="progress-circle"></div>
-          <div class="progress-circle"></div>
-          <div class="progress-circle"></div>
-          <div class="progress-circle"></div>
-          <div class="progress-circle"></div>
-        </div>
+    <lit-musicdb></lit-musicdb>
+    <!-- until the app can be used; it hides this (LitMusicdb.ts). Styled in
+         base.css, by custom properties that a skin can set -->
+    <div class="loader">
+      <img
+        class="loader-icon"
+        src="assets/icons/v2/android-chrome-192x192.png"
+        loading="lazy"
+        alt=""
+      />
+      <div class="loader-wait">
+        <loading-indicator label="Loading your music"></loading-indicator>
+        <p class="loader-title">Loading your music</p>
       </div>
-    </lit-musicdb>
+    </div>
   </body>
 </html>

@@ -9,10 +9,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A skin can shape the loading screen**: with the app's icon, as on Android and
+  Windows, or only a spinner, as on a Mac (`--loading-…`).
 - **Play on can be turned off**, for those who don't use it: _Play on other
   devices_, in Preferences › Playback, for each device on its own. Turned off,
   there is no Play on button and nothing to follow, and the app doesn't load the
   code for it. Music that plays on another device then comes back to this one.
+
+### Changed
+
+- **The app starts in your skin and theme** from the first moment. There is one
+  loading screen rather than two, and it stays empty for the first half second:
+  most of the time the app is there by then.
+
+### Fixed
+
+- **The end of a playlist** no longer looks as if nothing happens while the next
+  one is being made, which can take a while: a message says so, until the music
+  goes on. When it fails, you are told, and the player is paused rather than
+  silent. Choose something else or close the player in the meantime, and the
+  next playlist no longer takes its place.
 
 ## [5.7.1] - 2026-12-27
 

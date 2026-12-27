@@ -267,36 +267,4 @@ export default css`
       scale: var(--dialog-scale);
     }
   }
-  .loading-wrapper {
-    background: var(--background);
-    color: var(--text-color);
-    z-index: 101;
-    position: fixed;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    gap: 1.5rem;
-    /* an AdwStatusPage with a spinner for its icon */
-    loading-indicator {
-      width: 64px;
-    }
-    .loading-title {
-      margin: 0;
-      font-size: 1.75rem;
-      font-weight: var(--title-weight);
-    }
-    transition:
-      opacity var(--motion) var(--open-easing),
-      display var(--motion) allow-discrete;
-    &[hidden] {
-      display: none;
-      opacity: 0;
-      pointer-events: none;
-    }
-    @media (prefers-reduced-motion: reduce) {
-      transition: none;
-    }
-  }
 `;
