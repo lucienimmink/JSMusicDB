@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Update from a folder**, in Preferences › Plugins, says that it looks for
+  plugin zips, also when a folder has none.
+
 ## [5.6.0] - 2026-12-27
 
 The look of your own system. This version takes the place of the 5.6.0 to 5.18.0

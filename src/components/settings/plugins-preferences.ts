@@ -225,7 +225,7 @@ export class PluginsPreferences extends LitElement {
     try {
       const found = await newestPlugins(files);
       if (!found.length) {
-        this.toast('There are no plugins in this folder');
+        this.toast('There are no plugin zips in this folder');
         return;
       }
       const updates: PluginZip[] = [];
@@ -651,7 +651,7 @@ export class PluginsPreferences extends LitElement {
         <div class="row">
           ${rowText(
             'Update from a folder',
-            'Updates the plugins that have a newer version in the folder or its subfolders.',
+            'Updates the plugins that have a newer zip in the folder or its subfolders.',
           )}
           <span class="row-suffix">${this._folderButton()}</span>
         </div>
