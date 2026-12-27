@@ -21,7 +21,6 @@ export default css`
     &.disabled,
     &[disabled] {
       pointer-events: none;
-      opacity: 0.5;
     }
   }
   .btn-min-width {
@@ -63,6 +62,32 @@ export default css`
     }
     &:active {
       background-color: color-mix(in srgb, var(--error-bg), black 20%);
+    }
+  }
+  /* In the look a skin has for it. With aria-disabled it can still be reached,
+     so that it can say why it can't be used. */
+  .btn:is(.disabled, [disabled], [aria-disabled='true']) {
+    cursor: default;
+    opacity: var(--button-disabled-opacity);
+    &.btn-primary {
+      border-color: var(--button-disabled-border, transparent);
+      background-color: var(--button-disabled-bg, var(--primary));
+      color: var(--button-disabled-color, var(--letter-color));
+    }
+    &.btn-secondary {
+      border-color: var(--button-disabled-border, var(--button-border));
+      background-color: var(--button-disabled-bg, var(--button-bg));
+      color: var(--button-disabled-color, var(--text-color));
+    }
+    &.btn-destructive {
+      border-color: var(--button-disabled-border, transparent);
+      background-color: var(--button-disabled-bg, var(--error-bg));
+      color: var(--button-disabled-color, #fff);
+    }
+    @media (forced-colors: active) {
+      opacity: 1;
+      border-color: GrayText;
+      color: GrayText;
     }
   }
   .btn-transparent,

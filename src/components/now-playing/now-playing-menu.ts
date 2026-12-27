@@ -235,7 +235,7 @@ export class NowPlayingMenu extends PopoverMenu {
             ? html`<div role="separator"></div>
                 <div role="group" aria-labelledby="follow-heading">
                   <div id="follow-heading" class="section-label">
-                    Playing on other devices
+                    Be the remote for
                   </div>
                   ${playing.map(device =>
                     playOn?.renderTargetChoice(device, targetId =>

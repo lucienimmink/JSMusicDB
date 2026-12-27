@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   have columns (`--track-columns-…`), a colour over every other row
   (`--track-stripe-bg`), another line between them or none (`--track-line`),
   round corners, and another background for the playing one.
+- **A skin can say how buttons look that can't be used**: faded, or in colours of
+  their own (`--disabled-opacity`, `--button-disabled-…`).
 
 ### Changed
 
@@ -29,6 +31,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that it is on its way.
 - **What plugins add to the home page comes last**, below _Recently added_ and
   _New releases_.
+- **_Be the remote for_** is what the Play on menu now calls the devices you can
+  follow, instead of _Playing on other devices_.
+- **_Queue album_ shows that it can't be used** while you follow another device,
+  as you can't add to its playlist.
 
 ### Fixed
 

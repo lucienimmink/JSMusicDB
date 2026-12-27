@@ -31,7 +31,7 @@ export const targetChoiceStyles = css`
     opacity: 0.7;
   }
   [role='menuitemradio'][aria-disabled='true'] {
-    opacity: 0.5;
+    opacity: var(--disabled-opacity);
     cursor: default;
   }
 `;

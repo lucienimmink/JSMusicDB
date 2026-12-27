@@ -147,6 +147,10 @@
   --button-active-bg: color-mix(in srgb, currentColor 30%, transparent);
   /* a line around buttons, fields and lists of choices */
   --button-border: transparent;
+  /* what can't be used now fades, or has colours of its own: buttons can have
+     --button-disabled-bg, -color and -border, with their opacity at 1 */
+  --disabled-opacity: 0.5;
+  --button-disabled-opacity: var(--disabled-opacity);
 
   /* text fields */
   --field-bg: var(--button-bg);

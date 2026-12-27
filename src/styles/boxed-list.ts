@@ -51,7 +51,7 @@ export default css`
       /* a disabled control, not a disabled placeholder option */
       &:has(:is(input, select, textarea, button):disabled) {
         cursor: default;
-        opacity: 0.5;
+        opacity: var(--disabled-opacity);
         &:hover,
         &:active {
           background-color: transparent;

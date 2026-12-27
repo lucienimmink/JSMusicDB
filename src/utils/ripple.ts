@@ -20,7 +20,7 @@ const ripple = (event: PointerEvent) => {
       (target): target is HTMLElement =>
         target instanceof HTMLElement && target.matches(PRESSED),
     );
-  if (!element || element.matches(':disabled')) return;
+  if (!element || element.matches(':disabled, [aria-disabled="true"]')) return;
   const { left, top, width, height } = element.getBoundingClientRect();
   const x = event.clientX - left;
   const y = event.clientY - top;

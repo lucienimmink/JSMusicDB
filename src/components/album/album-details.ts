@@ -8,7 +8,8 @@ import container from '../../styles/container';
 import responsive from '../../styles/responsive';
 import smallMuted from '../../styles/small-muted';
 import motion from '../../styles/motion';
-import { libraryContext } from '../../services/contexts';
+import { CANT_QUEUE } from '../../utils/followed-music';
+import { followContext, libraryContext } from '../../services/contexts';
 import { ServiceConsumer } from '../../services/service-consumer';
 import { AlbumArtEvent } from './album-art-event';
 import './album-art-overlay';
@@ -91,6 +92,16 @@ export class AlbumDetails extends LitElement {
     },
   );
 
+  /** Following another device: its playlist can't be added to. */
+  private readonly follow = new ServiceConsumer(
+    this,
+    followContext,
+    (follow, signal) => {
+      follow.on('followed-change', () => this.requestUpdate(), { signal });
+      this.requestUpdate();
+    },
+  );
+
   protected readonly replayGainSetting = new SettingWatch(
     this,
     'replaygain',
@@ -137,6 +148,8 @@ export class AlbumDetails extends LitElement {
     this.dispatchEvent(new AlbumArtEvent(isDefault ? null : e.detail.art));
   }
   private _renderButtons() {
+    // a press on it still says why
+    const cantQueue = this.follow.value?.followed ? CANT_QUEUE : undefined;
     return html`<div class="actions">
       <button
         class="btn btn-primary"
@@ -145,7 +158,14 @@ export class AlbumDetails extends LitElement {
       >
         Play <span>album</span>
       </button>
-      <button class="btn btn-secondary" @click=${this._queueAlbum}>
+      <button
+        class="btn btn-secondary"
+        data-testid="queue-album"
+        aria-disabled=${cantQueue ? 'true' : nothing}
+        aria-description=${cantQueue ?? nothing}
+        title=${cantQueue ?? nothing}
+        @click=${this._queueAlbum}
+      >
         Queue <span>album</span>
       </button>
       ${
