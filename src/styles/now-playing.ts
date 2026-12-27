@@ -433,7 +433,7 @@ export default css`
   @container style(--seek: slider) {
     .progress,
     .progress:hover {
-      --track-height: var(--slider-track);
+      --track-height: var(--seek-track);
     }
     .track {
       background: var(--slider-track-color);
@@ -442,7 +442,7 @@ export default css`
       background: var(--slider-fill);
     }
     .seek-handle {
-      --half: calc(var(--slider-thumb-width) / 2 + 4px);
+      --half: calc(var(--seek-thumb-width) / 2 + 4px);
       display: block;
       position: absolute;
       inset: 0 calc(-1 * var(--half));
@@ -462,8 +462,8 @@ export default css`
           position: absolute;
           top: 50%;
           left: 0;
-          width: var(--slider-thumb-width);
-          height: var(--slider-thumb-height);
+          width: var(--seek-thumb-width);
+          height: var(--seek-thumb-height);
           translate: -50% -50%;
           border-radius: var(--slider-thumb-radius);
           background: var(--slider-thumb);

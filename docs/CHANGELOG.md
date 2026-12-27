@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Less transparency and more contrast** when your system asks for it, with
+  any skin. Without transparency nothing shows through the player, headings and
+  dialogs, and the player is a bar along the bottom. With more contrast, text is
+  black or white, dimmed text is clearer, and buttons, cards and dialogs have a
+  line around them. Not every browser passes the transparency setting on.
+- **A skin can shape the play button**, with the custom properties
+  `--play-button-…` and `--player-button-radius`, and give the seek bar on Now
+  playing a size of its own, with `--seek-track` and `--seek-thumb-…`.
+
 ### Changed
 
 - **Play here from other devices**, in Preferences › Playback, says that your

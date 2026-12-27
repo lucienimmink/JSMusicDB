@@ -352,8 +352,29 @@
   --slider-thumb-shadow: none;
   --slider-gap: 0px;
   --slider-inset: 0px;
+  /* the buttons of the player and of Now playing: their corners, and the play
+     button, which has the accent. Give it a line with an inset shadow. */
+  --player-button-radius: 50%;
+  --play-button-radius: var(--player-button-radius);
+  --play-button-bg: var(--primary);
+  --play-button-hover-bg: color-mix(
+    in srgb,
+    var(--primary) 90%,
+    var(--letter-color)
+  );
+  --play-button-active-bg: color-mix(
+    in srgb,
+    var(--primary) 80%,
+    var(--letter-color)
+  );
+  --play-button-color: var(--letter-color);
+  --play-button-shadow: none;
   /* where the track is on Now playing: a line, or a slider with its handle */
   --seek: line;
+  /* the size of that slider, for a system whose player has a finer one */
+  --seek-track: var(--slider-track);
+  --seek-thumb-width: var(--slider-thumb-width);
+  --seek-thumb-height: var(--slider-thumb-height);
 
   /* the spinner (loading-indicator.ts): an arc that grows and shrinks over a
      faint track. Or spokes, or a ring, which can fade out around it. */
@@ -522,6 +543,45 @@
     )
   );
 }
+
+/* What the system asks for goes over any skin, which cannot say !important.
+   No glass, so the player is a bar along the window's edge; more contrast
+   needs that too. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root {
+    --frosted-glass: 0 !important;
+    --heading-glass: 0 !important;
+    /* not none: the backdrop of a dialog adds to it */
+    --panel-info-filter: blur(0) !important;
+    --background-seethrough: var(--background) !important;
+    --background2-extreme-seethrough: var(--background2) !important;
+    --sidebar-bg-seethrough: var(--sidebar-bg) !important;
+  }
+}
+/* Black or white text, less dimming, and lines around what a shade or a faint
+   colour sets apart: as in libadwaita's high contrast. */
+@media (prefers-contrast: more) {
+  :root {
+    --text-color: light-dark(#000000, #ffffff) !important;
+    --dim-opacity: 0.9 !important;
+    --selected-dim-opacity: 1 !important;
+    --selected-focus-dim-opacity: 1 !important;
+    --border-colour: light-dark(
+      rgb(0 0 0 / 50%),
+      rgb(255 255 255 / 50%)
+    ) !important;
+    --button-border: var(--border-colour) !important;
+    --switch-border: var(--border-colour) !important;
+    --check-border: var(--text-color) !important;
+    --headerbar-shade: var(--border-colour) !important;
+    --sidebar-shade: var(--border-colour) !important;
+    --card-shadow: 0 0 0 1px var(--border-colour) !important;
+    --dialog-shadow:
+      0 0 0 1px var(--border-colour), 0 2px 14px 5px rgb(0 0 0 / 30%) !important;
+    --popover-shadow: var(--dialog-shadow) !important;
+  }
+}
+
 html,
 body {
   margin: 0;

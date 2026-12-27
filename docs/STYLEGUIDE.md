@@ -620,6 +620,10 @@ What moves, and how:
 - **High contrast:** check Windows high contrast mode (`forced-colors:
 active`). Use system colours there (`SelectedItem`, `LinkText`) for what
   must stand out, and prefer borders to shadows for lines that must stay.
+- **More contrast and less transparency:** with `prefers-contrast: more` and
+  `prefers-reduced-transparency: reduce`, `base.css` changes custom properties
+  over those of any skin. Take lines from `--border-colour` and glass from
+  `--frosted-glass`, and a component follows without rules of its own.
 - **Contrast:** text meets WCAG AA in both themes. Don't put dimmed text on
   the accent colour.
 - **Labels:** icon buttons and art that you can click have an accessible name

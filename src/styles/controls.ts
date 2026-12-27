@@ -23,7 +23,7 @@ export default css`
       width: 44px;
       aspect-ratio: 1/1;
       padding: 0;
-      border-radius: 50%;
+      border-radius: var(--player-button-radius);
       color: var(--text-color);
       background-color: transparent;
       border: 0;
@@ -57,21 +57,15 @@ export default css`
         color: var(--primary);
       }
       &.play {
-        background-color: var(--primary);
-        color: var(--letter-color);
+        border-radius: var(--play-button-radius);
+        background-color: var(--play-button-bg);
+        color: var(--play-button-color);
+        box-shadow: var(--play-button-shadow);
         &:hover {
-          background-color: color-mix(
-            in srgb,
-            var(--primary) 90%,
-            var(--letter-color)
-          );
+          background-color: var(--play-button-hover-bg);
         }
         &:active {
-          background-color: color-mix(
-            in srgb,
-            var(--primary) 80%,
-            var(--letter-color)
-          );
+          background-color: var(--play-button-active-bg);
         }
       }
     }
