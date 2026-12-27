@@ -1,7 +1,6 @@
 import { html } from 'lit';
 import type { Track } from '../musicdb';
 import type { Playlist } from '../../utils/player';
-import { hasMoreDiscs } from './disc-view';
 
 /** Whether these tracks are all of one album, and more than one. */
 const isOneAlbum = ([first, ...others]: Track[]) =>
@@ -25,19 +24,19 @@ export const numbersTracks = (
 
 /**
  * The tracks of an album per disc, to show under a heading for each. Undefined
- * when they need none: it is no album, has one disc, or its discs are mixed.
+ * when they need none: it is no album, is of one disc, or its discs are mixed.
  */
 export const discsOf = (
   playlist: Pick<Playlist, 'type' | 'album' | 'tracks'>,
 ): [disc: number, tracks: Track[]][] | undefined => {
   const { tracks } = playlist;
-  if (!numbersTracks(playlist) || !hasMoreDiscs(tracks[0])) return undefined;
+  if (!numbersTracks(playlist)) return undefined;
   const inOrder = tracks.every(
     ({ disc }, at) => !at || (tracks[at - 1].disc || 1) <= (disc || 1),
   );
-  return inOrder
-    ? [...Map.groupBy(tracks, ({ disc }) => disc || 1)]
-    : undefined;
+  if (!inOrder) return undefined;
+  const discs = [...Map.groupBy(tracks, ({ disc }) => disc || 1)];
+  return discs.length > 1 ? discs : undefined;
 };
 
 export const renderTrackInList = (

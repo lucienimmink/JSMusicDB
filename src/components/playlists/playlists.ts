@@ -2,6 +2,7 @@ import '@lit-labs/virtualizer';
 import { SettingWatch } from '../../services/setting-watch';
 import { LitElement, PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import albumPlaylist from '../../styles/album-playlist';
 import boxedList from '../../styles/boxed-list';
 import splitView from '../../styles/split-view';
 import buttons from '../../styles/buttons';
@@ -14,6 +15,7 @@ import smallMuted from '../../styles/small-muted';
 import trackList from '../../styles/track-list';
 import undershoot from '../../styles/undershoot';
 import {
+  libraryContext,
   navigationContext,
   playerContext,
   pluginContext,
@@ -44,8 +46,9 @@ import './../track/track.js';
 import forms from '../../styles/forms';
 import '../plugins/plugin-playlist-source';
 import type { PlaylistSourceItem } from '../plugins/plugin-playlist-source';
+import { albumOf } from './album-playlist';
 import { renderPlaylists } from './playlists-view';
-import type { Artist, Track } from '../musicdb';
+import type { Album, Artist, Track } from '../musicdb';
 import type { Playlist } from '../../utils/player';
 
 @customElement('playlists-nav')
@@ -66,6 +69,11 @@ export class LetterNav extends LitElement {
   showStartArtistSelection = false;
   @state()
   playlist: Playlist | null = null;
+  /** The library's album, when the playlist is one. */
+  @state()
+  album: Album | undefined;
+  @state()
+  private replayGain = false;
   @state()
   artists: Artist[] = [];
   @state()
@@ -88,6 +96,8 @@ export class LetterNav extends LitElement {
   private choosing?: Promise<void>;
   /** Cancels the playlist being made, while there is one. */
   private generation?: AbortController;
+  /** The look-up of the playlist's album, while it is made. */
+  private finding?: Promise<void>;
   private syncedPlaylist: unknown = null;
   private syncedTrackState = '';
   private readonly playback = new ServiceConsumer(
@@ -144,6 +154,20 @@ export class LetterNav extends LitElement {
     token => (this.hasListenBrainzToken = !!token),
   );
 
+  protected readonly replayGainSetting = new SettingWatch(
+    this,
+    'replaygain',
+    replayGain => (this.replayGain = !!replayGain),
+  );
+  /** A reloaded collection has new albums: the header shows the new one. */
+  protected readonly library = new ServiceConsumer(
+    this,
+    libraryContext,
+    (library, signal) => {
+      library.on('refresh', () => void this._findAlbum(), { signal });
+    },
+  );
+
   static styles = [
     headers,
     container,
@@ -155,16 +179,27 @@ export class LetterNav extends LitElement {
     trackList,
     statusPage,
     playlists,
+    albumPlaylist,
     undershoot,
     splitView,
   ];
   protected willUpdate(_changedProperties: PropertyValues<this>) {
     if (_changedProperties.has('playlist')) {
       this._markCurrentTrack(this.playback.value?.currentTrack);
+      // the same album again keeps its header, and the art in it
+      const [first] = this.playlist?.tracks ?? [];
+      if (!this.album || first?.album?.key !== this.album.key)
+        this.album = undefined;
+      this.finding = this._findAlbum();
     }
     if (_changedProperties.has('playlistId')) {
       this.choosing = this._choose(this.playlistId);
     }
+  }
+  private async _findAlbum() {
+    const { playlist } = this;
+    const album = await albumOf(playlist);
+    if (playlist === this.playlist) this.album = album;
   }
   /** Reads all the page needs first, and then shows it in one go. */
   private async _choose(id: string) {
@@ -192,6 +227,8 @@ export class LetterNav extends LitElement {
   async shown() {
     await this.updateComplete;
     await this.choosing;
+    await this.updateComplete;
+    await this.finding;
     await this.updateComplete;
   }
   private _setLastFMUserName(username: string | undefined) {
@@ -422,6 +459,8 @@ export class LetterNav extends LitElement {
       currentPlaylistId: this.currentPlaylistId,
       playing: this.playing,
       playlist: this.playlist,
+      album: this.album,
+      onReplayGain: this.replayGain ? () => this.requestUpdate() : undefined,
       showStartArtistSelection: this.showStartArtistSelection,
       sources: this.sources,
       source: this.sources.find(({ key }) => key === this.source),

@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+// what the header of an album has in it draws itself elsewhere
+vi.mock('../album-art/album-art', () => ({}));
+vi.mock('../album/album-art-overlay', () => ({}));
 vi.mock('@lit-labs/virtualizer', () => ({}));
 vi.mock('idb-keyval', () => ({
   get: vi.fn(async () => undefined),

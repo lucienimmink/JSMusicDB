@@ -136,14 +136,17 @@ export default (controller: LitMusicdb) => {
       'playlists',
       '/playlists',
       () => import('./components/playlists/playlists'),
-      () => html`<playlists-nav></playlists-nav>`,
+      () => html`<playlists-nav exportparts="album-art"></playlists-nav>`,
     ),
     view(
       'playlist',
       '/playlists/:playlist',
       () => import('./components/playlists/playlists'),
       ({ playlist }) =>
-        html`<playlists-nav .playlistId=${playlist ?? ''}></playlists-nav>`,
+        html`<playlists-nav
+          exportparts="album-art"
+          .playlistId=${playlist ?? ''}
+        ></playlists-nav>`,
     ),
     view(
       'search',

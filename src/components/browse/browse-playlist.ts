@@ -1,14 +1,9 @@
-import { LitElement, css, html, nothing } from 'lit';
+import { LitElement, css, html } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
+import albumPlaylist from '../../styles/album-playlist';
 import smallMuted from '../../styles/small-muted';
 import trackList from '../../styles/track-list';
-import { formatDuration } from '../../utils/time';
-import {
-  albumArtistName,
-  countOf,
-  totalDuration,
-} from '../../utils/album-info';
-import { onActivateKey } from '../../utils/keys';
+import { countOf } from '../../utils/album-info';
 import {
   libraryContext,
   playerContext,
@@ -22,17 +17,15 @@ import {
   type Playlist,
 } from '../../utils/player';
 import { getSettingByName } from '../../utils/settings';
-import musicdb from '../musicdb';
-import '../album-art/album-art';
-import '../album/album-art-overlay';
-import type { AlbumArtOverlay } from '../album/album-art-overlay';
-import '../replaygain/replaygain-action';
+import {
+  albumOf,
+  renderAlbumHeader,
+  renderAlbumTracks,
+} from '../playlists/album-playlist';
 import '../track/track';
 import { numbersTracks, renderTrackInList } from '../track/track-in-list-view';
 import { followScroll } from '../../utils/follow-scroll';
-import { formatFileType } from '../../utils/file-type';
 import type { Album, Track } from '../musicdb';
-import { focusRing } from '../../styles/focus-ring';
 
 const signature = (playlist: Playlist | null) =>
   playlist
@@ -55,14 +48,6 @@ export class PlayingAlbumEvent extends Event {
     super(PlayingAlbumEvent.eventName);
   }
 }
-
-/** The library's album of an album playlist: the stored one is a copy. */
-const albumOf = async (playlist: Playlist | null) => {
-  if (playlist?.type !== 'album') return undefined;
-  const id = playlist.tracks[0]?.id;
-  const album = id ? (await musicdb).tracks[id]?.album : undefined;
-  return album ?? undefined;
-};
 
 /**
  * The current playlist, below the column browser. It follows the player, not
@@ -90,6 +75,7 @@ export class BrowsePlaylist extends LitElement {
   static styles = [
     smallMuted,
     trackList,
+    albumPlaylist,
     css`
       /* A preferences-style page: it scrolls as a whole, with the
          playlist's title above its tracks in a boxed list. */
@@ -112,61 +98,6 @@ export class BrowsePlaylist extends LitElement {
            the last track clear of it */
         padding: 1.5rem 1.5rem
           calc(3rem + var(--player-height, 0px) * var(--frosted-glass));
-      }
-      header {
-        display: flex;
-        align-items: center;
-        gap: 1.5rem;
-        min-width: 0;
-        h2 {
-          margin: 0;
-          font-size: 1.5rem;
-          font-weight: var(--title-weight);
-        }
-        p {
-          margin: 0;
-        }
-        h2,
-        p {
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-        }
-      }
-      .details {
-        display: grid;
-        gap: 0.25rem;
-        min-width: 0;
-      }
-      replaygain-action::part(button) {
-        justify-self: start;
-        margin-top: 0.5rem;
-      }
-      album-art {
-        flex: none;
-        width: 128px;
-        height: 128px;
-        border-radius: var(--radius-medium);
-        overflow: hidden;
-        box-shadow: var(--card-shadow);
-        cursor: pointer;
-        &:focus-visible {
-          ${focusRing}
-        }
-        /* the large art in the overlay takes over its transition name */
-        &:has(~ album-art-overlay[open]) {
-          view-transition-name: none !important;
-        }
-      }
-      .disc {
-        display: grid;
-        gap: 0.5rem;
-      }
-      .disc-title {
-        margin: 0;
-        padding-inline: 0.125rem;
-        font-size: 1rem;
-        font-weight: var(--strong-weight);
       }
       .empty {
         display: grid;
@@ -268,7 +199,7 @@ export class BrowsePlaylist extends LitElement {
       this.shown = next;
       this.album = album;
       this.playlist = playlist;
-      if (changed && album) {
+      if (changed && album && playlist?.type === 'album') {
         this.dispatchEvent(new PlayingAlbumEvent(album, opening));
       }
     } catch (error) {
@@ -305,99 +236,19 @@ export class BrowsePlaylist extends LitElement {
     this.playback.value?.startCurrentPlaylist();
   }
 
-  private _openOverlay() {
-    this.renderRoot.querySelector<AlbumArtOverlay>('album-art-overlay')?.open();
-  }
-
-  private _overlayKey = onActivateKey(() => this._openOverlay());
-
-  private _renderAlbum(album: Album) {
-    const artist = albumArtistName(album);
-    return html`<header>
-      <album-art
-        artist=${artist}
-        album=${album.name}
-        mbid=${album.mbid}
-        album-key=${album.key}
-        dimension="256"
-        static
-        part="album-art"
-        role="button"
-        tabindex="0"
-        aria-label="Show the album art"
-        @click=${this._openOverlay}
-        @keydown=${this._overlayKey}
-      ></album-art>
-      <album-art-overlay
-        exportparts="album-art"
-        artist=${artist}
-        album=${album.name}
-        mbid=${album.mbid}
-        album-key=${album.key}
-      ></album-art-overlay>
-      <div class="details">
-        <h2>${album.name}</h2>
-        <p>${artist}</p>
-        <p class="small muted">
-          ${album.year ? html`${album.year} • ` : nothing}${countOf(
-            album.tracks.length,
-            'track',
-          )}
-          • ${formatDuration(totalDuration(album.tracks))}
-        </p>
-        <p class="small muted technical">
-          ${formatFileType(album.type)}${
-            this.replayGain && album.albumGain
-              ? html` • Album gain: ${album.albumGain} dB`
-              : nothing
-          }
-        </p>
-        ${
-          this.replayGain
-            ? html`<replaygain-action
-                .album=${album}
-                @replaygain=${() => this.requestUpdate()}
-              ></replaygain-action>`
-            : nothing
-        }
-      </div>
-    </header>`;
-  }
-
   private _renderHeader(playlist: Playlist) {
-    if (this.album) return this._renderAlbum(this.album);
-    return html`<header>
+    if (this.album) {
+      return renderAlbumHeader(
+        this.album,
+        this.replayGain ? () => this.requestUpdate() : undefined,
+      );
+    }
+    return html`<header class="playlist-header">
       <div class="details">
         <h2>${playlist.name}</h2>
         <p class="small muted">${countOf(playlist.tracks.length, 'track')}</p>
       </div>
     </header>`;
-  }
-
-  /** An album's tracks, per disc when it has more than one. */
-  private _renderDiscs(playlist: Playlist) {
-    const discs = Map.groupBy(playlist.tracks, ({ disc }) => disc || 1);
-    // the disc headings say which disc: the rows only number the track
-    const row = (track: Track, index: number) =>
-      renderTrackInList(
-        track,
-        playlist.type,
-        t => void this._play(t),
-        undefined,
-        false,
-        undefined,
-        index,
-      );
-    if (discs.size < 2) {
-      return html`<div class="track-list">${playlist.tracks.map(row)}</div>`;
-    }
-    return [...discs].map(
-      ([disc, tracks]) =>
-        html`<section class="disc">
-          <h3 class="disc-title">Disc ${disc}</h3>
-          <div class="track-list">${tracks.map(row)}</div>
-        </section>`,
-    );
   }
 
   render() {
@@ -407,9 +258,10 @@ export class BrowsePlaylist extends LitElement {
         Choose a track above to start playing.
       </p>`;
     }
-    if (playlist.type === 'album') {
+    if (this.album) {
       return html`<div class="page">
-        ${this._renderHeader(playlist)} ${this._renderDiscs(playlist)}
+        ${this._renderHeader(playlist)}
+        ${renderAlbumTracks(playlist, t => void this._play(t))}
       </div>`;
     }
     return html`<div class="page">

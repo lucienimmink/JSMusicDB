@@ -5,7 +5,8 @@ import { playlistsIcon } from '../icons/playlists';
 import { redoIcon } from '../icons/redo';
 import { numbersTracks, renderTrackInList } from '../track/track-in-list-view';
 import '../drop/upload-action';
-import type { Artist, Track } from '../musicdb';
+import type { Album, Artist, Track } from '../musicdb';
+import { renderAlbumHeader, renderAlbumTracks } from './album-playlist';
 import type { Playlist } from '../../utils/player';
 import type { PlaylistSourceItem } from '../plugins/plugin-playlist-source';
 import { artistName } from '../../utils/album-info';
@@ -28,6 +29,10 @@ interface PlaylistsViewModel {
   /* the queue is audible: its sidebar row shows a speaker */
   playing: boolean;
   playlist: Playlist | null;
+  /** The library's album, when the playlist is one. */
+  album: Album | undefined;
+  /** With ReplayGain on: the gain of the album changed. */
+  onReplayGain: (() => void) | undefined;
   showStartArtistSelection: boolean;
   /** The playlist sources of plugins, after the app's own playlists. */
   sources: PlaylistSourceItem[];
@@ -346,7 +351,14 @@ export const renderPlaylists = (view: PlaylistsViewModel): TemplateResult => {
       ${renderPlaylistSelector(view, options)}
       <section class="page">
         ${renderSource(view)}
-        ${view.playlist ? renderPlaylist(view, view.playlist, option) : nothing}
+        ${
+          !view.playlist
+            ? nothing
+            : view.album
+              ? html`${renderAlbumHeader(view.album, view.onReplayGain)}
+                ${renderAlbumTracks(view.playlist, view.onSetPlaylist)}`
+              : renderPlaylist(view, view.playlist, option)
+        }
         ${view.showStartArtistSelection ? renderArtistSelector(view) : nothing}
         ${renderStatus(view)}
       </section>
