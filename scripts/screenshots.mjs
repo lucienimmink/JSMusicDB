@@ -545,11 +545,14 @@ const closeOverlays = () =>
     )) {
       host.shadowRoot?.querySelector('dialog[open]')?.close();
     }
-    for (const menu of app.shadowRoot
-      .querySelector('main-header')
-      ?.shadowRoot?.querySelectorAll('main-menu, albums-menu') ?? []) {
-      menu.shadowRoot?.querySelector(':popover-open')?.hidePopover();
-    }
+    // a menu left open would close at the click that is to open it
+    const closeMenus = root => {
+      for (const element of root.querySelectorAll('*')) {
+        if (element.matches(':popover-open')) element.hidePopover();
+        if (element.shadowRoot) closeMenus(element.shadowRoot);
+      }
+    };
+    closeMenus(app.shadowRoot);
     app.navigation.requestSearch('close');
   });
 
