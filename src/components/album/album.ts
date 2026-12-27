@@ -145,7 +145,7 @@ export class TracksInAlbum extends LitElement {
       album: undefined,
     });
   }
-  private _renderTrack(track: Track) {
+  private _renderTrack(track: Track, index: number) {
     return html`<track-in-list
       @click=${(e: Event) => {
         this._setPlaylist(e, track);
@@ -155,6 +155,7 @@ export class TracksInAlbum extends LitElement {
       type="album"
       context="album"
       data-id="${track.id}"
+      ?striped=${index % 2 === 1}
     ></track-in-list>`;
   }
   private _renderDisc(disc: Track[]) {
@@ -166,7 +167,7 @@ export class TracksInAlbum extends LitElement {
             : nothing
         }
         <div class="track-list">
-          ${disc.map(track => this._renderTrack(track))}
+          ${disc.map((track, index) => this._renderTrack(track, index))}
         </div>
       </div>
     `;

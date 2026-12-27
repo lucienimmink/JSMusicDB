@@ -488,6 +488,17 @@
   --track-gap: 0.75rem;
   --track-padding-block: 0.375rem;
   --track-padding-inline: 0.875rem 0.375rem;
+  /* the same with columns: a row of one line, which can be lower */
+  --track-columns-height: var(--track-height);
+  --track-columns-padding-block: var(--track-padding-block);
+  --track-columns-details-size: var(--track-details-size);
+  /* long texts there: on more lines (normal), or cut off (nowrap) */
+  --track-columns-wrap: normal;
+  /* the line below a row, a colour over every other one, and the playing one */
+  --track-line: var(--border-colour);
+  --track-stripe-bg: transparent;
+  --track-active-bg: var(--primary-subtle);
+  --track-radius: 0;
   /* the tabs in Preferences, with a line under or over the chosen one */
   --dialog-tab-radius: var(--radius-button);
   --dialog-tab-selected-bg: var(--tab-selected-bg);
@@ -614,6 +625,7 @@
       rgb(255 255 255 / 50%)
     ) !important;
     --button-border: var(--border-colour) !important;
+    --track-line: var(--border-colour) !important;
     --switch-border: var(--border-colour) !important;
     --check-border: var(--text-color) !important;
     --headerbar-shade: var(--border-colour) !important;

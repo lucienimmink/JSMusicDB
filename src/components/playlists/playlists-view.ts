@@ -244,7 +244,7 @@ const renderPlaylist = (
     <lit-virtualizer
       .scrollTarget=${window}
       .items=${playlist.tracks}
-      .renderItem=${(track: Track) =>
+      .renderItem=${(track: Track, index: number) =>
         renderTrackInList(
           track,
           playlist.type ?? '',
@@ -252,6 +252,7 @@ const renderPlaylist = (
           playlist.type === 'top' ? playlist.playcounts?.[track.id] : undefined,
           true,
           numbersTracks(playlist),
+          index,
         )}
     >
     </lit-virtualizer>

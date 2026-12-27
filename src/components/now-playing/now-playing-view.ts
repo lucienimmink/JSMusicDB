@@ -390,7 +390,7 @@ const renderPlaylist = ({
     </div>
     <div class="playlist">
       <div class="track-list">
-        ${playlist?.tracks.map(track =>
+        ${playlist?.tracks.map((track, index) =>
           renderTrackInList(
             track,
             playlist.type,
@@ -398,6 +398,7 @@ const renderPlaylist = ({
             undefined,
             false,
             numbersTracks(playlist),
+            index,
           ),
         )}
       </div>

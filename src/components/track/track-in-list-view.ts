@@ -17,6 +17,7 @@ export const renderTrackInList = (
   playcount?: number,
   showDisc = true,
   numbered = type === 'album',
+  index = 0,
 ) =>
   html`<track-in-list
     .track=${track}
@@ -25,5 +26,6 @@ export const renderTrackInList = (
     .showDisc=${showDisc}
     .numbered=${numbered}
     ?showAlbum=${true}
+    ?striped=${index % 2 === 1}
     @click=${() => onClick(track)}
   ></track-in-list>`;

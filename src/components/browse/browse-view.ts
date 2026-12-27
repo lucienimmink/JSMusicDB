@@ -801,6 +801,7 @@ export class BrowseView extends LitElement {
         type="album"
         context="album"
         in-listbox
+        ?striped=${index % 2 === 1}
         class="${item.isPlaying || item.isPaused ? 'active' : ''}"
       ></track-in-list>
     </li>`;

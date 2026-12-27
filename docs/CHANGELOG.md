@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **A skin can give rows of tracks the look of a table**: lower ones where they
+  have columns (`--track-columns-…`), a colour over every other row
+  (`--track-stripe-bg`), another line between them or none (`--track-line`),
+  round corners, and another background for the playing one.
+
+### Fixed
+
+- **The buttons of a message**, such as the × that closes it, work while a dialog
+  is open. The click went to the dialog before.
+
 ## [5.8.1] - 2026-12-27
 
 ### Added

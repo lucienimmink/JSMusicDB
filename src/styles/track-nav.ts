@@ -27,11 +27,16 @@ export default css`
     /* the menu button sits close to the end, as a row's suffix button */
     padding-block: var(--track-padding-block);
     padding-inline: var(--track-padding-inline);
-    border-bottom: 1px solid var(--border-colour);
+    border-bottom: 1px solid var(--track-line);
+    border-radius: var(--track-radius);
     transition: var(--colour-transition);
     /* phones: a little smaller, as the room around it is (base.css) */
     @media (max-width: 575.98px) {
       font-size: 0.9375rem;
+    }
+    /* every other row, over its card; its list says which */
+    :host([striped]) &:not(.active) {
+      background-color: var(--track-stripe-bg);
     }
     /* in a listbox its option shows hover and press */
     &:not(.in-listbox) {
@@ -44,13 +49,13 @@ export default css`
     }
     &.active {
       /* a list can drop the playing row's hairline */
-      border-bottom-color: var(--track-active-border, var(--border-colour));
-      background-color: var(--primary-subtle);
+      border-bottom-color: var(--track-active-border, var(--track-line));
+      background-color: var(--track-active-bg);
       color: var(--primary);
       &:not(.in-listbox):hover {
         background-color: color-mix(
           in srgb,
-          var(--primary-subtle),
+          var(--track-active-bg),
           currentColor 6%
         );
       }
@@ -182,6 +187,8 @@ export default css`
     .track {
       flex-wrap: wrap;
       align-content: center;
+      min-height: var(--track-columns-height);
+      padding-block: var(--track-columns-padding-block);
     }
     .text,
     .subtitle,
@@ -196,8 +203,14 @@ export default css`
     .artist,
     .album {
       min-width: 0;
+      overflow-x: clip;
+      text-overflow: ellipsis;
+      white-space: var(--track-columns-wrap);
     }
     .title {
+      /* the playing state stays whole, and the title itself is cut off */
+      display: flex;
+      align-items: center;
       flex: var(--track-title-flex);
       order: var(--track-title-order);
     }
@@ -214,7 +227,11 @@ export default css`
       flex: 0 0 auto;
       order: var(--track-type-order);
       width: var(--track-type-width);
-      font-size: var(--track-details-size);
+    }
+    .artist,
+    .album,
+    .type {
+      font-size: var(--track-columns-details-size);
     }
     .artist,
     .album,
@@ -228,9 +245,21 @@ export default css`
       flex: 0 0 100%;
       order: 100;
     }
-    /* as wide in every row, whatever the duration */
+    .title .state {
+      flex: 0 0 auto;
+    }
+    .title .label {
+      min-width: 0;
+      overflow-x: clip;
+      text-overflow: ellipsis;
+      white-space: inherit;
+    }
+    /* as wide in every row, whatever the duration, and the playing row, with
+       two times, as high as the others */
     .time {
       min-width: 4.25rem;
+      gap: 0;
+      line-height: 1.1;
     }
   }
 

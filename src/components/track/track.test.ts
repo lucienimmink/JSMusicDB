@@ -1,10 +1,13 @@
 // @vitest-environment happy-dom
 import { ContextProvider } from '@lit/context';
+import { render } from 'lit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { playerContext } from '../../services/contexts';
 import { PLAY_PLAYER, PlayerService } from '../../services/player-service';
 import { uploadService } from '../../services/upload-service';
+import type { Track } from '../musicdb';
 import './track';
+import { renderTrackInList } from './track-in-list-view';
 
 const actions = vi.hoisted(() => ({
   lovedState: vi.fn(async (): Promise<boolean | undefined> => undefined),
@@ -356,5 +359,25 @@ describe('track-in-list parts, for a skin to lay out', () => {
     });
     expect(root.querySelector('.num .state')).not.toBeNull();
     expect(root.querySelector('.title .state.no-number')).not.toBeNull();
+  });
+});
+
+describe('renderTrackInList', () => {
+  it('marks every other row, for a skin to shade', () => {
+    const root = document.createElement('div');
+    const row = (index: number) =>
+      renderTrackInList(
+        { id: `t${index}` } as Track,
+        'random',
+        () => {},
+        undefined,
+        true,
+        false,
+        index,
+      );
+    render([0, 1, 2, 3].map(row), root);
+    expect(
+      [...root.children].map(child => child.hasAttribute('striped')),
+    ).toEqual([false, true, false, true]);
   });
 });

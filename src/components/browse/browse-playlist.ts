@@ -378,13 +378,15 @@ export class BrowsePlaylist extends LitElement {
   private _renderDiscs(playlist: Playlist) {
     const discs = Map.groupBy(playlist.tracks, ({ disc }) => disc || 1);
     // the disc headings say which disc: the rows only number the track
-    const row = (track: Track) =>
+    const row = (track: Track, index: number) =>
       renderTrackInList(
         track,
         playlist.type,
         t => void this._play(t),
         undefined,
         false,
+        undefined,
+        index,
       );
     if (discs.size < 2) {
       return html`<div class="track-list">${playlist.tracks.map(row)}</div>`;
@@ -413,7 +415,7 @@ export class BrowsePlaylist extends LitElement {
     return html`<div class="page">
       ${this._renderHeader(playlist)}
       <div class="track-list">
-        ${playlist.tracks.map(track =>
+        ${playlist.tracks.map((track, index) =>
           renderTrackInList(
             track,
             playlist.type,
@@ -421,6 +423,7 @@ export class BrowsePlaylist extends LitElement {
             undefined,
             true,
             numbersTracks(playlist),
+            index,
           ),
         )}
       </div>
