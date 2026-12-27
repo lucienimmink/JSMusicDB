@@ -100,6 +100,23 @@ describe('FollowService', () => {
     expect(service.playing).toEqual([]);
   });
 
+  it('offers one that plays, not one that is paused or put away', () => {
+    const { service, says } = setup();
+    says({ ...playing, transport: 'paused' });
+    expect(service.offer).toBeUndefined();
+    says(playing);
+    expect(service.offer?.target.name).toBe('Desktop');
+    service.dismiss(desktop.id);
+    says({ ...playing, trackId: 't2' });
+    expect(service.offer).toBeUndefined();
+    // still in Play on
+    expect(service.playing).toHaveLength(1);
+    // it stopped: what it plays next is offered again
+    says({ transport: 'idle' });
+    says(playing);
+    expect(service.offer).toBeDefined();
+  });
+
   it('still knows what a device plays after its registration is updated', () => {
     const { service, says, targets } = setup();
     says(playing);

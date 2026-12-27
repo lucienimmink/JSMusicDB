@@ -177,6 +177,9 @@ export class LitMusicdb extends LitElement {
   /** The player shows what another device plays, in place of this one's own. */
   @state()
   private following = false;
+  /** Another device plays something: offered while nothing plays here. */
+  @state()
+  private hasOffer = this.follow.offer !== undefined;
   /** There was music of its own before it followed: that comes back after. */
   private hadMusic = false;
   /** With the column browser on, it is a view of its own on wide screens. */
@@ -354,6 +357,11 @@ export class LitMusicdb extends LitElement {
       { signal },
     );
     this.follow.on(
+      'playing-change',
+      () => (this.hasOffer = this.follow.offer !== undefined),
+      { signal },
+    );
+    this.follow.on(
       'ended',
       ({ name }) =>
         this.dispatchEvent(new ToastEvent(`${name} stopped playing`)),
@@ -509,9 +517,12 @@ export class LitMusicdb extends LitElement {
     }
   }
   private async _resumePlaylist() {
-    if (await getSettingByName('playliststate')) {
+    if (!(await getSettingByName('playliststate'))) return;
+    const { getCurrentPlaylist } = await import('./utils/player');
+    const playlist = await getCurrentPlaylist();
+    // nothing to resume: no empty player. It does say so when dropped files are gone
+    if (playlist?.tracks.length || playlist?.dropped?.unresumable)
       this.player.resumeCurrentPlaylist();
-    }
   }
   private async _initLastFM() {
     const sk = await getSK();
@@ -597,6 +608,8 @@ export class LitMusicdb extends LitElement {
     if (step) void SETUP_STEPS[step].load();
     if (this.showPlayer && !this.following)
       void import('./components/player/player');
+    if (this.hasOffer && !this.showPlayer)
+      void import('./components/player/follow-bar');
     if (this.following) void import('./components/player/follow-player');
   }
   /**
@@ -885,6 +898,11 @@ export class LitMusicdb extends LitElement {
                           route="${this.route}"
                         ></lit-player>
                       `
+                    : nothing
+                }
+                ${
+                  this.hasOffer && !this.showPlayer
+                    ? html`<follow-bar part="player"></follow-bar>`
                     : nothing
                 }
                 <view-switcher

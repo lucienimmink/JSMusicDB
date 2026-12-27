@@ -88,6 +88,8 @@ export class FollowService extends TypedEventTarget<FollowEvents> {
   private reading = false;
   private leaving:
     { timer: ReturnType<typeof setTimeout>; why: 'idle' | 'away' } | undefined;
+  /** Offers put away, each until its device stops playing. */
+  private readonly dismissed = new Set<string>();
   private readonly names = new Map<string, TrackNames | undefined>();
 
   constructor(options: FollowOptions = {}) {
@@ -127,6 +129,21 @@ export class FollowService extends TypedEventTarget<FollowEvents> {
           ...(trackId ? this.names.get(trackId) : { title, artist }),
         };
       });
+  }
+
+  /** The device to offer when nothing plays here: one that isn't paused. */
+  get offer(): PlayingDevice | undefined {
+    return this.playing.find(
+      ({ target }) =>
+        PLAYS.has(target.nowPlaying!.transport) &&
+        !this.dismissed.has(target.id),
+    );
+  }
+
+  /** Doesn't offer this device any more, until it plays again after it stopped. */
+  dismiss(targetId: string) {
+    this.dismissed.add(targetId);
+    this.emit('playing-change', {});
   }
 
   get followed() {
@@ -198,6 +215,12 @@ export class FollowService extends TypedEventTarget<FollowEvents> {
 
   private targetsChanged() {
     void this.findNames();
+    for (const id of this.dismissed) {
+      const target = this.options.targets.targets.find(
+        target => target.id === id,
+      );
+      if (!hasMusic(target?.nowPlaying)) this.dismissed.delete(id);
+    }
     this.emit('playing-change', {});
     const id = this._followed?.id;
     if (!id) return;

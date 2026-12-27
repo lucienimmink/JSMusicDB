@@ -43,6 +43,8 @@ export class TargetsService extends TypedEventTarget<TargetsEvents> {
   /** Whether other JSMusicDB windows are listed: in the installed app only. */
   private listsWindows = true;
   private _controllerId: string | undefined;
+  /** For each list being read, the events that came in meanwhile. */
+  private readonly reading = new Set<PlaybackEvent[]>();
 
   get targets(): readonly PlaybackTarget[] {
     return this._targets;
@@ -75,10 +77,18 @@ export class TargetsService extends TypedEventTarget<TargetsEvents> {
     if (!server) return;
     const { listPlaybackTargets } =
       await import('../api/node-mp3stream/playback');
+    const meanwhile: PlaybackEvent[] = [];
+    this.reading.add(meanwhile);
     try {
-      this.setTargets(await listPlaybackTargets(server));
+      const targets = await listPlaybackTargets(server);
+      this.reading.delete(meanwhile);
+      this.setTargets(targets);
+      // the list may be from before them: a device that just came would go
+      for (const event of meanwhile) this.handle(event);
     } catch (error) {
       console.warn('Unable to list playback devices:', error);
+    } finally {
+      this.reading.delete(meanwhile);
     }
   }
 
@@ -128,6 +138,8 @@ export class TargetsService extends TypedEventTarget<TargetsEvents> {
 
   /** A `playback.*` event from the server's stream. */
   handle(event: PlaybackEvent) {
+    if (event.type.startsWith('target-') || event.type === 'now-playing')
+      for (const meanwhile of this.reading) meanwhile.push(event);
     switch (event.type) {
       case 'target-added':
       case 'target-updated': {

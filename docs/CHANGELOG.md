@@ -11,7 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Follow what another device plays**: Play on has a second group, _Playing on
   other devices_, with the JSMusicDB apps of your account that play something.
-  Choose one to see its track and playlist here, and to control it: play and
+  With nothing playing here, a slim bar offers it: _Desktop plays_, with
+  _Follow_. Choose one to see its track and playlist here, and to control it: play and
   pause, skip, seek, shuffle, pick a track or start an album there. The music
   stays that device's, which goes on when you stop following with the ×, and
   your own is back as you left it, paused. Needs the installed app on both
@@ -19,6 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **No empty player** when the app opens on a device that never played anything.
+- **Play on** has every device again after two apps connect to the server at the
+  same moment, as when it restarts: one of them could be missing.
 - **Play on another device** says so when the app there needs a click before it
   may play sound. It waited for that click without a word, and what you did
   after it waited too.

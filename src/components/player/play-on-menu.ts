@@ -60,7 +60,7 @@ export const cannotPlay = (
 };
 
 /** A device on the network by what it is: the JSMusicDB app on a phone or computer, else something to cast to. */
-const targetIcon = (target: PlaybackTarget) =>
+export const targetIcon = (target: PlaybackTarget) =>
   target.type !== 'jsmusicdb'
     ? castIcon
     : target.kind === 'phone'

@@ -120,6 +120,27 @@ describe('TargetsService', () => {
     expect(service.selected?.name).toBe('Living room');
   });
 
+  it('keeps a device that comes while the list is read', async () => {
+    let answer!: (targets: object[]) => void;
+    listPlaybackTargets
+      .mockReset()
+      .mockReturnValue(new Promise(resolve => (answer = resolve)));
+    const service = new TargetsService();
+    const refreshed = service.refresh();
+    await vi.waitFor(() => expect(listPlaybackTargets).toHaveBeenCalled());
+    service.handle({ type: 'target-added', target: target('b', 'Study') });
+    service.handle({
+      type: 'now-playing',
+      targetId: 'b',
+      data: { transport: 'playing', trackId: 't1' },
+    });
+    // from before it came
+    answer([target('a', 'Living room')]);
+    await refreshed;
+    expect(service.targets.map(t => t.name)).toEqual(['Living room', 'Study']);
+    expect(service.targets[1].nowPlaying?.trackId).toBe('t1');
+  });
+
   it('hands on what a device does', () => {
     const service = new TargetsService();
     const playback = vi.fn();

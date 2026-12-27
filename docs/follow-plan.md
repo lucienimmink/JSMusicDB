@@ -1,7 +1,7 @@
 # Follow what plays on another device
 
-Status: spec 8.7.0, node-mp3stream 8.5.0 and steps 3 to 5 (telling, following and
-choosing music) built; the slim bar (step 6) and the rest of the docs not. Covers the API spec
+Status: spec 8.7.0, node-mp3stream 8.5.0 and steps 3 to 6 (telling, following,
+choosing music and the slim bar) built; the rest of the docs not. Covers the API spec
 (node-mp3stream-openapi-spec), node-mp3stream and JSMusicDB. Builds on Play
 on between JSMusicDB apps, whose plan is in
 `api-spec/play-on-jsmusicdb-plan.md`.
