@@ -438,6 +438,8 @@
   --loading-delay: 0.5s;
   --loading-spinner-size: 64px;
   --loading-title: block;
+  --loading-title-size: 1.75rem;
+  --loading-title-weight: var(--title-weight);
 
   /* the card that shows when files are dragged over the window: its line, its
      corners, and a colour over its background */
@@ -680,8 +682,8 @@ body:has(dialog[open]) {
 .loader-title {
   display: var(--loading-title);
   margin: 0;
-  font-size: 1.75rem;
-  font-weight: var(--title-weight);
+  font-size: var(--loading-title-size);
+  font-weight: var(--loading-title-weight);
 }
 
 @keyframes loader-wait {
