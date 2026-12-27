@@ -123,6 +123,17 @@ export class AudioGraph {
     return this.input;
   }
 
+  /**
+   * Whether the browser keeps the sound back until the first click in the
+   * app: prepare() waits for that click, however long it takes.
+   */
+  get isBlocked() {
+    return (
+      this.context?.state === 'suspended' &&
+      navigator.userActivation?.hasBeenActive === false
+    );
+  }
+
   /** Readies the graph for a track at this sample rate, in Hz. */
   async prepare(sampleRate: number) {
     const requested =

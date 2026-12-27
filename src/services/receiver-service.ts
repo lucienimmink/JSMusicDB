@@ -3,11 +3,17 @@ import type {
   PlaybackClientRegistration,
   PlaybackClientReport,
   PlaybackCommand,
+  PlaybackNowPlaying,
+  PlaybackRemote,
 } from '../api/node-mp3stream/playback';
 import type { components } from '../api/node-mp3stream/generated/schema.js';
 import { getSettingByName } from '../utils/settings';
 import { getServer } from '../utils/node-mp3stream';
 import { setClientName } from '../api/node-mp3stream/client-name';
+import {
+  NowPlayingPublisher,
+  type NowPlayingSource,
+} from './now-playing-publisher';
 import type { SettingsService } from './settings-service';
 import { TypedEventTarget } from './typed-event-target';
 
@@ -27,6 +33,12 @@ const REPORT_EVERY_MS = 5000;
 const HEARTBEAT_MS = 20_000;
 /** How long a track waits for the player to show: the server waits 5 seconds. */
 const PLAYER_WAIT_MS = 4000;
+/**
+ * How long a button pressed on a device that follows this one waits to hear
+ * whether the music starts. After that it answers all the same: what plays
+ * then shows there by itself.
+ */
+const REMOTE_WAIT_MS = 4000;
 const CLIENT_ID_KEY = 'client-id';
 
 /** A track another device asks this one to play. */
@@ -48,6 +60,27 @@ export interface UpcomingCommand {
   playlist?: HandoverPlaylist;
 }
 
+/**
+ * The buttons of the player, for a device that follows this one: as if they
+ * were pressed here, so what plays stays this device's own. Those that start
+ * music resolve once it plays, and fail when it can't.
+ */
+export interface FollowedController {
+  play(): Promise<void>;
+  pause(): Promise<void>;
+  next(): Promise<void>;
+  previous(): Promise<void>;
+  /** In ms from the start of the track. */
+  seek(positionMs: number): Promise<void>;
+  shuffle(shuffled: boolean): void;
+  /** Plays the track at `index` of the playlist, in the order it plays. */
+  jump(index: number): Promise<void>;
+  /** Plays other music, in the order given. */
+  start(playlist: HandoverPlaylist): Promise<void>;
+  /** What plays; undefined when nothing does. */
+  nowPlaying(): NowPlayingSource | undefined;
+}
+
 /** What the player does for the receiver. */
 export interface ReceiverController {
   /** Resolves once it plays, or is ready when it is not to start. */
@@ -60,6 +93,8 @@ export interface ReceiverController {
   /** In ms from the start of the track. */
   seek(positionMs: number): Promise<void>;
   state(): ReceiverState;
+  /** For the devices that follow this one. */
+  followed: FollowedController;
   /**
    * Another device no longer plays on this one: with `keep`, the music plays
    * on here as this device's own; without, something else plays here now.
@@ -99,6 +134,11 @@ export interface ReceiverApi {
     clientId: string,
     report: PlaybackClientReport,
   ): Promise<void>;
+  publishNowPlaying(
+    server: string,
+    clientId: string,
+    state: PlaybackNowPlaying,
+  ): Promise<void>;
 }
 
 export interface ReceiverOptions {
@@ -118,6 +158,8 @@ export interface ReceiverOptions {
   showPlayer?: () => void;
   /** How long a track waits for the player to show. */
   playerWaitMs?: number;
+  /** How long a follower's button waits for the music to start. */
+  remoteWaitMs?: number;
 }
 
 const AUDIO_TYPES = [
@@ -207,13 +249,26 @@ const defaultApi: ReceiverApi = {
     (await import('../api/node-mp3stream/playback')).reportPlaybackClient(
       ...args,
     ),
+  publishNowPlaying: async (...args) =>
+    (await import('../api/node-mp3stream/playback')).publishNowPlaying(...args),
 };
+
+/** Why a command failed, as the server passes it on. */
+const reportError = (error: unknown): PlaybackClientReport['error'] =>
+  error instanceof ReceiverError
+    ? { code: error.code, message: error.message }
+    : {
+        code: 'INTERNAL_ERROR',
+        message: error instanceof Error ? error.message : String(error),
+      };
 
 /**
  * This device as a place to play on, from the account's other devices: the
  * installed app only. It registers with the server while its event stream is
  * open, carries out the commands that come in on it through the player, and
- * reports what the player does while it is controlled.
+ * reports what the player does while it is controlled. What this device plays
+ * of its own it tells as well, for the others to follow, and it carries out
+ * the buttons they press.
  */
 export class ReceiverService extends TypedEventTarget<ReceiverEvents> {
   private readonly options: Required<ReceiverOptions>;
@@ -229,6 +284,7 @@ export class ReceiverService extends TypedEventTarget<ReceiverEvents> {
   /** Commands run one after the other, in the order they came. */
   private queue: Promise<void> = Promise.resolve();
   private lastSent: { state: ReceiverState; at: number } | undefined;
+  private readonly publisher: NowPlayingPublisher;
 
   constructor(options: ReceiverOptions = {}) {
     super();
@@ -246,8 +302,26 @@ export class ReceiverService extends TypedEventTarget<ReceiverEvents> {
       heartbeatMs: HEARTBEAT_MS,
       showPlayer: () => {},
       playerWaitMs: PLAYER_WAIT_MS,
+      remoteWaitMs: REMOTE_WAIT_MS,
       ...options,
     };
+    this.publisher = new NowPlayingPublisher({
+      // played from another device, it is that one's music: follow that one
+      source: () =>
+        this._controlledBy === undefined
+          ? this.controller?.followed.nowPlaying()
+          : undefined,
+      send: async state => {
+        const server = await this.options.server();
+        if (!server) return;
+        await this.options.api.publishNowPlaying(
+          server,
+          await this.clientId(),
+          state,
+        );
+      },
+      now: this.options.now,
+    });
   }
 
   /** The name of the device that controls this one; undefined while none does. */
@@ -278,7 +352,9 @@ export class ReceiverService extends TypedEventTarget<ReceiverEvents> {
     this.controller = controller;
     this.attached?.();
     signal.addEventListener('abort', () => {
-      if (this.controller === controller) this.controller = undefined;
+      if (this.controller !== controller) return;
+      this.controller = undefined;
+      this.publisher.changed();
     });
   }
 
@@ -310,6 +386,7 @@ export class ReceiverService extends TypedEventTarget<ReceiverEvents> {
   streamOpened() {
     this.connected = true;
     this.registered = false;
+    this.publisher.connected();
     void this.register();
     if (this.isApp && this.heartbeat === undefined)
       this.heartbeat = setInterval(() => {
@@ -319,6 +396,7 @@ export class ReceiverService extends TypedEventTarget<ReceiverEvents> {
 
   streamClosed() {
     this.connected = false;
+    this.publisher.stop();
     clearInterval(this.heartbeat);
     this.heartbeat = undefined;
   }
@@ -338,8 +416,10 @@ export class ReceiverService extends TypedEventTarget<ReceiverEvents> {
           ...(formats && { formats }),
         });
         this.registered = true;
+        void this.publisher.registered();
       } else if (this.registered) {
         this.registered = false;
+        this.publisher.stop();
         this.release();
         await this.options.api.unregister(server, clientId);
       }
@@ -354,8 +434,15 @@ export class ReceiverService extends TypedEventTarget<ReceiverEvents> {
     return this.queue;
   }
 
-  /** The player's state changed: the server hears of it while it is controlled. */
+  /** A button pressed on a device that follows this one. */
+  handleRemote(remote: PlaybackRemote) {
+    this.queue = this.queue.then(() => this.runRemote(remote));
+    return this.queue;
+  }
+
+  /** The player's state changed: the devices that control or follow this one hear of it. */
   changed() {
+    this.publisher.changed();
     if (this._controlledBy === undefined || !this.controller) return;
     const state = this.controller.state();
     const last = this.lastSent;
@@ -385,9 +472,9 @@ export class ReceiverService extends TypedEventTarget<ReceiverEvents> {
     });
   }
 
-  /** The player, shown first for a track when nothing played here. */
-  private async player(command: PlaybackCommand) {
-    if (this.controller || command.type !== 'load') return this.controller;
+  /** The player, shown first for a command that brings music when nothing played here. */
+  private async player(brings: boolean) {
+    if (this.controller || !brings) return this.controller;
     const shown = new Promise<void>(resolve => {
       this.attached = resolve;
       setTimeout(resolve, this.options.playerWaitMs);
@@ -399,7 +486,7 @@ export class ReceiverService extends TypedEventTarget<ReceiverEvents> {
   }
 
   private async run(command: PlaybackCommand) {
-    const controller = await this.player(command);
+    const controller = await this.player(command.type === 'load');
     // only a track makes this device played on: a late command after it was
     // taken over doesn't
     const free = this._controlledBy === undefined;
@@ -417,14 +504,7 @@ export class ReceiverService extends TypedEventTarget<ReceiverEvents> {
           throw new ReceiverError('TAKEN_OVER', 'Taken over on this device');
       } else await this.carryOut(controller, command);
     } catch (thrown) {
-      error =
-        thrown instanceof ReceiverError
-          ? { code: thrown.code, message: thrown.message }
-          : {
-              code: 'INTERNAL_ERROR',
-              message:
-                thrown instanceof Error ? thrown.message : String(thrown),
-            };
+      error = reportError(thrown);
     }
     // stopped: the device that controlled this one moved on
     if (command.type === 'stop') this.release();
@@ -433,6 +513,71 @@ export class ReceiverService extends TypedEventTarget<ReceiverEvents> {
       ...(error && { error }),
       state: controller?.state() ?? { transport: 'idle' },
     });
+  }
+
+  private async runRemote({ requestId, command }: PlaybackRemote) {
+    const controller = await this.player(command.type === 'start');
+    let error: PlaybackClientReport['error'];
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      if (!controller)
+        throw new ReceiverError('TARGET_UNAVAILABLE', 'Nothing plays here.');
+      await Promise.race([
+        this.press(controller.followed, command),
+        new Promise(resolve => {
+          timer = setTimeout(resolve, this.options.remoteWaitMs);
+        }),
+      ]);
+    } catch (thrown) {
+      error = reportError(thrown);
+    } finally {
+      clearTimeout(timer);
+    }
+    this.publisher.changed();
+    await this.send({
+      requestId,
+      ...(error && { error }),
+      state: controller?.state() ?? { transport: 'idle' },
+    });
+  }
+
+  private async press(
+    player: FollowedController,
+    command: PlaybackRemote['command'],
+  ) {
+    switch (command.type) {
+      case 'play':
+        return player.play();
+      case 'pause':
+        return player.pause();
+      case 'next':
+        return player.next();
+      case 'previous':
+        return player.previous();
+      case 'seek':
+        return player.seek(command.positionMs);
+      case 'shuffle':
+        return player.shuffle(command.shuffled);
+      case 'jump': {
+        const index = this.publisher.positionOf(
+          command.revision,
+          command.index,
+        );
+        if (index === undefined)
+          throw new ReceiverError(
+            'QUEUE_CHANGED',
+            'The queue here is another one by now.',
+          );
+        return player.jump(index);
+      }
+      case 'start':
+        return player.start(command.playlist);
+      default:
+        throw new ReceiverError(
+          'UNSUPPORTED_OPERATION',
+          'This version of JSMusicDB does not know that command.',
+        );
+    }
   }
 
   private carryOut(controller: ReceiverController, command: PlaybackCommand) {
@@ -469,6 +614,7 @@ export class ReceiverService extends TypedEventTarget<ReceiverEvents> {
     this._controlledBy = from;
     this._fromTargetId = fromTargetId;
     this.emit('controlled-change', { controlledBy: from, fromTargetId });
+    this.publisher.changed();
   }
 
   private release() {
@@ -480,6 +626,7 @@ export class ReceiverService extends TypedEventTarget<ReceiverEvents> {
       controlledBy: undefined,
       fromTargetId: undefined,
     });
+    this.publisher.changed();
   }
 
   private async send(report: PlaybackClientReport) {

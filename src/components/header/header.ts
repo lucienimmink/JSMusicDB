@@ -319,6 +319,8 @@ export class Header extends LitElement {
         const playback = parsePlaybackEvent(event);
         if (playback?.type === 'command')
           void this.receiver.value?.handle(playback.data);
+        else if (playback?.type === 'remote')
+          void this.receiver.value?.handleRemote(playback.data);
         else if (playback) this.targets.value?.handle(playback);
       } catch (error) {
         console.error(`Unable to parse ${event.type} event:`, error);

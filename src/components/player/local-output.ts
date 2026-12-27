@@ -118,6 +118,10 @@ export class LocalOutput implements PlayerOutput {
   get audioSource() {
     return this.graph.audioSource;
   }
+  /** Whether it waits for a first click in the app, before which nothing sounds. */
+  get isBlocked() {
+    return this.graph.isBlocked;
+  }
   get paused() {
     return this.element?.paused ?? true;
   }

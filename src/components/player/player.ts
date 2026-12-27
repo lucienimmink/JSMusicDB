@@ -19,8 +19,10 @@ import {
   receiverContext,
   targetsContext,
 } from '../../services/contexts';
+import type { NowPlayingSource } from '../../services/now-playing-publisher';
 import {
   ReceiverError,
+  type FollowedController,
   type HandoverPlaylist,
   type LoadCommand,
   type UpcomingCommand,
@@ -99,6 +101,11 @@ const CONTINUES = new Set([
 /** A key for a track that stays the same once a dropped track matched. */
 const keyOf = (track: Track) =>
   isLocalTrack(track) ? `local:${track.local.key}` : track.id;
+
+/** How long music another device starts may take before a blocked browser is why, in ms. */
+const BLOCKED_AFTER_MS = 1000;
+const notAllowed = () =>
+  new DOMException('Sound needs a click first.', 'NotAllowedError');
 
 /** The start of the last play on a device that was scrobbled, in ms. */
 const SCROBBLED_KEY = 'remote-scrobbled-at';
@@ -265,6 +272,31 @@ export class Album extends LitElement {
         this.restoring = this._restore(playback.takePending());
     },
   );
+  /** The buttons here, for a device that follows this one. */
+  private readonly followed: FollowedController = {
+    play: async () => {
+      if (this.isPlaying) return;
+      if (this.waitingForAccess !== undefined || this._isBlocked)
+        throw new ReceiverError(
+          'AUTOPLAY_BLOCKED',
+          'The music plays only after a click in the app.',
+        );
+      await this._startsWith(() => this._togglePlayPause());
+    },
+    pause: async () => {
+      if (this.isPlaying) this.output.pause();
+    },
+    next: () => this._startsWith(() => this._next()),
+    previous: () => this._startsWith(() => this._previous()),
+    seek: positionMs =>
+      this._play(positionMs / 1000, null, { paused: !this.isPlaying }),
+    shuffle: shuffled => {
+      if (shuffled !== this.isShuffled) this._toggleShuffled();
+    },
+    jump: index => this._startsWith(() => this._jump(index)),
+    start: playlist => this._startsWith(() => this._startFor(playlist)),
+    nowPlaying: () => this._nowPlaying(),
+  };
   /** Another device of the account plays on this one, through the server. */
   private readonly receiver = new ServiceConsumer(
     this,
@@ -290,6 +322,7 @@ export class Album extends LitElement {
             });
           },
           state: () => this._receiverState(),
+          followed: this.followed,
           takeOver: keep => (this.takingOver = this._takeOver(keep)),
         },
         signal,
@@ -769,8 +802,18 @@ export class Album extends LitElement {
   private _awaitRemoteStart() {
     this.remoteStart?.resolve();
     return new Promise<void>((resolve, reject) => {
-      this.remoteStart = { resolve, reject };
+      const waiting = { resolve, reject };
+      this.remoteStart = waiting;
+      // the audio waits for a click without a word: that device hears why
+      setTimeout(() => {
+        if (this.remoteStart === waiting && this._isBlocked)
+          this._remoteStarted(notAllowed());
+      }, BLOCKED_AFTER_MS);
     });
+  }
+  /** Whether this device makes no sound before a first click in the app. */
+  private get _isBlocked() {
+    return this.output === this.localOutput && this.localOutput.isBlocked;
   }
   private _remoteStarted(error?: unknown) {
     const waiting = this.remoteStart;
@@ -789,6 +832,94 @@ export class Album extends LitElement {
               error instanceof Error ? error.message : String(error),
             ),
       );
+  }
+  /** Does what starts music, and waits for it to play; fails as the browser refused it. */
+  private async _startsWith(action: () => unknown) {
+    const started = this._awaitRemoteStart();
+    // it may fail before the action is done: it is heard after that
+    started.catch(() => {});
+    await action();
+    // the end of the playlist: nothing starts
+    if (this.isStopped || !this.track) return;
+    await started;
+  }
+  /** The track that played makes room for another one, in the lists as well. */
+  private _leaveTrack() {
+    if (!this.track) return;
+    this.track.isPlaying = false;
+    this.track.isPaused = false;
+  }
+  /** Plays the track at this place in the playlist, in the order it plays. */
+  private async _jump(index: number) {
+    await this._ownMusic();
+    const playlist = this.playlist;
+    if (!playlist) return;
+    this._leaveTrack();
+    playlist.index = index;
+    await this._play(0, this._trackAt(index) ?? null);
+  }
+  /** Plays what a device that follows this one chose, as this one's own playlist. */
+  private async _startFor({ name, trackIds, index }: HandoverPlaylist) {
+    const chosen = trackIds[index];
+    const track =
+      chosen === undefined
+        ? undefined
+        : await (await musicdb).findTrackById(chosen);
+    if (!track)
+      throw new ReceiverError(
+        'MEDIA_NOT_FOUND',
+        'This track is not in the collection here.',
+      );
+    const found = await this._remoteTracks(track, [], {
+      trackIds,
+      index,
+    });
+    this._letGo();
+    this._leaveTrack();
+    this.hasScrobbled = false;
+    const playlist: Playlist = {
+      name: name || 'Playlist',
+      type: 'playlist',
+      ...found,
+      // it is in the order it plays already
+      shuffledIndices: found.tracks.map((_track, at) => at),
+    };
+    this.playlist = playlist;
+    await setCurrentPlaylist(playlist);
+    await this._play(0, track);
+  }
+  /** What plays here, for the devices that follow this one. */
+  private _nowPlaying(): NowPlayingSource | undefined {
+    const { track, playlist } = this;
+    if (!track || !playlist || this.isStopped) return undefined;
+    const position = this.output.position() ?? (track.position ?? 0) / 1000;
+    return {
+      transport: this.isPlaying ? 'playing' : 'paused',
+      key: keyOf(track),
+      track: isLocalTrack(track)
+        ? {
+            title: track.title.slice(0, 500),
+            ...(track.credit && { artist: track.credit.slice(0, 500) }),
+          }
+        : { trackId: track.id },
+      positionMs: Math.max(0, Math.round(position * 1000)),
+      ...(track.duration > 0 && { durationMs: Math.round(track.duration) }),
+      shuffled: this.isShuffled,
+      queue: () => {
+        const tracks = playlist.tracks.map((_track, at) => this._trackAt(at));
+        const at = playlist.index ?? 0;
+        const isCurrent = (other: Track | undefined) =>
+          !!other && keyOf(other) === keyOf(track);
+        return {
+          name: playlist.name,
+          trackIds: tracks.map(other =>
+            !other || isLocalTrack(other) ? undefined : other.id,
+          ),
+          // shuffle leaves the track that plays where it was
+          index: isCurrent(tracks[at]) ? at : tracks.findIndex(isCurrent),
+        };
+      },
+    };
   }
   /** What the player does, for the device that controls it; positions in the track. */
   private _receiverState(): ReceiverState {
@@ -882,6 +1013,7 @@ export class Album extends LitElement {
     this.isPlaying = false;
     track.isPlaying = false;
     track.isPaused = true;
+    this.receiver.value?.changed();
     this.requestUpdate();
   }
   private _selectTrack(track: Track | null): Track | null {
@@ -943,6 +1075,8 @@ export class Album extends LitElement {
     }
     this.hasErrorWhilePlaying = true;
     this.playback.value?.setError(true);
+    // the browser refused to start it: it is there, paused
+    this.receiver.value?.changed();
   }
   private _navigateToCurrentAlbum() {
     const track = this.track;
@@ -1250,6 +1384,7 @@ export class Album extends LitElement {
     }
     void this._setGain();
     this._onloadstart();
+    this.receiver.value?.changed();
     return this.track ?? undefined;
   }
   /**
@@ -1318,6 +1453,7 @@ export class Album extends LitElement {
   /** The audio moved to `position`, in seconds of the track. */
   _onseeked(position: number) {
     this.playback.value?.publishSeek(position);
+    this.receiver.value?.changed();
   }
   _toggleLoved() {
     const track = this.track;
@@ -1334,6 +1470,7 @@ export class Album extends LitElement {
     this.isShuffled = !this.isShuffled;
     this.playback.value?.setShuffled(this.isShuffled);
     setIsShuffled(this.isShuffled);
+    this.receiver.value?.changed();
   }
   _setArt(e: CustomEvent<{ art: string }>) {
     this.art = e.detail.art;

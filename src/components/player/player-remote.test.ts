@@ -250,6 +250,159 @@ describe('lit-player, played from another device', () => {
   });
 });
 
+describe('lit-player, followed by another device', () => {
+  /** A player that plays t1 of its own, with t2 and t3 after it. */
+  const own = () => {
+    const all = controlled();
+    const { player } = all;
+    player.controlledBy = undefined;
+    player.playlist = {
+      name: 'Mix',
+      type: 'radio',
+      tracks: ['t1', 't2', 't3'].map(id => tracks.get(id)),
+      index: 0,
+    };
+    player.track = tracks.get('t1');
+    player.isPlaying = true;
+    return all;
+  };
+
+  it('tells what plays, and its queue in the order it plays', () => {
+    const { player } = own();
+    const playing = player.followed.nowPlaying();
+    expect(playing).toMatchObject({
+      transport: 'playing',
+      track: { trackId: 't1' },
+      positionMs: 12_500,
+      durationMs: 200_000,
+      shuffled: false,
+    });
+    expect(playing.queue()).toEqual({
+      name: 'Mix',
+      trackIds: ['t1', 't2', 't3'],
+      index: 0,
+    });
+    player.isShuffled = true;
+    player.playlist.shuffledIndices = [2, 0, 1];
+    expect(player.followed.nowPlaying().queue()).toEqual({
+      name: 'Mix',
+      trackIds: ['t3', 't1', 't2'],
+      index: 1,
+    });
+    player.isStopped = true;
+    expect(player.followed.nowPlaying()).toBeUndefined();
+  });
+
+  it('names a dropped file, which others can not play', () => {
+    const { player } = own();
+    const file = {
+      title: 'Demo',
+      credit: 'Opeth',
+      duration: 1000,
+      local: { key: 'k' },
+    };
+    player.playlist.tracks = [file, tracks.get('t2')];
+    player.track = file;
+    const playing = player.followed.nowPlaying();
+    expect(playing.track).toEqual({ title: 'Demo', artist: 'Opeth' });
+    expect(playing.queue().trackIds).toEqual([undefined, 't2']);
+  });
+
+  it('plays another track of the queue, once it plays', async () => {
+    const { player, output, receiver } = own();
+    let done = false;
+    const jump = player.followed.jump(2).then(() => (done = true));
+    await vi.waitFor(() => expect(output.load).toHaveBeenCalled());
+    expect(output.load).toHaveBeenCalledWith(tracks.get('t3'), 0, {
+      paused: false,
+    });
+    expect(done).toBe(false);
+    player._onplay();
+    await jump;
+    expect(player.playlist.index).toBe(2);
+    // its own still: radio goes on, and it scrobbles
+    expect(player.playlist.type).toBe('radio');
+    expect(receiver.takeOver).not.toHaveBeenCalled();
+  });
+
+  it('plays what the other device chose as its own playlist', async () => {
+    const { player, output } = own();
+    saved.mockClear();
+    const start = player.followed.start({
+      name: 'Souvenirs',
+      trackIds: ['gone', 't3', 't2'],
+      index: 1,
+    });
+    await vi.waitFor(() => expect(output.load).toHaveBeenCalled());
+    player._onplay();
+    await start;
+    expect(player.track.id).toBe('t3');
+    expect(player.playlist).toMatchObject({
+      name: 'Souvenirs',
+      type: 'playlist',
+      index: 0,
+    });
+    expect(saved).toHaveBeenCalledWith(player.playlist);
+    await expect(
+      player.followed.start({ trackIds: ['gone'], index: 0 }),
+    ).rejects.toMatchObject({ code: 'MEDIA_NOT_FOUND' });
+    expect(player.track.id).toBe('t3');
+  });
+
+  it('plays and pauses, and leaves it when it does already', async () => {
+    const { player, output } = own();
+    await player.followed.play();
+    expect(output.resume).not.toHaveBeenCalled();
+    await player.followed.pause();
+    expect(output.pause).toHaveBeenCalledOnce();
+    player.isPlaying = false;
+    await player.followed.pause();
+    expect(output.pause).toHaveBeenCalledOnce();
+    const play = player.followed.play();
+    expect(output.resume).toHaveBeenCalled();
+    player._handlePlaybackError(new DOMException('No', 'NotAllowedError'));
+    await expect(play).rejects.toMatchObject({ code: 'AUTOPLAY_BLOCKED' });
+  });
+
+  it('says that it needs a click, rather than wait for one', async () => {
+    const { player, output } = own();
+    player.isPlaying = false;
+    Object.defineProperty(player, 'output', { value: player.localOutput });
+    Object.defineProperty(player.localOutput, 'isBlocked', { value: true });
+    await expect(player.followed.play()).rejects.toMatchObject({
+      code: 'AUTOPLAY_BLOCKED',
+    });
+    expect(output.resume).not.toHaveBeenCalled();
+    vi.useFakeTimers();
+    try {
+      vi.spyOn(player, '_next').mockResolvedValue(undefined);
+      const next = expect(player.followed.next()).rejects.toMatchObject({
+        code: 'AUTOPLAY_BLOCKED',
+      });
+      await vi.advanceTimersByTimeAsync(1000);
+      await next;
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('tells of a track that is ready, or that the browser did not start', () => {
+    const { player, receiver } = own();
+    player._isReady(player.track);
+    expect(receiver.changed).toHaveBeenCalledOnce();
+    expect(player.followed.nowPlaying().transport).toBe('paused');
+    player._handlePlaybackError(new DOMException('No', 'NotAllowedError'));
+    expect(receiver.changed).toHaveBeenCalledTimes(2);
+  });
+
+  it('answers a next past the end, where nothing starts', async () => {
+    const { player } = own();
+    vi.spyOn(player, '_next').mockImplementation(async () => player._stop());
+    await player.followed.next();
+    expect(player.followed.nowPlaying()).toBeUndefined();
+  });
+});
+
 describe('lit-player, playing on another JSMusicDB app', () => {
   /** A player that plays on the app on Desktop. */
   const onDesktop = () => {

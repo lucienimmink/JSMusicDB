@@ -17,7 +17,14 @@ export interface TargetsEvents {
   /** What a device does: its state, position, end, error and volume. */
   playback: Exclude<
     PlaybackEvent,
-    { type: 'target-added' | 'target-updated' | 'target-removed' | 'command' }
+    {
+      type:
+        | 'target-added'
+        | 'target-updated'
+        | 'target-removed'
+        | 'command'
+        | 'remote';
+    }
   >;
 }
 
@@ -135,6 +142,7 @@ export class TargetsService extends TypedEventTarget<TargetsEvents> {
         );
         return;
       case 'command':
+      case 'remote':
         // to this window, not about a device: the receiver takes it
         return;
       default:

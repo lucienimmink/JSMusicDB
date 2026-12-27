@@ -60,6 +60,19 @@ describe('parsePlaybackEvent', () => {
     ).toThrow();
   });
 
+  it('reads a button pressed on a window that follows this one', () => {
+    const data = { requestId: 'f1', command: { type: 'next' } };
+    const targetId = 'jsmusicdb:k1F3s9aQ';
+    expect(
+      parsePlaybackEvent(message('playback.remote', { targetId, data })),
+    ).toEqual({ type: 'remote', targetId, data });
+    expect(() =>
+      parsePlaybackEvent(
+        message('playback.remote', { targetId, data: { requestId: 'f1' } }),
+      ),
+    ).toThrow();
+  });
+
   it('leaves other events alone, and refuses one without its device', () => {
     expect(
       parsePlaybackEvent(message('plugins.changed', { data: {} })),

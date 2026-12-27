@@ -12,6 +12,9 @@ export type PlaybackHandoverPlaylist = Schemas['PlaybackHandoverPlaylist'];
 export type PlaybackLogEntry = Schemas['PlaybackLogEntry'];
 export type LoadMediaResponse = Schemas['LoadMediaResponse'];
 export type PlaybackCommand = Schemas['PlaybackCommandEventData'];
+export type PlaybackNowPlaying = Schemas['PlaybackNowPlaying'];
+export type PlaybackRemote = Schemas['PlaybackRemoteEventData'];
+export type PlaybackRemoteCommand = Schemas['PlaybackRemoteCommand'];
 export type PlaybackClientRegistration = Schemas['PlaybackClientRegistration'];
 export type PlaybackClientReport = Schemas['PlaybackClientReport'];
 
@@ -273,6 +276,24 @@ export const reportPlaybackClient = async (
     );
 };
 
+/** What this window plays of its own, for the account's other windows to follow. */
+export const publishNowPlaying = async (
+  server: string,
+  clientId: string,
+  state: PlaybackNowPlaying,
+) => {
+  const { error, response } = await clientFor(server).PUT(
+    '/api/playback/clients/{clientId}/now-playing',
+    { ...client(clientId), body: state, parseAs: 'text' },
+  );
+  if (!response.ok)
+    throw await normalizeApiError(
+      response,
+      'Unable to tell what plays here',
+      error,
+    );
+};
+
 /** A `playback.*` event of the server's event stream. */
 export type PlaybackEvent =
   | { type: 'target-added' | 'target-updated'; target: PlaybackTarget }
@@ -307,6 +328,12 @@ export type PlaybackEvent =
       type: 'command';
       targetId: string;
       data: PlaybackCommand;
+    }
+  | {
+      /** To this window only: another window follows it, and presses a button. */
+      type: 'remote';
+      targetId: string;
+      data: PlaybackRemote;
     };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -350,6 +377,15 @@ export const parsePlaybackEvent = (
       )
         throw new Error(`Malformed ${event.type} event`);
       return { type, targetId, data: data as PlaybackCommand };
+    case 'remote':
+      if (
+        !targetId ||
+        typeof data.requestId !== 'string' ||
+        !isRecord(data.command) ||
+        typeof data.command.type !== 'string'
+      )
+        throw new Error(`Malformed ${event.type} event`);
+      return { type, targetId, data: data as PlaybackRemote };
     default:
       return undefined;
   }

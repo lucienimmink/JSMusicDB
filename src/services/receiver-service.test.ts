@@ -1,11 +1,14 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest';
 import type { PlaybackCommand } from '../api/node-mp3stream/playback';
+import type { NowPlayingSource } from './now-playing-publisher';
 import {
   defaultDeviceName,
   deviceKind,
   ReceiverError,
   ReceiverService,
+  type FollowedController,
+  type ReceiverApi,
   type ReceiverController,
   type ReceiverOptions,
 } from './receiver-service';
@@ -21,6 +24,7 @@ const setup = (options: Partial<ReceiverOptions> = {}) => {
     register: vi.fn(async () => {}),
     unregister: vi.fn(async () => {}),
     report: vi.fn(async () => {}),
+    publishNowPlaying: vi.fn<ReceiverApi['publishNowPlaying']>(async () => {}),
   };
   let now = 0;
   const service = new ReceiverService({
@@ -34,7 +38,21 @@ const setup = (options: Partial<ReceiverOptions> = {}) => {
     ...options,
   });
   const state = { transport: 'playing' as const, trackId: 't1', positionMs: 0 };
+  /** What plays here of its own; undefined for nothing. */
+  const own: { playing?: NowPlayingSource } = {};
+  const followed = {
+    play: vi.fn(async () => {}),
+    pause: vi.fn(async () => {}),
+    next: vi.fn(async () => {}),
+    previous: vi.fn(async () => {}),
+    seek: vi.fn(async () => {}),
+    shuffle: vi.fn(),
+    jump: vi.fn(async () => {}),
+    start: vi.fn(async () => {}),
+    nowPlaying: () => own.playing,
+  } satisfies FollowedController;
   const controller: ReceiverController = {
+    followed,
     load: vi.fn(async () => {}),
     upcoming: vi.fn(),
     play: vi.fn(async () => {}),
@@ -49,6 +67,8 @@ const setup = (options: Partial<ReceiverOptions> = {}) => {
     service,
     api,
     controller,
+    followed,
+    own,
     state,
     tick: (ms: number) => (now += ms),
   };
@@ -273,6 +293,7 @@ describe('ReceiverService', () => {
       register: vi.fn(async () => {}),
       unregister: vi.fn(async () => {}),
       report: vi.fn(async () => {}),
+      publishNowPlaying: vi.fn(async () => {}),
     };
     const service = new ReceiverService({
       api,
@@ -368,6 +389,7 @@ describe('ReceiverService', () => {
         register: vi.fn(),
         unregister: vi.fn(),
         report: vi.fn(async () => {}),
+        publishNowPlaying: vi.fn(async () => {}),
       },
       server: async () => 'https://music.example',
       clientId: async () => 'k1F3s9aQ',
@@ -385,6 +407,278 @@ describe('ReceiverService', () => {
         error: expect.objectContaining({ code: 'TARGET_UNAVAILABLE' }),
       }),
     );
+  });
+});
+
+/** Track `id` of a queue of a, a dropped file, b and c. */
+const plays = (id: string, more: Partial<NowPlayingSource> = {}) => {
+  const trackIds = ['a', undefined, 'b', 'c'];
+  return {
+    transport: 'playing' as const,
+    key: id,
+    track: { trackId: id },
+    positionMs: 0,
+    durationMs: 60_000,
+    shuffled: false,
+    queue: () => ({ name: 'Mix', trackIds, index: trackIds.indexOf(id) }),
+    ...more,
+  };
+};
+
+describe('ReceiverService, for the devices that follow this one', () => {
+  const open = async (app: ReturnType<typeof setup>) => {
+    app.service.streamOpened();
+    await flush();
+  };
+  const sent = (app: ReturnType<typeof setup>) =>
+    app.api.publishNowPlaying.mock.calls.map(call => call[2]);
+
+  it('tells what plays once registered, with its queue the first time', async () => {
+    const app = setup();
+    app.own.playing = plays('a');
+    app.service.changed();
+    await flush();
+    expect(sent(app)).toEqual([]);
+    await open(app);
+    const [first] = sent(app);
+    expect(first).toEqual({
+      transport: 'playing',
+      trackId: 'a',
+      positionMs: 0,
+      durationMs: 60_000,
+      shuffled: false,
+      revision: expect.any(String),
+      index: 0,
+      queue: { name: 'Mix', trackIds: ['a', 'b', 'c'] },
+    });
+    app.own.playing = plays('b');
+    app.service.changed();
+    await flush();
+    // the dropped file isn't in it for others
+    expect(sent(app)[1]).toEqual({
+      transport: 'playing',
+      trackId: 'b',
+      positionMs: 0,
+      durationMs: 60_000,
+      shuffled: false,
+      revision: first.revision,
+      index: 1,
+    });
+  });
+
+  it('leaves out what others can tell themselves, and tells a seek', async () => {
+    const app = setup();
+    app.own.playing = plays('a');
+    await open(app);
+    app.tick(10_000);
+    app.own.playing = plays('a', { positionMs: 10_200 });
+    app.service.changed();
+    await flush();
+    expect(sent(app)).toHaveLength(1);
+    app.own.playing = plays('a', { positionMs: 40_000 });
+    app.service.changed();
+    await flush();
+    expect(sent(app)[1]).toMatchObject({ positionMs: 40_000 });
+    app.own.playing = plays('a', { positionMs: 40_000, transport: 'paused' });
+    app.service.changed();
+    await flush();
+    app.tick(60_000);
+    app.service.changed();
+    await flush();
+    expect(sent(app)).toHaveLength(3);
+  });
+
+  it('says once that nothing plays any more', async () => {
+    const app = setup();
+    await open(app);
+    app.service.changed();
+    await flush();
+    expect(sent(app)).toEqual([]);
+    app.own.playing = plays('a');
+    app.service.changed();
+    await flush();
+    app.own.playing = undefined;
+    app.service.changed();
+    app.service.changed();
+    await flush();
+    expect(sent(app).slice(1)).toEqual([{ transport: 'idle' }]);
+  });
+
+  it('a new queue has a new revision', async () => {
+    const app = setup();
+    app.own.playing = plays('a');
+    await open(app);
+    app.own.playing = plays('c', {
+      queue: () => ({ trackIds: ['c'], index: 0 }),
+    });
+    app.service.changed();
+    await flush();
+    const [first, second] = sent(app);
+    expect(second.queue).toEqual({ trackIds: ['c'] });
+    expect(second.revision).not.toBe(first.revision);
+  });
+
+  it('sends the queue again when the server forgot it, or restarted', async () => {
+    const app = setup();
+    app.own.playing = plays('a', { transport: 'paused' });
+    await open(app);
+    app.api.publishNowPlaying.mockRejectedValueOnce({
+      status: 409,
+      code: 'QUEUE_CHANGED',
+    });
+    await app.service.register();
+    await flush();
+    expect(sent(app).map(state => !!state.queue)).toEqual([true, false, true]);
+    app.service.streamClosed();
+    await open(app);
+    expect(sent(app)[3].queue).toBeDefined();
+  });
+
+  it('leaves an older server alone until it connects again', async () => {
+    const app = setup();
+    app.own.playing = plays('a');
+    app.api.publishNowPlaying.mockRejectedValue({ status: 404 });
+    await open(app);
+    app.own.playing = plays('b');
+    app.service.changed();
+    await app.service.register();
+    await flush();
+    expect(sent(app)).toHaveLength(1);
+    app.api.publishNowPlaying.mockResolvedValue(undefined);
+    await open(app);
+    expect(sent(app)).toHaveLength(2);
+  });
+
+  it('sends what changed while it was sending, once', async () => {
+    const app = setup();
+    await open(app);
+    let done = () => {};
+    app.api.publishNowPlaying.mockImplementationOnce(
+      () => new Promise<void>(resolve => (done = resolve)),
+    );
+    for (const id of ['a', 'b', 'c']) {
+      app.own.playing = plays(id);
+      app.service.changed();
+      await flush();
+    }
+    expect(sent(app)).toHaveLength(1);
+    done();
+    await flush();
+    expect(sent(app).map(state => state.trackId)).toEqual(['a', 'c']);
+  });
+
+  it('tells nothing when it may not be played on, nor in a tab', async () => {
+    for (const options of [
+      { playHere: async () => false },
+      { isApp: () => false },
+    ]) {
+      const app = setup(options);
+      app.own.playing = plays('a');
+      await open(app);
+      app.service.changed();
+      await flush();
+      expect(sent(app)).toEqual([]);
+    }
+  });
+
+  it('has nothing of its own while another device plays here', async () => {
+    const app = setup();
+    app.own.playing = plays('a');
+    await open(app);
+    await app.service.handle(command({ type: 'load', trackId: 't1' }));
+    await flush();
+    expect(sent(app).at(-1)).toEqual({ transport: 'idle' });
+    app.service.takeOver();
+    await flush();
+    expect(sent(app).at(-1)).toMatchObject({ trackId: 'a' });
+  });
+
+  it('presses its buttons, and answers, without being controlled', async () => {
+    const app = setup();
+    const { service, followed, api } = app;
+    app.own.playing = plays('a');
+    await service.handleRemote({
+      requestId: 'f1',
+      from: 'Phone',
+      command: { type: 'next' },
+    });
+    expect(followed.next).toHaveBeenCalled();
+    expect(service.controlledBy).toBeUndefined();
+    expect(api.report).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.anything(),
+      { requestId: 'f1', state: expect.anything() },
+    );
+    await service.handleRemote({
+      requestId: 'f2',
+      command: { type: 'seek', positionMs: 5000 },
+    });
+    expect(followed.seek).toHaveBeenCalledWith(5000);
+    followed.play.mockRejectedValueOnce(
+      new ReceiverError('AUTOPLAY_BLOCKED', 'Click once'),
+    );
+    await service.handleRemote({ requestId: 'f3', command: { type: 'play' } });
+    expect(api.report).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.anything(),
+      expect.objectContaining({
+        requestId: 'f3',
+        error: { code: 'AUTOPLAY_BLOCKED', message: 'Click once' },
+      }),
+    );
+  });
+
+  it('jumps in the queue others see, and refuses one of an older queue', async () => {
+    const app = setup();
+    app.own.playing = plays('a');
+    await open(app);
+    const { revision } = sent(app)[0] as { revision: string };
+    const jump = (index: number) =>
+      app.service.handleRemote({
+        requestId: 'f1',
+        command: { type: 'jump', revision, index },
+      });
+    await jump(1);
+    // the dropped file before it counts here
+    expect(app.followed.jump).toHaveBeenCalledWith(2);
+    // changed, but not told yet: the track that plays is the same
+    app.own.playing = plays('a', {
+      queue: () => ({ trackIds: ['a', 'x', 'y'], index: 0 }),
+    });
+    await jump(1);
+    await flush();
+    expect(app.followed.jump).toHaveBeenCalledOnce();
+    expect(app.api.report).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.anything(),
+      expect.objectContaining({
+        error: expect.objectContaining({ code: 'QUEUE_CHANGED' }),
+      }),
+    );
+    expect(sent(app).at(-1)?.queue?.trackIds).toEqual(['a', 'x', 'y']);
+  });
+
+  it('answers when the music takes long to start, and goes on with the next', async () => {
+    const { service, followed, api } = setup({ remoteWaitMs: 5 });
+    followed.next.mockReturnValueOnce(new Promise(() => {}));
+    await service.handleRemote({ requestId: 'f1', command: { type: 'next' } });
+    await service.handleRemote({ requestId: 'f2', command: { type: 'pause' } });
+    expect(api.report).toHaveBeenCalledTimes(2);
+    expect(followed.pause).toHaveBeenCalled();
+  });
+
+  it('cuts a queue past the limit around the track', async () => {
+    const app = setup();
+    const trackIds = Array.from({ length: 25_000 }, (_, at) => `t${at}`);
+    for (const index of [0, 12_345, 24_999]) {
+      app.own.playing = plays(`t${index}`, {
+        queue: () => ({ trackIds, index }),
+      });
+      await open(app);
+      const state = sent(app).at(-1)!;
+      expect(state.queue?.trackIds).toHaveLength(10_000);
+      expect(state.queue?.trackIds[state.index!]).toBe(`t${index}`);
+    }
   });
 });
 

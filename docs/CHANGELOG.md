@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Play on another device** says so when the app there needs a click before it
+  may play sound. It waited for that click without a word, and what you did
+  after it waited too.
+
 ## [5.6.1] - 2026-12-27
 
 ### Fixed
