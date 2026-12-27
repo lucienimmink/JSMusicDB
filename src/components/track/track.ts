@@ -103,19 +103,33 @@ export class TrackInList extends PopoverMenu {
     }
   }
 
+  /** The file type, in a list of tracks from many albums. */
+  private get _fileType() {
+    return this.type === 'album' ? undefined : formatFileType(this.track?.type);
+  }
   /** The duration; under it the time played, in the playing row, or the
-   *  file type in a list of tracks from many albums. */
+   *  file type, which a skin can also have in a column (_renderType). */
   private _renderTime() {
     const track = this.track;
     const below = this.isActive
       ? formatClock(track?.position ?? 0, track?.duration)
-      : this.type !== 'album'
-        ? formatFileType(track?.type)
-        : undefined;
+      : this._fileType;
     return html`<span class="time">
       <span>${formatClock(track?.duration ?? 0)}</span>
-      ${below ? html`<span class="time-below">${below}</span>` : nothing}
+      ${
+        below
+          ? html`<span class="time-below ${this.isActive ? '' : 'file-type'}"
+              >${below}</span
+            >`
+          : nothing
+      }
     </span>`;
+  }
+  /** Shows only in columns, also when empty: it keeps them in line. */
+  private _renderType() {
+    return this._fileType === undefined
+      ? nothing
+      : html`<span class="type">${this._fileType}</span>`;
   }
   private get _showsDisc() {
     return (
@@ -123,9 +137,9 @@ export class TrackInList extends PopoverMenu {
     );
   }
   /** Playing or paused, as an icon with its word for assistive technology. */
-  private _renderState() {
+  private _renderState(noNumber = false) {
     const playing = this.track?.isPlaying;
-    return html`<span class="state"
+    return html`<span class="state ${noNumber ? 'no-number' : ''}"
       >${playing ? playIcon : pauseIcon}<span class="sr-only"
         >${playing ? 'Playing' : 'Paused'}</span
       ></span
@@ -137,31 +151,38 @@ export class TrackInList extends PopoverMenu {
       ? html`${this.track?.disc} &bull; ${this.track?.number}`
       : this.track?.number;
   }
+  /** The artist, the album where the list shows it, and tags. In columns an
+   *  empty one keeps its place; below the title it takes no room. */
   private _renderSubtitle() {
-    const parts = [
-      this.track?.credit,
-      this.showAlbum ? this.track?.album?.name : undefined,
-    ].filter(Boolean);
+    const artist = this.track?.credit;
+    const album = this.showAlbum ? this.track?.album?.name : undefined;
     const played = this.playcount !== undefined;
     const dropped = isLocalTrack(this.track);
-    return parts.length || played || dropped
-      ? html`<span class="subtitle"
-          >${parts.join(' • ')}${
-            played
-              ? html` <span class="tag"
-                  >${`Played ${this.playcount} ${this.playcount === 1 ? 'time' : 'times'}`}</span
-                >`
-              : nothing
-          }${
-            dropped
-              ? html` <dropped-label
-                  .track=${this.track}
-                  ?in-listbox=${this.inListbox}
-                ></dropped-label>`
-              : nothing
-          }</span
-        >`
-      : nothing;
+    const empty = !artist && !album && !played && !dropped;
+    return html`<span class="subtitle ${empty ? 'empty' : ''}"
+      ><span class="artist">${artist}</span>${
+        artist && album ? html`<span class="separator"> • </span>` : nothing
+      }${this.showAlbum ? html`<span class="album">${album}</span>` : nothing}${
+        played || dropped
+          ? html`<span class="tags"
+              >${
+                played
+                  ? html` <span class="tag"
+                      >${`Played ${this.playcount} ${this.playcount === 1 ? 'time' : 'times'}`}</span
+                    >`
+                  : nothing
+              }${
+                dropped
+                  ? html` <dropped-label
+                      .track=${this.track}
+                      ?in-listbox=${this.inListbox}
+                    ></dropped-label>`
+                  : nothing
+              }</span
+            >`
+          : nothing
+      }</span
+    >`;
   }
   private _showInfo() {
     this._close();
@@ -318,7 +339,7 @@ export class TrackInList extends PopoverMenu {
         }
         <span class="text">
           <span class="title"
-            >${!numbered && this.isActive ? this._renderState() : nothing}${
+            >${this.isActive ? this._renderState(numbered) : nothing}${
               this.inListbox
                 ? html`<span class="label">${title}</span>`
                 : html`<button type="button" class="label activate">
@@ -328,7 +349,7 @@ export class TrackInList extends PopoverMenu {
           >
           ${this._renderSubtitle()}
         </span>
-        ${this._renderTime()}
+        ${this._renderType()} ${this._renderTime()}
         <button
           type="button"
           class="menu-button"

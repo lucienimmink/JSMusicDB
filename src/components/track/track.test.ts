@@ -298,3 +298,63 @@ describe('track-in-list menu items', () => {
     );
   });
 });
+
+describe('track-in-list parts, for a skin to lay out', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+  const mountRow = async (props: object) => {
+    const { rows } = await mountRows(1);
+    Object.assign(rows[0], props);
+    await settle(rows);
+    return rows[0].shadowRoot as ShadowRoot;
+  };
+  const track = {
+    id: 't0',
+    title: 'Title',
+    credit: 'Artist',
+    album: { name: 'Album' },
+    type: 'flac',
+    duration: 1000,
+  };
+
+  it('has the artist, album and file type apart', async () => {
+    const root = await mountRow({ track, type: 'playlist', showAlbum: true });
+    expect(root.querySelector('.artist')!.textContent).toBe('Artist');
+    expect(root.querySelector('.album')!.textContent).toBe('Album');
+    expect(root.querySelector('.subtitle')!.textContent).toBe('Artist • Album');
+    expect(root.querySelector('.type')!.textContent).not.toBe('');
+    expect(root.querySelector('.type')!.textContent).toBe(
+      root.querySelector('.time .file-type')!.textContent,
+    );
+  });
+
+  it('keeps the place of a column without text', async () => {
+    const root = await mountRow({
+      track: { id: 't0', title: 'Title', duration: 1000 },
+      type: 'playlist',
+      showAlbum: true,
+    });
+    for (const part of ['.artist', '.album', '.type']) {
+      expect(root.querySelector(part)!.textContent).toBe('');
+    }
+    expect(root.querySelector('.subtitle')!.classList).toContain('empty');
+    expect(root.querySelector('.separator')).toBeNull();
+  });
+
+  it('has no album or file type in an album', async () => {
+    const root = await mountRow({ track, type: 'album' });
+    expect(root.querySelector('.album')).toBeNull();
+    expect(root.querySelector('.type')).toBeNull();
+    expect(root.querySelector('.file-type')).toBeNull();
+  });
+
+  it('has the playing state in the title too, for without a number', async () => {
+    const root = await mountRow({
+      track: { ...track, isPlaying: true },
+      type: 'album',
+    });
+    expect(root.querySelector('.num .state')).not.toBeNull();
+    expect(root.querySelector('.title .state.no-number')).not.toBeNull();
+  });
+});

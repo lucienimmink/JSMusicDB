@@ -274,6 +274,12 @@ scroll with the page don't: the header bar's shade is their edge.
 
 ### Track rows
 
+What follows is the app's own look. A skin can leave parts out, reorder them,
+set their widths, and have the artist, album and file type as columns in rows of
+at least 40rem (`--track-…`, in [PLUGINS.md](PLUGINS.md#track-rows)). Take sizes
+in a row from those properties. The playing state always shows: before the title
+where there is no number.
+
 [`track-nav.ts`](../src/styles/track-nav.ts): a track row is an activatable
 AdwActionRow, at least 3.5rem high, everything centred in its height:
 

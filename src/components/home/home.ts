@@ -322,11 +322,11 @@ export class HomeNav extends LitElement {
   }
 
   render() {
-    // live listening first, then what plugins add
+    // live listening first, and what plugins add last
     return html`
-      ${this._renderRecentTracks()}
+      ${this._renderRecentTracks()} ${this._renderRecentlyAdded()}
+      ${this._renderNewReleases()}
       <plugin-home-panels></plugin-home-panels>
-      ${this._renderRecentlyAdded()} ${this._renderNewReleases()}
     `;
   }
 }

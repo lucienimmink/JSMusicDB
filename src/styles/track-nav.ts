@@ -5,10 +5,13 @@ import { focusRingInside } from './focus-ring';
 /* A track row as an activatable AdwActionRow: the number as a prefix, the
    title over a dimmed subtitle, the time and a menu button as suffixes, all
    centred in the row's height. The playing row is tinted with the accent,
-   its title in bold. */
+   its title in bold. A skin can change what is in the row, in which order and
+   how wide, and give the artist, album and file type columns: --track-… */
 export default css`
   :host {
     display: block;
+    /* columns depend on the row's own width: a list can be in a narrow pane */
+    container-type: inline-size;
   }
   ::selection {
     background-color: var(--primary);
@@ -18,18 +21,16 @@ export default css`
     position: relative;
     display: flex;
     align-items: center;
-    gap: 0.75rem;
+    gap: 0.125rem var(--track-gap);
     box-sizing: border-box;
-    min-height: 3.5rem;
+    min-height: var(--track-height);
     /* the menu button sits close to the end, as a row's suffix button */
-    padding-block: 0.375rem;
-    padding-inline: 0.875rem 0.375rem;
+    padding-block: var(--track-padding-block);
+    padding-inline: var(--track-padding-inline);
     border-bottom: 1px solid var(--border-colour);
     transition: var(--colour-transition);
-    /* phones: a little smaller, so more of a long title fits */
+    /* phones: a little smaller, as the room around it is (base.css) */
     @media (max-width: 575.98px) {
-      gap: 0.5rem;
-      padding-inline-start: 0.75rem;
       font-size: 0.9375rem;
     }
     /* in a listbox its option shows hover and press */
@@ -62,14 +63,15 @@ export default css`
   /* the prefix: the track number (and disc), or the playing state */
   .num {
     flex: 0 0 auto;
+    order: var(--track-number-order);
     display: flex;
     justify-content: flex-end;
-    width: 1.75rem;
+    width: var(--track-number-width);
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
     opacity: var(--dim-opacity);
     &.with-disc {
-      width: 3.5rem;
+      width: calc(2 * var(--track-number-width));
     }
     .active & {
       opacity: 1;
@@ -88,8 +90,14 @@ export default css`
     }
   }
 
+  /* in the title of a numbered row only when the number is left out */
+  .title .state.no-number {
+    display: none;
+  }
+
   .text {
     flex: 1 1 auto;
+    order: var(--track-title-order);
     min-width: 0;
     display: grid;
     gap: 0.125rem;
@@ -99,8 +107,11 @@ export default css`
     overflow-wrap: anywhere;
   }
   .subtitle {
-    font-size: 0.875rem;
+    font-size: var(--track-details-size);
     opacity: var(--dim-opacity);
+    &.empty {
+      display: none;
+    }
   }
   /* a dropped track's label: above the row's button, so it opens itself */
   dropped-label {
@@ -134,6 +145,8 @@ export default css`
   /* a suffix: the duration over the time played or the file type */
   .time {
     flex: 0 0 auto;
+    order: var(--track-time-order);
+    width: var(--track-time-width);
     display: grid;
     justify-items: end;
     gap: 0.125rem;
@@ -146,17 +159,114 @@ export default css`
   .time-below {
     font-size: 0.875rem;
   }
+  /* the file type as a column */
+  .type {
+    display: none;
+  }
 
   /* view-more-symbolic at the end of the row, as in a song row of GNOME
      Music: a flat, circular button opening the track's menu. It sits above
      the row's stretched button. */
   ${flatButton('.menu-button', { round: true, size: '2.25rem' })}
   .menu-button {
+    order: var(--track-menu-order);
     svg {
       width: 1rem;
       height: 1rem;
     }
   }
+
+  /* Columns: the texts are in the row itself, so that each has its place in the
+     order. Tags go on a line of their own, to keep the columns in line. */
+  @container style(--track-details: columns) and (min-width: 40rem) {
+    .track {
+      flex-wrap: wrap;
+      align-content: center;
+    }
+    .text,
+    .subtitle,
+    .subtitle.empty {
+      display: contents;
+    }
+    .separator,
+    .time .file-type {
+      display: none;
+    }
+    .title,
+    .artist,
+    .album {
+      min-width: 0;
+    }
+    .title {
+      flex: var(--track-title-flex);
+      order: var(--track-title-order);
+    }
+    .artist {
+      flex: var(--track-artist-flex);
+      order: var(--track-artist-order);
+    }
+    .album {
+      flex: var(--track-album-flex);
+      order: var(--track-album-order);
+    }
+    .type {
+      display: block;
+      flex: 0 0 auto;
+      order: var(--track-type-order);
+      width: var(--track-type-width);
+      font-size: var(--track-details-size);
+    }
+    .artist,
+    .album,
+    .type {
+      opacity: var(--dim-opacity);
+      .active & {
+        opacity: 1;
+      }
+    }
+    .tags {
+      flex: 0 0 100%;
+      order: 100;
+    }
+    /* as wide in every row, whatever the duration */
+    .time {
+      min-width: 4.25rem;
+    }
+  }
+
+  /* what a skin leaves out */
+  @container style(--track-number: none) {
+    .num {
+      display: none;
+    }
+    .title .state.no-number {
+      display: inline-grid;
+    }
+  }
+  @container style(--track-artist: none) {
+    .artist,
+    .separator {
+      display: none;
+    }
+  }
+  @container style(--track-album: none) {
+    .album,
+    .separator {
+      display: none;
+    }
+  }
+  @container style(--track-type: none) {
+    .type,
+    .time .file-type {
+      display: none;
+    }
+  }
+  @container style(--track-time: none) {
+    .time {
+      display: none;
+    }
+  }
+
   /* the menu is in the row, but not of it: plain text, not the playing
      row's colour and weight */
   [popover] {

@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **A skin can lay out the rows of tracks**: what they show, in which order and
+  how wide, and on wide windows with the artist, album and file type in columns
+  of their own (`--track-…`).
+
+### Changed
+
+- **What plugins add to the home page comes last**, below _Recently added_ and
+  _New releases_.
+
 ## [5.8.1] - 2026-12-27
 
 ### Added

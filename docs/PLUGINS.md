@@ -277,7 +277,7 @@ host.homePanels.define('plays', (container, signal) => {
 });
 ```
 
-The panel shows under its `title`, below _Recently listened_. The app calls the
+The panel shows under its `title`, at the bottom of the home page. The app calls the
 function once per time the home page shows; `signal` aborts when the panel
 goes. A panel that leaves its container empty takes no room.
 
@@ -508,6 +508,8 @@ plugin that is turned off.
   letters to jump to can differ per system, and between wide and narrow windows:
   those with `-narrow` are for the latter. For forms narrow is below 720px, for
   jump lists below 576px.
+- **Track rows**: what they show, in which order and how wide, or with columns:
+  see [Track rows](#track-rows) (5.9).
 - **Contrast**: a skin must meet WCAG 2.2 AA, in light and dark and with any
   accent. Text, also when dimmed by `--dim-opacity`, and the accent need 4.5:1
   on every surface, and `--focus-ring` needs 3:1. So do the header bar, the
@@ -519,6 +521,46 @@ plugin that is turned off.
   itself.
 - **Fonts and images** by a relative address don't load. Name fonts people
   may have, and end with `system-ui, sans-serif`.
+
+#### Track rows
+
+Since 5.9 a skin can lay out the rows of every list of tracks. This one has
+columns, with the time after the title and without file types:
+
+```css
+:root {
+  --track-details: columns;
+  --track-details-size: 1rem;
+  --track-type: none;
+  --track-height: 2.5rem;
+  --track-padding-block: 0;
+  --track-title-order: 1;
+  --track-time-order: 2;
+  --track-artist-order: 3;
+  --track-album-order: 4;
+  --track-menu-order: 5;
+}
+```
+
+| Property                                                                                                                                                       | What it sets                                                                                                                                                                                                                  |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--track-details`                                                                                                                                              | The artist and album `below` the title, with the file type below the time; or `columns`, each in its own                                                                                                                      |
+| `--track-details-size`                                                                                                                                         | The size of their text                                                                                                                                                                                                        |
+| `--track-number`, `--track-artist`, `--track-album`, `--track-type`, `--track-time`                                                                            | Whether the row has it: `show` or `none`                                                                                                                                                                                      |
+| `--track-number-order`, `--track-title-order`, `--track-artist-order`, `--track-album-order`, `--track-type-order`, `--track-time-order`, `--track-menu-order` | The place in the row, the lowest first. All are `0`, which keeps the app's order: as in this list                                                                                                                             |
+| `--track-number-width`, `--track-type-width`, `--track-time-width`                                                                                             | How wide these are. The number has twice the width where it includes the disc                                                                                                                                                 |
+| `--track-title-flex`, `--track-artist-flex`, `--track-album-flex`                                                                                              | The `flex` of a column: `3 1 0` for a share of the room, `0 0 12rem` for a fixed width                                                                                                                                        |
+| `--track-height`, `--track-gap`, `--track-padding-block`, `--track-padding-inline`                                                                             | The least height of a row, the room between its parts, above and below them, and at its start and end (`0.875rem 0.375rem`). The menu button is 2.25rem high. The app has less room on phones; what a skin sets goes for both |
+
+- A row narrower than 40rem, as on phones and in the column browser, has no
+  columns: the artist and album are below the title there, and their order, the
+  `flex` ones and `--track-type-width` do nothing.
+- A list shows what it has: the number only for the tracks of one album, the
+  album and the file type only where the tracks are from more.
+- The title and the menu are always there. The playing row has its icon before
+  the title when there is no number.
+- The order is only how it looks: with the keyboard and a screen reader the
+  title comes first and the menu last.
 
 Since API 5.6 a skin can use another one in place of a stylesheet, to follow
 something such as the system:

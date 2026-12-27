@@ -458,6 +458,36 @@
   /* the views on a wide window: tabs in the header bar (top), a list along
      its side (sidebar), or icons with small labels there (rail) */
   --navigation: top;
+  /* A track row (track-nav.ts): the artist and album below the title, or each
+     in a column of its own (columns) where the row is wide enough */
+  --track-details: below;
+  --track-details-size: 0.875rem;
+  /* what it shows: show or none */
+  --track-number: show;
+  --track-artist: show;
+  --track-album: show;
+  --track-type: show;
+  --track-time: show;
+  /* what comes first: a lower number; the same ones keep the app's order */
+  --track-number-order: 0;
+  --track-title-order: 0;
+  --track-artist-order: 0;
+  --track-album-order: 0;
+  --track-type-order: 0;
+  --track-time-order: 0;
+  --track-menu-order: 0;
+  /* how wide: a length, and for the columns of text the flex of each */
+  --track-number-width: 1.75rem;
+  --track-title-flex: 4 1 0;
+  --track-artist-flex: 3 1 0;
+  --track-album-flex: 3 1 0;
+  --track-type-width: 3.5rem;
+  --track-time-width: auto;
+  /* the row itself: its least height, and the room between and beside */
+  --track-height: 3.5rem;
+  --track-gap: 0.75rem;
+  --track-padding-block: 0.375rem;
+  --track-padding-inline: 0.875rem 0.375rem;
   /* the tabs in Preferences, with a line under or over the chosen one */
   --dialog-tab-radius: var(--radius-button);
   --dialog-tab-selected-bg: var(--tab-selected-bg);
@@ -609,6 +639,14 @@ body {
 
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
   scrollbar-width: thin;
+}
+
+/* phones: a little smaller, so more of a long title fits */
+@media (max-width: 575.98px) {
+  :root {
+    --track-gap: 0.5rem;
+    --track-padding-inline: 0.75rem 0.375rem;
+  }
 }
 
 html {
