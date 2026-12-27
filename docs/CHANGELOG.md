@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.8.4] - 2026-12-27
+
+### Changed
+
+- **Buttons to choose one of**, such as the style in the main menu and the
+  period in Listening history, look as in GNOME: a trough with the chosen one
+  raised in it. A skin can give them the shape of its own system.
+
 ## [5.8.3] - 2026-12-27
 
 ### Changed
@@ -2117,7 +2125,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.8.3...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.8.4...HEAD
+[5.8.4]: https://github.com/lucienimmink/JSMusicDB/compare/v5.8.3...v5.8.4
 [5.8.3]: https://github.com/lucienimmink/JSMusicDB/compare/v5.8.2...v5.8.3
 [5.8.2]: https://github.com/lucienimmink/JSMusicDB/compare/v5.8.1...v5.8.2
 [5.8.1]: https://github.com/lucienimmink/JSMusicDB/compare/v5.8.0...v5.8.1

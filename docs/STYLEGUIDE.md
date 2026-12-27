@@ -337,11 +337,12 @@ dimmed. Nothing pulses: that says the app is busy.
 
 ### Toggle groups
 
-[`toggle-group.ts`](../src/styles/toggle-group.ts): linked toggle buttons, to
-choose one of a few options that all fit side by side. They sit flush on
-`--button-bg`, with a 1px line of the surface between them, and only the outer
-corners of the row are rounded, with `--radius-small`. The chosen one is
-filled with `--button-active-bg`: no shadow, and never the accent. The toggles
+[`toggle-group.ts`](../src/styles/toggle-group.ts): AdwToggleGroup, to choose
+one of a few options that all fit side by side. A trough of `--button-bg` with
+the chosen one raised in it, and a thin line between two that are not chosen;
+never the accent. A skin gives the row the shape of its system: linked, as in
+GTK 3, apart, or with a line under the chosen one. Two groups side by side are
+equally high; the less important one is `.small`, with less room. The toggles
 are words (the period and source in the listening history plugin) or icons with a
 `title` and an `aria-label` (the style switcher). Mark the chosen one with
 `aria-current` on a link, `aria-pressed` on a button or `aria-checked` on a

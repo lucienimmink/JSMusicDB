@@ -26,8 +26,6 @@ export default [
     }
     /* the style switcher: icons instead of words */
     .toggle-group > [role='menuitemradio'] {
-      justify-content: center;
-      min-height: 34px;
       padding: 0;
       svg {
         width: 18px;

@@ -231,9 +231,33 @@
   --menu-hover-bg: var(--hover-bg);
   --menu-active-bg: var(--active-bg);
   --menu-hover-color: currentColor;
-  /* the chosen one of linked buttons */
-  --toggle-selected-bg: var(--button-active-bg);
+  /* A row of buttons to choose one of: a trough, with the chosen one raised in
+     it. Without its background and padding they are buttons of their own,
+     linked with a gap of 0 or 1px and no inner radius. */
+  --toggle-group-bg: var(--button-bg);
+  --toggle-group-shadow: none;
+  --toggle-group-padding: 3px;
+  --toggle-group-radius: var(--radius-button);
+  --toggle-group-height: 2.25rem;
+  --toggle-group-gap: 3px;
+  /* the line between two that are not chosen */
+  --toggle-separator: var(--border-colour);
+  --toggle-bg: transparent;
+  --toggle-hover-bg: var(--hover-bg);
+  --toggle-active-bg: var(--active-bg);
+  --toggle-shadow: none;
+  /* the corners at the ends of the row, and those next to another button */
+  --toggle-radius: calc(
+    var(--toggle-group-radius) - var(--toggle-group-padding)
+  );
+  --toggle-inner-radius: var(--toggle-radius);
+  /* the chosen one, with a short line under it for a skin */
+  --toggle-selected-bg: light-dark(#ffffff, rgb(255 255 255 / 20%));
   --toggle-selected-color: currentColor;
+  --toggle-selected-shadow:
+    0 1px 3px 1px rgb(0 0 6 / 7%), 0 2px 6px 2px rgb(0 0 6 / 3%);
+  --toggle-selected-radius: var(--toggle-inner-radius);
+  --toggle-selected-line: transparent;
 
   /* how high a row is: of a card, and of a list to choose from */
   --row-height: 3.5rem;
@@ -635,6 +659,8 @@
     --headerbar-shade: var(--border-colour) !important;
     --sidebar-shade: var(--border-colour) !important;
     --card-shadow: 0 0 0 1px var(--border-colour) !important;
+    --toggle-group-shadow: inset 0 0 0 1px var(--border-colour) !important;
+    --toggle-selected-shadow: inset 0 0 0 1px var(--text-color) !important;
     --dialog-shadow:
       0 0 0 1px var(--border-colour), 0 2px 14px 5px rgb(0 0 0 / 30%) !important;
     --popover-shadow: var(--dialog-shadow) !important;
