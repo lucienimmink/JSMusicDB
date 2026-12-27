@@ -224,8 +224,7 @@ cancels it. One made for continuous playback is never cancelled that way.
 ## Dropped files
 
 Playing audio files from the user's own computer, without uploading them.
-The code is in [`src/utils/drop/`](../src/utils/drop/); the plan is
-[DROP-PLAN.md](DROP-PLAN.md).
+The code is in [`src/utils/drop/`](../src/utils/drop/).
 
 | Term                      | Meaning                                                                                                                                                                                                                                           |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -318,7 +317,7 @@ details.
 | **Setting**                    | A user preference, stored in the browser (IndexedDB) and listed with its default in [`src/utils/settings.ts`](../src/utils/settings.ts).                                                                                                 |
 | **Update** / **release alert** | The prompt that a new version of the app is ready. The app updates itself without stopping the song.                                                                                                                                     |
 | **Screenshot profile**         | The browser profile `pnpm screenshots` uses to take the README and manifest screenshots.                                                                                                                                                 |
-| **Plugin**                     | A planned way to add pages and features, uploaded to node-mp3stream as a zip. See [PLUGINS-PLAN.md](PLUGINS-PLAN.md).                                                                                                                    |
+| **Plugin**                     | A way to add pages and features, uploaded to node-mp3stream as a zip. See [PLUGINS.md](PLUGINS.md).                                                                                                                                      |
 
 ## Words to avoid
 

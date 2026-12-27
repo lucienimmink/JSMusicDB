@@ -6,7 +6,7 @@ repository, on the plugin host of 4.7, which added what it needs (see the
 end of this page). Removed from the app itself after 4.5.1.
 
 This page describes what the built-in feature did, and what the plugin was
-designed to do on the [plugin host](../PLUGINS-PLAN.md). The plugin does more
+designed to do on the [plugin host](../PLUGINS.md). The plugin does more
 than the feature did: it can also hold back ListenBrainz listens. The page
 ends with what the host API needed for that.
 

@@ -642,7 +642,7 @@ and asks you to update it.
 ### Added
 
 - Problems in the app can be followed in Grafana, together with what the server
-  did ([plan](OBSERVABILITY-PLAN.md)). When node-mp3stream sends its telemetry to
+  did. When node-mp3stream sends its telemetry to
   a collector, the app reports uncaught errors, failed and slow requests, playback
   that stalls or fails, lost event streams, and plugins that break. Each is linked
   to the request it is about. The reports go to your own server only, without
@@ -674,8 +674,7 @@ and asks you to update it.
 
 ### Added
 
-- For plugins, so that there can be one for lyrics
-  ([plan](LYRICS-PLUGIN-PLAN.md)). All of it is described in
+- For plugins, so that there can be one for lyrics. All of it is described in
   [PLUGINS.md](PLUGINS.md):
   - Overlays over the art on Now playing, with a button there and on the
     player bar that shows and hides them.
@@ -719,8 +718,7 @@ and asks you to update it.
 
 ### Added
 
-- For plugins, so that listening history can become one
-  ([plan](HISTORY-PLUGIN-PLAN.md)). All of it is described in
+- For plugins, so that listening history can become one. All of it is described in
   [PLUGINS.md](PLUGINS.md):
   - A page's path can be a pattern, such as `/{:period}?`: one page for
     several addresses.

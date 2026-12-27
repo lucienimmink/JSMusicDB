@@ -2,8 +2,7 @@
 
 **Status:** built, as the [history
 plugin](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/history)
-for JSMusicDB 4.11 and newer. It was part of the app until 4.12; the
-[plan](../HISTORY-PLUGIN-PLAN.md) says how it moved. It differs from this
+for JSMusicDB 4.11 and newer. It was part of the app until 4.12. It differs from this
 design in a few places. The page opens from a link on the home page, as the
 main menu only opens dialogs. The views are sections of one page, with the
 timeline and the clock side by side on wide screens. The source switch is a
@@ -17,9 +16,6 @@ A page that shows what you listened to over a period: last week, last month,
 last year and so on. It uses the scrobbles that Last.fm or ListenBrainz
 already keep. The home page only shows the last few tracks under _Recently
 listened_; this plugin is for looking back further.
-
-It is the _Listening stats_ example in the [plugin plan](../PLUGINS-PLAN.md),
-worked out in more detail.
 
 ## Where the data comes from
 

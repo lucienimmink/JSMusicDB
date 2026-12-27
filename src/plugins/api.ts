@@ -2,8 +2,7 @@
  * The plugin API: what a plugin's `activate(host)` gets. It is a narrow,
  * versioned facade over the app's services. Every payload is a plain object
  * copied for the plugin, never one of the app's live objects, so the API
- * could also be carried over `postMessage` later (see docs/PLUGINS-PLAN.md,
- * Trust and security).
+ * could also be carried over `postMessage` later, to a sandbox.
  *
  * Renaming or removing anything here is a breaking change for plugins: it
  * needs a new major version of JSMusicDB. Adding is a minor change.

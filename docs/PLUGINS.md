@@ -5,10 +5,8 @@ visualizers on Now playing or behaviour without UI to JSMusicDB. It is a zip tha
 node-mp3stream server uploads in Preferences › Plugins. Everyone who signs in
 to that server can then use it.
 
-This page is for people writing plugins. Why plugins work the way they do is
-in the [plugin plan](PLUGINS-PLAN.md); the server side is in
-[PLUGINS-SERVER.md](PLUGINS-SERVER.md) and the endpoints in
-[PLUGINS-API-SPEC.md](PLUGINS-API-SPEC.md).
+This page is for people writing plugins. The server's
+endpoints are in the [API spec](../api-spec/openapi.yaml).
 
 Working plugins, and the tools to validate, test and build them, are in the
 [jsmusicdb-plugins](https://github.com/lucienimmink/jsmusicdb-plugins) repository:
@@ -822,8 +820,7 @@ host.equalizer.on('change', ({ enabled, active }) => …);
   into `{ name, preamp, bands, notes }`, and throws when there are no
   filters.
 
-The [Loudness](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/loudness) plugin uses it. See the
-[equalizer plan](EQ-PLAN.md) for how it works.
+The [Loudness](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/loudness) plugin uses it.
 
 ### Volume: `host.volume`
 
@@ -1035,8 +1032,8 @@ for one. So:
   starts turned off;
 - Preferences › Plugins warns about this, shows what each plugin asks for,
   and lets every person turn any plugin off on their own device;
-- `permissions` are informative until plugins run in a sandbox, a later
-  phase of the [plan](PLUGINS-PLAN.md#trust-and-security). Keep to the host
+- `permissions` are informative until plugins run in a sandbox, which
+  they don't yet. Keep to the host
   API and a plugin will keep working then.
 
 ## Offline and updates

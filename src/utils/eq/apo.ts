@@ -2,7 +2,7 @@
  * Equalizer APO's configuration text, which AutoEQ's ParametricEQ.txt and
  * PEACE's configuration are: reading it into bands, and writing bands as
  * it. What each filter means follows APO's own code (BiQuadFilterFactory,
- * BiQuadFilter and BiQuad): see docs/EQ-PLAN.md, Import and export.
+ * BiQuadFilter and BiQuad).
  */
 import {
   EQ_LIMITS,

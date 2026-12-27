@@ -3,8 +3,7 @@
 **Status:** built as a plugin, in the
 [jsmusicdb-plugins](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/lyrics)
 repository, for JSMusicDB 4.13 and newer. This page is the design it started
-from; the [plan](../LYRICS-PLUGIN-PLAN.md) says where it differs, and its README
-how it works now. Not built: lyrics from the server, word timings, and lyrics
+from; the plugin's README says how it works now. Not built: lyrics from the server, word timings, and lyrics
 in the album art overlay.
 
 Shows the lyrics of the playing track over Now playing and the album art
