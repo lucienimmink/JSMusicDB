@@ -77,6 +77,8 @@ export interface FollowedController {
   jump(index: number): Promise<void>;
   /** Plays other music, in the order given. */
   start(playlist: HandoverPlaylist): Promise<void>;
+  /** Adds tracks to the end of what plays, which plays on. */
+  append(trackIds: string[]): Promise<void>;
   /** What plays; undefined when nothing does. */
   nowPlaying(): NowPlayingSource | undefined;
 }
@@ -223,6 +225,8 @@ export class ReceiverService extends TypedEventTarget<ReceiverEvents> {
   private controller: ReceiverController | undefined;
   private connected = false;
   private registered = false;
+  /** An older server refuses a registration that says it takes `append`. */
+  private saysAppend = true;
   private _controlledBy: string | undefined;
   private _fromTargetId: string | undefined;
   private heartbeat: ReturnType<typeof setInterval> | undefined;
@@ -333,6 +337,7 @@ export class ReceiverService extends TypedEventTarget<ReceiverEvents> {
   streamOpened() {
     this.connected = true;
     this.registered = false;
+    this.saysAppend = true;
     this.publisher.connected();
     void this.register();
     if (this.isApp && this.heartbeat === undefined)
@@ -357,11 +362,12 @@ export class ReceiverService extends TypedEventTarget<ReceiverEvents> {
     try {
       if (await this.options.playHere()) {
         const formats = playableTypes();
-        await this.options.api.register(server, clientId, {
+        const registration = {
           name: (await this.options.deviceName()).slice(0, 100),
           kind: deviceKind(),
           ...(formats && { formats }),
-        });
+        };
+        await this.sendRegistration(server, clientId, registration);
         this.registered = true;
         void this.publisher.registered();
       } else if (this.registered) {
@@ -375,6 +381,25 @@ export class ReceiverService extends TypedEventTarget<ReceiverEvents> {
     }
   }
 
+  private async sendRegistration(
+    server: string,
+    clientId: string,
+    registration: PlaybackClientRegistration,
+  ) {
+    const { api } = this.options;
+    if (this.saysAppend) {
+      try {
+        await api.register(server, clientId, { ...registration, append: true });
+        return;
+      } catch (error) {
+        if ((error as { status?: unknown } | undefined)?.status !== 400)
+          throw error;
+        this.saysAppend = false;
+      }
+    }
+    await api.register(server, clientId, registration);
+  }
+
   /** A command from the event stream. */
   handle(command: PlaybackCommand) {
     this.queue = this.queue.then(() => this.run(command));
@@ -385,6 +410,11 @@ export class ReceiverService extends TypedEventTarget<ReceiverEvents> {
   handleRemote(remote: PlaybackRemote) {
     this.queue = this.queue.then(() => this.runRemote(remote));
     return this.queue;
+  }
+
+  /** What plays got more tracks: the devices that follow this one hear of it. */
+  queueChanged() {
+    this.publisher.queueChanged();
   }
 
   /** The player's state changed: the devices that control or follow this one hear of it. */
@@ -519,6 +549,8 @@ export class ReceiverService extends TypedEventTarget<ReceiverEvents> {
       }
       case 'start':
         return player.start(command.playlist);
+      case 'append':
+        return player.append(command.trackIds);
       default:
         throw new ReceiverError(
           'UNSUPPORTED_OPERATION',

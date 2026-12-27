@@ -22,6 +22,9 @@ vi.mock('../../utils/lastfm', async importOriginal => ({
   getLastFMUserName: async () => undefined,
 }));
 const saved = vi.hoisted(() => vi.fn());
+/** The current playlist, as stored; mostly none. */
+const stored = vi.hoisted(() => ({ playlist: undefined as unknown }));
+const appended = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock('../../utils/player', async importOriginal => {
   const original = await importOriginal<typeof import('../../utils/player')>();
   return {
@@ -29,7 +32,8 @@ vi.mock('../../utils/player', async importOriginal => {
     setCurrentPlaylist: async (playlist: { type: string }) => {
       if (playlist.type !== 'remote') saved(playlist);
     },
-    getCurrentPlaylist: async () => undefined,
+    getCurrentPlaylist: async () => stored.playlist,
+    appendToCurrentPlaylist: appended,
   };
 });
 const tracks = vi.hoisted(
@@ -79,7 +83,11 @@ const controlled = () => {
     advance: vi.fn((): string | undefined => 'switched'),
     currentTime: () => 12.5,
   };
-  const receiver = { changed: vi.fn(), takeOver: vi.fn() };
+  const receiver = {
+    changed: vi.fn(),
+    queueChanged: vi.fn(),
+    takeOver: vi.fn(),
+  };
   Object.defineProperty(player, 'output', { value: output, writable: true });
   Object.defineProperty(player, 'receiver', { value: { value: receiver } });
   Object.defineProperty(player, 'targets', { value: { value: undefined } });
@@ -323,6 +331,45 @@ describe('lit-player, followed by another device', () => {
     // its own still: radio goes on, and it scrobbles
     expect(player.playlist.type).toBe('radio');
     expect(receiver.takeOver).not.toHaveBeenCalled();
+  });
+
+  it('adds what the other device chose, and says when it has none of it', async () => {
+    const { player, output } = own();
+    await player.followed.append(['gone', 't3']);
+    expect(appended).toHaveBeenCalledWith([tracks.get('t3')]);
+    expect(output.load).not.toHaveBeenCalled();
+    await expect(player.followed.append(['gone'])).rejects.toMatchObject({
+      code: 'MEDIA_NOT_FOUND',
+    });
+    player.isStopped = true;
+    await expect(player.followed.append(['t3'])).rejects.toMatchObject({
+      code: 'TARGET_UNAVAILABLE',
+    });
+  });
+
+  it('takes over the longer playlist while its track plays on', async () => {
+    const { player, output, receiver } = own();
+    const longer = {
+      ...player.playlist,
+      type: 'playlist',
+      tracks: [...player.playlist.tracks, tracks.get('t1')],
+    };
+    stored.playlist = longer;
+    try {
+      await player._extended();
+      expect(player.playlist).toBe(longer);
+      expect(receiver.queueChanged).toHaveBeenCalled();
+      expect(output.load).not.toHaveBeenCalled();
+
+      // it ended just before, and was getting another one to follow it
+      longer.index = 2;
+      player.continuing = player.playlist;
+      await player._extended();
+      expect(player.continuing).toBeUndefined();
+      expect(longer.index).toBe(3);
+    } finally {
+      stored.playlist = undefined;
+    }
   });
 
   it('plays what the other device chose as its own playlist', async () => {

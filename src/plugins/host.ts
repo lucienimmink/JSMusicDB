@@ -1,4 +1,3 @@
-import { CANT_QUEUE, followedMusic } from '../utils/followed-music';
 import { currentRoute } from '../utils/base-path';
 import musicdb from '../components/musicdb';
 import { ToastEvent } from '../components/toast/toast-event';
@@ -7,7 +6,7 @@ import { playerService } from '../services/player-service';
 import type { PluginEntry, PluginService } from '../services/plugin-service';
 import { targetsService } from '../services/targets-service';
 import {
-  getCurrentPlaylist,
+  appendToCurrentPlaylist,
   setCurrentPlaylist,
   setCurrentTime,
 } from '../utils/player';
@@ -128,20 +127,12 @@ export async function createHost(
         playerService.startCurrentPlaylist();
       },
       async queueTracks(ids) {
-        if (followedMusic()) throw new Error(CANT_QUEUE);
         const tracks = await tracksById(ids);
         if (!tracks.length || signal.aborted) return;
-        const current = await getCurrentPlaylist();
-        await setCurrentPlaylist({
-          ...current,
+        await appendToCurrentPlaylist(tracks, current => ({
           name: current?.name ?? manifest.name,
-          tracks: [...(current?.tracks ?? []), ...tracks],
-          index: current?.index ?? 0,
           type: current?.type ?? 'playlist',
-        });
-        playerService.setPlaylistLength(
-          (current?.tracks.length ?? 0) + tracks.length,
-        );
+        }));
       },
     },
     library: libraryApi(),

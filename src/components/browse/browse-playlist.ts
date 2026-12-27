@@ -136,6 +136,7 @@ export class BrowsePlaylist extends LitElement {
         signal,
       });
       playback.on('playlist-loaded', () => void this.refresh(), { signal });
+      playback.on('playlist-extended', () => void this.refresh(), { signal });
       // starting or stopping playback shows or clears the playlist
       playback.on('active-change', () => void this.refresh(), { signal });
       void this.refresh();

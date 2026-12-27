@@ -185,8 +185,8 @@ device that asked.
   `load`, `play`, `pause`, `stop`, `seek` or `next` (the tracks after this one
   changed).
 - `playback.remote`: a device that follows this one presses a button. `command`
-  has the `type`: `play`, `pause`, `next`, `previous`, `seek`, `shuffle`, `jump`
-  or `start`.
+  has the `type`: `play`, `pause`, `next`, `previous`, `seek`, `shuffle`, `jump`,
+  `start` or `append` (spec 8.8.0: only to a device that registered with it).
 
 ### `playback.error`
 

@@ -53,6 +53,7 @@ import {
   playAlbum,
   rotationForPosition,
   sortAlbumTracks,
+  withTracks,
   type PlaylistType,
 } from './player';
 
@@ -531,5 +532,35 @@ describe('playing an album', () => {
       tracks: [track('a', 1, 1)],
     } as any);
     expect((vi.mocked(set).mock.calls[0][1] as any).index).toBe(0);
+  });
+});
+
+describe('withTracks', () => {
+  const named = (...ids: string[]) => ids.map(id => ({ id })) as never[];
+
+  it('puts them at the end, and stays where it is', () => {
+    const playlist = withTracks(
+      { name: 'x', type: 'playlist', tracks: named('a', 'b'), index: 1 },
+      named('c'),
+    );
+    expect(playlist.tracks.map(({ id }) => id)).toEqual(['a', 'b', 'c']);
+    expect(playlist.index).toBe(1);
+  });
+
+  it('shuffled, plays each of them once, after the track that plays', () => {
+    for (let turn = 0; turn < 50; turn++) {
+      const { shuffledIndices } = withTracks(
+        {
+          name: 'x',
+          type: 'playlist',
+          tracks: named('a', 'b', 'c'),
+          index: 1,
+          shuffledIndices: [2, 0, 1],
+        },
+        named('d', 'e'),
+      );
+      expect(shuffledIndices!.slice(0, 2)).toEqual([2, 0]);
+      expect([...shuffledIndices!].sort()).toEqual([0, 1, 2, 3, 4]);
+    }
   });
 });

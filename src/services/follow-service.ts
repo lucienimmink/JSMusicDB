@@ -150,6 +150,11 @@ export class FollowService extends TypedEventTarget<FollowEvents> {
     return this._followed;
   }
 
+  /** Whether tracks can be added there: not with an older JSMusicDB or server. */
+  get canAppend() {
+    return !!this._followed?.capabilities.append;
+  }
+
   /** What the followed device plays. */
   get state() {
     return this._state;

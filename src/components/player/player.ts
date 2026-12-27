@@ -46,6 +46,7 @@ import {
   setRecordingFeedback,
 } from '../../utils/listenbrainz';
 import {
+  appendToCurrentPlaylist,
   PAUSE_PLAYER,
   PLAY_PLAYER,
   PLAY_PLAYER_START,
@@ -302,6 +303,7 @@ export class Album extends LitElement {
           refreshTrack: () => this._refreshTrack(),
           replaceTrack: (track, replacement) =>
             void this._replaceTrack(track, replacement),
+          playlistExtended: () => this._extended(),
         },
         signal,
       );
@@ -332,6 +334,7 @@ export class Album extends LitElement {
     },
     jump: index => this._startsWith(() => this._jump(index)),
     start: playlist => this._startsWith(() => this._startFor(playlist)),
+    append: trackIds => this._append(trackIds),
     nowPlaying: () => this._nowPlaying(),
   };
   /** Another device of the account plays on this one, through the server. */
@@ -930,6 +933,33 @@ export class Album extends LitElement {
     this.playlist = playlist;
     await setCurrentPlaylist(playlist);
     await this._play(0, track);
+  }
+  /** Adds what a device that follows this one chose, as the Queue button here does. */
+  private async _append(trackIds: string[]) {
+    if (!this.track || this.isStopped)
+      throw new ReceiverError('TARGET_UNAVAILABLE', 'Nothing plays here.');
+    const tracks = await (await musicdb).findTracksByIds(trackIds);
+    if (!tracks.length)
+      throw new ReceiverError(
+        'MEDIA_NOT_FOUND',
+        'None of these tracks is in the collection here.',
+      );
+    await this._ownMusic();
+    await appendToCurrentPlaylist(tracks);
+  }
+  /** The current playlist got longer, while its track plays on. */
+  private async _extended() {
+    // what another device plays here is not the current playlist
+    if (this._isRemote) return;
+    const playlist = await getCurrentPlaylist();
+    if (!playlist) return;
+    const ended = this.continuing;
+    this.playlist = playlist;
+    this.receiver.value?.queueChanged();
+    // it ended, and waits for one to follow it: these tracks do
+    if (!ended) return;
+    this.continuing = undefined;
+    await this._next();
   }
   /** What plays here, for the devices that follow this one. */
   private _nowPlaying(): NowPlayingSource | undefined {

@@ -31,7 +31,7 @@ its own gives _Nothing to play_.
 | What it is filed by | **The key in the collection file**, which every album and artist has, with or without a MusicBrainz ID.                                                                     |
 | Formats             | JPEG, PNG and WebP go as they are, up to 5 MB. Anything else the browser can show (AVIF, for one), and anything larger or over 2000 pixels, is made a JPEG of 2000 at most. |
 | Cropping            | **None.** Covers fill the square from the middle and artist photos centre on the face, as all art does now.                                                                 |
-| Versions            | Spec **8.8.0** (additive), node-mp3stream **8.6.0**, JSMusicDB next minor. With an older server the app offers none of this.                                                |
+| Versions            | Spec **8.9.0** (additive), node-mp3stream **8.7.0**, JSMusicDB next minor. With an older server the app offers none of this.                                                |
 
 ## Why not the route that is there
 
@@ -66,7 +66,7 @@ start of the app ─▶ GET /api/art ─▶ which albums and artists have art of
 3. The art found earlier stays in the browser's own store. After _Restore
    Original_ it is back without looking it up again.
 
-## The spec (8.8.0)
+## The spec (8.9.0)
 
 - `GET /api/art`: `{ albums: { [key]: url }, artists: { [key]: url } }`, only
   the chosen ones. For every signed-in account. Addresses are relative to the
@@ -127,7 +127,7 @@ server's backups, as it can't be downloaded again.
 
 Each step works on its own and can be released.
 
-1. **Spec 8.8.0**, and the generated types in both repositories.
+1. **Spec 8.9.0**, and the generated types in both repositories.
 2. **node-mp3stream**: the store, the routes, the event and the art for
    devices. Tests: a second image wins, `DELETE` restores, `403`, a wrong key,
    and a file that isn't the image it says it is.

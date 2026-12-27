@@ -25,7 +25,7 @@ import seekbar from '../../styles/seekbar';
 import smallMuted from '../../styles/small-muted';
 import type { SlideDirection } from '../../utils/animations';
 import { clearAccentArt, playingAccentArt } from '../../utils/colour';
-import { setFollowedMusic } from '../../utils/followed-music';
+import { CANT_QUEUE, setFollowedMusic } from '../../utils/followed-music';
 import { getTrackInfo, toggleLoved } from '../../utils/lastfm';
 import { setRecordingFeedback } from '../../utils/listenbrainz';
 import {
@@ -54,6 +54,9 @@ import { SilentLoop } from './remote-output';
 const PLAYLIST_LIMIT = 10_000;
 
 /** Why a button didn't work there, for the user. */
+/** The most tracks one command takes: the spec's limit. */
+const MAX_TRACKS = 10_000;
+
 const failureText = (error: unknown, name: string) => {
   switch ((error as { code?: unknown } | undefined)?.code) {
     case 'AUTOPLAY_BLOCKED':
@@ -208,6 +211,7 @@ export class FollowPlayer extends LitElement {
     setFollowedMusic({
       playlist: () => this.playlist,
       choose: playlist => (this.chosen = playlist),
+      append: tracks => this._append(tracks),
       leave: () => this.follow.value?.stop(),
     });
     playback.attachController(
@@ -387,6 +391,27 @@ export class FollowPlayer extends LitElement {
       // the pages may be ahead of it
       void this._sync(true);
     }
+  }
+
+  private async _append(tracks: Track[]) {
+    const name = this.name ?? 'the device';
+    const follow = this.follow.value;
+    if (!follow?.canAppend) throw new Error(CANT_QUEUE);
+    try {
+      await follow.send({
+        type: 'append',
+        trackIds: tracks.slice(0, MAX_TRACKS).map(({ id }) => id),
+      });
+    } catch (error) {
+      console.warn('Unable to add to the playlist of the device:', error);
+      throw new Error(
+        (error as { code?: unknown } | undefined)?.code === 'MEDIA_NOT_FOUND'
+          ? `${name} doesn't have this music`
+          : failureText(error, name),
+        { cause: error },
+      );
+    }
+    return name;
   }
 
   private _seek(seconds: number) {

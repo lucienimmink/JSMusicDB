@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.9.0] - 2026-12-27
+
+### Added
+
+- **Queue an album on a device you follow**: it is added to the playlist there,
+  while the music plays on. It needs node-mp3stream 8.6 and this version of
+  JSMusicDB on that device; without them the button stays faded, and says so.
+- **Queue says that it worked**, on this device too.
+
+### Fixed
+
+- **With shuffle on, tracks you added with Queue are played**: the shuffled order
+  left them out. The playlists on the screen show them at once, too.
+
 ## [5.8.5] - 2026-12-27
 
 ### Fixed
@@ -2133,7 +2147,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.8.5...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.9.0...HEAD
+[5.9.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.8.5...v5.9.0
 [5.8.5]: https://github.com/lucienimmink/JSMusicDB/compare/v5.8.4...v5.8.5
 [5.8.4]: https://github.com/lucienimmink/JSMusicDB/compare/v5.8.3...v5.8.4
 [5.8.3]: https://github.com/lucienimmink/JSMusicDB/compare/v5.8.2...v5.8.3

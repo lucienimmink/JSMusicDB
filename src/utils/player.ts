@@ -107,6 +107,50 @@ export const setCurrentPlaylist = async (playlist: Playlist) => {
   return set(CURRENT_PLAYLIST, dropped ? savedPlaylist(playlist) : playlist);
 };
 
+/**
+ * The playlist with `added` at its end. Shuffled, each of them comes up
+ * somewhere among the tracks still to play.
+ */
+export const withTracks = (playlist: Playlist, added: Track[]): Playlist => {
+  const tracks = [...playlist.tracks, ...added];
+  if (!playlist.shuffledIndices) return { ...playlist, tracks };
+  const shuffledIndices = [...playlist.shuffledIndices];
+  const from = Math.min((playlist.index ?? 0) + 1, shuffledIndices.length);
+  added.forEach((_track, at) => {
+    const place =
+      from + Math.floor(Math.random() * (shuffledIndices.length - from + 1));
+    shuffledIndices.splice(place, 0, playlist.tracks.length + at);
+  });
+  return { ...playlist, tracks, shuffledIndices };
+};
+
+/**
+ * Adds to what plays, which plays on: here, or on the device that is
+ * followed, whose name it gives then. `as` names the longer playlist.
+ */
+export const appendToCurrentPlaylist = async (
+  added: Track[],
+  as: (
+    current: Playlist | undefined,
+  ) => Pick<Playlist, 'name' | 'type' | 'album'> = () => QUEUED,
+): Promise<string | undefined> => {
+  const followed = followedMusic();
+  if (followed) return followed.append(added);
+  const current = await getCurrentPlaylist();
+  const playlist = withTracks(
+    { index: 0, tracks: [], ...current, ...as(current) },
+    added,
+  );
+  await setCurrentPlaylist(playlist);
+  await playerService.playlistExtended();
+  return undefined;
+};
+const QUEUED = {
+  name: 'Queued albums',
+  type: 'playlist',
+  album: undefined,
+} as const;
+
 export const getNextPlaylist = (playlist: Playlist): Promise<Playlist> => {
   const type =
     (playlist.type as string) === 'random-pref' ? 'radio-pref' : playlist.type;

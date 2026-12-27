@@ -9,12 +9,11 @@ import trackList from '../../styles/track-list';
 import { libraryContext, playerContext } from '../../services/contexts';
 import type { PlayerTrackUpdate } from '../../services/player-service';
 import { ServiceConsumer } from '../../services/service-consumer';
-import { CANT_QUEUE, followedMusic } from '../../utils/followed-music';
 import { ToastEvent } from '../toast/toast-event';
 import {
-  getCurrentPlaylist,
+  appendToCurrentPlaylist,
   playAlbum,
-  setCurrentPlaylist,
+  sortAlbumTracks,
 } from '../../utils/player';
 import musicdb from '../musicdb';
 import '../track/track';
@@ -127,23 +126,19 @@ export class TracksInAlbum extends LitElement {
   }
   async _appendPlaylist(e: Event) {
     e.preventDefault();
-    // the playlist is that device's: it can start another, but not add to it
-    if (followedMusic()) {
-      this.dispatchEvent(new ToastEvent(CANT_QUEUE));
-      return;
+    if (!this.albumDetails) return;
+    let text: string;
+    try {
+      const name = await appendToCurrentPlaylist(
+        sortAlbumTracks([...this.albumDetails.tracks]),
+      );
+      text = name
+        ? `Added to the playlist of ${name}`
+        : 'Added to the playlist';
+    } catch (error) {
+      text = error instanceof Error ? error.message : String(error);
     }
-    const currentPlaylist = await getCurrentPlaylist();
-    await setCurrentPlaylist({
-      ...currentPlaylist,
-      name: 'Queued albums',
-      tracks: [
-        ...(currentPlaylist?.tracks ?? []),
-        ...(this.albumDetails?.tracks ?? []),
-      ],
-      index: currentPlaylist?.index || 0,
-      type: 'playlist',
-      album: undefined,
-    });
+    this.dispatchEvent(new ToastEvent(text));
   }
   private _renderTrack(track: Track, index: number) {
     return html`<track-in-list

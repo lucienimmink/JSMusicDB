@@ -1,8 +1,9 @@
+import type { Track } from '../components/musicdb';
 import type { Playlist } from './player';
 
-/** For the user: adding to the playlist while following. */
+/** For the user: the device that is followed, or the server, is too old for it. */
 export const CANT_QUEUE =
-  "You can't add to the playlist of a device you follow";
+  'To add to the playlist of this device, update JSMusicDB there and node-mp3stream';
 
 /** The music of another device, while this one follows it. */
 export interface FollowedMusic {
@@ -10,6 +11,8 @@ export interface FollowedMusic {
   playlist(): Playlist | undefined;
   /** Music chosen here, to play there once it is started. */
   choose(playlist: Playlist): void;
+  /** Adds to what plays there; gives its name, and fails with a text for the user. */
+  append(tracks: Track[]): Promise<string>;
   /** Stops following: something plays here instead. */
   leave(): void;
 }

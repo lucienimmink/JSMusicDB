@@ -110,6 +110,9 @@ export class LetterNav extends LitElement {
       playback.on('playlist-loaded', () => void this._loadedPlaylist(), {
         signal,
       });
+      playback.on('playlist-extended', () => void this._extendedPlaylist(), {
+        signal,
+      });
       playback.on(
         'playlist-length-change',
         ({ length }) => (this.newPlaylistLength = length),
@@ -416,6 +419,12 @@ export class LetterNav extends LitElement {
   _loadPlaylist() {
     this.loading = true;
     this.playlist = null;
+  }
+  /** Shows the tracks that were added, unless another playlist is chosen. */
+  private async _extendedPlaylist() {
+    const shows = this.playlist === this.current;
+    this.current = (await getCurrentPlaylist()) ?? null;
+    if (shows) this.playlist = this.current;
   }
   async _loadedPlaylist() {
     this.loading = false;

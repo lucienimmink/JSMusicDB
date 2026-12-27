@@ -98,6 +98,8 @@ export class AlbumDetails extends LitElement {
     followContext,
     (follow, signal) => {
       follow.on('followed-change', () => this.requestUpdate(), { signal });
+      // it may have been updated meanwhile
+      follow.on('playing-change', () => this.requestUpdate(), { signal });
       this.requestUpdate();
     },
   );
@@ -149,7 +151,9 @@ export class AlbumDetails extends LitElement {
   }
   private _renderButtons() {
     // a press on it still says why
-    const cantQueue = this.follow.value?.followed ? CANT_QUEUE : undefined;
+    const follow = this.follow.value;
+    const cantQueue =
+      follow?.followed && !follow.canAppend ? CANT_QUEUE : undefined;
     return html`<div class="actions">
       <button
         class="btn btn-primary"

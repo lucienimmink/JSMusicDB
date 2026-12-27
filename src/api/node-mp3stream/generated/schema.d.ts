@@ -514,6 +514,9 @@ export interface paths {
          *     seconds, as a heartbeat: the server removes a window it hasn't heard
          *     from (a registration or a report) in 90 seconds, also one whose
          *     stream looks open but went away without closing.
+         *
+         *     `append` is new in 8.8.0: an older server answers `400` to a
+         *     registration that has it, and the window registers without it.
          */
         put: operations["registerPlaybackClient"];
         post?: never;
@@ -855,7 +858,10 @@ export interface paths {
          *     followed), when it isn't connected, with `QUEUE_CHANGED` for a
          *     `jump` in a queue it no longer has, and with `AUTOPLAY_BLOCKED`
          *     when its browser won't start sound before the user touched the
-         *     window. `422` for a target that isn't a JSMusicDB window. `504`
+         *     window. `422` for a target that isn't a JSMusicDB window, and for
+         *     an `append` to a window without `capabilities.append` (8.8.0); the
+         *     server doesn't send that on. `404` with `MEDIA_NOT_FOUND` when the
+         *     window has none of the tracks to append in its collection. `504`
          *     when it didn't answer within 5 seconds.
          */
         post: operations["sendPlaybackRemoteCommand"];
@@ -1449,6 +1455,11 @@ export interface components {
              *     ]
              */
             formats?: string[];
+            /**
+             * @description The window takes `append` of `PlaybackRemoteCommand` (8.8.0).
+             *     False when it is left out.
+             */
+            append?: boolean;
         };
         /**
          * @description A window's answer to a command (with its `requestId`) or a report of
@@ -1483,6 +1494,13 @@ export interface components {
             seek: boolean;
             volume: boolean;
             mute: boolean;
+            /**
+             * @description A window that follows this one can add tracks to what it plays,
+             *     with `append` of `PlaybackRemoteCommand` (8.8.0). Only for a
+             *     JSMusicDB window that said so when it registered; left out for
+             *     every other target.
+             */
+            append?: boolean;
         };
         PlaybackTarget: {
             /** @example dlna:uuid:abc123 */
@@ -1635,7 +1653,7 @@ export interface components {
             queue?: components["schemas"]["PlaybackQueue"];
         };
         /** @description A command to a JSMusicDB window from one that follows it (8.7.0). */
-        PlaybackRemoteCommand: components["schemas"]["PlaybackRemoteButton"] | components["schemas"]["PlaybackRemoteSeek"] | components["schemas"]["PlaybackRemoteShuffle"] | components["schemas"]["PlaybackRemoteJump"] | components["schemas"]["PlaybackRemoteStart"];
+        PlaybackRemoteCommand: components["schemas"]["PlaybackRemoteButton"] | components["schemas"]["PlaybackRemoteSeek"] | components["schemas"]["PlaybackRemoteShuffle"] | components["schemas"]["PlaybackRemoteJump"] | components["schemas"]["PlaybackRemoteStart"] | components["schemas"]["PlaybackRemoteAppend"];
         /**
          * @description `play` and `pause` rather than a toggle, so two followers, or a late
          *     command, don't undo each other. `next` and `previous` change the
@@ -1675,6 +1693,29 @@ export interface components {
             /** @constant */
             type: "start";
             playlist: components["schemas"]["PlaybackHandoverPlaylist"];
+        };
+        /**
+         * @description Adds tracks to the end of what the window plays, in this order, as
+         *     its own _Queue_ button does (8.8.0). The track that plays goes on,
+         *     and a paused window stays paused. While the window shuffles, it
+         *     chooses where among the tracks still to come they go.
+         *
+         *     It has no `revision`: it is right whatever the queue is by then.
+         *     Tracks the window doesn't have in its collection are left out. The
+         *     queue gets another `revision`, which follows as
+         *     `playback.now-playing`.
+         */
+        PlaybackRemoteAppend: {
+            /** @constant */
+            type: "append";
+            /**
+             * @description The tracks' ids in the collection.
+             * @example [
+             *       "9f3c2a7b1d4e6f80",
+             *       "1c7e5b9a3f2d8046"
+             *     ]
+             */
+            trackIds: string[];
         };
         PlaybackLogEntry: {
             /**

@@ -38,6 +38,8 @@ export interface PlayerEvents {
   'playlist-loading': Record<string, never>;
   'playlist-loaded': Record<string, never>;
   'playlist-length-change': { length: number };
+  /** Tracks were added to the current playlist, which plays on. */
+  'playlist-extended': Record<string, never>;
 }
 
 export interface PlayerController {
@@ -57,6 +59,8 @@ export interface PlayerController {
   refreshTrack?(): Track | undefined;
   /** Plays `replacement` in place of `track`, from the same position. */
   replaceTrack?(track: Track, replacement: Track): void;
+  /** The current playlist has more tracks: they play after the ones it had. */
+  playlistExtended?(): Promise<void>;
 }
 
 export class PlayerService extends TypedEventTarget<PlayerEvents> {
@@ -223,6 +227,10 @@ export class PlayerService extends TypedEventTarget<PlayerEvents> {
   }
   playlistLoaded() {
     this.emit('playlist-loaded', {});
+  }
+  async playlistExtended() {
+    await this.controller?.playlistExtended?.();
+    this.emit('playlist-extended', {});
   }
   setPlaylistLength(length: number) {
     this.emit('playlist-length-change', { length });

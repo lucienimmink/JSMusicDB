@@ -37,8 +37,12 @@ Object.defineProperty(navigator, 'mediaSession', {
 });
 
 await import('./follow-player');
-const { getCurrentPlaylist, setCurrentPlaylist, setCurrentTime } =
-  await import('../../utils/player');
+const {
+  appendToCurrentPlaylist,
+  getCurrentPlaylist,
+  setCurrentPlaylist,
+  setCurrentTime,
+} = await import('../../utils/player');
 
 /** A follow player, on a device that plays t1, of a queue with a track unknown here. */
 const following = async () => {
@@ -54,6 +58,7 @@ const following = async () => {
     queue: { revision: 'r1', name: 'Mix', trackIds: ['t1', 'gone', 't2'] },
     isPlaying: true,
     positionMs: 5000,
+    canAppend: true,
     send: vi.fn<(command: object) => Promise<void>>(async () => {}),
     stop: vi.fn(() => element._end()),
   };
@@ -139,6 +144,28 @@ describe('FollowPlayer', () => {
       playlist: { name: 'Album', trackIds: ['t3', 't4'], index: 1 },
     });
     expect(stored.has('current-playlist')).toBe(false);
+  });
+
+  it('adds to the playlist there, and keeps its own as it is', async () => {
+    stored.set('current-playlist', { name: 'Own', tracks: [] });
+    const { follow } = await following();
+    const added = [tracks.get('t3'), tracks.get('t4')] as never[];
+    expect(await appendToCurrentPlaylist(added)).toBe('Desktop');
+    expect(follow.send).toHaveBeenCalledWith({
+      type: 'append',
+      trackIds: ['t3', 't4'],
+    });
+    expect(stored.get('current-playlist')).toMatchObject({ tracks: [] });
+
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    follow.send.mockRejectedValueOnce({ code: 'MEDIA_NOT_FOUND' });
+    await expect(appendToCurrentPlaylist(added)).rejects.toThrow(
+      "Desktop doesn't have this music",
+    );
+    follow.canAppend = false;
+    follow.send.mockClear();
+    await expect(appendToCurrentPlaylist(added)).rejects.toThrow('update');
+    expect(follow.send).not.toHaveBeenCalled();
   });
 
   it('stops following for dropped files: they play here', async () => {

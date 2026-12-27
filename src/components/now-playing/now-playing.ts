@@ -186,6 +186,9 @@ export class NowPlaying extends LitElement {
       playback.on('track-update', update => void this._update(update), {
         signal,
       });
+      playback.on('playlist-extended', () => void this._updatePlaylist(), {
+        signal,
+      });
     },
   );
   protected readonly plugins = new ServiceConsumer(

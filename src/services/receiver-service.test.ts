@@ -48,6 +48,7 @@ const setup = (options: Partial<ReceiverOptions> = {}) => {
     shuffle: vi.fn(),
     jump: vi.fn(async () => {}),
     start: vi.fn(async () => {}),
+    append: vi.fn(async () => {}),
     nowPlaying: () => own.playing,
   } satisfies FollowedController;
   const controller: ReceiverController = {
@@ -625,6 +626,61 @@ describe('ReceiverService, for the devices that follow this one', () => {
         error: { code: 'AUTOPLAY_BLOCKED', message: 'Click once' },
       }),
     );
+  });
+
+  it('adds tracks to what plays', async () => {
+    const { service, followed, own } = setup();
+    own.playing = plays('a');
+    await service.handleRemote({
+      requestId: 'f1',
+      command: { type: 'append', trackIds: ['x', 'y'] },
+    });
+    expect(followed.append).toHaveBeenCalledWith(['x', 'y']);
+  });
+
+  it('tells of a longer queue while the track is the same', async () => {
+    const { service, api, own } = setup();
+    own.playing = plays('a');
+    service.streamOpened();
+    await vi.waitFor(() => expect(api.publishNowPlaying).toHaveBeenCalled());
+    await flush();
+    const first = api.publishNowPlaying.mock.lastCall![2];
+    api.publishNowPlaying.mockClear();
+    const { queue } = own.playing;
+    own.playing = {
+      ...own.playing,
+      queue: () => ({ ...queue(), trackIds: [...queue().trackIds, 'new'] }),
+    };
+    service.queueChanged();
+    await vi.waitFor(() => expect(api.publishNowPlaying).toHaveBeenCalled());
+    const next = api.publishNowPlaying.mock.lastCall![2];
+    expect(next.revision).not.toBe(first.revision);
+    expect(next.queue?.trackIds.at(-1)).toBe('new');
+    service.streamClosed();
+  });
+
+  it('says that it takes tracks to add, but not to an older server', async () => {
+    const { service, api } = setup();
+    const register = api.register as unknown as ReturnType<typeof vi.fn>;
+    register.mockImplementation(async (_server, _id, { append }) => {
+      if (append) throw Object.assign(new Error('Bad'), { status: 400 });
+    });
+    service.streamOpened();
+    await vi.waitFor(() => expect(register).toHaveBeenCalledTimes(2));
+    expect(register.mock.calls.map(([, , sent]) => sent.append)).toEqual([
+      true,
+      undefined,
+    ]);
+    await flush();
+    await service.register();
+    expect(register).toHaveBeenCalledTimes(3);
+    // updated and restarted: asked again
+    register.mockImplementation(async () => {});
+    service.streamClosed();
+    service.streamOpened();
+    await vi.waitFor(() => expect(register).toHaveBeenCalledTimes(4));
+    expect(register.mock.lastCall![2].append).toBe(true);
+    service.streamClosed();
   });
 
   it('jumps in the queue others see, and refuses one of an older queue', async () => {

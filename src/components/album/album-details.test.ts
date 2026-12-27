@@ -16,8 +16,16 @@ const { followContext } = await import('../../services/contexts');
 await import('./album-details');
 type AlbumDetails = import('./album-details').AlbumDetails;
 
-class FakeFollow extends TypedEventTarget<{ 'followed-change': unknown }> {
+class FakeFollow extends TypedEventTarget<{
+  'followed-change': unknown;
+  'playing-change': unknown;
+}> {
   followed: { name: string } | undefined;
+  canAppend = false;
+  update() {
+    this.canAppend = true;
+    this.emit('playing-change', {});
+  }
   set(name?: string) {
     this.followed = name ? { name } : undefined;
     this.emit('followed-change', {});
@@ -25,7 +33,7 @@ class FakeFollow extends TypedEventTarget<{ 'followed-change': unknown }> {
 }
 
 describe('<album-details>', () => {
-  it('shows that Queue cannot be used, and why, while another device is followed', async () => {
+  it('shows that Queue cannot be used, and why, while a device that is too old is followed', async () => {
     const root = document.createElement('div');
     const follow = new FakeFollow();
     new ContextProvider(root, {
@@ -44,7 +52,12 @@ describe('<album-details>', () => {
     follow.set('Desktop');
     await details.updateComplete;
     expect(queue.getAttribute('aria-disabled')).toBe('true');
-    expect(queue.getAttribute('title')).toContain("can't add");
+    expect(queue.getAttribute('title')).toContain('update');
+
+    // it was updated meanwhile
+    follow.update();
+    await details.updateComplete;
+    expect(queue.hasAttribute('aria-disabled')).toBe(false);
 
     follow.set();
     await details.updateComplete;

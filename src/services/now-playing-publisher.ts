@@ -111,6 +111,11 @@ export class NowPlayingPublisher {
     void this.publish();
   }
 
+  /** The queue is another one, while the track and the rest are the same. */
+  queueChanged() {
+    if (this.options.source()) void this.publish();
+  }
+
   /**
    * Where the track at `index` of the queue `revision` is in the player's
    * playlist; undefined when the queue is another one by now.
