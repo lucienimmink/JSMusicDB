@@ -113,7 +113,7 @@ const SKINS = [
 SKINS.push(['system', '', { x: 616, y: 150, width: 688 }]);
 // the sliders on Now playing, down to the buttons
 for (const id of ['material-you', 'fluent', 'breeze', 'adwaita']) {
-  const cut = { x: 0, y: 1040, width: SKIN_WIDTH };
+  const cut = { x: 0, y: 1154, width: SKIN_WIDTH };
   SKINS.push([`volume-${id}`, '-xs', cut, 620]);
 }
 
