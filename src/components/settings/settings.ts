@@ -475,7 +475,7 @@ export class PreferencesDialog extends AppDialog {
         ${this._switchRow(
           'playHere',
           'Play here from other devices',
-          'Your other devices can play music in this app, with Play on',
+          'Your other devices can play music in this app, and see and control what it plays',
         )}
         ${this._entryRow('deviceName', "This device's name", 'text', 100)}
       </div>`,

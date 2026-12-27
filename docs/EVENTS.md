@@ -29,6 +29,9 @@ lives now.
 | `LibraryService`    | Collection refreshes, library scan progress and status (`scanning`, `looking-up`), SSE connection state |
 | `SessionService`    | Account changes: sign-in, skip, unlink and sign-out               |
 | `PluginService`     | The server's plugins, their state and what running plugins add    |
+| `TargetsService`    | The devices to play on, what they play, and the chosen one        |
+| `ReceiverService`   | This device as a place to play on, and to follow                  |
+| `FollowService`     | The devices that play music of their own, and the one followed    |
 
 The `<lit-player>` element owns the `<audio>` element. It attaches itself to
 `PlayerService` as the `PlayerController` while it is connected, so commands
@@ -36,6 +39,12 @@ The `<lit-player>` element owns the `<audio>` element. It attaches itself to
 commands are no-ops. The exception is `startCurrentPlaylist()`: it marks the
 player active, the root then renders `<lit-player>`, and the new player starts
 the stored playlist itself.
+
+While this device follows another, `<lit-follow-player>` takes its place: it is
+the `PlayerController` then, sends the commands to that device, and publishes the
+same notifications for what plays there. `getCurrentPlaylist()` gives the
+playlist of that device, and `setCurrentPlaylist()` with
+`startCurrentPlaylist()` plays there. The stored playlist and position stay.
 
 ## Catalog
 

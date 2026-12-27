@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Play here from other devices**, in Preferences › Playback, says that your
+  other devices can also see and control what this one plays.
+
+## [5.7.0] - 2026-12-27
+
 ### Added
 
 - **Follow what another device plays**: Play on has a second group, _Playing on
@@ -2025,7 +2032,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.6.1...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.7.0...HEAD
+[5.7.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.6.1...v5.7.0
 [5.6.1]: https://github.com/lucienimmink/JSMusicDB/compare/v5.6.0...v5.6.1
 [5.6.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.10...v5.6.0
 [5.5.10]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.9...v5.5.10

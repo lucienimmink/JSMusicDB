@@ -173,6 +173,11 @@ plays on this device. Everything else works the same while a device plays: the e
 state, `currentTime()` and the commands follow the device. Visualizers get no
 audio then, as when the music pauses.
 
+The app can also follow what another JSMusicDB app plays of its own. The events,
+the state and the commands are about that device then, and `playTracks()` plays
+there. There are no `scrobble` events, as that device scrobbles, `target` is
+`undefined`, and `queueTracks()` fails.
+
 Since API 4.12, `currentTime()` is where the audio is at that moment. Before, it
 was the position of the last `progress`, up to a second old. To follow the music
 closely, set a timer for the next thing to happen, and read `currentTime()`

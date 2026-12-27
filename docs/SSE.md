@@ -39,6 +39,9 @@ type NodeMp3StreamEventDataMap = {
   'playback.volume': components['schemas']['PlaybackVolumeEventData'];
   'playback.ended': components['schemas']['PlaybackEndedEventData'];
   'playback.error': components['schemas']['PlaybackErrorEventData'];
+  'playback.now-playing': components['schemas']['PlaybackNowPlaying'];
+  'playback.command': components['schemas']['PlaybackCommandEventData'];
+  'playback.remote': components['schemas']['PlaybackRemoteEventData'];
 };
 
 type NodeMp3StreamEventName = keyof NodeMp3StreamEventDataMap;
@@ -57,17 +60,20 @@ event does not require it.
 
 ## Events
 
-| SSE event name            | Data schema                      | Description                                |
-| ------------------------- | -------------------------------- | ------------------------------------------ |
-| `library.scan-progress`   | `LibraryScanEventData`           | Library scan status and optional progress. |
-| `playback.target-added`   | `PlaybackTargetEventData`        | A playback target was discovered or added. |
-| `playback.target-updated` | `PlaybackTargetEventData`        | A playback target changed.                 |
-| `playback.target-removed` | `PlaybackTargetRemovedEventData` | A playback target was removed.             |
-| `playback.state`          | `PlaybackStateEventData`         | Playback transport state changed.          |
-| `playback.position`       | `PlaybackPositionEventData`      | Playback position changed.                 |
-| `playback.volume`         | `PlaybackVolumeEventData`        | Volume and/or mute state changed.          |
-| `playback.ended`          | `PlaybackEndedEventData`         | A media resource finished playing.         |
-| `playback.error`          | `PlaybackErrorEventData`         | A playback operation failed.               |
+| SSE event name            | Data schema                      | Description                                 |
+| ------------------------- | -------------------------------- | ------------------------------------------- |
+| `library.scan-progress`   | `LibraryScanEventData`           | Library scan status and optional progress.  |
+| `playback.target-added`   | `PlaybackTargetEventData`        | A playback target was discovered or added.  |
+| `playback.target-updated` | `PlaybackTargetEventData`        | A playback target changed.                  |
+| `playback.target-removed` | `PlaybackTargetRemovedEventData` | A playback target was removed.              |
+| `playback.state`          | `PlaybackStateEventData`         | Playback transport state changed.           |
+| `playback.position`       | `PlaybackPositionEventData`      | Playback position changed.                  |
+| `playback.volume`         | `PlaybackVolumeEventData`        | Volume and/or mute state changed.           |
+| `playback.ended`          | `PlaybackEndedEventData`         | A media resource finished playing.          |
+| `playback.error`          | `PlaybackErrorEventData`         | A playback operation failed.                |
+| `playback.now-playing`    | `PlaybackNowPlaying`             | What a JSMusicDB app plays of its own.      |
+| `playback.command`        | `PlaybackCommandEventData`       | Another device plays on this one.           |
+| `playback.remote`         | `PlaybackRemoteEventData`        | A device that follows this one controls it. |
 
 ### `library.scan-progress`
 
@@ -82,18 +88,21 @@ event does not require it.
 
 `PlaybackTargetEventData` contains a required `target`:
 
-| Property              | Type                   | Required |
-| --------------------- | ---------------------- | -------- |
-| `target.id`           | `string`               | Yes      |
-| `target.type`         | `dlna`                 | Yes      |
-| `target.name`         | `string`               | Yes      |
-| `target.manufacturer` | `string`               | No       |
-| `target.model`        | `string`               | No       |
-| `target.available`    | `boolean`              | Yes      |
-| `target.capabilities` | `PlaybackCapabilities` | Yes      |
+| Property              | Type                          | Required |
+| --------------------- | ----------------------------- | -------- |
+| `target.id`           | `string`                      | Yes      |
+| `target.type`         | `dlna`, `cast` or `jsmusicdb` | Yes      |
+| `target.name`         | `string`                      | Yes      |
+| `target.manufacturer` | `string`                      | No       |
+| `target.model`        | `string`                      | No       |
+| `target.available`    | `boolean`                     | Yes      |
+| `target.capabilities` | `PlaybackCapabilities`        | Yes      |
 
 `PlaybackCapabilities` requires boolean properties `play`, `pause`, `stop`,
 `seek`, `volume`, and `mute`.
+
+The event has no `nowPlaying`, which the list of targets does have: keep the one
+you know.
 
 ### `playback.target-removed`
 
@@ -144,6 +153,41 @@ event does not require it.
 | --------- | -------- | -------- |
 | `mediaId` | `string` | Yes      |
 
+### `playback.now-playing`
+
+Since 8.7.0, to every stream of the account. `targetId` in the envelope says
+which app it is. `PlaybackNowPlaying`:
+
+| Property     | Type                     | Required | Constraints                                        |
+| ------------ | ------------------------ | -------- | -------------------------------------------------- |
+| `transport`  | `PlaybackTransportState` | Yes      | `idle` for nothing; the rest is left out then.     |
+| `trackId`    | `string`                 | No       | Left out for a dropped file, which has a `title`.  |
+| `title`      | `string`                 | No       | For a dropped file.                                |
+| `artist`     | `string`                 | No       | For a dropped file, when it is known.              |
+| `positionMs` | `integer`                | No       | At the time of the event: count on while it plays. |
+| `durationMs` | `integer`                | No       |                                                    |
+| `shuffled`   | `boolean`                | No       |                                                    |
+| `revision`   | `string`                 | No       | Another one whenever the queue changes.            |
+| `index`      | `integer`                | No       | Where the track is in the queue.                   |
+
+The event never has the `queue` itself. Read it from
+`GET /api/playback/targets/{targetId}/now-playing` when `revision` is one you
+don't have. After a reconnect the list of targets has `nowPlaying` for each app.
+
+### `playback.command`, `playback.remote`
+
+Only on the stream opened with `?clientId=`, for the app with that id. Both have
+a `requestId`, which the app answers with
+`POST /api/playback/clients/{clientId}/reports`, and `from`, the name of the
+device that asked.
+
+- `playback.command`: another device plays its music on this one. `type` is
+  `load`, `play`, `pause`, `stop`, `seek` or `next` (the tracks after this one
+  changed).
+- `playback.remote`: a device that follows this one presses a button. `command`
+  has the `type`: `play`, `pause`, `next`, `previous`, `seek`, `shuffle`, `jump`
+  or `start`.
+
 ### `playback.error`
 
 `PlaybackErrorEventData` has a required `error` object:
@@ -158,4 +202,5 @@ event does not require it.
 The documented playback error codes are `TARGET_NOT_FOUND`,
 `TARGET_UNAVAILABLE`, `UNSUPPORTED_OPERATION`, `UNSUPPORTED_MEDIA`,
 `MEDIA_NOT_FOUND`, `MEDIA_NOT_REACHABLE`, `INVALID_POSITION`, `UPNP_ERROR`,
-`COMMAND_TIMEOUT`, `AUTHENTICATION_REQUIRED`, and `INTERNAL_ERROR`.
+`CAST_ERROR`, `COMMAND_TIMEOUT`, `AUTHENTICATION_REQUIRED`, `AUTOPLAY_BLOCKED`,
+`TAKEN_OVER`, `QUEUE_CHANGED`, and `INTERNAL_ERROR`.

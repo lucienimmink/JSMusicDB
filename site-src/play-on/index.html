@@ -22,6 +22,7 @@
             <p class="lead dim-label">Send your own collection to a Chromecast, a TV, a receiver or a speaker. Your server streams to the device itself, so your phone is only the remote: lock it, and the music plays on.</p>
             <div class="button-row">
               <a class="btn suggested large" href="#how">How it works</a>
+              <a class="btn large" href="#follow">Follow</a>
               <a class="btn large" href="#formats">Formats</a>
               <a class="btn large" href="#dac">On a DAC</a>
             </div>
@@ -92,7 +93,34 @@
           </ol>
         </div>
       </section>
-      <section id="formats">
+      <section id="follow">
+        <div class="container">
+          <div class="section-head">
+            <span class="eyebrow">Already playing</span>
+            <h2>Follow another device</h2>
+            <p class="dim-label">Is the music on at your desktop? See what it plays on your phone, and control it from the couch.</p>
+          </div>
+
+          <div class="features">
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-devices" /></svg></span>
+              <h3>Pick up the remote</h3>
+              <p>Under <em>Play on</em>, choose a device from <em>Playing on other devices</em>. When nothing plays on your phone, a bar with <em>Follow</em> offers it by itself.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-queue" /></svg></span>
+              <h3>Its playlist, in your hand</h3>
+              <p>Pause, skip, seek and shuffle, choose another track, or start an album: it plays there.</p>
+            </article>
+            <article class="feature card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-disc" /></svg></span>
+              <h3>Nothing gets lost</h3>
+              <p>Stop following and the music goes on there. What you played on your phone waits where you left it.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+      <section id="formats" class="alt">
         <div class="container">
           <div class="section-head">
             <span class="eyebrow">Formats</span>
@@ -119,7 +147,7 @@
           </div>
         </div>
       </section>
-      <section id="dac" class="alt">
+      <section id="dac">
         <div class="container">
           <div class="section-head">
             <span class="eyebrow">For the best sound</span>
@@ -167,7 +195,7 @@
           </ol>
         </div>
       </section>
-      <section id="faq">
+      <section id="faq" class="alt">
         <div class="container">
           <div class="section-head">
             <span class="eyebrow">Questions</span>
@@ -195,6 +223,10 @@
             <details class="expander">
               <summary class="row"><span class="title">Why is my other computer not in the list?</span><svg class="icon suffix" aria-hidden="true"><use href="#i-chevron" /></svg></summary>
               <p class="answer">Both devices need the installed app, not a browser tab, and the same account. The one that plays has to be open.</p>
+            </details>
+            <details class="expander">
+              <summary class="row"><span class="title">Can I stop others from seeing what I play?</span><svg class="icon suffix" aria-hidden="true"><use href="#i-chevron" /></svg></summary>
+              <p class="answer">Only devices signed in to your own account see it. To hide it from those too, turn off <em>Play here from other devices</em> in Preferences › Playback on the device that plays. Following needs node-mp3stream 8.5 or later.</p>
             </details>
           </div>
         </div>
