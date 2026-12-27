@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.7.1] - 2026-12-27
+
 ### Added
 
 - **Less transparency and more contrast** when your system asks for it, with
@@ -2041,7 +2043,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.7.0...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.7.1...HEAD
+[5.7.1]: https://github.com/lucienimmink/JSMusicDB/compare/v5.7.0...v5.7.1
 [5.7.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.6.1...v5.7.0
 [5.6.1]: https://github.com/lucienimmink/JSMusicDB/compare/v5.6.0...v5.6.1
 [5.6.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.10...v5.6.0
