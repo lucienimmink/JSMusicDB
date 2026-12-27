@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.8.5] - 2026-12-27
+
+### Fixed
+
+- **No more line between the player and the navigation bar** on some phones,
+  with a skin that has them against each other: what was behind them showed
+  through.
+
 ## [5.8.4] - 2026-12-27
 
 ### Changed
@@ -2125,7 +2133,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.8.4...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.8.5...HEAD
+[5.8.5]: https://github.com/lucienimmink/JSMusicDB/compare/v5.8.4...v5.8.5
 [5.8.4]: https://github.com/lucienimmink/JSMusicDB/compare/v5.8.3...v5.8.4
 [5.8.3]: https://github.com/lucienimmink/JSMusicDB/compare/v5.8.2...v5.8.3
 [5.8.2]: https://github.com/lucienimmink/JSMusicDB/compare/v5.8.1...v5.8.2

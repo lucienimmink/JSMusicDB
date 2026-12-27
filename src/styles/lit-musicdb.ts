@@ -153,6 +153,10 @@ export default css`
     inset-inline: 0;
     bottom: 0;
     z-index: 3;
+    /* as high as the page counts on: a hairline is thinner than 1px on a
+       screen that has, say, 2.625 pixels for each */
+    box-sizing: border-box;
+    height: var(--switcher-height);
     @media (min-width: 576px) {
       display: none;
     }
@@ -174,6 +178,7 @@ export default css`
         display: block;
         inset: var(--app-top) auto calc(var(--app-bottom) * var(--docked)) 0;
         inset-inline: 0 auto;
+        height: auto;
         box-sizing: border-box;
         width: var(--nav-width);
       }
@@ -181,17 +186,20 @@ export default css`
   }
   /* The player floats over the page, a card clear of the window's edges
      and of the view switcher bar on phones, at most as wide as the page's
-     content. Docked, it is a bar from edge to edge. */
+     content. Docked, it is a bar from edge to edge, that goes on for 1px
+     under the bar below it: nothing shows through between the two. */
   :is(lit-player, lit-follow-player, follow-bar) {
     position: fixed;
     inset-inline: calc(
         var(--nav-width) * var(--frosted-glass) + var(--player-gap)
       )
       var(--player-gap);
-    bottom: calc(var(--switcher-height) + var(--player-gap));
+    bottom: calc(
+      var(--switcher-height) + var(--player-gap) - 1px * var(--docked)
+    );
     max-width: calc(75rem + 1000rem * var(--docked));
     margin-inline: auto;
-    height: var(--player-card);
+    height: calc(var(--player-card) + 1px * var(--docked));
     box-sizing: border-box;
     border-radius: calc(var(--radius-large) * var(--frosted-glass));
     z-index: 2;
