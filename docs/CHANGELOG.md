@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.8.2] - 2026-12-27
+
+### Fixed
+
+- **An album from another device has its track numbers** in the playlist: one that
+  you follow, or that is played here from another device. The playlist on Now
+  playing has a heading for each disc, for an album with more than one.
+
 ## [5.8.1] - 2026-12-27
 
 ### Added
@@ -2102,7 +2110,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.8.1...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.8.2...HEAD
+[5.8.2]: https://github.com/lucienimmink/JSMusicDB/compare/v5.8.1...v5.8.2
 [5.8.1]: https://github.com/lucienimmink/JSMusicDB/compare/v5.8.0...v5.8.1
 [5.8.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.7.1...v5.8.0
 [5.7.1]: https://github.com/lucienimmink/JSMusicDB/compare/v5.7.0...v5.7.1

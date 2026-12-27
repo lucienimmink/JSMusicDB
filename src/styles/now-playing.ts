@@ -135,6 +135,15 @@ export default css`
       .track-list {
         margin-inline: 0;
       }
+      .disc-title {
+        margin: 0;
+        padding: 1rem 0.875rem 0.375rem;
+        font-size: 0.9375rem;
+        font-weight: var(--strong-weight);
+        &:first-child {
+          padding-block-start: 0.25rem;
+        }
+      }
     }
   }
   /* visible from the start as it opens, so the focus can go there */

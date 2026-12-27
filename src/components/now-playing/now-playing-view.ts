@@ -13,7 +13,11 @@ import { previousIcon } from '../icons/previous';
 import { randomIcon } from '../icons/random';
 import { timesIcon } from '../icons/times';
 import { renderSeekBar } from '../player/seek-bar';
-import { numbersTracks, renderTrackInList } from '../track/track-in-list-view';
+import {
+  discsOf,
+  numbersTracks,
+  renderTrackInList,
+} from '../track/track-in-list-view';
 import './../track/track.js';
 import './now-playing-menu';
 import '../plugins/plugin-actions';
@@ -389,22 +393,39 @@ const renderPlaylist = ({
       </button>
     </div>
     <div class="playlist">
-      <div class="track-list">
-        ${playlist?.tracks.map((track, index) =>
-          renderTrackInList(
-            track,
-            playlist.type,
-            onSetPlaylist,
-            undefined,
-            false,
-            numbersTracks(playlist),
-            index,
-          ),
-        )}
-      </div>
+      ${playlist ? renderPlaylistTracks(playlist, onSetPlaylist) : nothing}
     </div>
   </aside>
 `;
+
+/** The rows; an album with more discs has a heading for each, so that its rows need only the number. */
+const renderPlaylistTracks = (
+  playlist: Playlist,
+  onClick: NowPlayingViewModel['onSetPlaylist'],
+) => {
+  const discs = discsOf(playlist);
+  const numbered = numbersTracks(playlist);
+  const rows = (tracks: Track[]) =>
+    html`<div class="track-list">
+      ${tracks.map((track, index) =>
+        renderTrackInList(
+          track,
+          playlist.type,
+          onClick,
+          undefined,
+          !discs,
+          numbered,
+          index,
+        ),
+      )}
+    </div>`;
+  if (!discs) return rows(playlist.tracks);
+  return discs.map(
+    ([disc, tracks]) =>
+      html`<h4 class="disc-title">Disc ${disc}</h4>
+        ${rows(tracks)}`,
+  );
+};
 
 const renderNothingPlaying = () => html`
   <div class="container p-1">
