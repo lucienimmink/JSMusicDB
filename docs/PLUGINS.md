@@ -509,7 +509,7 @@ plugin that is turned off.
   those with `-narrow` are for the latter. For forms narrow is below 720px, for
   jump lists below 576px.
 - **Track rows**: what they show, in which order and how wide, or with columns:
-  see [Track rows](#track-rows) (5.9).
+  see [Track rows](#track-rows) (5.8.1).
 - **Contrast**: a skin must meet WCAG 2.2 AA, in light and dark and with any
   accent. Text, also when dimmed by `--dim-opacity`, and the accent need 4.5:1
   on every surface, and `--focus-ring` needs 3:1. So do the header bar, the
@@ -524,7 +524,7 @@ plugin that is turned off.
 
 #### Track rows
 
-Since 5.9 a skin can lay out the rows of every list of tracks. This one has
+Since 5.8.1 a skin can lay out the rows of every list of tracks. This one has
 columns, with the time after the title and without file types:
 
 ```css
