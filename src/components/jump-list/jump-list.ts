@@ -11,6 +11,92 @@ export class JumpEvent extends Event {
   }
 }
 
+/* opens where it is, without the frosted glass over the page behind it */
+const inPlace = css`
+  dialog {
+    max-width: none;
+    transform: none;
+    transition:
+      opacity var(--popover-motion) var(--open-easing),
+      overlay var(--popover-motion) allow-discrete,
+      display var(--popover-motion) allow-discrete;
+    @starting-style {
+      &[open] {
+        transform: none;
+      }
+    }
+    &::backdrop {
+      background: none;
+      backdrop-filter: none;
+    }
+  }
+`;
+
+/* a popover below the heading it is opened from, within the window */
+const popover = css`
+  ${inPlace}
+  dialog {
+    --width: min(100vw - 1rem, 7 * var(--jump-size, var(--jump-cell)) + 3rem);
+    width: var(--width);
+    max-height: min(24rem, 100dvh - 1rem);
+    margin: 0;
+    inset: min(var(--from-y) + 4px, 100dvh - 24.5rem) auto auto
+      clamp(0.5rem, var(--from-x), 100vw - var(--width) - 0.5rem);
+    padding: 0.5rem;
+    border-radius: var(--radius-popover);
+    box-shadow: var(--popover-shadow);
+  }
+`;
+
+/* the labels take the place of the list, over the whole window */
+const full = css`
+  ${inPlace}
+  dialog {
+    width: 100%;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: max(2rem, env(safe-area-inset-top, 0px)) 1rem;
+    border-radius: 0;
+    background: color-mix(in srgb, var(--background) 94%, transparent);
+    box-shadow: none;
+  }
+  ul {
+    max-width: 24rem;
+    min-height: 100%;
+    margin-inline: auto;
+    align-content: center;
+  }
+`;
+
+/* small labels below each other, along the end of the window */
+const strip = css`
+  ${inPlace}
+  dialog {
+    width: max-content;
+    max-height: calc(100dvh - 1rem);
+    margin: auto 0.25rem auto auto;
+    padding: 0.375rem 0.25rem;
+    border-radius: 1.25rem;
+    box-shadow: var(--popover-shadow);
+    &:dir(rtl) {
+      margin: auto auto auto 0.25rem;
+    }
+  }
+  ul {
+    grid-template-columns: auto;
+    gap: 0;
+  }
+  button {
+    min-width: 2.25rem;
+    min-height: 1.5rem;
+    padding: 0 0.375rem;
+    border-radius: 0.75rem;
+    color: var(--primary);
+    font-size: 0.8125rem;
+  }
+`;
+
 /**
  * A small dialog with the letters (or years) of a long list, to jump to one:
  * the libadwaita take on the old full-screen jump list. Open it with
@@ -93,7 +179,7 @@ export class JumpList extends LitElement {
       display: grid;
       grid-template-columns: repeat(
         auto-fill,
-        minmax(var(--jump-size, 3.5rem), 1fr)
+        minmax(var(--jump-size, var(--jump-cell)), 1fr)
       );
       gap: 0.25rem;
       margin: 0;
@@ -107,14 +193,14 @@ export class JumpList extends LitElement {
     button {
       box-sizing: border-box;
       width: 100%;
-      min-height: 3.5rem;
+      min-height: var(--jump-cell);
       padding: 0 0.5rem;
       border: none;
-      border-radius: var(--radius-small);
-      background: none;
+      border-radius: var(--jump-radius);
+      background: var(--jump-bg);
       color: inherit;
       font: inherit;
-      font-size: 1.25rem;
+      font-size: var(--jump-text);
       font-weight: var(--strong-weight);
       font-variant-numeric: tabular-nums;
       cursor: pointer;
@@ -133,8 +219,8 @@ export class JumpList extends LitElement {
         background-color: var(--active-bg);
       }
       &[aria-current='true'] {
-        background-color: var(--primary);
-        color: var(--background3);
+        background-color: var(--jump-current-bg);
+        color: var(--jump-current-color);
       }
       /* a band in the dialog colour keeps the ring visible on the
          highlighted label too */
@@ -153,11 +239,34 @@ export class JumpList extends LitElement {
         }
       }
     }
+    @media (width >= 576px) {
+      @container style(--jump: popover) {
+        ${popover}
+      }
+      @container style(--jump: full) {
+        ${full}
+      }
+    }
+    @media (width < 576px) {
+      @container style(--jump-narrow: popover) {
+        ${popover}
+      }
+      @container style(--jump-narrow: full) {
+        ${full}
+      }
+      @container style(--jump-narrow: strip) {
+        ${strip}
+      }
+    }
   `;
 
   /** Opens it, with `current` highlighted and focused (by autofocus), if
-   *  given; otherwise the dialog focuses its first label. */
-  async open(current?: string | number) {
+   *  given; otherwise the dialog focuses its first label. `from` is the
+   *  heading it is opened from, for a skin that has it as a popover there. */
+  async open(current?: string | number, from?: Element) {
+    const { left = 0, bottom = 0 } = from?.getBoundingClientRect() ?? {};
+    this.style.setProperty('--from-x', `${left}px`);
+    this.style.setProperty('--from-y', `${bottom}px`);
     this.current = current === undefined ? undefined : String(current);
     await this.updateComplete;
     if (this.dialog) showModalDialog(this.dialog);

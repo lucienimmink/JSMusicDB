@@ -100,8 +100,9 @@ describe('grouped lists', () => {
   it('opens the jump list at the letter of the heading, not its name', async () => {
     const { view, jumpList } = await mount('albums-nav');
     const open = vi.spyOn(jumpList, 'open').mockResolvedValue(undefined);
-    view._openJumpList(view.items[0]);
-    expect(open).toHaveBeenCalledWith('A');
+    const heading = document.createElement('button');
+    view._openJumpList(view.items[0], heading);
+    expect(open).toHaveBeenCalledWith('A', heading);
   });
 
   it('lists the albums by year, the newest first, without the unknown year', async () => {

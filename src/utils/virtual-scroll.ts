@@ -20,6 +20,7 @@ export const handleScroll = (
 /** What revealing a row needs of a lit-virtualizer. */
 interface RevealableList extends HTMLElement {
   readonly updateComplete: Promise<unknown>;
+  readonly layoutComplete?: Promise<unknown>;
   element(
     index: number,
   ): { scrollIntoView(options?: ScrollIntoViewOptions): void } | undefined;
@@ -33,6 +34,10 @@ interface RevealableList extends HTMLElement {
  * opening the page, or when the list was just made, it does not know the
  * row yet. Then the row is revealed as soon as the virtualizer lays out its
  * rows (rangeChanged). A new reveal cancels one still waiting.
+ *
+ * A row it has not drawn yet it scrolls to by its own sums, which leave out
+ * the list's scroll-padding: the row ends up behind a header over the list.
+ * So once it has drawn the row, the browser puts it in its place.
  */
 export class VirtualizerReveal {
   private pending?: AbortController;
@@ -50,20 +55,46 @@ export class VirtualizerReveal {
     if (pending.signal.aborted) return;
     const row = list.element(index);
     if (row) {
-      pending.abort();
       row.scrollIntoView(options);
+      if (options.behavior !== 'smooth') {
+        await this.alignOnceDrawn(list, index, options, pending.signal);
+      }
       return;
     }
     list.addEventListener(
       'rangeChanged',
       () => {
-        const row = list.element(index);
-        if (!row) return;
-        pending.abort();
-        row.scrollIntoView(options);
+        if (list.element(index)) void this.reveal(list, index, options);
       },
       { signal: pending.signal },
     );
+  }
+
+  /**
+   * Again for as long as drawing rows moves the list, as they can differ in
+   * height from what it reckoned with. Only right after the scroll: a later
+   * layout comes from the user's own scrolling.
+   */
+  private async alignOnceDrawn(
+    list: RevealableList,
+    index: number,
+    options: ScrollIntoViewOptions,
+    signal: AbortSignal,
+  ) {
+    const timeUp = new Promise<false>(resolve =>
+      setTimeout(resolve, 300, false),
+    );
+    const drawn = () =>
+      Promise.race([
+        list.layoutComplete?.then(
+          () => true,
+          () => true,
+        ),
+        timeUp,
+      ]);
+    while ((await drawn()) && !signal.aborted) {
+      list.element(index)?.scrollIntoView(options);
+    }
   }
 
   cancel() {
@@ -188,7 +219,10 @@ export class StickyHeaderController<
     return item !== undefined && this.isHeader(item) ? item : undefined;
   }
 
-  renderPinned(content: (header: H) => unknown, onClick: (header: H) => void) {
+  renderPinned(
+    content: (header: H) => unknown,
+    onClick: (header: H, from: Element) => void,
+  ) {
     const header = this.header;
     return html`<li class="pinned-header">
       ${
@@ -196,7 +230,8 @@ export class StickyHeaderController<
           ? html`<div
               class="header"
               style=${styleMap({ transform: `translateY(${this.offset}px)` })}
-              @click=${() => onClick(header)}
+              @click=${(event: Event) =>
+                onClick(header, event.currentTarget as Element)}
             >
               ${content(header)}
             </div>`

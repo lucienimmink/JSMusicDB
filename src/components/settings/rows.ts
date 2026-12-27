@@ -99,6 +99,44 @@ export const choiceRow = <T extends string>(options: {
   </label>`;
 };
 
+/* The buttons of a number, where a skin has its own (--number-buttons). Only
+   for a pointer: the arrow keys do the same in the field. */
+const stepButton = (by: 1 | -1) =>
+  html`<button
+    type="button"
+    class="step ${by < 0 ? 'down' : 'up'}"
+    tabindex="-1"
+    aria-hidden="true"
+    @click=${(event: Event) => {
+      const input = (event.currentTarget as HTMLElement)
+        .closest('.number')
+        ?.querySelector('input');
+      if (!input || input.disabled) return;
+      const before = input.value;
+      stepNumber(input, by);
+      if (input.value === before) return;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    }}
+  ></button>`;
+
+/** A step up or down, kept within its limits; whole ones for any step. */
+const stepNumber = (input: HTMLInputElement, by: 1 | -1) => {
+  if (input.step !== 'any') {
+    if (by > 0) input.stepUp();
+    else input.stepDown();
+    return;
+  }
+  const limit = (value: string, none: number) =>
+    value === '' ? none : Number(value);
+  const value = Number((Number(input.value) + by).toFixed(6));
+  input.value = String(
+    Math.min(
+      limit(input.max, Infinity),
+      Math.max(limit(input.min, -Infinity), value),
+    ),
+  );
+};
+
 /** AdwSpinRow: a number, between `min` and `max`. */
 export const numberRow = (options: {
   name: string;
@@ -114,17 +152,20 @@ export const numberRow = (options: {
 }) =>
   html`<label class="row">
     ${rowText(options.title, options.subtitle)}
-    <input
-      name=${options.name}
-      type="number"
-      inputmode=${ifDefined(options.numeric ? 'numeric' : undefined)}
-      min=${ifDefined(options.min)}
-      max=${ifDefined(options.max)}
-      step=${options.step}
-      required
-      .value=${String(options.value)}
-      @change=${options.onChange}
-    />
+    <span class="number">
+      <input
+        name=${options.name}
+        type="number"
+        inputmode=${ifDefined(options.numeric ? 'numeric' : undefined)}
+        min=${ifDefined(options.min)}
+        max=${ifDefined(options.max)}
+        step=${options.step}
+        required
+        .value=${String(options.value)}
+        @change=${options.onChange}
+      />
+      ${stepButton(-1)} ${stepButton(1)}
+    </span>
   </label>`;
 
 /**

@@ -151,6 +151,65 @@
   /* text fields */
   --field-bg: var(--button-bg);
   --field-shadow: none;
+  --field-radius: var(--radius-small);
+  --field-padding: 0.375rem 0.75rem;
+  /* with the focus: a ring, or the accent as a line along its bottom */
+  --field-focus: ring;
+  /* the search field: its corners, and its icon at the start or the end */
+  --search-radius: var(--field-radius);
+  --search-icon: start;
+
+  /* A form, such as a page of Preferences. Its rows: in a card, plain on the
+     page, in columns with the titles at the end of the first one, or split,
+     each on a card of its own. And on a narrow window, without columns. */
+  --form: card;
+  --form-narrow: card;
+  /* split: the room between the rows, their corners, and those at the ends */
+  --form-gap: 4px;
+  --form-row-radius: var(--radius-small);
+  --form-end-radius: var(--radius-large);
+  /* the label of a text field: inside it, beside or above it */
+  --entry: inside;
+  --entry-narrow: inside;
+  /* what is on or off: a switch, or a check box before its text */
+  --toggle: switch;
+  --toggle-narrow: switch;
+  /* the buttons of a number: native, beside, stacked or none */
+  --number-buttons: native;
+
+  /* check boxes */
+  --check-size: 1.125rem;
+  --check-radius: 25%;
+  --check-border: color-mix(in srgb, var(--text-color) 40%, transparent);
+  --check-border-width: 2px;
+  --check-bg: transparent;
+
+  /* a choice from a list, in a row: its field, and its menu, that of the
+     browser (native) or in the look of the skin (menu). By touch it is always
+     the one of the device. */
+  --select-bg: transparent;
+  --select-shadow: none;
+  --select-min-width: 0px;
+  --select-menu: native;
+  /* its arrow: a mask */
+  --icon-select: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  /* the chosen one in the menu: a check mark at the end, at the start or
+     none, a background, and a line at its start */
+  --select-check: end;
+  --select-checked-bg: transparent;
+  --select-checked-line: transparent;
+
+  /* The letters or years to jump to in a long list. On a wide window a dialog,
+     a popover at the heading, or the full window; on a narrow one a sheet at
+     the bottom, those two, or a strip along its end. */
+  --jump: dialog;
+  --jump-narrow: sheet;
+  --jump-cell: 3.5rem;
+  --jump-text: 1.25rem;
+  --jump-radius: var(--radius-small);
+  --jump-bg: transparent;
+  --jump-current-bg: var(--primary);
+  --jump-current-color: var(--background3);
 
   /* the chosen row of a list, with a line at its start for a skin */
   --selected-bg: var(--button-bg);

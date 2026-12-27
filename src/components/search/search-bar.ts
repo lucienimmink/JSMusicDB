@@ -110,6 +110,20 @@ export class SearchBar extends LitElement {
           display: none;
         }
       }
+      .entry input[type='search'] {
+        border-radius: var(--search-radius);
+      }
+      /* Windows has the icon at the end */
+      @container style(--search-icon: end) {
+        .entry {
+          svg {
+            inset-inline: auto 10px;
+          }
+          input[type='search'] {
+            padding-inline: 12px 34px;
+          }
+        }
+      }
       ${flatButton('button')}
       button {
         svg {

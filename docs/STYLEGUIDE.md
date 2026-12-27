@@ -254,6 +254,12 @@ from it:
   value.
 - `.property`: a read-only value next to its title.
 
+A skin can lay these out as the forms of its system, differently on wide and
+narrow windows ([`form-layout.ts`](../src/styles/form-layout.ts)): without the
+card, in two columns, each row a card, labels beside or above their field, and
+check boxes instead of switches. So build a form from these rows, and a number
+with `numberRow`, not from styles of its own.
+
 A row with more to tell than fits opens in place
 ([`expander.ts`](../src/styles/expander.ts), AdwExpanderRow): a `<details>`
 that starts closed, with a chevron at its end. The closed row says in

@@ -88,8 +88,10 @@ export abstract class GroupedList<T extends object> extends LitElement {
     );
     handleScroll(scroller, index);
   };
-  private _openJumpList(header: GroupHeader) {
-    this.renderRoot.querySelector<JumpList>('jump-list')?.open(header.jumpTo);
+  private _openJumpList(header: GroupHeader, from?: Element) {
+    this.renderRoot
+      .querySelector<JumpList>('jump-list')
+      ?.open(header.jumpTo, from);
   }
 
   private _renderHeading(header: GroupHeader) {
@@ -101,7 +103,8 @@ export abstract class GroupedList<T extends object> extends LitElement {
       return html`<li
         class="header"
         data-index=${index}
-        @click=${() => this._openJumpList(item)}
+        @click=${(event: Event) =>
+          this._openJumpList(item, event.currentTarget as Element)}
       >
         ${this._renderHeading(item)}
       </li>`;
@@ -127,7 +130,7 @@ export abstract class GroupedList<T extends object> extends LitElement {
             items.length > 0
               ? html`${this.stickyHeader.renderPinned(
                     header => this._renderHeading(header),
-                    header => this._openJumpList(header),
+                    (header, from) => this._openJumpList(header, from),
                   )}
                   <lit-virtualizer
                     .scrollTarget=${window}

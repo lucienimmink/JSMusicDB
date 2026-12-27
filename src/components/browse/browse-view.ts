@@ -556,7 +556,7 @@ export class BrowseView extends LitElement {
       item => isLetter(item) && item.header === letter,
     );
     if (index < 0) return;
-    this.artistList?.element(index)?.scrollIntoView({ block: 'start' });
+    this._reveal('artists', index, 'start');
     this.active = { ...this.active, artists: index + 1 };
     this._list('artists')?.focus();
   }
@@ -660,7 +660,8 @@ export class BrowseView extends LitElement {
           type="button"
           tabindex="-1"
           title="Jump to another letter"
-          @click=${() => this.jumplist?.open(item.header)}
+          @click=${(event: Event) =>
+            this.jumplist?.open(item.header, event.currentTarget as Element)}
         >
           ${item.header}
         </button>

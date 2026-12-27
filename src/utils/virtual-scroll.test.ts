@@ -1,6 +1,10 @@
 // @vitest-environment happy-dom
-import { describe, expect, it } from 'vitest';
-import { findStickyHeader, groupEdges } from './virtual-scroll';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  findStickyHeader,
+  groupEdges,
+  VirtualizerReveal,
+} from './virtual-scroll';
 
 type Item = { header: string } | { name: string };
 const isHeader = (item: Item) => 'header' in item;
@@ -107,5 +111,40 @@ describe('groupEdges', () => {
     expect(groupEdges(items, 3, isHeader)).toBe('last');
     // the only row of the last group is both
     expect(groupEdges(items, 9, isHeader)).toBe('first last');
+  });
+});
+
+describe('VirtualizerReveal', () => {
+  const makeList = (layouts: number) => {
+    const scrollIntoView = vi.fn();
+    const list = Object.assign(document.createElement('div'), {
+      updateComplete: Promise.resolve(),
+      element: () => ({ scrollIntoView }),
+    });
+    // laying out: a promise for each time, and none after the last
+    Object.defineProperty(list, 'layoutComplete', {
+      get: () => (layouts-- > 0 ? Promise.resolve() : new Promise(() => {})),
+    });
+    return { list, scrollIntoView };
+  };
+
+  it('puts a row in its place again for each time rows are drawn', async () => {
+    const { list, scrollIntoView } = makeList(2);
+    await new VirtualizerReveal().reveal(list, 5, { block: 'start' });
+    expect(scrollIntoView).toHaveBeenCalledTimes(3);
+  });
+
+  it('leaves a smooth scroll alone', async () => {
+    const { list, scrollIntoView } = makeList(2);
+    await new VirtualizerReveal().reveal(list, 5, { behavior: 'smooth' });
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops once cancelled', async () => {
+    const { list, scrollIntoView } = makeList(100);
+    const reveal = new VirtualizerReveal();
+    scrollIntoView.mockImplementation(() => reveal.cancel());
+    await reveal.reveal(list, 5, { block: 'start' });
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
   });
 });

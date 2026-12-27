@@ -7,11 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
-
-- **Update from a folder**, in Preferences › Plugins, says that it looks for
-  plugin zips, also when a folder has none.
-
 ## [5.6.0] - 2026-12-27
 
 The look of your own system. This version takes the place of the 5.6.0 to 5.18.0
@@ -44,6 +39,13 @@ that came out before it, within a day.
   - order of the buttons in a question, and side of a dialog's close button;
   - outline of what has the focus, and a ripple where you press, as on Android;
   - speed of animations, and a floating player or a bar along the bottom.
+- **Skins have the forms of their system**, on wide and narrow windows each in
+  their own way: Preferences and other forms as cards, in two columns or plain;
+  labels in, beside or above a field; switches or check boxes; and fields,
+  number buttons and choice menus as the system has them.
+- **Skins have their own jump list**, the letters or years you get from a
+  heading in Artists, Albums and Years: a dialog, a popover at the heading, the
+  whole window, or a strip along the side on phones.
 - **The accent colour of your system, for skins**: a skin can use it when there
   is no colour of the album art. It works in Firefox, and in Chrome and Edge
   with JSMusicDB installed as an app; other browsers do not tell it.
@@ -58,7 +60,7 @@ that came out before it, within a day.
   does not close the lyrics. For plugins this is `onTop` of
   [host.nowPlayingOverlays](PLUGINS.md#now-playing-overlays-hostnowplayingoverlays).
 - **Update plugins from a folder**: Preferences › Plugins has a button to choose
-  a folder. The plugins in it and in its subfolders that are newer than the
+  a folder. The plugin zips in it and in its subfolders that are newer than the
   installed ones are updated; the same or a lower version is skipped. It asks
   before it installs plugins that are not on the server yet.
 
@@ -97,6 +99,9 @@ that came out before it, within a day.
 - The buttons of a question stand above each other when their labels do not fit
   beside each other.
 - The tabs of Preferences show their whole labels on phones.
+- **Browse with columns**: after a jump to a letter, that letter and its first
+  artists show below the search field instead of behind it. So does the artist
+  you go to with the keyboard.
 
 ## [5.5.10] - 2026-12-25
 

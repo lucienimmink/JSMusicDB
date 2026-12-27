@@ -15,7 +15,7 @@ export default css`
     font-family: inherit;
     width: 100%;
     box-sizing: border-box;
-    padding: 0.375rem 0.75rem;
+    padding: var(--field-padding);
     font-size: 1rem;
     line-height: 1.5;
     color: var(--text-color);
@@ -23,7 +23,7 @@ export default css`
     background-clip: padding-box;
     box-shadow: var(--field-shadow);
     border: 1px solid var(--button-border);
-    border-radius: var(--radius-small);
+    border-radius: var(--field-radius);
     &::placeholder {
       color: var(--text-color);
       opacity: 0.75;
@@ -49,17 +49,120 @@ export default css`
       color: var(--text-color);
     }
   }
+  @container style(--field-focus: line) {
+    input:is(
+      [type='text'],
+      [type='password'],
+      [type='search'],
+      [type='url'],
+      [type='email'],
+      [type='number'],
+      [type='tel']
+    ),
+    textarea {
+      &:focus-visible {
+        /* high contrast has no shadows: the outline shows there */
+        outline-color: transparent;
+        box-shadow: inset 0 -2px var(--primary);
+      }
+    }
+  }
+  /* The menu in the look of the skin, where the browser can. By touch only the
+     field itself: the menu stays that of the device. */
+  @supports (appearance: base-select) {
+    @container style(--select-menu: menu) {
+      select {
+        appearance: base-select;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        white-space: nowrap;
+        &::picker-icon {
+          content: '';
+          flex: none;
+          width: 1rem;
+          height: 1rem;
+          margin-inline-start: auto;
+          background: currentColor;
+          mask: var(--icon-select) center / contain no-repeat;
+        }
+      }
+      @media not (pointer: coarse) {
+        ::picker(select) {
+          appearance: base-select;
+          box-sizing: border-box;
+          max-height: min(24rem, 60dvh);
+          margin-block: 4px;
+          padding: 0.375rem;
+          border: 0;
+          border-radius: var(--radius-popover);
+          background: var(--background3);
+          color: var(--text-color);
+          box-shadow: var(--popover-shadow);
+        }
+        optgroup {
+          font-weight: var(--strong-weight);
+        }
+        option {
+          box-sizing: border-box;
+          align-items: center;
+          gap: 0.5rem;
+          min-height: var(--list-row-height);
+          padding: 0.25rem 0.625rem;
+          border-radius: var(--radius-small);
+          outline: none;
+          background: none;
+          font-weight: 400;
+          &:checked {
+            background: linear-gradient(
+                var(--select-checked-line),
+                var(--select-checked-line)
+              )
+              left 4px center / 3px 1rem no-repeat var(--select-checked-bg);
+            &:dir(rtl) {
+              background-position: right 4px center;
+            }
+          }
+          &:is(:hover, :focus-visible):not(:disabled) {
+            background-color: var(--menu-hover-bg);
+            color: var(--menu-hover-color);
+          }
+          &:active:not(:disabled) {
+            background-color: var(--menu-active-bg);
+          }
+          &:focus-visible {
+            ${focusRingInside}
+          }
+          &::checkmark {
+            order: 1;
+            margin-inline-start: auto;
+          }
+        }
+        @container style(--select-check: start) {
+          option::checkmark {
+            order: -1;
+            margin-inline-start: 0;
+          }
+        }
+        @container style(--select-check: none) {
+          option::checkmark {
+            display: none;
+          }
+        }
+      }
+    }
+  }
   input[type='checkbox'],
   input[type='radio'] {
     appearance: none;
     position: relative;
     box-sizing: border-box;
-    width: 1.125rem;
-    height: 1.125rem;
+    width: var(--check-size);
+    height: var(--check-size);
     margin: 0 0.625rem 0 0;
-    border: 2px solid color-mix(in srgb, var(--text-color) 40%, transparent);
-    border-radius: 25%;
-    background-color: transparent;
+    border: var(--check-border-width) solid var(--check-border);
+    border-radius: var(--check-radius);
+    background-color: var(--check-bg);
     cursor: pointer;
     &::before {
       content: '';

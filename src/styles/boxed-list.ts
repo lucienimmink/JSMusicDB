@@ -1,5 +1,6 @@
 import { css } from 'lit';
 import { focusRing, focusRingInside } from './focus-ring';
+import formLayout from './form-layout';
 
 /* libadwaita boxed lists: a card of rows separated by hairlines.
    - .entry-row: AdwEntryRow, the title sits inside the row and moves up once
@@ -164,15 +165,17 @@ export default css`
   .row select {
     width: auto;
     margin: 0;
+    min-width: var(--select-min-width);
     padding: 0.375rem 0.5rem;
     border: 0;
-    border-radius: var(--radius-small);
-    background-color: transparent;
+    border-radius: var(--field-radius);
+    background-color: var(--select-bg);
+    box-shadow: var(--select-shadow);
     color: var(--text-color);
     font: inherit;
     cursor: inherit;
     &:hover {
-      background-color: var(--hover-bg);
+      background-image: linear-gradient(var(--hover-bg), var(--hover-bg));
     }
     &:focus-visible {
       outline: var(--focus-width) solid var(--focus-ring);
@@ -249,4 +252,5 @@ export default css`
       }
     }
   }
+  ${formLayout}
 `;

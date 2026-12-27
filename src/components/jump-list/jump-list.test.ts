@@ -30,6 +30,18 @@ describe('<jump-list>', () => {
     list.remove();
   });
 
+  it('knows where the heading is that it opens from', async () => {
+    const list = document.createElement('jump-list') as JumpList;
+    list.labels = ['A', 'B'];
+    document.body.append(list);
+    const heading = document.createElement('button');
+    heading.getBoundingClientRect = () => ({ left: 24, bottom: 80 }) as DOMRect;
+    await list.open('B', heading);
+    expect(list.style.getPropertyValue('--from-x')).toBe('24px');
+    expect(list.style.getPropertyValue('--from-y')).toBe('80px');
+    list.remove();
+  });
+
   it('keeps Tab focus inside, wrapping from the last label to the first', async () => {
     const list = document.createElement('jump-list') as JumpList;
     list.labels = ['A', 'B', 'C'];
