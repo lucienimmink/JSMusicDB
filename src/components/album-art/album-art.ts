@@ -3,6 +3,7 @@ import { LitElement, PropertyValues, html } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import albumArt from '../../styles/album-art';
+import { artName } from '../../utils/editions';
 import {
   artEvents,
   artStore,
@@ -23,12 +24,12 @@ import {
 type ArtKey = {
   artist: string;
   album?: string;
+  albumKey: string;
   dimension: number;
 };
 
 type ArtRequest = ArtKey & {
   mbid: string;
-  albumKey: string;
   generation: number;
 };
 
@@ -289,8 +290,8 @@ export class AlbumArt extends LitElement {
   async getCachedUrl() {
     const artist = this.artist;
     if (!artist) return;
-    const { album, dimension } = this;
-    const key = { artist, album, dimension };
+    const { album, albumKey, dimension } = this;
+    const key = { artist, album, albumKey, dimension };
     const cacheKey = this.artKey(key);
     const kept: string | undefined =
       sharedCache[cacheKey] ?? (await this.getArt(key));
@@ -309,8 +310,12 @@ export class AlbumArt extends LitElement {
       isEmptyCloudinaryUrl(art, this.ARTBASE)
     );
   }
-  private artKey({ artist, album }: Pick<ArtKey, 'artist' | 'album'>) {
-    return album ? `${artist}-${album}` : `${artist}`;
+  private artKey({
+    artist,
+    album,
+    albumKey,
+  }: Pick<ArtKey, 'artist' | 'album' | 'albumKey'>) {
+    return artName(artist, album, albumKey);
   }
   async getArt(key: ArtKey) {
     return await get(this.artKey(key), this.customStore);

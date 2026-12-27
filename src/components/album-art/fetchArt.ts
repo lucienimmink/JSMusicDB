@@ -1,5 +1,8 @@
+import { editionOf } from '../../utils/editions';
 import {
   config as albumConfig,
+  editionConfig,
+  editionFallbackConfig,
   fallbackConfig as albumFallbackConfig,
   type AlbumArtId,
 } from './provider/album/config';
@@ -41,6 +44,15 @@ const fetchArtForAlbum = async ({
   /** The album's key in the collection, for the server's art. */
   key?: string;
 }) => {
+  const edition = editionOf(key);
+  if (edition) {
+    // services that go by name mostly know the first edition
+    return await findArt(
+      { artist, album, mbid: id, key, year: edition.year },
+      editionConfig,
+      editionFallbackConfig,
+    );
+  }
   let iid: AlbumArtId;
   if (id) {
     iid = { artist, album, mbid: id, key };

@@ -23,6 +23,7 @@ vi.mock('../../utils/settings', () => ({
 }));
 
 import './album-art';
+import { noteEditions } from '../../utils/editions';
 import { clearArt } from './art-store';
 
 const mountArtist = async (artist: string) => {
@@ -169,5 +170,36 @@ describe('album-art caching', () => {
     );
     await clearArt();
     await vi.waitFor(() => expect(element.art).toContain('after.jpg'));
+  });
+
+  it('keeps the art of two editions of an album apart', async () => {
+    const artist = { key: 'ayreon' };
+    noteEditions([
+      { key: 'old', name: 'Equation', artist },
+      { key: 'new', name: 'Equation', artist },
+    ]);
+    fetchArt.fetchArtForAlbum.mockImplementation(
+      async ({ key }) => `https://images.example/${key}.jpg`,
+    );
+    const mount = async (key: string) => {
+      const element = document.createElement('album-art') as any;
+      Object.assign(element, {
+        noLazy: true,
+        artist: 'Ayreon',
+        album: 'Equation',
+        albumKey: key,
+      });
+      document.body.append(element);
+      await vi.waitFor(() => expect(element.art).toContain('images.example'));
+      return element.art;
+    };
+    expect(await mount('old')).toContain('/old.jpg');
+    expect(await mount('new')).toContain('/new.jpg');
+    // and from what is kept
+    expect(await mount('old')).toContain('/old.jpg');
+    expect(await mount('new')).toContain('/new.jpg');
+    expect(fetchArt.fetchArtForAlbum).toHaveBeenCalledTimes(2);
+    expect(store.get('remoteURL-Ayreon-Equation')).toContain('/old.jpg');
+    noteEditions([]);
   });
 });

@@ -1,4 +1,5 @@
 import { clear, createStore, get, set } from 'idb-keyval';
+import { artName } from '../../utils/editions';
 import { fetchArtForAlbum, fetchArtForArtist } from './fetchArt';
 import sharedCache from './shared-cache';
 
@@ -27,8 +28,9 @@ const isPublic = (url: unknown): url is string => {
 export const shownArtUrl = async (
   artist: string,
   album: string,
+  albumKey?: string,
 ): Promise<string | undefined> => {
-  const key = `${artist}-${album}`;
+  const key = artName(artist, album, albumKey);
   try {
     const [shown, found] = await Promise.all([
       get<unknown>(key, artStore),
@@ -130,7 +132,7 @@ export const findAlbumArtUrl = (
   fresh = false,
 ): Promise<string> =>
   findArtUrl(
-    `${artist}-${album}`,
+    artName(artist, album, key),
     [mbid, key],
     () => fetchArtForAlbum({ artist, album, id: mbid, key }),
     fresh,
@@ -156,10 +158,10 @@ const FIND_WAIT = 2000;
 export const artUrlForDevice = async (
   query: AlbumArtQuery,
 ): Promise<string | undefined> => {
-  const shown = `${query.artist}-${query.album}`;
+  const shown = artName(query.artist, query.album, query.key);
   try {
     if (await get<unknown>(shown, artStore)) {
-      return await shownArtUrl(query.artist, query.album);
+      return await shownArtUrl(query.artist, query.album, query.key);
     }
     const found = await Promise.race([
       findAlbumArtUrl(query),

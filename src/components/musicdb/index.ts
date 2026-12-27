@@ -9,6 +9,7 @@ import type CoreArtist from '@addasoft/musicdbcore/models/Artist';
 import type CoreLetter from '@addasoft/musicdbcore/models/Letter';
 import type CoreTrack from '@addasoft/musicdbcore/models/Track';
 import type CoreYear from '@addasoft/musicdbcore/models/Year';
+import { noteEditions } from '../../utils/editions';
 import { fetchWithTimeout } from '../../utils/fetch';
 import {
   getServer,
@@ -135,6 +136,7 @@ export const lastScanned = () => scanned;
 const parse = (data: SourceCollection) => {
   try {
     mdb.parseSourceJson(data, true);
+    noteEditions(mdb.sortedAlbums);
     scanned = data.generated ? new Date(data.generated) : undefined;
   } catch (error) {
     if (error instanceof UnsupportedFormatError) {

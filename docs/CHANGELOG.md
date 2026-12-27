@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.6.1] - 2026-12-27
+
+### Fixed
+
+- **Two editions of an album have a cover each**, such as a remix next to the
+  original: the second had that of the first. They are albums of their own with
+  scanner.py 3.5 (node-mp3stream 8.3) and other MusicBrainz releases in their
+  tags.
+
 ## [5.6.0] - 2026-12-27
 
 The look of your own system. This version takes the place of the 5.6.0 to 5.18.0
@@ -1996,7 +2005,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.6.0...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.6.1...HEAD
+[5.6.1]: https://github.com/lucienimmink/JSMusicDB/compare/v5.6.0...v5.6.1
 [5.6.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.10...v5.6.0
 [5.5.10]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.9...v5.5.10
 [5.5.9]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.8...v5.5.9

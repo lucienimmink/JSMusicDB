@@ -86,7 +86,7 @@ export const queueItemWithArt = async (
           mbid: album.mbid,
           key: album.key,
         })
-      : await shownArtUrl(artist, album.name);
+      : await shownArtUrl(artist, album.name, album.key);
   return artUrl ? { ...item, metadata: { ...item.metadata, artUrl } } : item;
 };
 
