@@ -13,6 +13,11 @@ export default css`
     /* columns depend on the row's own width: a list can be in a narrow pane */
     container-type: inline-size;
   }
+  /* every other row, over its card; its list says which. A property, so that
+     hover, press and the playing row go before it */
+  :host([striped]) {
+    --row-bg: var(--track-stripe-bg);
+  }
   ::selection {
     background-color: var(--primary);
     color: var(--letter-color);
@@ -34,10 +39,7 @@ export default css`
     @media (max-width: 575.98px) {
       font-size: 0.9375rem;
     }
-    /* every other row, over its card; its list says which */
-    :host([striped]) &:not(.active) {
-      background-color: var(--track-stripe-bg);
-    }
+    background-color: var(--row-bg, transparent);
     /* in a listbox its option shows hover and press */
     &:not(.in-listbox) {
       &:hover {
