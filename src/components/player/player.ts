@@ -200,7 +200,8 @@ export class Album extends LitElement {
     const live =
       <A extends unknown[]>(handler: (...args: A) => void) =>
       (...args: A) => {
-        if (isCurrent()) handler(...args);
+        // replaced by the player that follows another device: not heard any more
+        if (this.isConnected && isCurrent()) handler(...args);
       };
     return {
       started: live(position => void this._onstarted(position)),
@@ -459,7 +460,9 @@ export class Album extends LitElement {
    * The player starts: it does what it was asked before it was there, or
    * resumes the playlist where it was. A drop asks it to load, and waits.
    */
-  private async _restore(pending: 'start' | 'load' | 'remote' | undefined) {
+  private async _restore(
+    pending: 'start' | 'load' | 'remote' | 'paused' | undefined,
+  ) {
     // another device sends a track: that takes the place of the playlist
     if (pending === 'remote') return;
     if (pending === 'start') return this._startCurrentPlaylist();
@@ -470,7 +473,13 @@ export class Album extends LitElement {
     // a device on the network: what it plays, or the track ready there
     const remote = await this._restoreTarget();
     if (remote && (await this._catchUp(remote))) return;
-    await this._play(time, null, { paused: !!remote });
+    await this._play(time, null, { paused: !!remote || pending === 'paused' });
+    // the pages still show what the device played that was followed
+    if (pending === 'paused' && this.track)
+      this.playback.value?.publishTrackUpdate({
+        track: this.track,
+        type: PAUSE_PLAYER,
+      });
   }
   /** The device chosen before, when it is there: it plays there again. */
   private async _restoreTarget() {
@@ -944,9 +953,12 @@ export class Album extends LitElement {
    * on as this one's own: remembered, and resumed from here.
    */
   private async _takeOver(keep: boolean) {
+    // what plays here next decides (_letGo); following another device, the
+    // position of this one's own playlist still stays
+    if (!keep) return;
     this.position.held = false;
     const playlist = this.playlist;
-    if (!keep || playlist?.type !== 'remote') return;
+    if (playlist?.type !== 'remote') return;
     playlist.type = 'playlist';
     // the server's play log has it: the other device scrobbles it
     this.hasScrobbled = true;

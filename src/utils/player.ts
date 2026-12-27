@@ -16,6 +16,7 @@ import {
 import { revokeLocalArt } from './drop/art';
 import { currentDroppedPlaylist, setDroppedPlaylist } from './drop/current';
 import { holdsDroppedFiles, savedPlaylist } from './drop/persist';
+import { followedMusic } from './followed-music';
 import { getWeeklyJams } from './listenbrainz';
 import { getSettingByName } from './settings';
 import { albumArtistName, artistName } from './album-info';
@@ -73,6 +74,9 @@ export type PlaylistRequest = Partial<
 export { currentDroppedPlaylist };
 
 export const getCurrentPlaylist = async () => {
+  // following another device: what plays there. This one's own stays stored
+  const followed = followedMusic();
+  if (followed) return followed.playlist();
   const dropped = currentDroppedPlaylist();
   if (dropped) return dropped;
   const playlist = await get<Playlist | undefined>(CURRENT_PLAYLIST);
@@ -88,6 +92,12 @@ export const getCurrentPlaylist = async () => {
   }
 };
 export const setCurrentPlaylist = async (playlist: Playlist) => {
+  const followed = followedMusic();
+  if (followed) {
+    // it plays on the device that is followed; dropped files can't
+    if (!holdsDroppedFiles(playlist)) return followed.choose(playlist);
+    followed.leave();
+  }
   // played from another device: the playlist of this one stays
   if (playlist.type === 'remote') return;
   const before = currentDroppedPlaylist();
@@ -123,7 +133,9 @@ export const getNextPlaylist = (playlist: Playlist): Promise<Playlist> => {
       );
   }
 };
-export const setCurrentTime = (time: number) => {
+export const setCurrentTime = async (time: number) => {
+  // following another device: this one's own position stays
+  if (followedMusic()) return;
   return set(CURRENT_TIME, time);
 };
 

@@ -21,6 +21,7 @@ import trackList from '../../styles/track-list';
 import undershoot from '../../styles/undershoot';
 import motion from '../../styles/motion';
 import {
+  followContext,
   playerContext,
   pluginContext,
   receiverContext,
@@ -145,6 +146,18 @@ export class NowPlaying extends LitElement {
       );
     },
   );
+  /** The device this one follows, by name. */
+  @state()
+  private followingName: string | undefined;
+  private readonly follow = new ServiceConsumer(
+    this,
+    followContext,
+    (follow, signal) => {
+      const update = () => (this.followingName = follow.followed?.name);
+      follow.on('followed-change', update, { signal });
+      update();
+    },
+  );
   private readonly playback = new ServiceConsumer(
     this,
     playerContext,
@@ -252,7 +265,7 @@ export class NowPlaying extends LitElement {
   }
   private get hasVisualizer() {
     // a device on the network plays it: no audio here to show
-    return this.visualizes && !this.playingOn;
+    return this.visualizes && !this.playingOn && !this.followingName;
   }
   async _updatePlaylist() {
     const playlist = (await getCurrentPlaylist()) ?? null;
@@ -549,9 +562,11 @@ export class NowPlaying extends LitElement {
       hasError: this.hasError,
       playlist: this.playlist,
       isShuffled: this.isShuffled,
-      playingOn: this.playingOn,
+      playingOn: this.followingName ? undefined : this.playingOn,
       controlledBy: this.controlledBy,
       onTakeOver: () => this.receiver.value?.takeOver(),
+      followingName: this.followingName,
+      onStopFollowing: () => this.follow.value?.stop(),
       artSwipe: this.artSwipe,
       controlsSwipe: this.controlsSwipe,
       onSeek: seconds => this.playback.value?.setPosition(seconds),

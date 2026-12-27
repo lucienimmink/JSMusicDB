@@ -62,7 +62,7 @@ export interface PlayerController {
 export class PlayerService extends TypedEventTarget<PlayerEvents> {
   private controller: PlayerController | undefined;
   /** A start or load asked for before the player was there, for it to do then. */
-  private pending: 'start' | 'load' | 'remote' | undefined;
+  private pending: 'start' | 'load' | 'remote' | 'paused' | undefined;
   private _active = false;
   private _isShuffled = false;
   private _hasError = false;
@@ -121,6 +121,11 @@ export class PlayerService extends TypedEventTarget<PlayerEvents> {
    * already goes first.
    */
   resumeCurrentPlaylist() {
+    this._setActive(true);
+  }
+  /** As resumeCurrentPlaylist, but it waits for Play: after following another device. */
+  resumePaused() {
+    this.pending = 'paused';
     this._setActive(true);
   }
   /** As startCurrentPlaylist, but it waits for Play. */

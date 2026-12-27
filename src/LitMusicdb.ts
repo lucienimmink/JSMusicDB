@@ -58,6 +58,7 @@ import { startRipples } from './utils/ripple';
 import { OpenTrackInfoEvent } from './components/track/track-info-event';
 import type { TrackInfoModal } from './components/track/track-info';
 import {
+  followContext,
   libraryContext,
   navigationContext,
   playerContext,
@@ -68,6 +69,7 @@ import {
   receiverContext,
   updateContext,
 } from './services/contexts';
+import { FollowService, followService } from './services/follow-service';
 import { LibraryService, libraryService } from './services/library-service';
 import {
   type DialogName,
@@ -96,6 +98,7 @@ import type { Routes } from '@lit-labs/router';
 import type { NowPlaying } from './components/now-playing/now-playing';
 import type { LetterNav } from './components/playlists/playlists';
 import { skinService } from './services/skin-service';
+import { ToastEvent } from './components/toast/toast-event';
 
 const systemDarkMode = window.matchMedia('(prefers-color-scheme: dark)');
 
@@ -162,6 +165,8 @@ export class LitMusicdb extends LitElement {
   targets: TargetsService = targetsService;
   @provide({ context: receiverContext })
   receiver: ReceiverService = receiverService;
+  @provide({ context: followContext })
+  follow: FollowService = followService;
   /** Undefined until the app is usable: see _loadPlugins(). */
   @provide({ context: pluginContext })
   plugins?: PluginService;
@@ -169,6 +174,11 @@ export class LitMusicdb extends LitElement {
 
   @state()
   showPlayer = false;
+  /** The player shows what another device plays, in place of this one's own. */
+  @state()
+  private following = false;
+  /** There was music of its own before it followed: that comes back after. */
+  private hadMusic = false;
   /** With the column browser on, it is a view of its own on wide screens. */
   @state()
   browseColumns = false;
@@ -276,10 +286,29 @@ export class LitMusicdb extends LitElement {
     void this.receiver
       .streamClientId()
       .then(clientId => this.targets.setOwnWindow(clientId, isApp));
-    this.receiver.setShowPlayer(() => this.player.showForRemote());
+    this.receiver.setShowPlayer(() => {
+      this.follow.stop();
+      this.player.showForRemote();
+    });
     this.receiver.on('controlled-change', ({ fromTargetId }) =>
       this.targets.setController(fromTargetId),
     );
+  }
+  /** Another device is followed now, or none: this one's own music waits meanwhile, paused. */
+  private _followedChanged(isFollowing: boolean) {
+    const { player, receiver } = this;
+    if (isFollowing) {
+      if (this.following) return;
+      this.hadMusic = player.active;
+      // while its player is still there to do it
+      if (player.currentTrack?.isPlaying) player.togglePlayPause();
+      if (receiver.controlledBy !== undefined) receiver.takeOver(false);
+      this.following = true;
+      player.resumeCurrentPlaylist();
+    } else if (this.hadMusic) {
+      this.following = false;
+      player.resumePaused();
+    } else player.stopped();
   }
   disconnectedCallback() {
     super.disconnectedCallback();
@@ -318,6 +347,17 @@ export class LitMusicdb extends LitElement {
       {
         signal,
       },
+    );
+    this.follow.on(
+      'followed-change',
+      ({ target }) => this._followedChanged(!!target),
+      { signal },
+    );
+    this.follow.on(
+      'ended',
+      ({ name }) =>
+        this.dispatchEvent(new ToastEvent(`${name} stopped playing`)),
+      { signal },
     );
     this.library.on('scan-finished', () => void this._doRefresh(), {
       signal,
@@ -521,6 +561,7 @@ export class LitMusicdb extends LitElement {
             enter?.({}),
       ),
       () => import('./components/player/player'),
+      () => import('./components/player/follow-player'),
       () => import('./components/track/track-info'),
       DIALOGS.preferences.load,
     ]);
@@ -554,7 +595,9 @@ export class LitMusicdb extends LitElement {
   protected willUpdate() {
     const step = this.setupStep;
     if (step) void SETUP_STEPS[step].load();
-    if (this.showPlayer) void import('./components/player/player');
+    if (this.showPlayer && !this.following)
+      void import('./components/player/player');
+    if (this.following) void import('./components/player/follow-player');
   }
   /**
    * Where an address leads instead, or null when it shows as it is. An old
@@ -662,6 +705,7 @@ export class LitMusicdb extends LitElement {
     const hide = async () => {
       // it may play again by now
       this.showPlayer = this.player.active;
+      this.following = !!this.follow.followed;
       await this.updateComplete;
     };
     if (this.route === '/playing') void hide();
@@ -823,7 +867,17 @@ export class LitMusicdb extends LitElement {
                   }
                 </div>
                 ${
-                  this.showPlayer
+                  this.showPlayer && this.following
+                    ? html`
+                        <lit-follow-player
+                          part="player"
+                          exportparts="player-art"
+                        ></lit-follow-player>
+                      `
+                    : nothing
+                }
+                ${
+                  this.showPlayer && !this.following
                     ? html`
                         <lit-player
                           part="player"

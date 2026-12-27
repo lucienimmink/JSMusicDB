@@ -294,6 +294,43 @@ export const publishNowPlaying = async (
     );
 };
 
+/** What another JSMusicDB app plays, with its queue; undefined when it plays nothing. */
+export const getNowPlaying = async (
+  server: string,
+  targetId: string,
+): Promise<PlaybackNowPlaying | undefined> => {
+  const { data, error, response } = await clientFor(server).GET(
+    '/api/playback/targets/{targetId}/now-playing',
+    target(targetId),
+  );
+  if (response.status === 404) return undefined;
+  if (!response.ok)
+    throw await normalizeApiError(
+      response,
+      'Unable to read what the device plays',
+      error,
+    );
+  return data;
+};
+
+/** Presses a button of another JSMusicDB app. */
+export const sendPlaybackRemote = async (
+  server: string,
+  targetId: string,
+  command: PlaybackRemoteCommand,
+) => {
+  const { error, response } = await clientFor(server).POST(
+    '/api/playback/targets/{targetId}/remote',
+    { ...target(targetId), body: command, parseAs: 'text' },
+  );
+  if (!response.ok)
+    throw await normalizeApiError(
+      response,
+      'Unable to control the device',
+      error,
+    );
+};
+
 /** A `playback.*` event of the server's event stream. */
 export type PlaybackEvent =
   | { type: 'target-added' | 'target-updated'; target: PlaybackTarget }
@@ -322,6 +359,12 @@ export type PlaybackEvent =
       type: 'volume';
       targetId: string;
       data: { volume?: number; muted?: boolean };
+    }
+  | {
+      /** What a JSMusicDB app plays of its own; `idle` for nothing. */
+      type: 'now-playing';
+      targetId: string;
+      data: PlaybackNowPlaying;
     }
   | {
       /** To this window only: another window plays on it. */
@@ -369,6 +412,10 @@ export const parsePlaybackEvent = (
     case 'volume':
       if (!targetId) throw new Error(`Malformed ${event.type} event`);
       return { type, targetId, data } as PlaybackEvent;
+    case 'now-playing':
+      if (!targetId || typeof data.transport !== 'string')
+        throw new Error(`Malformed ${event.type} event`);
+      return { type, targetId, data: data as PlaybackNowPlaying };
     case 'command':
       if (
         !targetId ||

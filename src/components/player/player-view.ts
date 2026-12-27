@@ -20,15 +20,31 @@ import { renderArtFade, renderTitles } from './track-change-view';
 import { artistName } from '../../utils/album-info';
 import type { Playlist } from '../../utils/player';
 
-interface PlayerViewModel {
+/** The bar: what plays, wherever it does, and its buttons. */
+export interface PlayerBarModel {
   change: TrackChange;
-  audioGeneration: number;
   track: Track | null;
   playlist: Playlist | undefined;
   isPlaying: boolean;
   isLoved: boolean;
   isShuffled: boolean;
   hasErrorWhilePlaying: boolean;
+  /** Where the music comes from or goes to, when it isn't just this device: tags. */
+  where: unknown;
+  /** What closing does, for its button. */
+  closeLabel: string;
+  onSeek: (seconds: number) => void;
+  onPrevious: () => void;
+  onTogglePlayPause: () => void;
+  onNext: () => void;
+  onToggleLoved: () => void;
+  onToggleShuffled: () => void;
+  onClose: () => void;
+  onArt: (event: CustomEvent) => void;
+}
+
+interface PlayerViewModel extends Omit<PlayerBarModel, 'where' | 'closeLabel'> {
+  audioGeneration: number;
   /** The device on the network it plays on, by name. */
   playingOn: string | undefined;
   /** The device that plays on this one ('' without a name); undefined while none does. */
@@ -49,17 +65,9 @@ interface PlayerViewModel {
   onClockChange: (event: Event) => void;
   onSeeked: (event: Event) => void;
   onLoadStart: (event: Event) => void;
-  onSeek: (seconds: number) => void;
-  onPrevious: () => void;
-  onTogglePlayPause: () => void;
-  onNext: () => void;
-  onToggleLoved: () => void;
-  onToggleShuffled: () => void;
-  onClose: () => void;
-  onArt: (event: CustomEvent) => void;
 }
 
-const renderControls = (player: PlayerViewModel) => html`
+const renderControls = (player: PlayerBarModel) => html`
   <div class="controls">
     <button
       class="btn lg-up"
@@ -115,6 +123,7 @@ const renderControls = (player: PlayerViewModel) => html`
       .onToggleLoved=${player.onToggleLoved}
       .onToggleShuffle=${player.onToggleShuffled}
       .onClose=${player.onClose}
+      .closeLabel=${player.closeLabel}
     ></now-playing-menu>
   </div>
 `;
@@ -123,13 +132,13 @@ const renderControls = (player: PlayerViewModel) => html`
  * Stops playing and puts the player away. On narrow screens it is in the
  * menu, but shown after an error, which has no menu.
  */
-const renderClose = (player: PlayerViewModel) => html`
+const renderClose = (player: PlayerBarModel) => html`
   <div class="controls close">
     <button
       class="btn"
       @click=${player.onClose}
-      aria-label="Stop and close player"
-      title="Stop and close player"
+      aria-label=${player.closeLabel}
+      title=${player.closeLabel}
     >
       ${timesIcon}
     </button>
@@ -198,10 +207,25 @@ export const renderControlledFrom = (
   >`;
 };
 
-const renderDetails = (
-  { change, playingOn, controlledBy, onTakeOver }: PlayerViewModel,
-  track: Track,
-) => html`
+/** The device this one follows, with an × to stop that: it plays on there. */
+export const renderFollowing = (
+  name: string | undefined,
+  onStop: () => void,
+) =>
+  name === undefined
+    ? nothing
+    : html`<span class="tag controlled-from" title="Plays on ${name}"
+        >On ${name}<button
+          class="take-over"
+          title="Stop following"
+          aria-label="Stop following ${name}: it plays on there"
+          @click=${onStop}
+        >
+          ${timesIcon}
+        </button></span
+      >`;
+
+const renderDetails = ({ change, where }: PlayerBarModel, track: Track) => html`
   <div class="details stack">
     ${renderTitles(
       change,
@@ -209,8 +233,7 @@ const renderDetails = (
       track =>
         html`<h4>
             <span>${track.title}</span>
-            ${renderDroppedChip(track)} ${renderPlayingOn(playingOn)}
-            ${renderControlledFrom(controlledBy, onTakeOver)}
+            ${renderDroppedChip(track)} ${where}
           </h4>
           <h5>${renderTrackLinks(track, renderDisc(track))}</h5>`,
     )}
@@ -220,7 +243,7 @@ const renderDetails = (
 /* no-lazy: the art of a new album has to load while the player is hidden, on
    Now playing, as the accent colour comes from it. The part is on the art that
    stays only: a view transition name may be there once. */
-const renderArt = (player: PlayerViewModel, track: Track) => html`
+const renderArt = (player: PlayerBarModel, track: Track) => html`
   <app-link href="/playing" class="art">
     <div class="arts stack">
       ${renderArtFade(
@@ -246,7 +269,7 @@ const renderArt = (player: PlayerViewModel, track: Track) => html`
   </app-link>
 `;
 
-const renderProgressBar = (player: PlayerViewModel, track: Track) =>
+const renderProgressBar = (player: PlayerBarModel, track: Track) =>
   renderSeekBar({ track, onSeek: player.onSeek });
 
 /**
@@ -277,27 +300,34 @@ const renderAudioTag = (player: PlayerViewModel, deck: number) =>
     @loadstart=${player.onLoadStart}
   ></audio>`;
 
-export const renderPlayer = (player: PlayerViewModel): TemplateResult => html`
-  ${renderAudioTags(player)}
-  ${
-    player.track
-      ? html`
-          <div class="player">
-            ${renderArt(player, player.track)}
-            <div class="main">
-              ${renderProgressBar(player, player.track)}
-              <div class="row">
-                ${
-                  player.hasErrorWhilePlaying
-                    ? html`<div class="error">Error loading music data</div>`
-                    : html`${renderDetails(player, player.track)}
-                      ${renderControls(player)}`
-                }
-                ${renderClose(player)}
-              </div>
+/** The bar without any audio: also for what plays on a device that is followed. */
+export const renderPlayerBar = (player: PlayerBarModel) =>
+  player.track
+    ? html`
+        <div class="player">
+          ${renderArt(player, player.track)}
+          <div class="main">
+            ${renderProgressBar(player, player.track)}
+            <div class="row">
+              ${
+                player.hasErrorWhilePlaying
+                  ? html`<div class="error">Error loading music data</div>`
+                  : html`${renderDetails(player, player.track)}
+                    ${renderControls(player)}`
+              }
+              ${renderClose(player)}
             </div>
           </div>
-        `
-      : nothing
-  }
+        </div>
+      `
+    : nothing;
+
+export const renderPlayer = (player: PlayerViewModel): TemplateResult => html`
+  ${renderAudioTags(player)}
+  ${renderPlayerBar({
+    ...player,
+    closeLabel: 'Stop and close player',
+    where: html`${renderPlayingOn(player.playingOn)}
+    ${renderControlledFrom(player.controlledBy, player.onTakeOver)}`,
+  })}
 `;

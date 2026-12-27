@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Follow what another device plays**: Play on has a second group, _Playing on
+  other devices_, with the JSMusicDB apps of your account that play something.
+  Choose one to see its track and playlist here, and to control it: play and
+  pause, skip, seek, shuffle, pick a track or start an album there. The music
+  stays that device's, which goes on when you stop following with the ×, and
+  your own is back as you left it, paused. Needs the installed app on both
+  devices, and node-mp3stream 8.5.
+
 ### Fixed
 
 - **Play on another device** says so when the app there needs a click before it

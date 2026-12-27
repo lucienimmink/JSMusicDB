@@ -1,7 +1,8 @@
 import { css, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import type { PlaybackTarget } from '../../api/node-mp3stream/playback';
-import { targetsContext } from '../../services/contexts';
+import { followContext, targetsContext } from '../../services/contexts';
+import type { FollowService } from '../../services/follow-service';
 import type { TargetsService } from '../../services/targets-service';
 import { ServiceConsumer } from '../../services/service-consumer';
 import playerMenu from '../../styles/player-menu';
@@ -75,6 +76,8 @@ export interface TargetChoice {
   checked: boolean;
   /** Why it can't be chosen. */
   reason?: string;
+  /** What it plays. */
+  detail?: string;
 }
 
 /**
@@ -84,9 +87,11 @@ export interface TargetChoice {
 export const targetChoices = (
   service: TargetsService | undefined,
   track: Track | null | undefined,
+  following = false,
 ): TargetChoice[] => {
   const targets = service?.targets ?? [];
   if (!targets.length) return [];
+  // following another device, this one's own music plays nowhere
   const selected = service?.selected;
   return [
     {
@@ -95,22 +100,44 @@ export const targetChoices = (
         ><span class="narrow">${phoneIcon}</span>`,
       label: 'This device',
       targetId: undefined,
-      checked: !selected,
+      checked: !selected && !following,
     },
     ...targets.map(target => {
       const reason =
         target.id === service?.controllerId
           ? 'Plays on this device'
-          : cannotPlay(target, track);
+          : cannotPlay(target, following ? null : track);
       return {
         icon: targetIcon(target),
         label: target.name,
         targetId: target.id,
-        checked: selected?.id === target.id,
+        checked: selected?.id === target.id && !following,
         ...(reason && { reason }),
       };
     }),
   ];
+};
+
+/** The devices that play music of their own, to follow one, for a menu. */
+export const followChoices = (
+  follow: FollowService | undefined,
+): TargetChoice[] =>
+  (follow?.playing ?? []).map(({ target, title, artist }) => ({
+    icon: targetIcon(target),
+    label: target.name,
+    targetId: target.id,
+    checked: follow?.followed?.id === target.id,
+    ...(title && { detail: artist ? `${title} • ${artist}` : title }),
+  }));
+
+/** Plays the music of this device on `targetId`: it no longer follows another. */
+export const playOn = (
+  targets: TargetsService | undefined,
+  follow: FollowService | undefined,
+  targetId: string | undefined,
+) => {
+  follow?.stop();
+  return targets?.select(targetId);
 };
 
 /**
@@ -118,7 +145,7 @@ export const targetChoices = (
  * chosen: the one that plays now, or one that can play the track.
  */
 export const renderTargetChoice = (
-  { icon, label, targetId, checked, reason }: TargetChoice,
+  { icon, label, targetId, checked, reason, detail }: TargetChoice,
   choose: (targetId: string | undefined) => void,
 ) =>
   html`<button
@@ -133,7 +160,11 @@ export const renderTargetChoice = (
     <span class="icon" aria-hidden="true">${icon}</span>
     <span class="label">
       <span>${label}</span>
-      ${reason ? html`<span class="reason">${reason}</span>` : nothing}
+      ${
+        (reason ?? detail)
+          ? html`<span class="reason">${reason ?? detail}</span>`
+          : nothing
+      }
     </span>
     <span class="tick" aria-hidden="true">${checkIcon}</span>
   </button>`;
@@ -158,8 +189,13 @@ export const targetChoiceStyles = css`
     display: flex;
     flex-direction: column;
     align-items: flex-start;
+    min-width: 0;
   }
   .reason {
+    max-width: 16rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: 0.8em;
     opacity: 0.7;
   }
@@ -190,6 +226,16 @@ export class PlayOnMenu extends PopoverMenu {
       this.requestUpdate();
     },
   );
+  private readonly follow = new ServiceConsumer(
+    this,
+    followContext,
+    (follow, signal) => {
+      const update = () => this.requestUpdate();
+      follow.on('playing-change', update, { signal });
+      follow.on('followed-change', update, { signal });
+      this.requestUpdate();
+    },
+  );
 
   static styles = [
     playerMenu,
@@ -206,15 +252,18 @@ export class PlayOnMenu extends PopoverMenu {
 
   private _choose(targetId: string | undefined) {
     this._close();
-    void this.targets.value?.select(targetId);
+    void playOn(this.targets.value, this.follow.value, targetId);
   }
 
   render() {
     const service = this.targets.value;
-    const choices = targetChoices(service, this.track);
+    const follow = this.follow.value;
+    const followed = follow?.followed;
+    const choices = targetChoices(service, this.track, !!followed);
+    const playing = followChoices(follow);
     this.hidden = choices.length === 0;
     if (!choices.length) return nothing;
-    const selected = service?.selected;
+    const selected = followed ?? service?.selected;
     const label = selected ? `Playing on ${selected.name}` : 'Play on';
     const [here, ...devices] = choices;
     const choose = (targetId: string | undefined) => this._choose(targetId);
@@ -242,6 +291,22 @@ export class PlayOnMenu extends PopoverMenu {
         ${renderTargetChoice(here, choose)}
         <div role="separator"></div>
         ${devices.map(choice => renderTargetChoice(choice, choose))}
+        ${
+          playing.length
+            ? html`<div role="separator"></div>
+                <div role="group" aria-labelledby="follow-heading">
+                  <div id="follow-heading" class="section-label">
+                    Playing on other devices
+                  </div>
+                  ${playing.map(choice =>
+                    renderTargetChoice(choice, targetId => {
+                      this._close();
+                      if (targetId) follow?.follow(targetId);
+                    }),
+                  )}
+                </div>`
+            : nothing
+        }
       </div>
     `;
   }

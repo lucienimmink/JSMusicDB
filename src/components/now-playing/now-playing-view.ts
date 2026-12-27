@@ -27,6 +27,7 @@ import type { Playlist } from '../../utils/player';
 import {
   renderControlledFrom,
   renderDroppedChip,
+  renderFollowing,
   renderPlayingOn,
   renderTrackLinks,
 } from '../player/player-view';
@@ -62,6 +63,9 @@ interface NowPlayingViewModel {
   /** The device that plays on this one ('' without a name); undefined while none does. */
   controlledBy: string | undefined;
   onTakeOver: () => void;
+  /** The device this one follows, by name. */
+  followingName: string | undefined;
+  onStopFollowing: () => void;
   artSwipe: SwipeRecognizer;
   controlsSwipe: SwipeRecognizer;
   onSeek: (seconds: number) => void;
@@ -182,11 +186,18 @@ const renderArt = (
 };
 
 const titlesOf =
-  ({ playingOn, controlledBy, onTakeOver }: NowPlayingViewModel) =>
+  ({
+    playingOn,
+    controlledBy,
+    onTakeOver,
+    followingName,
+    onStopFollowing,
+  }: NowPlayingViewModel) =>
   (track: Track) =>
     html`<h4>
         ${track.title} ${renderDroppedChip(track)} ${renderPlayingOn(playingOn)}
         ${renderControlledFrom(controlledBy, onTakeOver)}
+        ${renderFollowing(followingName, onStopFollowing)}
       </h4>
       <h5>${renderTrackLinks(track)}</h5>`;
 

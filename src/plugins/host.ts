@@ -1,3 +1,4 @@
+import { CANT_QUEUE, followedMusic } from '../utils/followed-music';
 import { currentRoute } from '../utils/base-path';
 import musicdb from '../components/musicdb';
 import { ToastEvent } from '../components/toast/toast-event';
@@ -127,6 +128,7 @@ export async function createHost(
         playerService.startCurrentPlaylist();
       },
       async queueTracks(ids) {
+        if (followedMusic()) throw new Error(CANT_QUEUE);
         const tracks = await tracksById(ids);
         if (!tracks.length || signal.aborted) return;
         const current = await getCurrentPlaylist();

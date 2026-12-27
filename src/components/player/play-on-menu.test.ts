@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
 import type { Track } from '../musicdb';
-import { cannotPlay, targetChoices } from './play-on-menu';
+import { cannotPlay, followChoices, targetChoices } from './play-on-menu';
 import { castIcon } from '../icons/cast';
 import { computerIcon } from '../icons/computer';
 import { phoneIcon } from '../icons/phone';
@@ -50,6 +50,24 @@ describe('targetChoices', () => {
     expect(targetChoices(service, file('a.flac'))[1].reason).toBe(
       'Plays on this device',
     );
+  });
+});
+
+describe('followChoices', () => {
+  const desktop = { id: 'jsmusicdb:d', name: 'Desktop', type: 'jsmusicdb' };
+  it('has the devices that play, with their track, and marks the followed one', () => {
+    const playing = [{ target: desktop, title: 'Souvenirs', artist: 'X' }];
+    expect(
+      followChoices({ playing, followed: desktop } as never),
+    ).toMatchObject([
+      { label: 'Desktop', detail: 'Souvenirs • X', checked: true },
+    ]);
+    const places = targetChoices(
+      { targets: [desktop], selected: undefined } as never,
+      undefined,
+      true,
+    );
+    expect(places.map(place => place.checked)).toEqual([false, false]);
   });
 });
 

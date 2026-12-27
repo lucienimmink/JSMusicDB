@@ -9,6 +9,8 @@ import trackList from '../../styles/track-list';
 import { libraryContext, playerContext } from '../../services/contexts';
 import type { PlayerTrackUpdate } from '../../services/player-service';
 import { ServiceConsumer } from '../../services/service-consumer';
+import { CANT_QUEUE, followedMusic } from '../../utils/followed-music';
+import { ToastEvent } from '../toast/toast-event';
 import {
   getCurrentPlaylist,
   playAlbum,
@@ -125,6 +127,11 @@ export class TracksInAlbum extends LitElement {
   }
   async _appendPlaylist(e: Event) {
     e.preventDefault();
+    // the playlist is that device's: it can start another, but not add to it
+    if (followedMusic()) {
+      this.dispatchEvent(new ToastEvent(CANT_QUEUE));
+      return;
+    }
     const currentPlaylist = await getCurrentPlaylist();
     await setCurrentPlaylist({
       ...currentPlaylist,

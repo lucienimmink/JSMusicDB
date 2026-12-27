@@ -32,7 +32,7 @@ export default css`
     &:has(now-playing) {
       --toast-lift: calc(32px * var(--docked));
     }
-    &:has(> lit-player) {
+    &:has(> :is(lit-player, lit-follow-player)) {
       /* the player, while it floats with its gap below and above it */
       --player-height: calc(var(--player-card) + 2 * var(--player-gap));
     }
@@ -178,7 +178,7 @@ export default css`
   /* The player floats over the page, a card clear of the window's edges
      and of the view switcher bar on phones, at most as wide as the page's
      content. Docked, it is a bar from edge to edge. */
-  lit-player {
+  :is(lit-player, lit-follow-player) {
     position: fixed;
     inset-inline: calc(
         var(--nav-width) * var(--frosted-glass) + var(--player-gap)

@@ -1,4 +1,5 @@
 import { createContext } from '@lit/context';
+import type { FollowService } from './follow-service';
 import type { LibraryService } from './library-service';
 import type { NavigationService } from './navigation-service';
 import type { PlayerService } from './player-service';
@@ -34,6 +35,10 @@ export const targetsContext = createContext<TargetsService>(
 /** This device as a place the account's other devices play on. */
 export const receiverContext = createContext<ReceiverService>(
   Symbol('receiver-service'),
+);
+/** What the account's other devices play, and the one this device follows. */
+export const followContext = createContext<FollowService>(
+  Symbol('follow-service'),
 );
 /** Undefined until the app has loaded it, once it is usable. */
 export const pluginContext = createContext<PluginService | undefined>(

@@ -22,6 +22,7 @@ export interface TargetsEvents {
         | 'target-added'
         | 'target-updated'
         | 'target-removed'
+        | 'now-playing'
         | 'command'
         | 'remote';
     }
@@ -133,7 +134,22 @@ export class TargetsService extends TypedEventTarget<TargetsEvents> {
         const others = this._targets.filter(
           target => target.id !== event.target.id,
         );
-        this.setTargets([...others, event.target]);
+        // the event doesn't say what it plays: that comes on its own
+        const nowPlaying = this._targets.find(
+          target => target.id === event.target.id,
+        )?.nowPlaying;
+        this.setTargets([
+          ...others,
+          { ...(nowPlaying && { nowPlaying }), ...event.target },
+        ]);
+        return;
+      }
+      case 'now-playing': {
+        const target = this._targets.find(({ id }) => id === event.targetId);
+        if (!target) return;
+        // in place: it is still the same device, also when it is the chosen one
+        target.nowPlaying = event.data;
+        this.emit('targets-change', { targets: this._targets });
         return;
       }
       case 'target-removed':
