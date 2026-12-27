@@ -93,10 +93,17 @@ const loadRemoteOutput = async () => {
   RemoteOutputClass ??= (await import('./remote-output')).RemoteOutput;
 };
 
-/** Playlists that another follows when they end (Preferences › Playback). */
+/** Which end of a playlist this is, while its last track plays; else ''. */
+const endOf = ({ type, index = 0, tracks }: Playlist) => {
+  const last = tracks.at(-1);
+  return last && index >= tracks.length - 1
+    ? `${type} ${tracks.length} ${keyOf(last)}`
+    : '';
+};
 /** Making the next playlist takes longer than this, in ms: a toast says so. */
 const NEXT_PLAYLIST_TOAST_DELAY = 300;
 const NO_NEXT_PLAYLIST = 'Unable to get the next playlist';
+/** Playlists that another follows when they end (Preferences › Playback). */
 const CONTINUES = new Set([
   'album',
   'random',
@@ -242,6 +249,18 @@ export class Album extends LitElement {
   private readonly localFiles = new LocalFileUrls();
   /** The playlist that ended, while the one that follows it is being made. */
   private continuing: Playlist | undefined;
+  /**
+   * The playlist that follows, made while the last track of this one plays.
+   * `after` is what it follows; it has no `playlist` while it is being made,
+   * when that failed, and when nothing is to follow.
+   */
+  private prepared:
+    | {
+        after: string;
+        made: Promise<Playlist | undefined>;
+        playlist?: Playlist;
+      }
+    | undefined;
   /** A restored dropped file waits for the user to allow its folder. */
   private waitingForAccess: number | undefined;
   /** Whether ReplayGain is on, as last read: a track that follows needs it at once. */
@@ -416,8 +435,7 @@ export class Album extends LitElement {
     previous: () => void this._previous(),
     next: () => void this._next(),
   };
-  _shuffleCollection() {
-    const playlist = this.playlist;
+  _shuffleCollection(playlist = this.playlist) {
     if (playlist && !playlist.shuffledIndices) {
       playlist.shuffledIndices = shuffle(
         playlist.tracks.map((_track, index) => index),
@@ -1147,7 +1165,10 @@ export class Album extends LitElement {
     }
     track.position = time * 1000;
     this.position.save(time);
-    if (!this.output.paused) this._prepareNext(track, time, duration);
+    if (!this.output.paused) {
+      this._prepareFollowing();
+      this._prepareNext(track, time, duration);
+    }
     const second = Math.floor(time);
     if (second !== this.publishedSecond) {
       this.publishedSecond = second;
@@ -1163,6 +1184,44 @@ export class Album extends LitElement {
     this.receiver.value?.changed();
     if (duration) showPosition(time, trackLength(track, duration));
   }
+  /**
+   * While the last track plays, the playlist that follows is made: that can
+   * take a while, and the music would stop for it.
+   */
+  private _prepareFollowing() {
+    const { playlist } = this;
+    // played from another device: what follows is up to that one
+    if (!playlist || this._isRemote || !CONTINUES.has(playlist.type)) return;
+    // on its way already
+    if (this.continuing === playlist) return;
+    const after = endOf(playlist);
+    if (!after || this.prepared?.after === after) return;
+    const make = async () => {
+      if (!(await getSettingByName('continues'))) return undefined;
+      const next = await getNextPlaylist(playlist);
+      return next.tracks.length ? next : undefined;
+    };
+    const prepared: NonNullable<typeof this.prepared> = {
+      after,
+      made: make().catch(error => {
+        // once the track ends it is tried again
+        console.error('Unable to prepare the next playlist:', error);
+        return undefined;
+      }),
+    };
+    this.prepared = prepared;
+    void prepared.made.then(next => (prepared.playlist = next));
+  }
+  /** The playlist to follow this one: the one prepared, or else a new one. */
+  private async _following(playlist: Playlist) {
+    const { prepared } = this;
+    this.prepared = undefined;
+    const ready =
+      prepared && prepared.after === endOf(playlist)
+        ? await prepared.made
+        : undefined;
+    return ready ?? getNextPlaylist(playlist);
+  }
   /** Near the end of a track, the next one loads, to follow without a pause. */
   private _prepareNext(track: Track, time: number, duration: number) {
     const length =
@@ -1174,15 +1233,22 @@ export class Album extends LitElement {
     if (next) this.output.preload(next);
   }
   /**
-   * The track after this one in the playlist, if it can load beforehand: not
-   * a dropped file, which is there already, nor a track of the same file.
+   * The track after this one, also in the playlist that follows, if it can
+   * load beforehand: not a dropped file, which is there already, nor a track
+   * of the same file.
    */
   private _upcoming() {
     const { playlist, track } = this;
     if (!playlist || !track) return undefined;
     const index = (playlist.index ?? 0) + 1;
-    if (index >= playlist.tracks.length) return undefined;
-    const next = this._trackAt(index);
+    const following =
+      this.prepared?.after === endOf(playlist)
+        ? this.prepared?.playlist
+        : undefined;
+    const next =
+      index < playlist.tracks.length
+        ? this._trackAt(index)
+        : following && this._trackAt(following.index ?? 0, following);
     if (!next || isLocalTrack(next) || !next.source?.url) return undefined;
     return sameFile(track, next) ? undefined : next;
   }
@@ -1369,8 +1435,9 @@ export class Album extends LitElement {
     this._play(0, track ?? null);
   }
   /**
-   * Plays the playlist that follows this one. Making it can take a while, as
-   * it may ask Last.fm about many artists: a toast says so until it is there.
+   * Plays the playlist that follows this one. Mostly it is there already; else
+   * making it can take a while, as it may ask Last.fm about many artists: a
+   * toast says so until it is there.
    */
   private async _continueAfter(playlist: Playlist) {
     this.continuing = playlist;
@@ -1380,7 +1447,7 @@ export class Album extends LitElement {
     const isOver = () => this.isStopped || this.playlist !== playlist;
     const make = async () => {
       try {
-        const next = await getNextPlaylist(playlist);
+        const next = await this._following(playlist);
         if (isOver()) return;
         if (!next.tracks.length) throw new Error('The next playlist is empty');
         return next;
@@ -1410,7 +1477,16 @@ export class Album extends LitElement {
       next.index ||= 0;
       this.playlist = next;
       await setCurrentPlaylist(next);
-      void this._play();
+      const track = this._getTrackAtCurrentIndex();
+      const followed =
+        track &&
+        this.output.advance(track, {
+          atSegmentEnd: false,
+          gain: this.replayGainOn ? replayGain(next, track) : 0,
+        });
+      this.titleDirection = 'up';
+      if (followed === 'switched') this._switchTo(track!);
+      else void this._play(0, track ?? null);
     } catch (error) {
       console.error('Unable to get the next playlist:', error);
       // a toast that waits says it itself
@@ -1484,11 +1560,10 @@ export class Album extends LitElement {
     return this._trackAt(this.playlist?.index ?? 0);
   }
   /** The track at this place in the playlist, shuffled or not. */
-  private _trackAt(index: number): Track | undefined {
-    const playlist = this.playlist;
+  private _trackAt(index: number, playlist = this.playlist): Track | undefined {
     if (!playlist) return undefined;
     if (!this.isShuffled) return playlist.tracks[index];
-    this._shuffleCollection();
+    this._shuffleCollection(playlist);
     return playlist.tracks[playlist.shuffledIndices?.[index] ?? 0];
   }
   /**

@@ -199,7 +199,9 @@ describe('lit-player without a pause between tracks', () => {
 
 describe('lit-player at the end of a playlist', () => {
   /** A player whose playlist ended; `next` settles the one that follows. */
-  const ended = async () => {
+  const ended = async (
+    last?: (player: any, next: PromiseWithResolvers<unknown>) => unknown,
+  ) => {
     vi.useFakeTimers();
     const { player } = playing();
     const keyval = await import('idb-keyval');
@@ -220,6 +222,11 @@ describe('lit-player at the end of a playlist', () => {
     player.addEventListener('show-toast', (event: Event) => toasts.push(event));
     const loaded = vi.fn();
     player.playback.value.on('playlist-loaded', loaded);
+    player.output.advance = vi.fn();
+    if (last) {
+      player.playlist = playlist;
+      await last(player, next);
+    }
     const done = player._next();
     await vi.advanceTimersByTimeAsync(0);
     return { player, next, make, play, toasts, loaded, done };
@@ -235,8 +242,9 @@ describe('lit-player at the end of a playlist', () => {
     expect(toasts).toHaveLength(0);
     await vi.advanceTimersByTimeAsync(300);
     expect(toasts).toHaveLength(1);
-    // pressed again: it is on its way
+    // pressed again, or still playing: it is on its way
     await player._next();
+    player._ontimeupdate(1, 200);
     expect(make).toHaveBeenCalledOnce();
     next.resolve(radio);
     await done;
@@ -244,6 +252,66 @@ describe('lit-player at the end of a playlist', () => {
     expect(play).toHaveBeenCalledOnce();
     expect(player.playlist).toBe(radio);
     expect(loaded).toHaveBeenCalledOnce();
+  });
+
+  it('has it made while the last track plays, and its first track loaded', async () => {
+    const { player, make, play, toasts, done } = await ended(
+      async (player, next) => {
+        const first = { id: 'b', source: { url: '/b.flac' } };
+        player._ontimeupdate(1, 200);
+        // not ready yet: nothing to load, and not this playlist again
+        player.track.source = { url: '/a.flac' };
+        player.playlist.tracks[0].source = { url: '/first.flac' };
+        player._ontimeupdate(190, 200);
+        player._ontimeupdate(2, 200);
+        next.resolve({ ...radio, tracks: [first] });
+        await vi.advanceTimersByTimeAsync(0);
+        expect(player.output.preload).not.toHaveBeenCalled();
+        player._ontimeupdate(190, 200);
+        expect(player.output.preload).toHaveBeenCalledWith(first);
+        player.output.advance.mockReturnValue('switched');
+      },
+    );
+    await done;
+    expect(make).toHaveBeenCalledOnce();
+    expect(player.playlist.name).toBe('Radio');
+    expect(player.track.id).toBe('b');
+    // the audio went on by itself
+    expect(play).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(toasts).toHaveLength(0);
+  });
+
+  it('waits for the one being made, and makes it again if that failed', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { player, next, make, play, toasts, done } = await ended(
+      async player => {
+        player._ontimeupdate(1, 200);
+        await vi.advanceTimersByTimeAsync(0);
+      },
+    );
+    await vi.advanceTimersByTimeAsync(300);
+    expect(toasts).toHaveLength(1);
+    expect(make).toHaveBeenCalledOnce();
+    make.mockResolvedValue(radio as never);
+    next.reject(new Error('offline'));
+    await done;
+    expect(make).toHaveBeenCalledTimes(2);
+    expect(player.playlist).toBe(radio);
+    expect(play).toHaveBeenCalledOnce();
+  });
+
+  it('makes none before the last track', async () => {
+    const { make, done, next } = await ended(async player => {
+      const playlist = player.playlist;
+      player.playlist = { ...playlist, tracks: [{ id: 'z' }, { id: 'a' }] };
+      player._ontimeupdate(1, 200);
+      await vi.advanceTimersByTimeAsync(0);
+      player.playlist = playlist;
+    });
+    expect(make).toHaveBeenCalledOnce();
+    next.resolve(radio);
+    await done;
   });
 
   it('says nothing when it is there at once', async () => {
