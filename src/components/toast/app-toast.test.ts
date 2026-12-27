@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TOAST_TIMEOUT, type AppToast } from './app-toast';
 import './app-toast';
 import { ToastEvent } from './toast-event';
+import { showModalDialog } from '../../utils/open-layers';
 
 const mount = async () => {
   const toast = document.createElement('app-toast') as AppToast;
@@ -34,6 +35,34 @@ describe('<app-toast>', () => {
     window.dispatchEvent(new ToastEvent('Saved'));
     window.dispatchEvent(new ToastEvent('Saved again'));
     expect(show).toHaveBeenCalledTimes(2);
+  });
+
+  it('is in the dialog on top, where its buttons work, and goes back after', async () => {
+    const toast = await mount();
+    const after = document.body.appendChild(document.createElement('hr'));
+    const [first, second] = ['a', 'b'].map(() =>
+      document.body.appendChild(document.createElement('dialog')),
+    );
+    showModalDialog(first);
+    expect(toast.parentNode).toBe(document.body);
+    window.dispatchEvent(new ToastEvent('Saved'));
+    expect(toast.parentNode).toBe(first);
+    showModalDialog(second);
+    expect(toast.parentNode).toBe(second);
+    second.close();
+    expect(toast.parentNode).toBe(first);
+    // a dialog that goes without closing
+    first.remove();
+    await settle(toast);
+    expect(toast.nextSibling).toBe(after);
+    expect(text(toast)).toBe('Saved');
+    // still heard, and still gone after a while
+    window.dispatchEvent(new ToastEvent('Saved again'));
+    await toast.updateComplete;
+    expect(text(toast)).toBe('Saved again');
+    await vi.advanceTimersByTimeAsync(TOAST_TIMEOUT);
+    await toast.updateComplete;
+    expect(text(toast)).toBeUndefined();
   });
 
   it('shows a toast in a live region, and hides it after a while', async () => {

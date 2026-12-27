@@ -10,6 +10,15 @@ interface Layer {
 }
 
 let layers: Layer[] = [];
+let dialogs: HTMLDialogElement[] = [];
+/** Tells with `change` that a modal dialog opened or closed. */
+export const dialogChanges = new EventTarget();
+
+/** The modal dialog on top. Nothing outside it takes a click. */
+export const topDialog = () => {
+  dialogs = dialogs.filter(dialog => dialog.open && dialog.isConnected);
+  return dialogs.at(-1);
+};
 /** The history entry on its way back, after a Back the browser let through. */
 let returning: string | undefined;
 
@@ -38,6 +47,10 @@ export const showModalDialog = (
     },
   });
   dialog.showModal();
+  dialogs = [...dialogs.filter(other => other !== dialog), dialog];
+  const tell = () => dialogChanges.dispatchEvent(new Event('change'));
+  dialog.addEventListener('close', tell, { once: true });
+  tell();
 };
 
 const PAGE_STAYS = { scroll: 'manual', focusReset: 'manual' } as const;

@@ -4,6 +4,7 @@ import { timesIcon } from '../icons/times';
 import '../loading-indicator/loading-indicator';
 import { ToastEvent, type ToastAction } from './toast-event';
 import { focusRing } from '../../styles/focus-ring';
+import { dialogChanges, topDialog } from '../../utils/open-layers';
 
 /** How long a toast stays, as an AdwToast's default timeout. */
 export const TOAST_TIMEOUT = 5000;
@@ -14,6 +15,8 @@ export const TOAST_TIMEOUT = 5000;
  * one before it. A toast that waits for something shows a spinner and stays
  * until it is done; then, as any other, it goes after a few seconds or with
  * its close button. Its region is a live status, so screen readers read it.
+ * While a modal dialog is open it is in there: outside it no button works, and
+ * screen readers hear nothing.
  */
 @customElement('app-toast')
 export class AppToast extends LitElement {
@@ -23,6 +26,8 @@ export class AppToast extends LitElement {
   private shown = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private listeners: AbortController | undefined;
+  /** Keeps its place in the page while it is in a dialog. */
+  private readonly place = document.createComment('app-toast');
 
   static styles = css`
     :host {
@@ -148,18 +153,41 @@ export class AppToast extends LitElement {
     window.addEventListener(ToastEvent.eventName, this._show, {
       signal: this.listeners.signal,
     });
+    dialogChanges.addEventListener('change', this._follow, {
+      signal: this.listeners.signal,
+    });
   }
   disconnectedCallback() {
     super.disconnectedCallback();
     this.listeners?.abort();
-    clearTimeout(this.timer);
+    // gone with the dialog it was in
+    queueMicrotask(() => {
+      if (!this.isConnected && this.place.isConnected) this._follow();
+    });
   }
+
+  /** Goes into the dialog on top, or back to its place without one. */
+  private _follow = () => {
+    // without a toast there is no need to go into a dialog
+    const dialog = this.toast && topDialog();
+    if (dialog) {
+      if (this.parentNode === dialog) return;
+      if (!this.place.isConnected) this.before(this.place);
+      dialog.append(this);
+    } else if (this.place.isConnected) {
+      this.place.replaceWith(this);
+    } else {
+      return;
+    }
+    if (this.toast) this._toTop();
+  };
 
   private _show = (event: ToastEvent) => {
     const shown = ++this.shown;
     clearTimeout(this.timer);
     const { title, pending, failure, actions } = event;
     this.toast = { title, busy: !!pending, actions };
+    this._follow();
     this._toTop();
     // a toast with a button waits for the user
     if (actions.length) return;
