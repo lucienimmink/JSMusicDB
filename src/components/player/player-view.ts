@@ -13,7 +13,6 @@ import { localArtUrl } from '../../utils/drop/art';
 import { renderDisc } from '../track/disc-view';
 import '../now-playing/now-playing-menu';
 import '../plugins/plugin-overlay-buttons';
-import './play-on-menu';
 import { renderSeekBar } from './seek-bar';
 import type { TrackChange } from '../../utils/track-change';
 import { renderArtFade, renderTitles } from './track-change-view';

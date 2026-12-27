@@ -1,5 +1,8 @@
 import type { Track } from '../musicdb';
 
+/** How many tracks another device gets to play after this one on its own. */
+export const NEXT_COUNT = 3;
+
 /**
  * What an output tells the player. Times are in seconds, from the start of
  * the track (not of its file, for a track of a cue sheet).

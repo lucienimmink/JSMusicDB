@@ -155,4 +155,39 @@ describe('TargetsService', () => {
       targetId: 'a',
     });
   });
+
+  it('has no devices with Play on turned off, and brings the music back', async () => {
+    listPlaybackTargets.mockResolvedValue([target('a', 'Living room')]);
+    const service = new TargetsService();
+    await service.refresh();
+    await service.select('a');
+    const selected = vi.fn();
+    service.on('selected-change', selected);
+    await service.setEnabled(false);
+    expect(selected.mock.calls[0][0]).toEqual({ target: undefined });
+    expect(stored.has('playback-target')).toBe(false);
+    expect(service.targets).toEqual([]);
+    listPlaybackTargets.mockClear();
+    await service.refresh();
+    service.handle({ type: 'target-added', target: target('b', 'Study') });
+    expect(listPlaybackTargets).not.toHaveBeenCalled();
+    expect(service.targets).toEqual([]);
+
+    await service.setEnabled(true);
+    expect(service.targets.map(t => t.name)).toEqual(['Living room']);
+  });
+
+  it('starts without devices when Play on was turned off before', async () => {
+    stored.set('settings', { playOn: false });
+    stored.set('playback-target', 'a');
+    vi.resetModules();
+    const fresh = await import('./targets-service');
+    const service = new fresh.TargetsService();
+    listPlaybackTargets.mockClear();
+    await service.restore();
+    await service.refresh();
+    expect(service.selectedId).toBeUndefined();
+    expect(listPlaybackTargets).not.toHaveBeenCalled();
+    stored.clear();
+  });
 });

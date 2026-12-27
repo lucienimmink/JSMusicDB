@@ -6,6 +6,7 @@ import type { FollowService } from '../../services/follow-service';
 import type { TargetsService } from '../../services/targets-service';
 import { ServiceConsumer } from '../../services/service-consumer';
 import playerMenu from '../../styles/player-menu';
+import { targetChoiceStyles } from '../../styles/target-choice';
 import { castIcon } from '../icons/cast';
 import { checkIcon } from '../icons/check';
 import { computerIcon } from '../icons/computer';
@@ -168,42 +169,6 @@ export const renderTargetChoice = (
     </span>
     <span class="tick" aria-hidden="true">${checkIcon}</span>
   </button>`;
-
-/** The styles of those items, for the menu around them. */
-export const targetChoiceStyles = css`
-  .wide,
-  .narrow {
-    display: contents;
-  }
-  @media (max-width: 767.98px) {
-    .wide {
-      display: none;
-    }
-  }
-  @media (min-width: 768px) {
-    .narrow {
-      display: none;
-    }
-  }
-  .label {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    min-width: 0;
-  }
-  .reason {
-    max-width: 16rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 0.8em;
-    opacity: 0.7;
-  }
-  [role='menuitemradio'][aria-disabled='true'] {
-    opacity: 0.5;
-    cursor: default;
-  }
-`;
 
 /**
  * Play on: this device, or a device on the network that node-mp3stream

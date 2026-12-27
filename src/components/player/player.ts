@@ -20,13 +20,13 @@ import {
   targetsContext,
 } from '../../services/contexts';
 import type { NowPlayingSource } from '../../services/now-playing-publisher';
-import {
-  ReceiverError,
-  type FollowedController,
-  type HandoverPlaylist,
-  type LoadCommand,
-  type UpcomingCommand,
-  type ReceiverState,
+import { ReceiverError } from '../../services/receiver-error';
+import type {
+  FollowedController,
+  HandoverPlaylist,
+  LoadCommand,
+  UpcomingCommand,
+  ReceiverState,
 } from '../../services/receiver-service';
 import musicdb from '../musicdb';
 import { get as getStored, set as setStored } from 'idb-keyval';
@@ -72,8 +72,8 @@ import { ToastEvent } from '../toast/toast-event';
 import { replayGain } from './audio-graph';
 import { CANT_RESUME, LocalFileUrls } from './local-files';
 import { LocalOutput } from './local-output';
-import type { OutputEvents, PlayerOutput } from './output';
-import { NEXT_COUNT, RemoteOutput } from './remote-output';
+import { NEXT_COUNT, type OutputEvents, type PlayerOutput } from './output';
+import type { RemoteOutput } from './remote-output';
 import {
   handleMediaSession,
   mediaMetadata,
@@ -86,6 +86,12 @@ import { PRELOAD_SECONDS } from './next-track';
 import { PositionStore } from './position-store';
 import { listenOf, sendScrobble, shouldScrobble } from './scrobbling';
 import { sameFile, trackLength } from './segment';
+
+/** Plays on another device: loaded with the first one that is chosen. */
+let RemoteOutputClass: typeof RemoteOutput | undefined;
+const loadRemoteOutput = async () => {
+  RemoteOutputClass ??= (await import('./remote-output')).RemoteOutput;
+};
 
 /** Playlists that another follows when they end (Preferences › Playback). */
 const CONTINUES = new Set([
@@ -192,6 +198,12 @@ export class Album extends LitElement {
     { from: PlaybackTarget | undefined; wasPlaying: boolean } | undefined;
   /** Taking over the music from another device, until it is this one's own. */
   private takingOver: Promise<void> = Promise.resolve();
+  /** The output while another device plays the music. */
+  private get remote() {
+    return this.output === this.localOutput
+      ? undefined
+      : (this.output as RemoteOutput);
+  }
   /**
    * What an output tells the player, while it is the output that plays: an
    * output that was switched away from may still be finishing.
@@ -423,11 +435,9 @@ export class Album extends LitElement {
     document.addEventListener(
       'visibilitychange',
       () => {
-        if (
-          document.visibilityState === 'visible' &&
-          this.output instanceof RemoteOutput
-        )
-          void this._catchUp(this.output);
+        const { remote } = this;
+        if (document.visibilityState === 'visible' && remote)
+          void this._catchUp(remote);
       },
       { signal },
     );
@@ -490,21 +500,22 @@ export class Album extends LitElement {
     if (!targets.selected) await targets.refresh();
     const target = targets.selected;
     if (!target?.available) return undefined;
+    await loadRemoteOutput();
     // the list coming in may have switched to it already
-    if (
-      !(this.output instanceof RemoteOutput) ||
-      this.output.target.id !== target.id
-    )
-      this._useOutput(target);
-    return this.output as RemoteOutput;
+    if (this.remote?.target.id !== target.id) this._useOutput(target);
+    return this.remote;
   }
   /**
    * Plays on `target` from now on, or on this device when undefined: the
    * track moves along, from where it is.
    */
   private async _setTarget(target: PlaybackTarget | undefined) {
-    const remote =
-      this.output instanceof RemoteOutput ? this.output : undefined;
+    if (target && !RemoteOutputClass) {
+      await loadRemoteOutput();
+      // another one was chosen meanwhile, or the music is there already
+      if (this.targets.value?.selected?.id !== target.id) return;
+    }
+    const { remote } = this;
     if (target?.id === remote?.target.id) return;
     // played from another device: it is this one's own from now on
     if (target) await this._ownMusic();
@@ -541,8 +552,8 @@ export class Album extends LitElement {
   }
   private _useOutput(target: PlaybackTarget | undefined) {
     const targets = this.targets.value;
-    if (target && targets) {
-      const remote: RemoteOutput = new RemoteOutput(
+    if (target && targets && RemoteOutputClass) {
+      const remote: RemoteOutput = new RemoteOutputClass(
         target,
         targets,
         {
@@ -1066,23 +1077,24 @@ export class Album extends LitElement {
   private _handlePlaybackError(error?: unknown) {
     this._remoteStarted(error ?? new Error('The track could not play.'));
     // a JSMusicDB app that wasn't touched yet: a click there allows sound
+    const { remote } = this;
     if (
-      this.output instanceof RemoteOutput &&
+      remote &&
       (error as { code?: unknown } | undefined)?.code === 'AUTOPLAY_BLOCKED'
     ) {
       this.isPlaying = false;
       this.dispatchEvent(
         new ToastEvent(
-          `Click in JSMusicDB on ${this.output.target.name} once to allow sound there`,
+          `Click in JSMusicDB on ${remote.target.name} once to allow sound there`,
         ),
       );
       return;
     }
     // just switched to it: back to where the music played
     const { switching } = this;
-    if (this.output instanceof RemoteOutput && switching) {
+    if (remote && switching) {
       this.switching = undefined;
-      void this._switchBack(this.output.target, switching);
+      void this._switchBack(remote.target, switching);
       return;
     }
     this.hasErrorWhilePlaying = true;
@@ -1176,7 +1188,7 @@ export class Album extends LitElement {
     this.hasScrobbled = true;
     void this._sendScrobble(track, this.listenbrainzToken, this.isLoved);
     // on a device: the play log need not scrobble it again
-    if (this.output instanceof RemoteOutput) {
+    if (this.remote) {
       const startedAt =
         Date.now() - (track.position ?? 0) + LIVE_SCROBBLE_MARGIN_MS;
       void setStored(SCROBBLED_KEY, startedAt).catch(() => {});

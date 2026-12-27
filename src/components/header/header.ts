@@ -13,6 +13,8 @@ import {
 } from '../../services/contexts';
 import type { NowPlayingTitle } from '../../services/navigation-service';
 import type { ScanStatus } from '../../services/library-service';
+import { loadReceiver } from '../../services/load-receiver';
+import type { ReceiverService } from '../../services/receiver-service';
 import { ServiceConsumer } from '../../services/service-consumer';
 import { uploadService } from '../../services/upload-service';
 import { UploadWatch } from '../../utils/drop/upload-watch';
@@ -185,7 +187,18 @@ export class Header extends LitElement {
     },
   );
   private readonly targets = new ServiceConsumer(this, targetsContext);
-  private readonly receiver = new ServiceConsumer(this, receiverContext);
+  protected readonly receiver = new ServiceConsumer(
+    this,
+    receiverContext,
+    receiver => {
+      // turned on in Preferences: the stream is to carry this device's id
+      if (!this.progressStream || this.streamReceiver === receiver) return;
+      this._stopProgressUpdates();
+      void this._startProgressUpdates();
+    },
+  );
+  /** This device as a place to play on, as the open stream has it. */
+  private streamReceiver: ReceiverService | undefined;
   /** A plugin page's title comes from its manifest, which may come later. */
   private readonly plugins = new ServiceConsumer(
     this,
@@ -285,13 +298,14 @@ export class Header extends LitElement {
     this.progressStream = undefined;
   }
   private async _sse({ server, jwt, generation }: ProgressConnection) {
+    const receiver = await loadReceiver();
     const [
       stream,
       { parseLibraryScanProgressEvent, parsePluginsChangedEvent },
       { parsePlaybackEvent },
     ] = await Promise.all([
       // the app ties its stream to this device, for commands to it
-      this.receiver.value
+      receiver
         ?.streamClientId()
         .then(clientId => setupStream(server, jwt, clientId)) ??
         setupStream(server, jwt),
@@ -304,6 +318,7 @@ export class Header extends LitElement {
     }
 
     this.progressStream = stream;
+    this.streamReceiver = receiver;
     stream.onmessage = (event: MessageEvent) => {
       try {
         const scanEvent = parseLibraryScanProgressEvent(event);
@@ -317,10 +332,9 @@ export class Header extends LitElement {
         // the event names the plugin; the list says what changed
         if (parsePluginsChangedEvent(event)) void this.plugins.value?.refresh();
         const playback = parsePlaybackEvent(event);
-        if (playback?.type === 'command')
-          void this.receiver.value?.handle(playback.data);
+        if (playback?.type === 'command') void receiver?.handle(playback.data);
         else if (playback?.type === 'remote')
-          void this.receiver.value?.handleRemote(playback.data);
+          void receiver?.handleRemote(playback.data);
         else if (playback) this.targets.value?.handle(playback);
       } catch (error) {
         console.error(`Unable to parse ${event.type} event:`, error);
@@ -332,12 +346,12 @@ export class Header extends LitElement {
       // events are not replayed: what changed while it was away
       if (opened) void this.plugins.value?.refresh();
       void this.targets.value?.refresh();
-      this.receiver.value?.streamOpened();
+      receiver?.streamOpened();
       opened = true;
     };
     stream.onerror = () => {
       this.library.value?.setSseConnected(false);
-      this.receiver.value?.streamClosed();
+      receiver?.streamClosed();
     };
   }
   _updateProgress = (

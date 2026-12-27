@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest';
-import { ReceiverError } from '../../services/receiver-service';
+import { ReceiverError } from '../../services/receiver-error';
 import { RemoteOutput } from './remote-output';
 
 vi.mock('idb-keyval', () => ({

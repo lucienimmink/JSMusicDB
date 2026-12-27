@@ -1,0 +1,37 @@
+import { css } from 'lit';
+
+/** The places to play in a menu (play-on-menu.ts), for the menu around them. */
+export const targetChoiceStyles = css`
+  .wide,
+  .narrow {
+    display: contents;
+  }
+  @media (max-width: 767.98px) {
+    .wide {
+      display: none;
+    }
+  }
+  @media (min-width: 768px) {
+    .narrow {
+      display: none;
+    }
+  }
+  .label {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+  }
+  .reason {
+    max-width: 16rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.8em;
+    opacity: 0.7;
+  }
+  [role='menuitemradio'][aria-disabled='true'] {
+    opacity: 0.5;
+    cursor: default;
+  }
+`;

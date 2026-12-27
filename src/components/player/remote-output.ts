@@ -15,10 +15,14 @@ import { artistName } from '../../utils/album-info';
 import { artUrlForDevice, shownArtUrl } from '../album-art/art-store';
 import type { Track } from '../musicdb';
 import { isLocalTrack } from '../musicdb/local';
-import type { Advance, LoadResult, OutputEvents, PlayerOutput } from './output';
+import {
+  NEXT_COUNT,
+  type Advance,
+  type LoadResult,
+  type OutputEvents,
+  type PlayerOutput,
+} from './output';
 
-/** How many tracks the device gets to play after this one on its own. */
-export const NEXT_COUNT = 3;
 /** The most tracks of the playlist a JSMusicDB app gets: the spec's limit. */
 const PLAYLIST_LIMIT = 10_000;
 

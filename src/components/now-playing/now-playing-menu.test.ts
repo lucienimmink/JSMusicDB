@@ -12,10 +12,17 @@ vi.mock('../../services/upload-service', () => ({
 vi.mock('../../utils/drop/upload-capabilities', () => ({
   refreshUploadCapabilities: async () => {},
 }));
+vi.mock('../musicdb', () => ({ default: Promise.resolve({}) }));
 vi.mock('../../plugins/host.js', () => ({ toPluginTrack: (t: unknown) => t }));
 
-const { navigationContext, playerContext, pluginContext, targetsContext } =
-  await import('../../services/contexts');
+const {
+  followContext,
+  navigationContext,
+  playerContext,
+  pluginContext,
+  targetsContext,
+} = await import('../../services/contexts');
+const { FollowService } = await import('../../services/follow-service');
 const { TargetsService } = await import('../../services/targets-service');
 await import('./now-playing-menu');
 
@@ -91,11 +98,21 @@ const mount = async ({
   if (devices) targets.handle({ type: 'target-added', target: tv });
   const select = vi.spyOn(targets, 'select').mockResolvedValue();
   new ContextProvider(root, { context: targetsContext, initialValue: targets });
+  if (devices)
+    new ContextProvider(root, {
+      context: followContext,
+      initialValue: new FollowService({ targets }),
+    });
   document.body.append(root);
   const menu = document.createElement('now-playing-menu');
   menu.player = player;
   menu.track = { id: 't', source: { url: file } } as never;
   root.append(menu);
+  // Play on is loaded apart
+  if (devices)
+    await vi.waitFor(() =>
+      expect(menu.shadowRoot!.querySelector('[role=group]')).not.toBeNull(),
+    );
   await menu.updateComplete;
   const items = () => [
     ...menu.shadowRoot!.querySelectorAll<HTMLElement>('[role^=menuitem]'),

@@ -7,6 +7,7 @@ import type {
   PlaybackRemote,
 } from '../api/node-mp3stream/playback';
 import type { components } from '../api/node-mp3stream/generated/schema.js';
+import { defaultDeviceName, deviceKind, runsAsApp } from '../utils/device';
 import { getSettingByName } from '../utils/settings';
 import { getServer } from '../utils/node-mp3stream';
 import { setClientName } from '../api/node-mp3stream/client-name';
@@ -14,12 +15,11 @@ import {
   NowPlayingPublisher,
   type NowPlayingSource,
 } from './now-playing-publisher';
+import { ReceiverError } from './receiver-error';
 import type { SettingsService } from './settings-service';
 import { TypedEventTarget } from './typed-event-target';
 
 export type ReceiverState = PlaybackClientReport['state'];
-type ErrorCode = components['schemas']['PlaybackErrorCode'];
-type Kind = PlaybackClientRegistration['kind'];
 /** The playlist of the device that plays here: its tracks in play order. */
 export type HandoverPlaylist =
   components['schemas']['PlaybackHandoverPlaylist'];
@@ -102,17 +102,6 @@ export interface ReceiverController {
   takeOver(keep: boolean): void;
 }
 
-/** A command this device could not carry out, with the code the server passes on. */
-export class ReceiverError extends Error {
-  constructor(
-    readonly code: ErrorCode,
-    message: string,
-  ) {
-    super(message);
-    this.name = 'ReceiverError';
-  }
-}
-
 export interface ReceiverEvents {
   /** Another device controls this one now, or no longer: undefined. '' for one without a name. */
   'controlled-change': {
@@ -172,48 +161,6 @@ const AUDIO_TYPES = [
   'audio/wav',
   'audio/webm',
 ];
-
-/** The display modes of an installed app. */
-export const runsAsApp = () =>
-  typeof matchMedia === 'function' &&
-  ['standalone', 'minimal-ui', 'window-controls-overlay', 'fullscreen'].some(
-    mode => matchMedia(`(display-mode: ${mode})`).matches,
-  );
-
-/** What kind of device this is, for its icon on the others. */
-export const deviceKind = (userAgent = navigator.userAgent): Kind =>
-  /Android|iPhone|iPad|iPod|Mobile/i.test(userAgent) ? 'phone' : 'computer';
-
-/** A name from the browser and system, such as "Chrome on Linux". */
-export const defaultDeviceName = (userAgent = navigator.userAgent): string => {
-  const browser = /Edg\//.test(userAgent)
-    ? 'Edge'
-    : /OPR\//.test(userAgent)
-      ? 'Opera'
-      : /Firefox\//.test(userAgent)
-        ? 'Firefox'
-        : /Chrome\//.test(userAgent)
-          ? 'Chrome'
-          : /Safari\//.test(userAgent)
-            ? 'Safari'
-            : 'JSMusicDB';
-  const system = /Android/.test(userAgent)
-    ? 'Android'
-    : /iPhone|iPod/.test(userAgent)
-      ? 'iPhone'
-      : /iPad/.test(userAgent)
-        ? 'iPad'
-        : /CrOS/.test(userAgent)
-          ? 'ChromeOS'
-          : /Windows/.test(userAgent)
-            ? 'Windows'
-            : /Mac OS X|Macintosh/.test(userAgent)
-              ? 'Mac'
-              : /Linux/.test(userAgent)
-                ? 'Linux'
-                : '';
-  return system ? `${browser} on ${system}` : browser;
-};
 
 /** The audio types this browser plays. */
 const playableTypes = () => {

@@ -175,8 +175,11 @@ export default css`
         }
       }
     }
-    /* on narrow screens Play on is in the menu */
+    /* on narrow screens Play on is in the menu; it is loaded when turned on */
     play-on-menu {
+      &:not(:defined) {
+        display: none;
+      }
       @media (max-width: 767.98px) {
         display: none;
       }

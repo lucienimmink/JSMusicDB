@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Play on can be turned off**, for those who don't use it: _Play on other
+  devices_, in Preferences › Playback, for each device on its own. Turned off,
+  there is no Play on button and nothing to follow, and the app doesn't load the
+  code for it. Music that plays on another device then comes back to this one.
+
 ## [5.7.1] - 2026-12-27
 
 ### Added

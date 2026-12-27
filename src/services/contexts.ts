@@ -32,12 +32,18 @@ export const updateContext = createContext<UpdateService>(
 export const targetsContext = createContext<TargetsService>(
   Symbol('targets-service'),
 );
-/** This device as a place the account's other devices play on. */
-export const receiverContext = createContext<ReceiverService>(
+/**
+ * This device as a place the account's other devices play on. Undefined in a
+ * tab, and until the app has loaded it.
+ */
+export const receiverContext = createContext<ReceiverService | undefined>(
   Symbol('receiver-service'),
 );
-/** What the account's other devices play, and the one this device follows. */
-export const followContext = createContext<FollowService>(
+/**
+ * What the account's other devices play, and the one this device follows.
+ * Undefined until the app has loaded it, which it does with Play on turned on.
+ */
+export const followContext = createContext<FollowService | undefined>(
   Symbol('follow-service'),
 );
 /** Undefined until the app has loaded it, once it is usable. */

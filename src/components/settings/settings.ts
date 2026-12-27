@@ -28,7 +28,7 @@ import {
   setLinkedListenBrainzUser,
 } from '../../utils/listenbrainz-session';
 import { getServer, resetServer } from '../../utils/node-mp3stream';
-import { defaultDeviceName, runsAsApp } from '../../services/receiver-service';
+import { defaultDeviceName, runsAsApp } from '../../utils/device';
 import type { Contribution } from '../../services/plugin-service';
 import type { SkinItem } from '../../services/plugins/contributions';
 import {
@@ -465,21 +465,34 @@ export class PreferencesDialog extends AppDialog {
       </div>`,
     );
   }
-  /** Played on from the account's other devices: the installed app only. */
+  /** Playing on other devices, and being played on from them: that is for the installed app only. */
   private _renderPlayOn() {
-    if (!runsAsApp()) return nothing;
+    const isApp = runsAsApp();
     return group(
       'play-on',
       'Play on',
       html`<div class="boxed-list">
         ${this._switchRow(
-          'playHere',
-          'Play here from other devices',
-          'Your other devices can play music in this app, and see and control what it plays',
+          'playOn',
+          'Play on other devices',
+          isApp
+            ? 'Play on speakers, TVs and your other devices, and follow what those play'
+            : 'Play on the speakers and TVs of your network',
         )}
-        ${this._entryRow('deviceName', "This device's name", 'text', 100)}
+        ${
+          isApp
+            ? html`${this._switchRow(
+                'playHere',
+                'Play here from other devices',
+                'Your other devices can play music in this app, and see and control what it plays',
+              )}
+              ${this._entryRow('deviceName', "This device's name", 'text', 100)}`
+            : nothing
+        }
       </div>`,
-      `Your other devices list this one by its name; without one, as ${defaultDeviceName()}.`,
+      isApp
+        ? `Your other devices list this one by its name; without one, as ${defaultDeviceName()}.`
+        : undefined,
     );
   }
   private _renderAppearance() {

@@ -19,7 +19,6 @@ import './now-playing-menu';
 import '../plugins/plugin-actions';
 import '../plugins/plugin-overlay';
 import '../plugins/plugin-overlay-buttons';
-import '../player/play-on-menu';
 import '../drop/upload-action';
 import type { Track } from '../musicdb';
 import { localArtUrl } from '../../utils/drop/art';

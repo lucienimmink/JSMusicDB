@@ -2,10 +2,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { PlaybackCommand } from '../api/node-mp3stream/playback';
 import type { NowPlayingSource } from './now-playing-publisher';
+import { defaultDeviceName, deviceKind } from '../utils/device';
+import { ReceiverError } from './receiver-error';
 import {
-  defaultDeviceName,
-  deviceKind,
-  ReceiverError,
   ReceiverService,
   type FollowedController,
   type ReceiverApi,

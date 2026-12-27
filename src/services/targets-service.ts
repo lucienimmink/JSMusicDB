@@ -4,6 +4,7 @@ import type {
   PlaybackTarget,
 } from '../api/node-mp3stream/playback';
 import { getServer } from '../utils/node-mp3stream';
+import { getSettingByName } from '../utils/settings';
 import { TypedEventTarget } from './typed-event-target';
 
 /** Where the chosen device is kept, so a reload plays on there still. */
@@ -32,7 +33,8 @@ export interface TargetsEvents {
 /**
  * The devices on the network that node-mp3stream plays on (TVs, speakers),
  * and the one the music plays on. The server's event stream keeps the list
- * up to date; the header hands its `playback.*` events here.
+ * up to date; the header hands its `playback.*` events here. With Play on
+ * turned off (Preferences › Playback) there are none.
  */
 export class TargetsService extends TypedEventTarget<TargetsEvents> {
   private _targets: PlaybackTarget[] = [];
@@ -43,6 +45,9 @@ export class TargetsService extends TypedEventTarget<TargetsEvents> {
   /** Whether other JSMusicDB windows are listed: in the installed app only. */
   private listsWindows = true;
   private _controllerId: string | undefined;
+  /** Play on is turned off: no devices. */
+  private isOff = false;
+  private settingRead: Promise<void> | undefined;
   /** For each list being read, the events that came in meanwhile. */
   private readonly reading = new Set<PlaybackEvent[]>();
 
@@ -62,17 +67,49 @@ export class TargetsService extends TypedEventTarget<TargetsEvents> {
 
   /** The device chosen before the app last closed. */
   restore(): Promise<void> {
-    this.restored ??= get<string>(SELECTED_KEY).then(
-      id => {
-        if (id && this._selectedId === undefined) this._selectedId = id;
+    this.restored ??= Promise.all([
+      get<string>(SELECTED_KEY),
+      this.readSetting(),
+    ]).then(
+      ([id]) => {
+        if (id && !this.isOff && this._selectedId === undefined)
+          this._selectedId = id;
       },
       () => {},
     );
     return this.restored;
   }
 
+  /** Turns Play on on or off: off, the music comes back to this device. */
+  async setEnabled(enabled: boolean) {
+    this.settingRead = Promise.resolve();
+    this.isOff = !enabled;
+    if (enabled) return this.refresh();
+    await this.select(undefined);
+    // turned on again meanwhile
+    if (this.isOff) this.setTargets([]);
+  }
+
+  /** The setting as the app starts; setEnabled() has it after that. */
+  private readSetting(): Promise<void> {
+    this.settingRead ??= getSettingByName('playOn').then(
+      playOn => {
+        // turned on or off meanwhile: that is newer
+        const read = this.settingRead;
+        if (read !== reading) return;
+        this.isOff = playOn === false;
+        if (this.isOff) this.setTargets([]);
+      },
+      () => {},
+    );
+    const reading = this.settingRead;
+    return reading;
+  }
+
   /** Reads the list from the server: when the app starts, and after the stream was away. */
   async refresh() {
+    await this.readSetting();
+    if (this.isOff) return;
     const server = await getServer();
     if (!server) return;
     const { listPlaybackTargets } =
@@ -118,6 +155,7 @@ export class TargetsService extends TypedEventTarget<TargetsEvents> {
 
   /** Asks the server to look for devices now; they come in as events. */
   async discover() {
+    if (this.isOff) return;
     const server = await getServer();
     if (!server) return;
     const { discoverPlaybackTargets } =
@@ -138,6 +176,7 @@ export class TargetsService extends TypedEventTarget<TargetsEvents> {
 
   /** A `playback.*` event from the server's stream. */
   handle(event: PlaybackEvent) {
+    if (this.isOff) return;
     if (event.type.startsWith('target-') || event.type === 'now-playing')
       for (const meanwhile of this.reading) meanwhile.push(event);
     switch (event.type) {
@@ -180,7 +219,7 @@ export class TargetsService extends TypedEventTarget<TargetsEvents> {
 
   private setTargets(targets: PlaybackTarget[]) {
     const selected = this.selected;
-    this._targets = targets
+    this._targets = (this.isOff ? [] : targets)
       .filter(
         target =>
           target.type !== 'jsmusicdb' ||

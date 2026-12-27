@@ -564,6 +564,10 @@ export default css`
   now-playing-menu {
     display: none;
   }
+  /* loaded when it is turned on */
+  play-on-menu:not(:defined) {
+    display: none;
+  }
   @media (max-width: 767.98px) {
     .btn:not(.play, .step, .playlist-button),
     upload-action,

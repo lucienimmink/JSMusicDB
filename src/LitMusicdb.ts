@@ -37,6 +37,7 @@ import {
 } from './utils/login-preview';
 import { layerTakesBack } from './utils/open-layers';
 import { startViewTransition } from './utils/view-transitions';
+import { runsAsApp } from './utils/device';
 import { getSettingByName } from './utils/settings';
 import {
   BROWSE_FITS,
@@ -69,7 +70,8 @@ import {
   receiverContext,
   updateContext,
 } from './services/contexts';
-import { FollowService, followService } from './services/follow-service';
+import type { FollowService } from './services/follow-service';
+import { loadReceiver } from './services/load-receiver';
 import { LibraryService, libraryService } from './services/library-service';
 import {
   type DialogName,
@@ -79,7 +81,7 @@ import {
 } from './services/navigation-service';
 import { PlayerService, playerService } from './services/player-service';
 import { TargetsService, targetsService } from './services/targets-service';
-import { ReceiverService, receiverService } from './services/receiver-service';
+import type { ReceiverService } from './services/receiver-service';
 import type { PluginService } from './services/plugin-service';
 import {
   type Account,
@@ -163,10 +165,12 @@ export class LitMusicdb extends LitElement {
   updates: UpdateService = updateService;
   @provide({ context: targetsContext })
   targets: TargetsService = targetsService;
+  /** Undefined in a tab, or when it doesn't play with other devices: see _startReceiver(). */
   @provide({ context: receiverContext })
-  receiver: ReceiverService = receiverService;
+  receiver?: ReceiverService;
+  /** Undefined until Play on is loaded: see _startPlayOn(). */
   @provide({ context: followContext })
-  follow: FollowService = followService;
+  follow?: FollowService;
   /** Undefined until the app is usable: see _loadPlugins(). */
   @provide({ context: pluginContext })
   plugins?: PluginService;
@@ -179,7 +183,7 @@ export class LitMusicdb extends LitElement {
   private following = false;
   /** Another device plays something: offered while nothing plays here. */
   @state()
-  private hasOffer = this.follow.offer !== undefined;
+  private hasOffer = false;
   /** There was music of its own before it followed: that comes back after. */
   private hadMusic = false;
   /** With the column browser on, it is a view of its own on wide screens. */
@@ -253,7 +257,7 @@ export class LitMusicdb extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
-    this._startReceiver();
+    void this._startReceiver();
     this._listen();
     void getSettingByName('browseColumns').then(
       on => (this.browseColumns = !!on),
@@ -280,22 +284,57 @@ export class LitMusicdb extends LitElement {
     this._init();
   }
   /** This device as a place to play on: the list leaves it out, and a tab leaves every app out. */
-  private receiverStarted = false;
-  private _startReceiver() {
-    if (this.receiverStarted) return;
-    this.receiverStarted = true;
-    this.receiver.watchSettings(this.settings);
-    const isApp = this.receiver.isApp;
-    void this.receiver
-      .streamClientId()
-      .then(clientId => this.targets.setOwnWindow(clientId, isApp));
-    this.receiver.setShowPlayer(() => {
-      this.follow.stop();
+  private async _startReceiver() {
+    if (!runsAsApp()) this.targets.setOwnWindow(undefined, false);
+    const receiver = await loadReceiver();
+    if (!receiver || this.receiver) return;
+    receiver.watchSettings(this.settings);
+    receiver.setShowPlayer(() => {
+      this.follow?.stop();
       this.player.showForRemote();
     });
-    this.receiver.on('controlled-change', ({ fromTargetId }) =>
+    receiver.on('controlled-change', ({ fromTargetId }) =>
       this.targets.setController(fromTargetId),
     );
+    this.receiver = receiver;
+    this.targets.setOwnWindow(await receiver.streamClientId(), true);
+  }
+  /** Play on, with its menus, and following other devices: only when it is turned on. */
+  private async _startPlayOn(signal: AbortSignal) {
+    if (!(await getSettingByName('playOn'))) return;
+    const [{ followService }] = await Promise.all([
+      import('./services/follow-service'),
+      import('./components/player/play-on-menu'),
+    ]);
+    if (signal.aborted || this.followSignal === signal) return;
+    this.followSignal = signal;
+    this.follow = followService;
+    followService.on(
+      'followed-change',
+      ({ target }) => this._followedChanged(!!target),
+      { signal },
+    );
+    const update = () => (this.hasOffer = followService.offer !== undefined);
+    followService.on('playing-change', update, { signal });
+    update();
+    followService.on(
+      'ended',
+      ({ name }) =>
+        this.dispatchEvent(new ToastEvent(`${name} stopped playing`)),
+      { signal },
+    );
+  }
+  /** What the app listens to the follow service with. */
+  private followSignal?: AbortSignal;
+  /** Play on, or playing here, was turned on or off in Preferences. */
+  private _playOnChanged({ setting, value }: SettingChange) {
+    if (setting !== 'playOn' && setting !== 'playHere') return;
+    void this._startReceiver();
+    if (setting === 'playHere') return;
+    // the music it follows plays on there
+    if (!value) this.follow?.stop();
+    else if (this.listeners) void this._startPlayOn(this.listeners.signal);
+    void this.targets.setEnabled(!!value);
   }
   /** Another device is followed now, or none: this one's own music waits meanwhile, paused. */
   private _followedChanged(isFollowing: boolean) {
@@ -305,7 +344,7 @@ export class LitMusicdb extends LitElement {
       this.hadMusic = player.active;
       // while its player is still there to do it
       if (player.currentTrack?.isPlaying) player.togglePlayPause();
-      if (receiver.controlledBy !== undefined) receiver.takeOver(false);
+      if (receiver?.controlledBy !== undefined) receiver.takeOver(false);
       this.following = true;
       player.resumeCurrentPlaylist();
     } else if (this.hadMusic) {
@@ -351,22 +390,7 @@ export class LitMusicdb extends LitElement {
         signal,
       },
     );
-    this.follow.on(
-      'followed-change',
-      ({ target }) => this._followedChanged(!!target),
-      { signal },
-    );
-    this.follow.on(
-      'playing-change',
-      () => (this.hasOffer = this.follow.offer !== undefined),
-      { signal },
-    );
-    this.follow.on(
-      'ended',
-      ({ name }) =>
-        this.dispatchEvent(new ToastEvent(`${name} stopped playing`)),
-      { signal },
-    );
+    void this._startPlayOn(signal);
     this.library.on('scan-finished', () => void this._doRefresh(), {
       signal,
     });
@@ -375,6 +399,9 @@ export class LitMusicdb extends LitElement {
       signal,
     });
     this.settings.on('change', change => this._doToggleSetting(change), {
+      signal,
+    });
+    this.settings.on('change', change => this._playOnChanged(change), {
       signal,
     });
     // the CSS follows the system's colour scheme; the window's colour,
@@ -572,7 +599,10 @@ export class LitMusicdb extends LitElement {
             enter?.({}),
       ),
       () => import('./components/player/player'),
-      () => import('./components/player/follow-player'),
+      // with Play on turned off there is nothing to follow
+      async () =>
+        (await getSettingByName('playOn')) &&
+        import('./components/player/follow-player'),
       () => import('./components/track/track-info'),
       DIALOGS.preferences.load,
     ]);
@@ -718,7 +748,7 @@ export class LitMusicdb extends LitElement {
     const hide = async () => {
       // it may play again by now
       this.showPlayer = this.player.active;
-      this.following = !!this.follow.followed;
+      this.following = !!this.follow?.followed;
       await this.updateComplete;
     };
     if (this.route === '/playing') void hide();

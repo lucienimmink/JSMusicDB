@@ -11,6 +11,7 @@ import { ServiceConsumer } from '../../services/service-consumer';
 import { uploadService } from '../../services/upload-service';
 import playerMenu from '../../styles/player-menu';
 import pluginIcon from '../../styles/plugin-icon';
+import { targetChoiceStyles } from '../../styles/target-choice';
 import { UploadWatch } from '../../utils/drop/upload-watch';
 import type { Playlist } from '../../utils/player';
 import { showUpload, uploadable } from '../drop/upload-action';
@@ -27,13 +28,6 @@ import { renderPluginIcon } from '../plugins/plugin-icon';
 import '../plugins/plugin-popover';
 import { runPluginAction } from '../plugins/run-action';
 import type { Track } from '../musicdb';
-import {
-  followChoices,
-  playOn,
-  renderTargetChoice,
-  targetChoiceStyles,
-  targetChoices,
-} from '../player/play-on-menu';
 
 /**
  * The menu of what plays now (view-more-symbolic), on Now playing and on the
@@ -99,9 +93,14 @@ export class NowPlayingMenu extends PopoverMenu {
       const update = () => this.requestUpdate();
       follow.on('playing-change', update, { signal });
       follow.on('followed-change', update, { signal });
-      this.requestUpdate();
+      void import('../player/play-on-menu').then(playOn => {
+        this.playOn = playOn;
+        update();
+      });
     },
   );
+  /** The places to play: there once Play on is loaded. */
+  private playOn: typeof import('../player/play-on-menu') | undefined;
   protected readonly uploads = new UploadWatch(this);
 
   static styles = [
@@ -175,14 +174,16 @@ export class NowPlayingMenu extends PopoverMenu {
     const canUpload =
       uploadService.canUpload && uploadable(this.playlist).length > 0;
     const follow = this.follow.value;
-    const places = targetChoices(
-      this.targets.value,
-      this.track,
-      !!follow?.followed,
-    );
-    const playing = followChoices(follow);
+    const { playOn } = this;
+    const places =
+      playOn?.targetChoices(
+        this.targets.value,
+        this.track,
+        !!follow?.followed,
+      ) ?? [];
+    const playing = playOn?.followChoices(follow) ?? [];
     const choosePlace = (targetId: string | undefined) =>
-      this._choose(() => playOn(this.targets.value, follow, targetId));
+      this._choose(() => playOn?.playOn(this.targets.value, follow, targetId));
     return html`
       <button
         class="menu-button"
@@ -225,7 +226,7 @@ export class NowPlayingMenu extends PopoverMenu {
             ? html`<div role="separator"></div>
                 <div role="group" aria-labelledby="play-on-heading">
                   <div id="play-on-heading" class="section-label">Play on</div>
-                  ${places.map(place => renderTargetChoice(place, choosePlace))}
+                  ${places.map(place => playOn?.renderTargetChoice(place, choosePlace))}
                 </div>`
             : nothing
         }
@@ -237,7 +238,7 @@ export class NowPlayingMenu extends PopoverMenu {
                     Playing on other devices
                   </div>
                   ${playing.map(device =>
-                    renderTargetChoice(device, targetId =>
+                    playOn?.renderTargetChoice(device, targetId =>
                       this._choose(() => targetId && follow?.follow(targetId)),
                     ),
                   )}

@@ -242,6 +242,7 @@ describe('lit-player on a device on the network', () => {
     const { player, tracks } = await setup();
     player.isPlaying = true;
     vi.spyOn(player.localOutput, 'position').mockReturnValue(42);
+    vi.spyOn(player.targets.value, 'selected', 'get').mockReturnValue(target);
     const stop = vi
       .spyOn(player.localOutput, 'stop')
       .mockImplementation(() => {});
