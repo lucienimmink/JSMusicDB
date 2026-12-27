@@ -28,7 +28,15 @@ export default css`
        the height of the controls. They take what the square art leaves, up to
        where they have air enough; a short screen keeps them close together. */
     --phone-margin: clamp(10px, 5vw, 20px);
-    --phone-controls: clamp(135px, calc(var(--np-height) - 100vw), 248px);
+    /* the page is over the view switcher bar: its controls stay clear of the
+       phone's home bar */
+    --phone-home: env(safe-area-inset-bottom, 0px);
+    --phone-room: clamp(
+      135px,
+      calc(var(--np-height) - var(--phone-home) - 100vw),
+      248px
+    );
+    --phone-controls: calc(var(--phone-room) + var(--phone-home));
     @media (max-width: 575.98px) {
       --np-overlap: 1px;
     }
@@ -248,7 +256,7 @@ export default css`
       box-shadow: var(--dialog-shadow);
       translate: 0 calc((1 - var(--playlist-progress, 0)) * 100%);
       .playlist {
-        padding-block-start: 0;
+        padding-block: 0 calc(0.75rem + var(--phone-home));
       }
       /* its lines: under the handle, and above the 1px under the view
          switcher bar */
@@ -295,6 +303,37 @@ export default css`
       }
       &:focus-visible {
         ${focusRingInside}
+      }
+    }
+  }
+  /* on a phone, where a skin wants it: a handle to pull the playlist up with.
+     Without it the art and the controls do that */
+  .playlist-handle {
+    display: none;
+  }
+  @media (max-width: 575.98px) {
+    .playlist-handle {
+      display: var(--playlist-handle);
+      position: absolute;
+      z-index: 1;
+      inset: auto 0 var(--phone-home);
+      width: 100%;
+      /* easy to grab, and clear of the buttons on a short screen */
+      height: clamp(1rem, calc((var(--phone-room) - 135px) / 2), 2.25rem);
+      padding: 0 0 0.5rem;
+      align-content: end;
+      border: 0;
+      background: none;
+      cursor: pointer;
+      &::before {
+        content: '';
+        display: block;
+        margin: auto;
+        width: 2rem;
+        height: 0.25rem;
+        border-radius: 999px;
+        background: var(--text-color);
+        opacity: 0.4;
       }
     }
   }
@@ -618,7 +657,10 @@ export default css`
       display: flex;
       flex-direction: column;
       padding: 0 var(--phone-margin)
-        clamp(4px, calc((var(--phone-controls) - 135px) / 4), 20px);
+        calc(
+          clamp(4px, calc((var(--phone-room) - 135px) / 4), 20px) +
+            var(--phone-home)
+        );
     }
     .details-wrapper {
       flex: 1 1 auto;
@@ -628,11 +670,11 @@ export default css`
     /* the titles grow, and move apart, with the height there is */
     .text-details {
       h4 {
-        font-size: clamp(1.25rem, calc(var(--phone-controls) / 10), 1.5rem);
+        font-size: clamp(1.25rem, calc(var(--phone-room) / 10), 1.5rem);
       }
       h5 {
-        margin-top: clamp(0px, calc((var(--phone-controls) - 135px) / 14), 8px);
-        font-size: clamp(1rem, calc(var(--phone-controls) / 13), 1.125rem);
+        margin-top: clamp(0px, calc((var(--phone-room) - 135px) / 14), 8px);
+        font-size: clamp(1rem, calc(var(--phone-room) / 13), 1.125rem);
       }
     }
     /* both groups in one row: play in the middle, the rest at the end */
@@ -646,11 +688,7 @@ export default css`
           width: 24px;
         }
         &.play {
-          width: clamp(
-            48px,
-            min(var(--phone-controls) - 87px, 23vw - 26px),
-            64px
-          );
+          width: clamp(48px, min(var(--phone-room) - 87px, 23vw - 26px), 64px);
           svg {
             width: 26px;
           }

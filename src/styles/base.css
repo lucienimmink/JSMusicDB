@@ -403,6 +403,9 @@
   --seek-track: var(--slider-track);
   --seek-thumb-width: var(--slider-thumb-width);
   --seek-thumb-height: var(--slider-thumb-height);
+  /* on a phone, a handle on Now playing to pull the playlist up with, in place
+     of the art and the controls: block, or none */
+  --playlist-handle: none;
 
   /* the spinner (loading-indicator.ts): an arc that grows and shrinks over a
      faint track. Or spokes, or a ring, which can fade out around it. */

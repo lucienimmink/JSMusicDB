@@ -48,6 +48,15 @@ export default css`
       --player-gap: calc(8px * var(--frosted-glass));
       /* 4px + 48px tab + 4px, the hairline, and the phone's home bar */
       --switcher-height: calc(57px + env(safe-area-inset-bottom, 0px));
+      /* Now playing goes over the bar too, as the player grown to a sheet;
+         with nothing playing it is a page as the others. By the attribute,
+         which changes within the page's transition: the bar slides away */
+      :host([playing]) &:has(> :is(lit-player, lit-follow-player)) {
+        --switcher-height: 0px;
+        > view-switcher[bar] {
+          display: none;
+        }
+      }
     }
     @media (min-width: 1024px) {
       &:not(.no-letter-nav) {
@@ -147,7 +156,8 @@ export default css`
       box-sizing: border-box;
     }
   }
-  /* AdwViewSwitcherBar, on phones only: at the bottom of every page */
+  /* AdwViewSwitcherBar, on phones only: at the bottom of every page but Now
+     playing */
   view-switcher[bar] {
     position: fixed;
     inset-inline: 0;

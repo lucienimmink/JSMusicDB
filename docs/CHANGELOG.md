@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.9.1] - 2026-12-28
+
+### Added
+
+- **A skin can show a handle on Now playing** on a phone, to pull the playlist
+  up with, or to tap. Material You does. With it, a swipe on the art or the
+  controls no longer opens the playlist.
+
+### Changed
+
+- **Now playing fills a phone's screen**: the bar with the views slides away
+  while music plays there, and comes back with the page you came from.
+
 ## [5.9.0] - 2026-12-27
 
 ### Added
@@ -2147,7 +2160,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.9.0...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.9.1...HEAD
+[5.9.1]: https://github.com/lucienimmink/JSMusicDB/compare/v5.9.0...v5.9.1
 [5.9.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.8.5...v5.9.0
 [5.8.5]: https://github.com/lucienimmink/JSMusicDB/compare/v5.8.4...v5.8.5
 [5.8.4]: https://github.com/lucienimmink/JSMusicDB/compare/v5.8.3...v5.8.4

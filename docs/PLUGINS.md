@@ -1042,6 +1042,7 @@ Plugins follow the app's look with CSS, never with script:
 | `--slider-gap`, `--slider-inset` | A gap between the handle and the track, and how far the handle stays from the ends (5.6) |
 | `--seek` | The seek bar on Now playing: a `line`, or a `slider` with the handle (5.6) |
 | `--seek-track`, `--seek-thumb-width`, `--seek-thumb-height` | With that `slider`: how thick its track is, and the size of its handle, if not those of other sliders (5.7.1) |
+| `--playlist-handle` | A handle on Now playing on a phone, to pull the playlist up with in place of the art and the controls: `block` or `none` (5.9.1) |
 | `--player-button-radius` | Corners of the buttons in the player and on Now playing (5.7.1) |
 | `--play-button-bg`, `--play-button-hover-bg`, `--play-button-active-bg`, `--play-button-color`, `--play-button-radius`, `--play-button-shadow` | The play button there: its background, also under the pointer and pressed, its icon and its corners. Give it a line with an inset shadow (5.7.1) |
 | `--ripple` | With `1` a circle spreads from where you press (5.6) |

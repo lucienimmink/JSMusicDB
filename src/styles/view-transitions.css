@@ -218,6 +218,14 @@ html:active-view-transition-type(playing) {
   &::view-transition-old(view-switcher) {
     display: none;
   }
+  /* on phones Now playing has no bar: it slides away, and back */
+  &::view-transition-old(view-switcher):only-child {
+    display: block;
+    animation: player-down var(--motion) var(--slide-easing) both;
+  }
+  &::view-transition-new(view-switcher):only-child {
+    animation: player-up var(--motion) var(--slide-easing) both;
+  }
   /* the same art, smaller and larger: one fades in over the other */
   &::view-transition-old(album-art) {
     animation: none;

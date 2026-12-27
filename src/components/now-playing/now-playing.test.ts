@@ -88,6 +88,53 @@ describe('the playlist on now-playing', () => {
     element.remove();
   });
 
+  it('opens from its handle too, which only pointers use', async () => {
+    const { element, find, shown } = await page(false);
+    const handle = find('.playlist-handle');
+    expect(handle.tabIndex).toBe(-1);
+    expect(handle.getAttribute('aria-hidden')).toBe('true');
+    handle.click();
+    await element.updateComplete;
+    expect(shown()).toBe(true);
+    element.remove();
+  });
+
+  it('is pulled up by the handle alone where that shows', async () => {
+    const { element, find, shown } = await page(false);
+    const handle = find('.playlist-handle');
+    const pull = async (from: HTMLElement) => {
+      for (const [type, clientY] of [
+        ['pointerdown', 500],
+        ['pointermove', 300],
+        ['pointerup', 100],
+      ] as const)
+        from.dispatchEvent(
+          new PointerEvent(type, {
+            pointerId: 1,
+            pointerType: 'touch',
+            isPrimary: true,
+            clientY,
+            bubbles: true,
+            composed: true,
+          }),
+        );
+      await element.updateComplete;
+      const opened = shown();
+      element.sheetOpen = false;
+      await element.updateComplete;
+      return opened;
+    };
+    const controls = find('.controls-wrapper');
+    // no capture in the test's browser
+    controls.setPointerCapture = () => {};
+    handle.getClientRects = () => [] as unknown as DOMRectList;
+    expect(await pull(controls)).toBe(true);
+    handle.getClientRects = () => [{}] as unknown as DOMRectList;
+    expect(await pull(controls)).toBe(false);
+    expect(await pull(handle)).toBe(true);
+    element.remove();
+  });
+
   it('is a sheet over the page on others, which Escape closes', async () => {
     const { element, find, toggle, shown } = await page(false);
     await toggle();

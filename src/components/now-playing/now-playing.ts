@@ -105,6 +105,8 @@ export class NowPlaying extends LitElement {
   private playlistScroller!: HTMLElement | null;
   @query('.sheet-handle')
   private sheetHandle!: HTMLElement | null;
+  @query('.playlist-handle')
+  playlistHandle: HTMLElement | undefined;
   @query('.playlist-button')
   private playlistButton!: HTMLElement | null;
   /** How far the sheet is up while a finger drags it, from 0 to 1. */
@@ -374,8 +376,16 @@ export class NowPlaying extends LitElement {
   private get playlistTravel() {
     return Math.max(this.playlistPane?.offsetHeight ?? 0, 1);
   }
-  private _startPlaylistDrag() {
+  private _startPlaylistDrag(event: Event) {
     if (this.wide) return false;
+    // where a skin shows the handle, that is what pulls the sheet up
+    const handle = this.playlistHandle;
+    if (
+      !this.sheetOpen &&
+      handle?.getClientRects().length &&
+      !event.composedPath().includes(handle)
+    )
+      return false;
     this.playlistFrom = this.sheetOpen ? 1 : 0;
     // it comes up where the music is
     if (!this.sheetOpen) this._showPlayingTrack();
@@ -491,8 +501,8 @@ export class NowPlaying extends LitElement {
   }
 
   private readonly artSwipe = new SwipeRecognizer({
-    accept: ({ axis }) => {
-      if (axis === 'y') return this._startPlaylistDrag();
+    accept: ({ axis }, event) => {
+      if (axis === 'y') return this._startPlaylistDrag(event);
       this.artWidth = this._artElement('current')?.offsetWidth ?? 0;
       return true;
     },
@@ -510,7 +520,7 @@ export class NowPlaying extends LitElement {
     },
   });
   private readonly controlsSwipe = new SwipeRecognizer({
-    accept: ({ axis }) => axis === 'y' && this._startPlaylistDrag(),
+    accept: ({ axis }, event) => axis === 'y' && this._startPlaylistDrag(event),
     move: ({ dy }) => this._movePlaylist(dy),
     end: end => this._endPlaylistDrag(end),
     cancel: () => {

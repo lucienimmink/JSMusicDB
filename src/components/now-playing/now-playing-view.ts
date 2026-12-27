@@ -344,6 +344,12 @@ const renderStage = (player: PlayingViewModel) => html`
             part=${player.smallArt ? 'np-controls' : nothing}
             ${swipe(player.controlsSwipe)}
           >
+            <button
+              class="playlist-handle"
+              tabindex="-1"
+              aria-hidden="true"
+              @click=${player.onTogglePlaylist}
+            ></button>
             ${renderTimeControls(player)}
             <div class="details-wrapper">
               ${renderTextDetails(player, player.track)}

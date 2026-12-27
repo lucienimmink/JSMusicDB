@@ -193,8 +193,8 @@ describes.
   itself to stop above the player. The column browser runs to the bottom
   of the window, and its playlist leaves that room.
 - **Full-screen views** such as Now playing go edge to edge below the
-  header bar, which stays solid with its shade, as on every page, and
-  above the view switcher bar on phones.
+  header bar, which stays solid with its shade, as on every page. On phones
+  Now playing goes over the view switcher bar too, while music plays.
 
 Pages that scroll set their sticky headings (a skin can let them scroll along:
 `--sticky-headings`, and _Headings in lists_ in Preferences goes over that) below `--app-top`, the height of
