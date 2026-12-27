@@ -13,9 +13,11 @@
 // - skin-*.webp: the top of an album page with each skin, for its card on the
 //   plugins page. From the screenshots of the jsmusicdb-plugins repository next
 //   to this one; without it, they stay as they are.
+// - screenshot-plugin-*.webp: copies of screenshots of that repository.
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import {
+  copyFile,
   mkdir,
   mkdtemp,
   readdir,
@@ -159,6 +161,13 @@ const card = `<!doctype html>
 </body></html>`;
 
 await mkdir(OUTPUT, { recursive: true });
+
+// before the smaller copies, which are made from them
+const COPY = /^screenshot-plugin-(.+(?<!-\d+)\.webp)$/;
+for (const file of existsSync(PLUGINS) ? await readdir(OUTPUT) : []) {
+  const name = file.match(COPY)?.[1];
+  if (name) await copyFile(join(PLUGINS, name), join(OUTPUT, file));
+}
 
 // a file, not setContent(): about:blank may not load file:// images
 const folder = await mkdtemp(join(tmpdir(), 'site-images-'));

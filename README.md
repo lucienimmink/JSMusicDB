@@ -907,7 +907,7 @@ The website's own images are in `site-src/images/`, made from the screenshots by
 - smaller copies of the hero screenshots (`-960`, `-325`), so phones and the small phone mock-up don't download the full-size ones,
 - an `.avif` copy of every screenshot on the page, about 40% smaller than the WebP. `site-src/index.html` only names the WebP: the build adds the AVIF for browsers that can show it, and stops if a copy is missing.
 
-The `screenshot-plugin-*` images there are copies of those in `docs/screenshots/` in the [jsmusicdb-plugins](https://github.com/lucienimmink/jsmusicdb-plugins) repository; copy them again when those change.
+The `screenshot-plugin-*` images there are copies of those in `docs/screenshots/` in the [jsmusicdb-plugins](https://github.com/lucienimmink/jsmusicdb-plugins) repository. `pnpm site:images` copies them again, if that repository is next to this one.
 
 They are kept out of `public/` so they don't end up in the app. To work on the page, open `site-src/index.html` in a browser. After retaking screenshots, run `pnpm site:images` and rebuild the site.
 
