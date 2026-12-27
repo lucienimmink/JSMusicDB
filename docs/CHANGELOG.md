@@ -7,12 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.8.1] - 2026-12-27
+
 ### Added
 
 - **A skin can set the size and weight of the title** on the loading screen, with
   `--loading-title-size` and `--loading-title-weight`.
-
-## [5.8.1] - 2026-12-27
 
 ### Changed
 
