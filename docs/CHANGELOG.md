@@ -10,19 +10,6 @@ There is one release a day at most. Versions that came out on the same day, up t
 
 ## [Unreleased]
 
-### Changed
-
-- **Search results follow your skin**: artists, albums and tracks are in the
-  same cards and rows as in the rest of the app, with the columns, stripes and
-  sizes of the skin. Tracks have their ⋯ menu here too, and choosing one opens
-  its album at that track.
-- **A search with more than 100 results says how many there are**, beside the
-  heading, in place of a warning.
-
-### Fixed
-
-- **A search that finds nothing says so**, rather than leaving the page empty.
-
 ## [5.9.2] - 2026-12-28
 
 ### Added
@@ -42,6 +29,12 @@ There is one release a day at most. Versions that came out on the same day, up t
   here. A device that plays goes first.
 - **Now playing fills a phone's screen**: the bar with the views slides away
   while music plays there, and comes back with the page you came from.
+- **Search results follow your skin**: artists, albums and tracks are in the
+  same cards and rows as in the rest of the app, with the columns, stripes and
+  sizes of the skin. Tracks have their ⋯ menu here too, and choosing one opens
+  its album at that track.
+- **A search with more than 100 results says how many there are**, beside the
+  heading, in place of a warning.
 
 ### Fixed
 
@@ -51,6 +44,7 @@ There is one release a day at most. Versions that came out on the same day, up t
   drop: only those of the first artist with that name were. Fixed in MusicDBCore
   by [@rsb1813](https://github.com/rsb1813)
   ([MusicDBCore #14](https://github.com/lucienimmink/MusicDBCore/pull/14)).
+- **A search that finds nothing says so**, rather than leaving the page empty.
 
 ## [5.9.0] - 2026-12-27
 
