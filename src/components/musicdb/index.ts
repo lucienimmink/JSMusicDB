@@ -11,6 +11,8 @@ import type CoreTrack from '@addasoft/musicdbcore/models/Track';
 import type CoreYear from '@addasoft/musicdbcore/models/Year';
 import { noteEditions } from '../../utils/editions';
 import { fetchWithTimeout } from '../../utils/fetch';
+import { whenIdle } from '../../utils/idle-preload';
+import { showLoadingProgress } from '../../utils/loading-progress';
 import {
   getServer,
   getVersion,
@@ -18,6 +20,7 @@ import {
   MINIMALSTREAMVERSION,
 } from '../../utils/node-mp3stream';
 import { setLastParsed } from '../../utils/settings';
+import { readJson } from './download';
 
 export interface Letter extends Omit<CoreLetter, 'artists'> {
   artists: Artist[];
@@ -150,6 +153,7 @@ const parse = (data: SourceCollection) => {
 const fetchCollection = async (server: string) => {
   let response: Response;
   let data: SourceCollection | null;
+  showLoadingProgress(undefined);
   try {
     response = await fetchWithTimeout(COLLECTION(server), {
       timeout: COLLECTION_TIMEOUT,
@@ -159,7 +163,7 @@ const fetchCollection = async (server: string) => {
   }
   if (response.status === 404) throw await notFound(server);
   try {
-    data = await response.json();
+    data = await readJson(response, COLLECTION(server), showLoadingProgress);
   } catch {
     throw new CollectionError('not-found', 'music data file not found');
   }
@@ -228,6 +232,27 @@ export const updateAndRefresh = async () => {
         parse(data);
         resolveMusicDB(mdb);
       });
+  }
+};
+
+/**
+ * Makes what a search looks in, when the browser is idle: with a large
+ * collection that takes a moment, which the first search would wait for.
+ * Does nothing when it is there already.
+ */
+export const prepareSearch = async () => {
+  try {
+    const db = await musicdb;
+    for (const search of [
+      () => db.searchTrack(''),
+      () => db.searchAlbum(''),
+      () => db.searchArtist(''),
+    ]) {
+      await whenIdle();
+      search();
+    }
+  } catch {
+    // no collection: nothing to search
   }
 };
 

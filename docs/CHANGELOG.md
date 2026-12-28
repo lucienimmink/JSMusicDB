@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The first load shows how far it is**: on a slow connection a progress bar
+  takes the place of the spinner while your library is downloaded, in the look
+  of your skin.
+
+### Fixed
+
+- **The first letter you search for no longer makes a large library stutter**:
+  what a search looks in is made ahead, when the app has nothing else to do.
+
 ## [5.9.2] - 2026-12-28
 
 ### Changed

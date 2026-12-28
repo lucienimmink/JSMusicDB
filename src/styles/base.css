@@ -751,14 +751,28 @@ body:has(dialog[open]) {
 }
 
 .loader-wait {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  justify-items: center;
   align-items: center;
   gap: 1.5rem;
   animation: loader-wait var(--motion) var(--loading-delay) both;
 
+  /* the progress bar takes the place of the spinner */
+  loading-indicator,
+  progress-line {
+    grid-area: 1 / 1;
+  }
   loading-indicator {
     width: var(--loading-spinner-size);
+  }
+  progress-line {
+    width: min(16rem, 70vw);
+    &[hidden] {
+      display: none;
+    }
+  }
+  &:has(progress-line:not([hidden])) loading-indicator {
+    visibility: hidden;
   }
 }
 

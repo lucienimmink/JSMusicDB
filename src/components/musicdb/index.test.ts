@@ -13,6 +13,9 @@ vi.mock('../../utils/node-mp3stream', () => ({
   MINIMALSTREAMVERSION: '7.0.0',
 }));
 vi.mock('../../utils/settings', () => ({ setLastParsed: async () => {} }));
+vi.mock('../../utils/loading-progress', () => ({
+  showLoadingProgress: () => {},
+}));
 
 const format2 = {
   version: 2,
@@ -100,6 +103,21 @@ describe('loading the collection', () => {
     await expect(loadCollection()).rejects.toMatchObject({
       code: 'server-too-old',
     });
+  });
+
+  it('makes what a search looks in ahead', async () => {
+    vi.stubGlobal('requestIdleCallback', (callback: () => void) => callback());
+    serve(() => Response.json(format2));
+    const { loadCollection, prepareSearch, default: musicdb } = await load();
+    await loadCollection();
+    const mdb = await musicdb;
+    const titles = vi.spyOn(mdb, 'searchTrack');
+
+    await prepareSearch();
+    expect(titles).toHaveBeenCalledWith('');
+    expect(mdb.searchTrack('bleak').map(({ title }) => title)).toEqual([
+      'Bleak',
+    ]);
   });
 
   it('finds the collection a first scan wrote, after none at startup', async () => {

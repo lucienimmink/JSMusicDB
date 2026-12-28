@@ -15,6 +15,7 @@ import musicdb, {
   CollectionError,
   COLLECTION_FILE,
   loadCollection,
+  prepareSearch,
   updateAndRefresh,
 } from './components/musicdb';
 import { html as staticHtml, literal } from 'lit/static-html.js';
@@ -399,6 +400,13 @@ export class LitMusicdb extends LitElement {
     this.library.on('scan-written', () => void this._doRefresh(), {
       signal,
     });
+    // another collection has to be prepared again; opened early, it isn't yet
+    this.library.on('refresh', () => void prepareSearch(), { signal });
+    this.navigation.on(
+      'search-change',
+      ({ open }) => open && void prepareSearch(),
+      { signal },
+    );
     this.settings.on('change', change => this._doToggleSetting(change), {
       signal,
     });
@@ -606,7 +614,7 @@ export class LitMusicdb extends LitElement {
         import('./components/player/follow-player'),
       () => import('./components/track/track-info'),
       DIALOGS.preferences.load,
-    ]);
+    ]).then(prepareSearch);
   }
   /** The set-up step to show: node-mp3stream, then Last.fm, then ListenBrainz. */
   private get setupStep(): LoginPreview | null {
