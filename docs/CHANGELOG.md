@@ -10,6 +10,8 @@ the last one of that day.
 
 ## [Unreleased]
 
+## [5.11.0] - 2026-12-28
+
 ### Added
 
 - **Visualizers move along while a DAC player plays.** Now playing plays the same
@@ -1905,7 +1907,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.10.2...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.0...HEAD
+[5.11.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.10.2...v5.11.0
 [5.10.2]: https://github.com/lucienimmink/JSMusicDB/compare/v5.10.1...v5.10.2
 [5.10.1]: https://github.com/lucienimmink/JSMusicDB/compare/v5.9.0...v5.10.1
 [5.9.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.10...v5.9.0
