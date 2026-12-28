@@ -6,6 +6,7 @@ import type { PlaybackTarget } from '../../api/node-mp3stream/playback';
 const api = vi.hoisted(() => ({
   loadPlaybackMedia: vi.fn(),
   setPlaybackNext: vi.fn(async () => {}),
+  setPlaybackSound: vi.fn(async () => {}),
   sendPlaybackCommand: vi.fn(async () => {}),
   seekPlaybackTarget: vi.fn(async () => {}),
   getPlaybackState: vi.fn(),
@@ -103,6 +104,7 @@ const setup = (target: typeof TARGET | PlaybackTarget = TARGET) => {
     upcoming: () => tracks.slice(index + 1),
     playlist: () => ({ name: 'Opeth', tracks, index }),
     takenOver: vi.fn(),
+    sound: vi.fn(async () => ({ replayGain: true })),
   };
   const output = new RemoteOutput(target, targets, host, t => t.id);
   const event = (type: string, data: object) =>
@@ -400,6 +402,91 @@ describe('RemoteOutput', () => {
     tv.output.stop();
     await new Promise(resolve => setTimeout(resolve, 0));
     expect(api.sendPlaybackCommand).not.toHaveBeenCalled();
+  });
+
+  const DAC: PlaybackTarget = {
+    ...TARGET,
+    id: 'jsmusicdb:dac',
+    type: 'jsmusicdb',
+    capabilities: { ...TARGET.capabilities, sound: true },
+  };
+
+  it('sends its ReplayGain along to a device that takes it, and when it changes', async () => {
+    const { output, host, tracks } = setup(DAC);
+    await output.load(tracks[0], 0, { paused: false });
+    expect(api.loadPlaybackMedia.mock.calls[0][3].sound).toEqual({
+      replayGain: true,
+    });
+    output.setGain();
+    await vi.waitFor(() => expect(host.sound).toHaveBeenCalledTimes(2));
+    expect(api.setPlaybackSound).not.toHaveBeenCalled();
+
+    host.sound.mockResolvedValue({ replayGain: false });
+    output.setGain();
+    await vi.waitFor(() =>
+      expect(api.setPlaybackSound).toHaveBeenCalledWith(
+        'https://music.example',
+        DAC.id,
+        { replayGain: false },
+      ),
+    );
+  });
+
+  it('sends the last of quick changes last, one at a time', async () => {
+    const { output, host, tracks } = setup(DAC);
+    await output.load(tracks[0], 0, { paused: false });
+    let answer = () => {};
+    api.setPlaybackSound.mockImplementationOnce(
+      () => new Promise<void>(resolve => (answer = resolve)),
+    );
+    await vi.waitFor(() => expect(host.sound).toHaveBeenCalledTimes(2));
+    host.sound.mockResolvedValue({ replayGain: false });
+    output.setGain();
+    await vi.waitFor(() =>
+      expect(api.setPlaybackSound).toHaveBeenCalledTimes(1),
+    );
+    host.sound.mockResolvedValue({ replayGain: true });
+    output.setGain();
+    expect(api.setPlaybackSound).toHaveBeenCalledTimes(1);
+    answer();
+    await vi.waitFor(() =>
+      expect(api.setPlaybackSound).toHaveBeenCalledTimes(2),
+    );
+    expect((api.setPlaybackSound.mock.calls as any[])[1][2]).toEqual({
+      replayGain: true,
+    });
+  });
+
+  it('sends the next change also when one failed', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { output, host, tracks } = setup(DAC);
+    await output.load(tracks[0], 0, { paused: false });
+    let fail = () => {};
+    api.setPlaybackSound.mockImplementationOnce(
+      () =>
+        new Promise<void>((_, reject) => (fail = () => reject(new Error()))),
+    );
+    await vi.waitFor(() => expect(host.sound).toHaveBeenCalledTimes(2));
+    host.sound.mockResolvedValue({ replayGain: false });
+    output.setGain();
+    await vi.waitFor(() =>
+      expect(api.setPlaybackSound).toHaveBeenCalledTimes(1),
+    );
+    output.setGain();
+    fail();
+    await vi.waitFor(() =>
+      expect(api.setPlaybackSound).toHaveBeenCalledTimes(2),
+    );
+  });
+
+  it('sends no sound to a device that keeps its own', async () => {
+    const { output, host, tracks } = setup();
+    await output.load(tracks[0], 0, { paused: false });
+    output.setGain();
+    await new Promise(resolve => setTimeout(resolve));
+    expect(api.loadPlaybackMedia.mock.calls[0][3]).not.toHaveProperty('sound');
+    expect(host.sound).not.toHaveBeenCalled();
+    expect(api.setPlaybackSound).not.toHaveBeenCalled();
   });
 
   it('refuses a dropped file', async () => {

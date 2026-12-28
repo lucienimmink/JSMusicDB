@@ -515,8 +515,9 @@ export interface paths {
          *     from (a registration or a report) in 90 seconds, also one whose
          *     stream looks open but went away without closing.
          *
-         *     `append` is new in 8.8.0: an older server answers `400` to a
-         *     registration that has it, and the window registers without it.
+         *     `append` is new in 8.8.0, and `sound` in 8.9.0: an older server
+         *     answers `400` to a registration that has one it doesn't know, and
+         *     the window registers without it.
          */
         put: operations["registerPlaybackClient"];
         post?: never;
@@ -645,6 +646,11 @@ export interface paths {
          *     ends, node-mp3stream sends `playback.ended` for it, loads the next
          *     one itself and sends `playback.state` with that one's `trackId`.
          *     `PUT /api/playback/targets/{targetId}/next` replaces them.
+         *
+         *     `sound` (8.9.0) says how the music sounds there. A target without
+         *     `capabilities.sound` plays without it; it is no error. An older
+         *     server answers `400` to it, so send it only to a target that has
+         *     the capability.
          *
          *     A track in a format the target does not play (its `formats`) is
          *     refused with `415 UNSUPPORTED_MEDIA` before it is sent.
@@ -799,6 +805,36 @@ export interface paths {
          *     current track.
          */
         put: operations["setPlaybackTargetNext"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/playback/targets/{targetId}/sound": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change how a target sounds
+         * @description Replaces the whole `sound` that
+         *     `PUT /api/playback/targets/{targetId}/media` set, while the music
+         *     plays on (8.9.0). The server sends it to the target at once, and
+         *     with every track it loads there after this. The next load by a
+         *     client brings its own.
+         *
+         *     When nothing is loaded on the target, nothing changes and nothing
+         *     is kept.
+         *
+         *     `422` for a target without `capabilities.sound`. `504` when it
+         *     didn't answer within 5 seconds.
+         */
+        put: operations["setPlaybackTargetSound"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1460,6 +1496,12 @@ export interface components {
              *     False when it is left out.
              */
             append?: boolean;
+            /**
+             * @description The window takes `sound` of `PlaybackCommandEventData`, with a
+             *     `load` and as a command of its own (8.9.0). False when it is
+             *     left out.
+             */
+            sound?: boolean;
         };
         /**
          * @description A window's answer to a command (with its `requestId`) or a report of
@@ -1501,6 +1543,12 @@ export interface components {
              *     every other target.
              */
             append?: boolean;
+            /**
+             * @description The target plays with the `sound` that a client sends (8.9.0).
+             *     Only for one that said so when it registered; left out for
+             *     every other target.
+             */
+            sound?: boolean;
         };
         PlaybackTarget: {
             /** @example dlna:uuid:abc123 */
@@ -1590,6 +1638,52 @@ export interface components {
         PlaybackNextRequest: {
             next: components["schemas"]["PlaybackQueueItem"][];
             playlist?: components["schemas"]["PlaybackHandoverPlaylist"];
+        };
+        /**
+         * @description How the music sounds on a target with `capabilities.sound` (8.9.0):
+         *     the settings of the app that controls it.
+         */
+        PlaybackSound: {
+            /**
+             * @description Play at about the same loudness, with the ReplayGain of the
+             *     collection. The target chooses between album and track gain.
+             */
+            replayGain: boolean;
+            /**
+             * @description From -1, only left, to 1, only right. In the centre when it is
+             *     left out.
+             * @example -0.25
+             */
+            balance?: number;
+            equalizer?: components["schemas"]["PlaybackEqualizer"];
+        };
+        /** @description A parametric equalizer. Left out when it is off. */
+        PlaybackEqualizer: {
+            /**
+             * @description In dB, before the bands. An automatic preamp goes as the number
+             *     it comes to.
+             * @example -6.4
+             */
+            preamp: number;
+            /** @description The bands that are on. */
+            bands: components["schemas"]["PlaybackEqualizerBand"][];
+        };
+        PlaybackEqualizerBand: {
+            /** @enum {string} */
+            type: "peak" | "low-shelf" | "high-shelf" | "low-pass" | "high-pass" | "band-pass" | "notch" | "all-pass";
+            /**
+             * @description In Hz.
+             * @example 105
+             */
+            frequency: number;
+            /** @example 0.7 */
+            q: number;
+            /**
+             * @description In dB; 0 when it is left out. Only a `peak`, a `low-shelf` and a
+             *     `high-shelf` use it.
+             * @example 5.5
+             */
+            gain?: number;
         };
         /**
          * @description The controller's whole playlist, for a JSMusicDB window (8.3.0): the
@@ -1801,6 +1895,7 @@ export interface components {
             /** @description The tracks to play after this one, in order. */
             next?: components["schemas"]["PlaybackQueueItem"][];
             playlist?: components["schemas"]["PlaybackHandoverPlaylist"];
+            sound?: components["schemas"]["PlaybackSound"];
         };
         LoadMediaResponse: {
             /** @example dlna:uuid:abc123 */
@@ -1889,9 +1984,12 @@ export interface components {
             /**
              * @description `next` (8.3.0): the tracks after the current one changed, with
              *     `next` and, when the controller sent it, `playlist`.
+             *
+             *     `sound` (8.9.0): how the music sounds changed, with the whole
+             *     new `sound`. Only for a window that registered with `sound`.
              * @enum {string}
              */
-            type: "load" | "play" | "pause" | "stop" | "seek" | "next";
+            type: "load" | "play" | "pause" | "stop" | "seek" | "next" | "sound";
             /**
              * @description The `X-Client-Name` of the call that caused the command; left
              *     out when it had none.
@@ -1926,6 +2024,12 @@ export interface components {
             positionMs?: number;
             /** @description For `load`: start playing once loaded. */
             autoplay?: boolean;
+            /**
+             * @description For `load` and `sound` (8.9.0): it holds until the next one. A
+             *     `load` without it, from a client that sends none, leaves the
+             *     sound to the window.
+             */
+            sound?: components["schemas"]["PlaybackSound"];
         };
         /**
          * @description A command from a window that follows this one, sent only on the event
@@ -4056,6 +4160,60 @@ export interface operations {
             409: components["responses"]["PlaybackConflict"];
             415: components["responses"]["PlaybackUnsupportedMedia"];
             500: components["responses"]["ApiInternalError"];
+        };
+    };
+    setPlaybackTargetSound: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description The name of the window that sends the call, URL-encoded, since
+                 *     8.2.0. A controlled JSMusicDB window shows it (_Controlled from
+                 *     Android phone_); a call without it is from _another device_.
+                 */
+                "X-Client-Name"?: components["parameters"]["ClientName"];
+                /**
+                 * @description The client id of the JSMusicDB window that sends the call, since
+                 *     8.3.0. A controlled window gets it as `fromTargetId`, so it doesn't
+                 *     offer to play back on the window that plays on it.
+                 */
+                "X-Client-Id"?: components["parameters"]["ClientIdHeader"];
+            };
+            path: {
+                /**
+                 * @description Stable remote playback target identifier.
+                 *
+                 *     DLNA target IDs are derived from the UPnP UDN/UUID rather than
+                 *     an IP address: `dlna:<UDN>`. Cast target IDs are `cast:<id>`, with
+                 *     the `id` from the device's mDNS TXT record. A JSMusicDB window is
+                 *     `jsmusicdb:<clientId>`; another account gets `404` for it, as if
+                 *     it weren't there.
+                 * @example dlna:uuid:abc123
+                 */
+                targetId: components["parameters"]["TargetId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaybackSound"];
+            };
+        };
+        responses: {
+            /** @description Sound changed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ApiBadRequest"];
+            401: components["responses"]["ApiUnauthorized"];
+            404: components["responses"]["PlaybackTargetNotFound"];
+            409: components["responses"]["PlaybackConflict"];
+            422: components["responses"]["PlaybackUnsupportedOperation"];
+            500: components["responses"]["ApiInternalError"];
+            504: components["responses"]["PlaybackTimeout"];
         };
     };
     getPlaybackTargetNowPlaying: {

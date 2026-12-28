@@ -10,6 +10,13 @@ There is one release a day at most. Versions that came out on the same day, up t
 
 ## [Unreleased]
 
+### Changed
+
+- **The DAC player follows your ReplayGain preference** on a device it shares
+  with other programs, also when you change it while the music plays. Before,
+  ReplayGain was always on there. It needs node-mp3stream 8.9 and the version
+  of the player after 0.4.0.
+
 ## [5.9.2] - 2026-12-28
 
 ### Added

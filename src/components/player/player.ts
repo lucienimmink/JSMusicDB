@@ -586,6 +586,9 @@ export class Album extends LitElement {
           ...this._outputEvents(() => this.output === remote),
           upcoming: () => this._upcomingTracks(NEXT_COUNT),
           playlist: () => this._playOrder(),
+          sound: async () => ({
+            replayGain: !!(await getSettingByName('replaygain')),
+          }),
           takenOver: () => {
             if (this.output === remote) void this._takenOver(remote);
           },

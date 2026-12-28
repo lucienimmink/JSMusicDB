@@ -2,6 +2,7 @@ import type {
   PlaybackLogEntry,
   PlaybackHandoverPlaylist,
   PlaybackQueueItem,
+  PlaybackSound,
   PlaybackState,
   PlaybackTarget,
   PlaybackTransport,
@@ -32,6 +33,8 @@ export interface RemoteOutputHost extends OutputEvents {
   upcoming(): Track[];
   /** The whole playlist in the order it plays, and where the track is in it. */
   playlist(): { name?: string; tracks: Track[]; index: number } | undefined;
+  /** How the music sounds here, for a device that can play it so. */
+  sound(): Promise<PlaybackSound>;
   /** The JSMusicDB app that played took the music over: this one lets go. */
   takenOver(): void;
 }
@@ -182,6 +185,11 @@ export class RemoteOutput implements PlayerOutput {
   /** The playlist the JSMusicDB app that plays has, as sent: its ids and index. */
   private sentPlaylist = '';
   private sentArt = '';
+  /** The sound as sent; undefined when what the device has is not known. */
+  private sentSound?: string;
+  /** The sound may have changed since it was last read. */
+  private soundStale = false;
+  private sendingSound = false;
   /** The latest sendNext: an earlier one, still looking up art, gives way. */
   private nextCall = 0;
   /** What the device said of a track the player has not moved to yet. */
@@ -193,7 +201,7 @@ export class RemoteOutput implements PlayerOutput {
 
   constructor(
     readonly target: PlaybackTarget,
-    targets: TargetsService,
+    private readonly targets: TargetsService,
     private readonly host: RemoteOutputHost,
     private readonly keyOf: (track: Track) => string,
   ) {
@@ -204,6 +212,13 @@ export class RemoteOutput implements PlayerOutput {
 
   get paused() {
     return this.transport !== 'playing';
+  }
+
+  /** Whether it plays with the sound of this app. It can say so later on. */
+  private get takesSound() {
+    const { id, capabilities } = this.target;
+    const now = this.targets.targets.find(target => target.id === id);
+    return !!(now?.capabilities ?? capabilities).sound;
   }
 
   async load(
@@ -239,11 +254,12 @@ export class RemoteOutput implements PlayerOutput {
     this.durationMs = undefined;
     this.setPosition(position * 1000);
     this.host.loadStart();
-    const [item, next] = await Promise.all([
+    const [item, next, sound] = await Promise.all([
       // the track that plays has its art, also before the app showed it
       queueItemWithArt(track, this.keyOf, { find: true }),
       // the next ones with the art the app has: sendNext looks the rest up
       this.nextItems(),
+      this.takesSound ? this.host.sound() : undefined,
     ]);
     if (generation !== this.generation) return 'superseded';
     const playlist = this.handoverPlaylist();
@@ -255,12 +271,14 @@ export class RemoteOutput implements PlayerOutput {
         autoplay: !paused,
         next,
         ...(playlist && { playlist }),
+        ...(sound && { sound }),
       });
       if (generation !== this.generation) return 'superseded';
       this.mediaId = loaded.mediaId;
       this.queue = next.map(item => item.metadata.id);
       this.sentArt = artKey(next);
       this.sentPlaylist = playlistKey(playlist);
+      this.sentSound = sound && JSON.stringify(sound);
       this.onState({
         transport: loaded.state,
         mediaId: loaded.mediaId,
@@ -274,6 +292,7 @@ export class RemoteOutput implements PlayerOutput {
     // at once, in the click that asked for it: a browser lets audio start then
     if (!paused) this.loop.play();
     void this.sendNext();
+    void this.sendSound();
     return paused ? 'ready' : 'playing';
   }
 
@@ -359,6 +378,7 @@ export class RemoteOutput implements PlayerOutput {
       if (this.track !== track) return;
       if (ahead?.trackId === this.keyOf(track)) this.onState(ahead);
       void this.sendNext();
+      void this.sendSound();
     });
     return 'switched';
   }
@@ -375,8 +395,10 @@ export class RemoteOutput implements PlayerOutput {
     return this.mediaId ? this.position() : undefined;
   }
 
-  /** ReplayGain is not applied on a device. */
-  setGain() {}
+  /** The device works out the gain itself: it only hears whether to. */
+  setGain() {
+    void this.sendSound();
+  }
 
   detach() {
     this.dispose();
@@ -429,6 +451,7 @@ export class RemoteOutput implements PlayerOutput {
     this.endedMedia = undefined;
     this.ahead = undefined;
     this.queue = [];
+    this.sentSound = undefined;
     this.transport = state.transport;
     this.durationMs = state.durationMs;
     this.setPosition(state.positionMs ?? 0);
@@ -587,6 +610,37 @@ export class RemoteOutput implements PlayerOutput {
       this.sentArt = '';
       this.sentPlaylist = '';
     }
+  }
+
+  /** Sends how the music sounds when that changed: one at a time, the last one last. */
+  private async sendSound() {
+    this.soundStale = true;
+    if (this.sendingSound) return;
+    this.sendingSound = true;
+    while (this.soundStale) {
+      this.soundStale = false;
+      try {
+        await this.sendSoundNow();
+      } catch (error) {
+        this.sentSound = undefined;
+        console.warn(`Unable to set the sound of ${this.target.name}:`, error);
+      }
+    }
+    this.sendingSound = false;
+  }
+
+  private async sendSoundNow() {
+    // a load brings its own; `ahead` may be the music of another app
+    if (!this.takesSound || !this.mediaId || this.endedMedia || this.ahead)
+      return;
+    const media = this.mediaId;
+    const [server, sound] = await Promise.all([getServer(), this.host.sound()]);
+    const key = JSON.stringify(sound);
+    if (!server || this.mediaId !== media || key === this.sentSound) return;
+    const { setPlaybackSound } =
+      await import('../../api/node-mp3stream/playback');
+    this.sentSound = key;
+    await setPlaybackSound(server, this.target.id, sound);
   }
 
   private async command(command: 'play' | 'pause' | 'stop') {

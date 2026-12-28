@@ -9,6 +9,7 @@ export type PlaybackState = Schemas['PlaybackState'];
 export type PlaybackTransport = Schemas['PlaybackTransportState'];
 export type PlaybackQueueItem = Schemas['PlaybackQueueItem'];
 export type PlaybackHandoverPlaylist = Schemas['PlaybackHandoverPlaylist'];
+export type PlaybackSound = Schemas['PlaybackSound'];
 export type PlaybackLogEntry = Schemas['PlaybackLogEntry'];
 export type LoadMediaResponse = Schemas['LoadMediaResponse'];
 export type PlaybackCommand = Schemas['PlaybackCommandEventData'];
@@ -67,12 +68,15 @@ export const loadPlaybackMedia = async (
     autoplay,
     next,
     playlist,
+    sound,
   }: {
     positionMs: number;
     autoplay: boolean;
     next: PlaybackQueueItem[];
     /** The whole playlist, for a JSMusicDB app. */
     playlist?: PlaybackHandoverPlaylist;
+    /** Only for a device with `capabilities.sound`: an older server refuses it. */
+    sound?: PlaybackSound;
   },
 ): Promise<LoadMediaResponse> => {
   const { data, error, response } = await clientFor(server).PUT(
@@ -85,6 +89,7 @@ export const loadPlaybackMedia = async (
         autoplay,
         next,
         ...(playlist && { playlist }),
+        ...(sound && { sound }),
       },
     },
   );
@@ -118,6 +123,24 @@ export const setPlaybackNext = async (
     throw await normalizeApiError(
       response,
       'Unable to send the next tracks',
+      error,
+    );
+};
+
+/** How the music sounds on the device from now on, while it plays. */
+export const setPlaybackSound = async (
+  server: string,
+  targetId: string,
+  sound: PlaybackSound,
+) => {
+  const { error, response } = await clientFor(server).PUT(
+    '/api/playback/targets/{targetId}/sound',
+    { ...target(targetId), body: sound, parseAs: 'text' },
+  );
+  if (!response.ok)
+    throw await normalizeApiError(
+      response,
+      'Unable to change the sound of the device',
       error,
     );
 };
