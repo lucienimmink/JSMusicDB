@@ -121,7 +121,7 @@ for (const id of ['material-you', 'fluent', 'breeze', 'adwaita']) {
 
 // The same from this app's own screenshots, for the cards about a DAC: its
 // switch in the Play on menu, and the equalizer that can be used there.
-const MENU = { x: 229, y: 1173, width: 574 };
+const MENU = { x: 229, y: 965, width: 574 };
 const CARD_HEIGHT = 410;
 const CARDS = [
   ['dac-exclusive', 'screenshot-play-on', MENU],

@@ -10,12 +10,7 @@ There is one release a day at most. Versions that came out on the same day, up t
 
 ## [Unreleased]
 
-### Changed
-
-- **Play on keeps devices of a kind together**: first your DAC players, then
-  JSMusicDB on your other devices, then Cast and then DLNA, each by name.
-
-## [5.10.0] - 2026-12-28
+## [5.10.1] - 2026-12-28
 
 ### Added
 
@@ -35,6 +30,8 @@ There is one release a day at most. Versions that came out on the same day, up t
 
 ### Changed
 
+- **Play on keeps devices of a kind together**: first your DAC players, then
+  JSMusicDB on your other devices, then Cast and then DLNA, each by name.
 - **The DAC player follows your ReplayGain preference** on a device it shares
   with other programs, also when you change it while the music plays. Before,
   ReplayGain was always on there. It needs node-mp3stream 8.9 and
@@ -1892,8 +1889,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.10.0...HEAD
-[5.10.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.9.0...v5.10.0
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.10.1...HEAD
+[5.10.1]: https://github.com/lucienimmink/JSMusicDB/compare/v5.9.0...v5.10.1
 [5.9.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.10...v5.9.0
 [5.5.10]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.7...v5.5.10
 [5.5.7]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.1...v5.5.7
