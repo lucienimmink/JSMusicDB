@@ -5,10 +5,12 @@ All notable changes to JSMusicDB are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-There is one release a day at most. Versions that came out on the same day, up to
-28 December 2026, are described together under the last one of that day.
+Up to 5.10.1, versions that came out on the same day are described together under
+the last one of that day.
 
 ## [Unreleased]
+
+## [5.10.2] - 2026-12-28
 
 ### Changed
 
@@ -1896,7 +1898,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.10.1...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.10.2...HEAD
+[5.10.2]: https://github.com/lucienimmink/JSMusicDB/compare/v5.10.1...v5.10.2
 [5.10.1]: https://github.com/lucienimmink/JSMusicDB/compare/v5.9.0...v5.10.1
 [5.9.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.10...v5.9.0
 [5.5.10]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.7...v5.5.10
