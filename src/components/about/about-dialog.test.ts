@@ -86,3 +86,24 @@ describe('<about-dialog> Troubleshooting', () => {
     expect(await toast()).toBe("Couldn't check for a new version");
   });
 });
+
+describe('<about-dialog> Credits', () => {
+  it('names who helped, with what, and links to them', async () => {
+    const about = document.createElement('about-dialog') as any;
+    document.body.append(about);
+    about.page = { id: 'credits', title: 'Credits' };
+    await about.updateComplete;
+    const rows = [
+      ...(about.shadowRoot as ShadowRoot).querySelectorAll(
+        '[aria-labelledby="thanks"] a',
+      ),
+    ];
+    expect(rows.map(row => row.getAttribute('href'))).toContain(
+      'https://github.com/rsb1813',
+    );
+    for (const row of rows) {
+      expect(row.querySelector('.row-subtitle')?.textContent).toBeTruthy();
+    }
+    about.remove();
+  });
+});

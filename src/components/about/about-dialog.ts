@@ -25,6 +25,25 @@ const LINKS = [
 ] as const;
 const LICENSE = `${REPOSITORY}/blob/main/LICENSE`;
 
+/** Who helped, and with what; the README has them too. */
+const THANKS = [
+  {
+    name: 'Maarten Van Hoof',
+    href: 'https://github.com/mrtnvh',
+    what: 'A correction to the English translation',
+  },
+  {
+    name: '@rsb1813',
+    href: 'https://github.com/rsb1813',
+    what: 'Finding the tracks of artists that share a name',
+  },
+  {
+    name: '@Gary0302',
+    href: 'https://github.com/Gary0302',
+    what: 'Clearer logs on the server when you skip a track',
+  },
+] as const;
+
 const PAGES = [
   { id: 'credits', title: 'Credits' },
   { id: 'legal', title: 'Legal' },
@@ -69,6 +88,10 @@ export class AboutDialog extends AppDialog {
     dialog,
     dialogRows,
     css`
+      /* the name is the link; what it says below is text */
+      a .row-subtitle {
+        color: var(--text-color);
+      }
       :host {
         display: contents;
       }
@@ -229,10 +252,13 @@ export class AboutDialog extends AppDialog {
       this.shadowRoot?.querySelector<HTMLElement>(target)?.focus(),
     );
   }
-  private _external(title: string, href: string) {
+  private _external(title: string, href: string, subtitle?: string) {
     return html`<li>
       <a class="row" href=${href} target="_blank" rel="noopener">
-        <span class="row-text"><span class="row-title">${title}</span></span>
+        <span class="row-text">
+          <span class="row-title">${title}</span>
+          ${subtitle ? html`<span class="row-subtitle">${subtitle}</span>` : nothing}
+        </span>
         <span class="row-icon" aria-hidden="true">${externalLinkIcon}</span>
         <span class="sr-only">(opens in a new tab)</span>
       </a>
@@ -298,6 +324,12 @@ export class AboutDialog extends AppDialog {
                   ><span class="row-title">Lucien Immink</span></span
                 >
               </li>
+            </ul>
+          </section>
+          <section class="group" aria-labelledby="thanks">
+            <h3 id="thanks">Thanks to</h3>
+            <ul class="boxed-list">
+              ${THANKS.map(({ name, href, what }) => this._external(name, href, what))}
             </ul>
           </section>
           <section class="group" aria-labelledby="built-with">

@@ -17,6 +17,7 @@ There is one release a day at most. Versions that came out on the same day, up t
 - **A skin can show a handle on Now playing** on a phone, to pull the playlist
   up with, or to tap. Material You does. With it, a swipe on the art or the
   controls no longer opens the playlist.
+- **Credits name the people who helped**, in About JSMusicDB › Credits.
 
 ### Changed
 
