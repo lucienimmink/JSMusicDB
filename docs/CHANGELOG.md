@@ -10,6 +10,8 @@ the last one of that day.
 
 ## [Unreleased]
 
+## [5.11.1] - 2026-12-29
+
 ### Fixed
 
 - The large art you open on Now playing or on an album's page is as large as the
@@ -1915,7 +1917,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.0...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.1...HEAD
+[5.11.1]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.0...v5.11.1
 [5.11.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.10.2...v5.11.0
 [5.10.2]: https://github.com/lucienimmink/JSMusicDB/compare/v5.10.1...v5.10.2
 [5.10.1]: https://github.com/lucienimmink/JSMusicDB/compare/v5.9.0...v5.10.1
