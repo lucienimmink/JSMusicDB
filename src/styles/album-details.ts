@@ -57,10 +57,7 @@ export default css`
       z-index: -1;
       pointer-events: none;
       opacity: var(--album-header-art);
-      background: light-dark(
-        rgb(255 255 255 / 57%),
-        rgb(from var(--background2) r g b / 70%)
-      );
+      background: light-dark(rgb(255 255 255 / 57%), rgb(0 0 6 / 60%));
     }
   }
   album-art {

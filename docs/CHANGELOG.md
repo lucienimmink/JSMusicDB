@@ -10,6 +10,13 @@ the last one of that day.
 
 ## [Unreleased]
 
+### Changed
+
+- In dark, the background of Now playing and of an album's header has deeper
+  colours, under a black veil in place of a grey one. Text on it is easier to
+  read, most of all with white album art. The screen on a Cast device has the
+  same colours now.
+
 ## [5.11.2] - 2026-12-29
 
 ### Changed

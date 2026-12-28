@@ -104,7 +104,8 @@ export default css`
   }
   /* The app's own look, and a skin that asks for it: only the colours of the
      art are left. In light a veil in the blurred layer, under the saturation,
-     lifts dark art without turning it grey. */
+     lifts dark art without turning it grey. In dark the veil is nearly black, as
+     on the Cast screen (site-src/cast/receiver.css): a grey one dulls. */
   @container style(--soft-backdrop: 1) {
     .backdrop {
       --soft-blur: min(120px, 17vw);
@@ -120,14 +121,8 @@ export default css`
     .stage {
       background: linear-gradient(
         to top,
-        light-dark(
-          rgb(255 255 255 / 57%),
-          rgb(from var(--background2) r g b / 55%)
-        ),
-        light-dark(
-          rgb(255 255 255 / 45%),
-          rgb(from var(--background2) r g b / 45%)
-        )
+        light-dark(rgb(255 255 255 / 57%), rgb(0 0 6 / 60%)),
+        light-dark(rgb(255 255 255 / 45%), rgb(0 0 6 / 45%))
       );
     }
     /* white art on a white page keeps its edge */

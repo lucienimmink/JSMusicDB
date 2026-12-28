@@ -27,15 +27,17 @@ body {
   font-family: var(--font);
 }
 
-/* the art, large and blurred, behind everything; the accent without art */
+/* the art, large and blurred, behind everything; the accent without art. As
+   behind Now playing in the app, in dark: white text stays readable from the
+   sofa, on white art too. */
 .backdrop {
   position: fixed;
   inset: -10vmax;
   background:
-    linear-gradient(rgb(0 0 6 / 55%), rgb(0 0 6 / 75%)),
+    linear-gradient(rgb(0 0 6 / 45%), rgb(0 0 6 / 60%)),
     var(--art, none) center / cover,
     color-mix(in srgb, var(--accent) 35%, var(--background));
-  filter: blur(6vmax) saturate(1.4);
+  filter: blur(6vmax) saturate(2);
   transition: background 0.2s linear;
 }
 
