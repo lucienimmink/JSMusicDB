@@ -1,6 +1,7 @@
 # The app's sound on the DAC player
 
-Status: agreed on 2026-12-28. ReplayGain is built in all four, and not released yet.
+Status: agreed on 2026-12-28. ReplayGain is in spec 8.9.0, node-mp3stream 8.9.0,
+player 0.5.0 and JSMusicDB 5.9.3.
 The equalizer and the balance are still to come in the player and in JSMusicDB. Covers the API spec
 (node-mp3stream-openapi-spec), node-mp3stream, JSMusicDB and the player in
 jsmusicdb-plugins.

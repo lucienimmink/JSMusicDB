@@ -10,14 +10,7 @@ There is one release a day at most. Versions that came out on the same day, up t
 
 ## [Unreleased]
 
-### Changed
-
-- **The DAC player follows your ReplayGain preference** on a device it shares
-  with other programs, also when you change it while the music plays. Before,
-  ReplayGain was always on there. It needs node-mp3stream 8.9 and the version
-  of the player after 0.4.0.
-
-## [5.9.2] - 2026-12-28
+## [5.9.3] - 2026-12-28
 
 ### Added
 
@@ -28,6 +21,10 @@ There is one release a day at most. Versions that came out on the same day, up t
 
 ### Changed
 
+- **The DAC player follows your ReplayGain preference** on a device it shares
+  with other programs, also when you change it while the music plays. Before,
+  ReplayGain was always on there. It needs node-mp3stream 8.9 and
+  player 0.5.0.
 - **The first load shows how far it is**: on a slow connection a progress bar
   takes the place of the spinner while your library is downloaded, in the look
   of your skin.
@@ -1881,8 +1878,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.9.2...HEAD
-[5.9.2]: https://github.com/lucienimmink/JSMusicDB/compare/v5.9.0...v5.9.2
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.9.3...HEAD
+[5.9.3]: https://github.com/lucienimmink/JSMusicDB/compare/v5.9.0...v5.9.3
 [5.9.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.10...v5.9.0
 [5.5.10]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.7...v5.5.10
 [5.5.7]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.1...v5.5.7
