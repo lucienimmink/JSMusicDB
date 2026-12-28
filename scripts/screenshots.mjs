@@ -46,6 +46,8 @@ const THEMES = ['light', 'dark'];
 // sets them: with your own "Browse with columns" on, wide windows would open
 // albums and artists in the column browser instead.
 const LAYOUT_DEFAULTS = {
+  // a visualizer shows on Now playing
+  visual: true,
   browseColumns: false,
   letterBar: false,
   playlistPane: false,

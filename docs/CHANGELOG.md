@@ -10,6 +10,8 @@ the last one of that day.
 
 ## [Unreleased]
 
+## [5.11.3] - 2026-12-29
+
 ### Changed
 
 - In dark, the background of Now playing and of an album's header has deeper
@@ -1932,7 +1934,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.2...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.3...HEAD
+[5.11.3]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.2...v5.11.3
 [5.11.2]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.1...v5.11.2
 [5.11.1]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.0...v5.11.1
 [5.11.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.10.2...v5.11.0
