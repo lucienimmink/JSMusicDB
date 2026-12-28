@@ -24,7 +24,7 @@
 - **Straight to your DAC.** The [JSMusicDB player](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/player), a small program for Windows and Linux, plays gapless at the sample rate of the file, with the app as its remote. Or share the DAC with other programs, with ReplayGain, your equalizer and the balance.
 - **The look of your own system.** [Skins](#skins) after Android, Windows, macOS, GNOME, KDE Plasma and six more Linux desktops, in light and dark. The System skin picks the one that goes with your device.
 - **Drop to play.** Drag files or a whole folder onto the window and they play straight away. Then add them to your collection, with the tags and ReplayGain they miss, if your server allows it.
-- **A now playing screen to leave open.** Large or compact album art with the playlist beside it, in light, dark or system theme, with a spectrum analyser, classic LEDs, a spectrogram or VU meters behind it from [plugins](docs/plugins/README.md), or a visualizer you build yourself.
+- **A now playing screen to leave open.** Large or compact album art with the playlist beside it, in light, dark or system theme, with a spectrum analyser, classic LEDs, a spectrogram or VU meters behind it from [plugins](https://github.com/lucienimmink/jsmusicdb-plugins), or a visualizer you build yourself.
 - **Playlists that write themselves.** Radio by preference, artist radio, random tracks, your loved and most played tracks from Last.fm and your ListenBrainz _Weekly Jams_. Or paste a list of tracks, or a playlist file, with the [Paste a playlist](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/paste-playlist) plugin. Start an artist radio, or love a track, from any track's menu.
 - **Your listening history, where you want it.** Scrobble to Last.fm, ListenBrainz or both, and see what you played recently on the home page, next to recently added albums and new releases from an RSS feed. Look back further with the [Listening history plugin](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/history): your scrobbles over a week, a month, a year or all time, with a timeline, a listening clock and your top artists, albums and tracks.
 - **Play it anywhere in the house.** Play on sends the music to a TV, speaker or receiver on your network, by Cast or DLNA, through your node-mp3stream server, to your DAC, or to the JSMusicDB app on another of your devices, so your phone becomes the remote for the app on your desktop. Follow what another of your devices already plays, to see and control it from here. The music goes on while your phone is locked, and a Cast TV shows the album art and what plays next. See the [screenshots](#play-on).
@@ -47,16 +47,16 @@ See [Getting started](#getting-started) to run your own copy, and the [changelog
 
 The [`docs`](docs/) folder has the rest of the documentation:
 
-| Document                                    | What it covers                                                         |
-| ------------------------------------------- | ---------------------------------------------------------------------- |
-| [Changelog](docs/CHANGELOG.md)              | What changed in each release.                                          |
-| [Domain language](docs/DOMAIN.md)           | The terms the app and its code use, from album artist to scrobble.     |
-| [Style guide](docs/STYLEGUIDE.md)           | How the app looks, moves and reads, and how to build screens that fit. |
-| [Application events](docs/EVENTS.md)        | The shared services, their commands and notifications.                 |
-| [node-mp3stream server events](docs/SSE.md) | The live events node-mp3stream sends, such as scan progress.           |
-| [Writing plugins](docs/PLUGINS.md)          | How to make a plugin or a skin, and what it can use of the app.        |
-| [Plugins](docs/plugins/)                    | Each plugin, built or planned: what it does and needs.                 |
-| [Code of conduct](docs/CODE_OF_CONDUCT.md)  | How we treat each other in this project.                               |
+| Document                                                               | What it covers                                                         |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| [Changelog](docs/CHANGELOG.md)                                         | What changed in each release.                                          |
+| [Domain language](docs/DOMAIN.md)                                      | The terms the app and its code use, from album artist to scrobble.     |
+| [Style guide](docs/STYLEGUIDE.md)                                      | How the app looks, moves and reads, and how to build screens that fit. |
+| [Application events](docs/EVENTS.md)                                   | The shared services, their commands and notifications.                 |
+| [node-mp3stream server events](docs/SSE.md)                            | The live events node-mp3stream sends, such as scan progress.           |
+| [Writing plugins](docs/PLUGINS.md)                                     | How to make a plugin or a skin, and what it can use of the app.        |
+| [Plugins and skins](https://github.com/lucienimmink/jsmusicdb-plugins) | The ones you can download, and what each does.                         |
+| [Code of conduct](docs/CODE_OF_CONDUCT.md)                             | How we treat each other in this project.                               |
 
 ## Screenshots
 

@@ -826,7 +826,7 @@ durationMs? }])` sends up to 1000 listens as an `import`.
 - `host.lastfm.takeLegacyScrobbles()`: the scrobbles JSMusicDB kept until
   4.6, handed over once.
 
-The [manual scrobbling](plugins/manual-scrobbling.md) plugin uses all of
+The [manual scrobbling](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/manual-scrobbling) plugin uses all of
 these but `accounts.user`.
 
 ### Equalizer: `host.equalizer`

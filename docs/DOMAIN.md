@@ -83,7 +83,7 @@ To report a played track to Last.fm or ListenBrainz, so it shows up in the
 user's listening history there. A track counts as played after half its
 length or four minutes, whichever comes first. **Manual scrobbling**, which
 saved Last.fm scrobbles to send later, is now a
-[plugin](plugins/manual-scrobbling.md).
+[plugin](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/manual-scrobbling).
 
 ### Accounts
 
@@ -246,7 +246,7 @@ The code is in [`src/utils/drop/`](../src/utils/drop/).
 ## Listening history
 
 Except for scrobbles, recently listened and new releases, these are terms of
-the [Listening history plugin](plugins/history.md).
+the [Listening history plugin](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/history).
 
 | Term                  | Meaning                                                                                                                                                                                     |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

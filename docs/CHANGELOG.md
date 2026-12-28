@@ -1013,7 +1013,7 @@ everyone who signs in to it.
 
 - Manual scrobbling, in Preferences › Accounts. It saved Last.fm scrobbles on
   the device but never sent them. It is set to come back as a plugin that can
-  send them: see [docs/plugins](plugins/manual-scrobbling.md).
+  send them: see [its page](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/manual-scrobbling).
 - Paste playlist, on the Playlists page. It is set to come back later as a
   plugin.
 
