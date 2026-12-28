@@ -30,7 +30,7 @@ const playing = () => {
   const positions: number[] = [];
   const updates = vi.fn(({ track }) => positions.push(track.position));
   service.on('track-update', updates);
-  const output = { paused: false, preload: vi.fn() };
+  const output = { paused: false, preload: vi.fn(), soundChanged: vi.fn() };
   Object.defineProperty(player, 'playback', { value: { value: service } });
   Object.defineProperty(player, 'output', { value: output });
   player.track = { id: 't', duration: 20_000, position: 0, buffered: {} };

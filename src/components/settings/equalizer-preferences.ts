@@ -30,6 +30,8 @@ import {
   type EqSettings,
 } from '../../utils/eq/model';
 import { autoPreamp } from '../../utils/eq/response';
+import { takesEqualizer } from '../../utils/eq/target-sound';
+import type { PlaybackTarget } from '../../api/node-mp3stream/playback';
 import { getSettings } from '../../utils/settings';
 import { confirmAction } from '../dialog/alert-dialog';
 import { redoIcon } from '../icons/redo';
@@ -111,19 +113,24 @@ export class EqualizerPreferences extends LitElement {
 
   static styles = [buttons, forms, boxedList, settings, equalizer];
 
-  /** The device on the network the music plays on, by name. */
+  /** The device on the network the music plays on. */
   @state()
-  private playingOn: string | undefined;
+  private playingOn: PlaybackTarget | undefined;
+  /** The devices that play with these settings too, by id. */
+  @state()
+  private soundTargets: string[] = [];
   protected readonly targets = new ServiceConsumer(
     this,
     targetsContext,
     (targets, signal) => {
       const update = () => {
-        this.playingOn = targets.selected?.name;
+        this.playingOn = targets.selected;
         // its page has nothing to change while the music plays there
-        if (this.playingOn) this.open = false;
+        if (this.playingOn && !takesEqualizer(this.playingOn))
+          this.open = false;
       };
       targets.on('selected-change', update, { signal });
+      targets.on('targets-change', update, { signal });
       update();
     },
   );
@@ -139,6 +146,8 @@ export class EqualizerPreferences extends LitElement {
           if (source === this) return;
           if (setting === 'eq') this.eq = sanitizeEqSettings(value);
           if (setting === 'balance') this.balance = sanitizeBalance(value);
+          if (setting === 'soundTargets')
+            this.soundTargets = (value as string[] | undefined) ?? [];
         },
         { signal },
       );
@@ -147,7 +156,8 @@ export class EqualizerPreferences extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
-    void getSettings().then(({ eq, balance }) => {
+    void getSettings().then(({ eq, balance, soundTargets }) => {
+      this.soundTargets = soundTargets;
       this.eq = sanitizeEqSettings(eq);
       this.balance = sanitizeBalance(balance);
     });
@@ -300,8 +310,30 @@ export class EqualizerPreferences extends LitElement {
           'equalizer-row',
         )}
         ${this.renderBalance()}
+        ${this.playingOn ? this.renderUseOn(this.playingOn) : nothing}
       </div>`,
     );
+  }
+
+  /** The device the music plays on can have this sound: off until asked. */
+  private renderUseOn({ id, name }: PlaybackTarget) {
+    return switchRow({
+      name: 'use-on-device',
+      title: `Use on ${name}`,
+      subtitle: 'Play with this equalizer and balance there too',
+      checked: this.soundTargets.includes(id),
+      onChange: event => {
+        const others = this.soundTargets.filter(other => other !== id);
+        this.soundTargets = (event.target as HTMLInputElement).checked
+          ? [...others, id]
+          : others;
+        void this.settingsService.value?.set(
+          'soundTargets',
+          this.soundTargets,
+          this,
+        );
+      },
+    });
   }
 
   // --- the equalizer page ---------------------------------------------------
@@ -896,17 +928,20 @@ export class EqualizerPreferences extends LitElement {
    * The music plays on a device on the network: it gets the music as it
    * is. The settings stay, for when it plays on this device again.
    */
-  private renderElsewhere(name: string) {
+  private renderElsewhere({ name, output }: PlaybackTarget) {
     return group(
       'sound',
       'Sound',
       nothing,
-      `Music plays on ${name}: the equalizer and the balance work on this device only.`,
+      output?.mode === 'exclusive' && output.canSwitch
+        ? `Music plays on ${name}, which gets every bit as it is. To use the equalizer and the balance there, turn off its switch under Play on: it then shares its DAC with other programs.`
+        : `Music plays on ${name}: the equalizer and the balance work on this device only.`,
     );
   }
 
   render() {
-    if (this.playingOn) return this.renderElsewhere(this.playingOn);
+    if (this.playingOn && !takesEqualizer(this.playingOn))
+      return this.renderElsewhere(this.playingOn);
     return this.open ? this.renderEqualizer() : this.renderMain();
   }
 }

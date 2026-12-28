@@ -523,3 +523,23 @@ describe('lit-player, playing on another JSMusicDB app', () => {
     expect(toasts).toEqual([]);
   });
 });
+
+describe('lit-player, the sound on a DAC player', () => {
+  it('has the equalizer and balance only when they are to be used there', async () => {
+    const player = document.createElement('lit-player') as any;
+    const dac = {
+      id: 'jsmusicdb:dac',
+      capabilities: { sound: true },
+      output: { mode: 'shared' },
+    };
+    Object.defineProperty(player, 'targets', {
+      value: { value: { targets: [dac] } },
+    });
+    player.sound.balance = 0.5;
+    expect(await player._soundFor(dac.id)).not.toHaveProperty('balance');
+    player.sound.targets = [dac.id];
+    expect(await player._soundFor(dac.id)).toMatchObject({ balance: 0.5 });
+    dac.capabilities.sound = false;
+    expect(await player._soundFor(dac.id)).not.toHaveProperty('balance');
+  });
+});

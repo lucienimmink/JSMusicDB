@@ -27,6 +27,9 @@ import {
 /** The most tracks of the playlist a JSMusicDB app gets: the spec's limit. */
 const PLAYLIST_LIMIT = 10_000;
 
+/** A slider that moves is sent this often at most, in ms: the device fades to each. */
+const SOUND_EVERY_MS = 200;
+
 /** What playing on a device needs of the player. */
 export interface RemoteOutputHost extends OutputEvents {
   /** The tracks after this one, in the order they play: a few is enough. */
@@ -409,6 +412,11 @@ export class RemoteOutput implements PlayerOutput {
 
   /** The device works out the gain itself: it only hears whether to. */
   setGain() {
+    this.soundChanged();
+  }
+
+  /** Something of how the music sounds here may have changed. */
+  soundChanged() {
     void this.sendSound();
   }
 
@@ -632,7 +640,8 @@ export class RemoteOutput implements PlayerOutput {
     while (this.soundStale) {
       this.soundStale = false;
       try {
-        await this.sendSoundNow();
+        if (await this.sendSoundNow())
+          await new Promise(resolve => setTimeout(resolve, SOUND_EVERY_MS));
       } catch (error) {
         this.sentSound = undefined;
         console.warn(`Unable to set the sound of ${this.target.name}:`, error);
@@ -641,18 +650,21 @@ export class RemoteOutput implements PlayerOutput {
     this.sendingSound = false;
   }
 
-  private async sendSoundNow() {
+  /** Whether there was something to send. */
+  private async sendSoundNow(): Promise<boolean> {
     // a load brings its own; `ahead` may be the music of another app
     if (!this.takesSound || !this.mediaId || this.endedMedia || this.ahead)
-      return;
+      return false;
     const media = this.mediaId;
     const [server, sound] = await Promise.all([getServer(), this.host.sound()]);
     const key = JSON.stringify(sound);
-    if (!server || this.mediaId !== media || key === this.sentSound) return;
+    if (!server || this.mediaId !== media || key === this.sentSound)
+      return false;
     const { setPlaybackSound } =
       await import('../../api/node-mp3stream/playback');
     this.sentSound = key;
     await setPlaybackSound(server, this.target.id, sound);
+    return true;
   }
 
   private async command(command: 'play' | 'pause' | 'stop') {

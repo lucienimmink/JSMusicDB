@@ -2,8 +2,8 @@
 
 Status: agreed on 2026-12-28. ReplayGain is in spec 8.9.0, node-mp3stream 8.9.0,
 player 0.5.0 and JSMusicDB 5.9.3.
-The equalizer and the balance are in the player after 0.5.0, and still to come in
-JSMusicDB. A device is one player now, which the app switches between exclusive
+The equalizer and the balance are in the player after 0.5.0 and in JSMusicDB
+after 5.9.3. A device is one player now, which the app switches between exclusive
 and shared: spec 8.10.0. Covers the API spec
 (node-mp3stream-openapi-spec), node-mp3stream, JSMusicDB and the player in
 jsmusicdb-plugins.

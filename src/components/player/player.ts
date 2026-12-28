@@ -30,7 +30,10 @@ import type {
 } from '../../services/receiver-service';
 import musicdb from '../musicdb';
 import { get as getStored, set as setStored } from 'idb-keyval';
-import type { PlaybackTarget } from '../../api/node-mp3stream/playback';
+import type {
+  PlaybackSound,
+  PlaybackTarget,
+} from '../../api/node-mp3stream/playback';
 import { ServiceConsumer } from '../../services/service-consumer';
 import type { SlideDirection } from '../../utils/animations';
 import { TrackChange } from '../../utils/track-change';
@@ -69,6 +72,7 @@ import {
   sanitizeBalance,
   sanitizeEqSettings,
 } from '../../utils/eq/model';
+import { equalizerSound, takesEqualizer } from '../../utils/eq/target-sound';
 import { ToastEvent } from '../toast/toast-event';
 import { replayGain } from './audio-graph';
 import { CANT_RESUME, LocalFileUrls } from './local-files';
@@ -407,8 +411,26 @@ export class Album extends LitElement {
   protected readonly balanceSetting = new SettingWatch(
     this,
     'balance',
-    balance => this.localOutput.setBalance(sanitizeBalance(balance)),
+    balance => {
+      this.localOutput.setBalance(sanitizeBalance(balance));
+      this.sound.balance = balance;
+      this.remote?.soundChanged();
+    },
   );
+  protected readonly soundTargetsSetting = new SettingWatch(
+    this,
+    'soundTargets',
+    targets => {
+      this.sound.targets = targets ?? [];
+      this.remote?.soundChanged();
+    },
+  );
+  /** As they are heard here now, which can be before they are stored. */
+  private readonly sound: {
+    eq?: unknown;
+    balance?: unknown;
+    targets: string[];
+  } = { targets: [] };
 
   static styles = [
     progress,
@@ -586,9 +608,7 @@ export class Album extends LitElement {
           ...this._outputEvents(() => this.output === remote),
           upcoming: () => this._upcomingTracks(NEXT_COUNT),
           playlist: () => this._playOrder(),
-          sound: async () => ({
-            replayGain: !!(await getSettingByName('replaygain')),
-          }),
+          sound: () => this._soundFor(target.id),
           takenOver: () => {
             if (this.output === remote) void this._takenOver(remote);
           },
@@ -1674,6 +1694,22 @@ export class Album extends LitElement {
   private _setEq(value: unknown) {
     const eq = sanitizeEqSettings(value);
     this.localOutput.setEq(eq.enabled ? activePreset(eq) : null);
+    this.sound.eq = eq;
+    this.remote?.soundChanged();
+  }
+  /** How the music sounds on a device: with the equalizer when it is to. */
+  private async _soundFor(targetId: string): Promise<PlaybackSound> {
+    const replayGain = !!(await getSettingByName('replaygain'));
+    const { eq, balance, targets } = this.sound;
+    const target = this.targets.value?.targets.find(
+      ({ id }) => id === targetId,
+    );
+    return {
+      replayGain,
+      ...(targets.includes(targetId) &&
+        takesEqualizer(target) &&
+        equalizerSound(eq, balance)),
+    };
   }
   async _setGain() {
     this.replayGainOn = !!(await getSettingByName('replaygain'));

@@ -17,6 +17,10 @@ There is one release a day at most. Versions that came out on the same day, up t
   gets every bit as it is; shared, other programs can use it too. Music that
   plays goes on after a short silence. It needs node-mp3stream 8.10 and
   a player later than 0.5.0.
+- **The equalizer and the balance work on a shared DAC too.** While your music
+  plays there, turn on _Use on_ with its name in Preferences › Playback. It is
+  off at first, as a preset for your headphones sounds wrong on speakers. A
+  change is heard while the music plays. It needs the same versions.
 
 ## [5.9.3] - 2026-12-28
 

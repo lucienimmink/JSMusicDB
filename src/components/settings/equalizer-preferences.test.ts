@@ -280,4 +280,65 @@ describe('equalizer-preferences while a device on the network plays', () => {
     expect(page.shadowRoot.querySelector('.equalizer-row')).not.toBeNull();
     document.body.replaceChildren();
   });
+
+  it('has a switch to use them on a DAC player that shares its device', async () => {
+    stored.settings = {};
+    const { targetsContext } = await import('../../services/contexts');
+    const { TargetsService } = await import('../../services/targets-service');
+    const targets = new TargetsService();
+    const dac = (mode: 'exclusive' | 'shared') => ({
+      id: 'jsmusicdb:dac',
+      type: 'jsmusicdb' as const,
+      name: 'Headphone DAC',
+      available: true,
+      capabilities: {
+        play: true,
+        pause: true,
+        stop: true,
+        seek: true,
+        volume: false,
+        mute: false,
+        sound: mode === 'shared',
+      },
+      output: { mode, canSwitch: true },
+    });
+    targets.handle({ type: 'target-added', target: dac('exclusive') });
+    const settings = new SettingsService();
+    const set = vi.spyOn(settings, 'set').mockResolvedValue(undefined);
+    const root = new TestRoot();
+    new ContextProvider(root, {
+      context: settingsContext,
+      initialValue: settings,
+    });
+    new ContextProvider(root, {
+      context: targetsContext,
+      initialValue: targets,
+    });
+    document.body.append(root);
+    const page = document.createElement('equalizer-preferences') as any;
+    root.append(page);
+    await targets.select('jsmusicdb:dac');
+    await page.updateComplete;
+    expect(page.shadowRoot.querySelector('.equalizer-row')).toBeNull();
+    expect(page.shadowRoot.textContent).toContain(
+      'turn off its switch under Play on',
+    );
+
+    targets.handle({ type: 'target-updated', target: dac('shared') });
+    await page.updateComplete;
+    expect(page.shadowRoot.querySelector('.equalizer-row')).not.toBeNull();
+    expect(page.shadowRoot.textContent).toContain('Use on Headphone DAC');
+    const input = page.shadowRoot.querySelector('[name="use-on-device"]');
+    expect(input.checked).toBe(false);
+    input.click();
+    expect(set).toHaveBeenLastCalledWith(
+      'soundTargets',
+      ['jsmusicdb:dac'],
+      page,
+    );
+    await page.updateComplete;
+    input.click();
+    expect(set).toHaveBeenLastCalledWith('soundTargets', [], page);
+    document.body.replaceChildren();
+  });
 });

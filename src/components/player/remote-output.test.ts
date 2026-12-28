@@ -457,6 +457,28 @@ describe('RemoteOutput', () => {
     });
   });
 
+  it('sends the sound of a slider that moves only now and then, and where it ends', async () => {
+    const { output, host, tracks } = setup(DAC);
+    await output.load(tracks[0], 0, { paused: false });
+    await vi.waitFor(() => expect(host.sound).toHaveBeenCalledTimes(2));
+    for (let step = 1; step <= 20; step++) {
+      host.sound.mockResolvedValue({
+        replayGain: true,
+        balance: step / 20,
+      } as never);
+      output.soundChanged();
+      await new Promise(resolve => setTimeout(resolve, 5));
+    }
+    await vi.waitFor(() =>
+      expect(api.setPlaybackSound).toHaveBeenLastCalledWith(
+        'https://music.example',
+        DAC.id,
+        { replayGain: true, balance: 1 },
+      ),
+    );
+    expect(api.setPlaybackSound.mock.calls.length).toBeLessThan(5);
+  });
+
   it('sends the next change also when one failed', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { output, host, tracks } = setup(DAC);

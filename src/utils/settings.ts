@@ -40,6 +40,8 @@ export interface Settings {
   eq: EqSettings;
   /** Stereo balance, from -1 (left) through 0 (centre) to 1 (right). */
   balance: number;
+  /** The DAC players, by target id, that play with the equalizer and balance too. */
+  soundTargets: string[];
   /** Play on, and following what other devices play. */
   playOn: boolean;
   /** The installed app can be played on from the account's other devices. */
@@ -75,6 +77,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   playlistSize: 100,
   eq: DEFAULT_EQ_SETTINGS,
   balance: 0,
+  soundTargets: [],
   playOn: true,
   playHere: true,
   deviceName: '',
