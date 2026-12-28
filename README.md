@@ -4,27 +4,30 @@
 
 [Open JSMusicDB](https://www.jsmusicdb.com/app/) · [Website](https://www.jsmusicdb.com/) · [What's new](docs/CHANGELOG.md) · [Getting started](#getting-started)
 
-> **New in 5.2: your phone is the remote.** Play on lists the JSMusicDB app on your other devices, signed in to the same account: pick your desktop on your phone, and the desktop plays your whole playlist while the phone steers it. Since 5.1 Play on also sends the music to a TV, receiver or speaker on your network, by Cast or DLNA, through your node-mp3stream server. Both need an up-to-date node-mp3stream. See the [screenshots](#play-on) and the [changelog](docs/CHANGELOG.md).
+> **New in 5.10: one switch for your DAC.** The [JSMusicDB player](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/player) plays on the DAC of your computer, with your phone as the remote. Choose in the app how: with the DAC to itself, so it gets every bit as it is, or shared with other programs, with your equalizer if you like. It needs node-mp3stream 8.10 and player 0.6. See the [screenshots](#a-dac-exclusive-or-shared).
+>
+> **New in 5.9: the look of your own system.** Eleven [skins](#skins) give the app the look of Android, Windows, macOS or your Linux desktop.
+>
+> Everything that changed is in the [changelog](docs/CHANGELOG.md).
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="public/assets/screenshot-played-from-device-dark.webp" /><img src="public/assets/screenshot-played-from-device-light.webp" width="480" alt="JSMusicDB on a desktop, played from a phone: the pill From Android phone, with an × to take the music back" /></picture>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="public/assets/screenshot-play-on-dark-xs.webp" /><img src="public/assets/screenshot-play-on-light-xs.webp" width="160" alt="Play on in the Now playing menu on a phone: this device, the JSMusicDB app on a desktop and another phone, a TV and two speakers" /></picture>
-  <img src="public/assets/screenshot-cast-receiver.webp" width="480" alt="JSMusicDB on a Cast TV: the album art, the track, artist and album, how far it is, and the next track" />
+  <picture><source media="(prefers-color-scheme: dark)" srcset="public/assets/screenshot-playing-playlist-dark.webp" /><img src="public/assets/screenshot-playing-playlist-light.webp" width="480" alt="Now playing with large album art and the playlist open next to it, with the playing track marked" /></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="public/assets/screenshot-play-on-dark-xs.webp" /><img src="public/assets/screenshot-play-on-light-xs.webp" width="160" alt="Play on in the Now playing menu on a phone: this device, a DAC with its switch, JSMusicDB on a phone and a computer, a TV and two speakers" /></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="site-src/images/screenshot-plugin-material-you-dark.webp" /><img src="site-src/images/screenshot-plugin-material-you-light.webp" width="480" alt="An album page with the Material You skin" /></picture>
 </p>
-
-> **New in 5.2: JSMusicDB needs node-mp3stream 7.0.0 or later.** It reads the collection in node-mp3stream 7's new format: update your server first. See the [changelog](docs/CHANGELOG.md).
-
-> **New in 4.16: visualizers are plugins.** Choose what moves with the music on Now playing: a spectrum, classic LEDs, a stereo spectrogram, or modern or classic VU meters, or [build your own](docs/PLUGINS.md#visualizers-hostnowplayingvisualizers). The spectrum and the LEDs moved out of the app, so **Now playing shows no visualisation until the owner of the server adds** the [Spectrum analyser](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/spectrum-analyser) or [VU meters](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/vu-meters) plugin in Preferences › Plugins and turns it on. See the [screenshots](#now-playing-with-vu-meters) and the [changelog](docs/CHANGELOG.md).
 
 ## Why JSMusicDB
 
 - **Your music, your server.** Stream your own files in full quality, FLAC included, with ReplayGain (measured for you where an album has none), no pause between tracks and automatic recovery when a stream stalls. Your sign-in stays with your own server; JSMusicDB never stores it.
 - **Made for browsing.** Tabs for Home, Artists, Albums and Playlists, with the page using the full width of the window and the player floating above it. Group albums by name or year, browse in columns with artists, albums and tracks side by side, or search with Ctrl+F. Albums get large artwork from MusicBrainz, fanart.tv, Deezer and more, and the accent colour follows the album that is playing.
 - **Sound the way you like it.** A parametric equalizer with presets, imported from AutoEQ or Equalizer APO, and a balance control. Plugins can add presets of their own.
-- **A now playing screen to leave open.** Large or compact album art, in light, dark or system theme, with a spectrum analyser, classic LEDs, a spectrogram or VU meters behind it from [plugins](docs/plugins/README.md), or a visualizer you build yourself.
+- **Straight to your DAC.** The [JSMusicDB player](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/player), a small program for Windows and Linux, plays gapless at the sample rate of the file, with the app as its remote. Or share the DAC with other programs, with ReplayGain, your equalizer and the balance.
+- **The look of your own system.** [Skins](#skins) after Android, Windows, macOS, GNOME, KDE Plasma and six more Linux desktops, in light and dark. The System skin picks the one that goes with your device.
+- **Drop to play.** Drag files or a whole folder onto the window and they play straight away. Then add them to your collection, with the tags and ReplayGain they miss, if your server allows it.
+- **A now playing screen to leave open.** Large or compact album art with the playlist beside it, in light, dark or system theme, with a spectrum analyser, classic LEDs, a spectrogram or VU meters behind it from [plugins](docs/plugins/README.md), or a visualizer you build yourself.
 - **Playlists that write themselves.** Radio by preference, artist radio, random tracks, your loved and most played tracks from Last.fm and your ListenBrainz _Weekly Jams_. Or paste a list of tracks, or a playlist file, with the [Paste a playlist](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/paste-playlist) plugin. Start an artist radio, or love a track, from any track's menu.
 - **Your listening history, where you want it.** Scrobble to Last.fm, ListenBrainz or both, and see what you played recently on the home page, next to recently added albums and new releases from an RSS feed. Look back further with the [Listening history plugin](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/history): your scrobbles over a week, a month, a year or all time, with a timeline, a listening clock and your top artists, albums and tracks.
-- **Play it anywhere in the house.** Play on sends the music to a TV, speaker or receiver on your network, by Cast or DLNA, through your node-mp3stream server, or to the JSMusicDB app on another of your devices, so your phone becomes the remote for the app on your desktop. Follow what another of your devices already plays, to see and control it from here. The music goes on while your phone is locked, and a Cast TV shows the album art and what plays next. See the [screenshots](#play-on).
+- **Play it anywhere in the house.** Play on sends the music to a TV, speaker or receiver on your network, by Cast or DLNA, through your node-mp3stream server, to your DAC, or to the JSMusicDB app on another of your devices, so your phone becomes the remote for the app on your desktop. Follow what another of your devices already plays, to see and control it from here. The music goes on while your phone is locked, and a Cast TV shows the album art and what plays next. See the [screenshots](#play-on).
 - **Feels like a native app.** Install it on desktop or mobile, control it with media keys, the lock screen and app shortcuts, and let it update itself without cutting off the song you are listening to.
 
 ## For developers
@@ -32,7 +35,7 @@
 JSMusicDB is a small, modern codebase that is pleasant to work on:
 
 - **The web platform first.** Built with [Lit](https://lit.dev) web components and TypeScript, for current browsers only: URLPattern, view transitions, the Media Session API and native events instead of polyfills or a large framework.
-- **Fast by design.** The code needed to start the app is about 66 KB gzipped; every other view is loaded when it is needed, or while the browser is idle.
+- **Fast by design.** The code needed to start the app is under 70 KB gzipped; every other view is loaded when it is needed, or while the browser is idle.
 - **Fully type-safe**, without `any` or `@ts-ignore`, including a node-mp3stream client generated from its [OpenAPI spec](https://github.com/lucienimmink/node-mp3stream-openapi-spec).
 - **Simple state.** Shared services through `@lit/context` and typed native events, documented in [EVENTS.md](docs/EVENTS.md).
 - **A shared vocabulary.** [DOMAIN.md](docs/DOMAIN.md) explains the terms the app and its code use, from album artist to scrobble.
@@ -51,6 +54,7 @@ The [`docs`](docs/) folder has the rest of the documentation:
 | [Style guide](docs/STYLEGUIDE.md)           | How the app looks, moves and reads, and how to build screens that fit. |
 | [Application events](docs/EVENTS.md)        | The shared services, their commands and notifications.                 |
 | [node-mp3stream server events](docs/SSE.md) | The live events node-mp3stream sends, such as scan progress.           |
+| [Writing plugins](docs/PLUGINS.md)          | How to make a plugin or a skin, and what it can use of the app.        |
 | [Plugins](docs/plugins/)                    | Each plugin, built or planned: what it does and needs.                 |
 | [Code of conduct](docs/CODE_OF_CONDUCT.md)  | How we treat each other in this project.                               |
 
@@ -460,6 +464,113 @@ Every track row ends in a ⋯ button. Its menu starts an artist radio, loves or 
   </tr>
 </table>
 
+### Drop to play
+
+<table>
+  <tr>
+    <th></th>
+    <th>Light</th>
+    <th>Dark</th>
+  </tr>
+  <tr>
+    <th>Desktop</th>
+    <td align="center"><img src="public/assets/screenshot-drop-light.webp" width="480" alt="The Drop to play target while files are dragged over the window, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-drop-dark.webp" width="480" alt="The Drop to play target while files are dragged over the window, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th>Mobile</th>
+    <td align="center"><img src="public/assets/screenshot-drop-light-xs.webp" width="200" alt="The Drop to play target while files are dragged over the window on a phone, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-drop-dark-xs.webp" width="200" alt="The Drop to play target while files are dragged over the window on a phone, in dark mode" /></td>
+  </tr>
+</table>
+
+### Dropped files in their playlist
+
+<table>
+  <tr>
+    <th></th>
+    <th>Light</th>
+    <th>Dark</th>
+  </tr>
+  <tr>
+    <th>Desktop</th>
+    <td align="center"><img src="public/assets/screenshot-dropped-light.webp" width="480" alt="Dropped files in the current playlist, with a label for those that are in the collection, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-dropped-dark.webp" width="480" alt="Dropped files in the current playlist, with a label for those that are in the collection, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th>Mobile</th>
+    <td align="center"><img src="public/assets/screenshot-dropped-light-xs.webp" width="200" alt="Dropped files in the current playlist, with a label for those that are in the collection on a phone, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-dropped-dark-xs.webp" width="200" alt="Dropped files in the current playlist, with a label for those that are in the collection on a phone, in dark mode" /></td>
+  </tr>
+</table>
+
+### Skins
+
+An album with each skin. Each is a [plugin](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins) that you add in Preferences › Plugins and choose in Preferences › Appearance.
+
+<table>
+  <tr>
+    <th>Skin</th>
+    <th>Light</th>
+    <th>Dark</th>
+  </tr>
+  <tr>
+    <th><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/material-you">Material You</a><br />Android</th>
+    <td align="center"><img src="site-src/images/skin-material-you-light.webp" width="320" alt="The top of an album page with the Material You skin, in light mode" /></td>
+    <td align="center"><img src="site-src/images/skin-material-you-dark.webp" width="320" alt="The top of an album page with the Material You skin, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/fluent">Fluent</a><br />Windows</th>
+    <td align="center"><img src="site-src/images/skin-fluent-light.webp" width="320" alt="The top of an album page with the Fluent skin, in light mode" /></td>
+    <td align="center"><img src="site-src/images/skin-fluent-dark.webp" width="320" alt="The top of an album page with the Fluent skin, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/aqua">Aqua</a><br />macOS</th>
+    <td align="center"><img src="site-src/images/skin-aqua-light.webp" width="320" alt="The top of an album page with the Aqua skin, in light mode" /></td>
+    <td align="center"><img src="site-src/images/skin-aqua-dark.webp" width="320" alt="The top of an album page with the Aqua skin, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/adwaita">Adwaita</a><br />GNOME</th>
+    <td align="center"><img src="site-src/images/skin-adwaita-light.webp" width="320" alt="The top of an album page with the Adwaita skin, in light mode" /></td>
+    <td align="center"><img src="site-src/images/skin-adwaita-dark.webp" width="320" alt="The top of an album page with the Adwaita skin, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/breeze">Breeze</a><br />KDE Plasma</th>
+    <td align="center"><img src="site-src/images/skin-breeze-light.webp" width="320" alt="The top of an album page with the Breeze skin, in light mode" /></td>
+    <td align="center"><img src="site-src/images/skin-breeze-dark.webp" width="320" alt="The top of an album page with the Breeze skin, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/yaru">Yaru</a><br />Ubuntu</th>
+    <td align="center"><img src="site-src/images/skin-yaru-light.webp" width="320" alt="The top of an album page with the Yaru skin, in light mode" /></td>
+    <td align="center"><img src="site-src/images/skin-yaru-dark.webp" width="320" alt="The top of an album page with the Yaru skin, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/mint-y">Mint-Y</a><br />Cinnamon</th>
+    <td align="center"><img src="site-src/images/skin-mint-y-light.webp" width="320" alt="The top of an album page with the Mint-Y skin, in light mode" /></td>
+    <td align="center"><img src="site-src/images/skin-mint-y-dark.webp" width="320" alt="The top of an album page with the Mint-Y skin, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/greybird">Greybird</a><br />Xfce</th>
+    <td align="center"><img src="site-src/images/skin-greybird-light.webp" width="320" alt="The top of an album page with the Greybird skin, in light mode" /></td>
+    <td align="center"><img src="site-src/images/skin-greybird-dark.webp" width="320" alt="The top of an album page with the Greybird skin, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/menta">Menta</a><br />MATE</th>
+    <td align="center"><img src="site-src/images/skin-menta-light.webp" width="320" alt="The top of an album page with the Menta skin, in light mode" /></td>
+    <td align="center"><img src="site-src/images/skin-menta-dark.webp" width="320" alt="The top of an album page with the Menta skin, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/elementary">elementary</a><br />elementary OS</th>
+    <td align="center"><img src="site-src/images/skin-elementary-light.webp" width="320" alt="The top of an album page with the elementary skin, in light mode" /></td>
+    <td align="center"><img src="site-src/images/skin-elementary-dark.webp" width="320" alt="The top of an album page with the elementary skin, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/cosmic">COSMIC</a><br />COSMIC</th>
+    <td align="center"><img src="site-src/images/skin-cosmic-light.webp" width="320" alt="The top of an album page with the COSMIC skin, in light mode" /></td>
+    <td align="center"><img src="site-src/images/skin-cosmic-dark.webp" width="320" alt="The top of an album page with the COSMIC skin, in dark mode" /></td>
+  </tr>
+</table>
+
 ### Main menu
 
 <table>
@@ -597,6 +708,33 @@ Every track row ends in a ⋯ button. Its menu starts an artist radio, loves or 
     <th>Mobile</th>
     <td align="center"><img src="public/assets/screenshot-play-on-light-xs.webp" width="200" alt="The Play on menu, with this device, a Cast TV, two DLNA devices (one not available), a DAC with its switch and the JSMusicDB app on a phone and a computer on a phone, in light mode" /></td>
     <td align="center"><img src="public/assets/screenshot-play-on-dark-xs.webp" width="200" alt="The Play on menu, with this device, a Cast TV, two DLNA devices (one not available), a DAC with its switch and the JSMusicDB app on a phone and a computer on a phone, in dark mode" /></td>
+  </tr>
+</table>
+
+### A DAC, exclusive or shared
+
+The switch in Play on, and the equalizer and balance that a shared DAC can use.
+
+<table>
+  <tr>
+    <th></th>
+    <th>Light</th>
+    <th>Dark</th>
+  </tr>
+  <tr>
+    <th>Exclusive</th>
+    <td align="center"><img src="public/assets/screenshot-play-on-light-xs.webp" width="200" alt="The Play on menu on a phone, with the switch of Headphone DAC on: Exclusive, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-play-on-dark-xs.webp" width="200" alt="The Play on menu on a phone, with the switch of Headphone DAC on: Exclusive, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th>Shared</th>
+    <td align="center"><img src="public/assets/screenshot-play-on-shared-light-xs.webp" width="200" alt="The Play on menu on a phone, with the switch of Headphone DAC off: Shared, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-play-on-shared-dark-xs.webp" width="200" alt="The Play on menu on a phone, with the switch of Headphone DAC off: Shared, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th>Equalizer</th>
+    <td align="center"><img src="public/assets/screenshot-settings-sound-on-dac-light-xs.webp" width="200" alt="Preferences on a phone, with the equalizer, the balance and the switch Use on Headphone DAC, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-settings-sound-on-dac-dark-xs.webp" width="200" alt="Preferences on a phone, with the equalizer, the balance and the switch Use on Headphone DAC, in dark mode" /></td>
   </tr>
 </table>
 
@@ -786,7 +924,7 @@ Every track row ends in a ⋯ button. Its menu starts an artist radio, loves or 
 
 ## Getting started
 
-You need Node.js 26 (see `.nvmrc`), pnpm and a running [node-mp3stream](https://github.com/lucienimmink/node-mp3stream) server, version 7.0.0 or later.
+You need Node.js 26 (see `devEngines` in `package.json`), pnpm and a running [node-mp3stream](https://github.com/lucienimmink/node-mp3stream) server, version 7.0.0 or later. Some features need a newer one: the [changelog](docs/CHANGELOG.md) says which.
 
 ```sh
 git clone --recurse-submodules https://github.com/lucienimmink/JSMusicDB.git
@@ -905,6 +1043,7 @@ The website's own images are in `site-src/images/`, made from the screenshots by
 
 - `social-card.jpg` (1200×630): the preview shown when someone shares the site,
 - smaller copies of the hero screenshots (`-960`, `-325`), so phones and the small phone mock-up don't download the full-size ones,
+- `skin-*` and `dac-*`: parts of screenshots, for the cards about skins and about a DAC. Those of the skins come from the [jsmusicdb-plugins](https://github.com/lucienimmink/jsmusicdb-plugins) repository, in a folder next to this one,
 - an `.avif` copy of every screenshot on the page, about 40% smaller than the WebP. `site-src/index.html` only names the WebP: the build adds the AVIF for browsers that can show it, and stops if a copy is missing.
 
 The `screenshot-plugin-*` images there are copies of those in `docs/screenshots/` in the [jsmusicdb-plugins](https://github.com/lucienimmink/jsmusicdb-plugins) repository. `pnpm site:images` copies them again, if that repository is next to this one.
@@ -919,13 +1058,13 @@ For a new guide, add its folder to `GUIDES` in `scripts/site-pages.mjs`, which a
 
 ### What's new
 
-The home page shows only the newest feature, in the section `#new`, and the banner above it. When there is a newer one, move that section to the top of `site-src/whats-new/index.html`, and let the banner name the new one.
+The banner on the home page names the newest feature, which has the first section of `site-src/whats-new/index.html`. The section `#new` on the home page shows the one that most visitors care about, which may be an older one: it is about skins now.
 
 ### One address for both
 
-[www.jsmusicdb.com](https://www.jsmusicdb.com/) has the website at the root, the app at `/app/` and the Cast receiver at `/cast/`. `pnpm build:deploy` (`scripts/build-deploy.mjs`) builds all of it into `deploy/` (ignored by git), and each release puts that on Netlify. A change to only the website needs no release: `pnpm bzd` builds the working folder and puts it online at once. That takes the app along as it is there, so do it without unfinished changes to the app, and commit the website too, or the next release puts the old one back.
+[www.jsmusicdb.com](https://www.jsmusicdb.com/) has the website at the root, the app at `/app/` and the Cast receiver at `/cast/`. `pnpm build:deploy` (`scripts/build-deploy.mjs`) builds all of it into `deploy/` (ignored by git), and each release puts that on Netlify. A change to only the website needs no release: `pnpm site:deploy` publishes just that, and keeps the app that is live as it is, so nobody gets an update of it. It needs `NETLIFY_SITE_ID` and `NETLIFY_AUTH_TOKEN` in `.env`. Commit the website too, or the next release puts the old one back.
 
-`pnpm site:deploy` publishes only the website: it keeps the app that is live as it is, so nobody gets an update of it. It needs `NETLIFY_SITE_ID` and `NETLIFY_AUTH_TOKEN` in `.env`. `pnpm bzd` builds and publishes both.
+`pnpm bzd` builds and publishes both from the working folder, so only use it without unfinished changes to the app.
 
 `deploy-src/` has what only that address needs:
 
