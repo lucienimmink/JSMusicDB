@@ -33,6 +33,8 @@ There is one release a day at most. Versions that came out on the same day, up t
 
 - **The first letter you search for no longer makes a large library stutter**:
   what a search looks in is made ahead, when the app has nothing else to do.
+- **Tracks of artists that share a name are found**, such as for a playlist you
+  drop: only those of the first artist with that name were.
 
 ## [5.9.0] - 2026-12-27
 

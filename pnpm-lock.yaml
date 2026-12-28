@@ -12,8 +12,8 @@ importers:
   .:
     dependencies:
       '@addasoft/musicdbcore':
-        specifier: ^5.0.0
-        version: 5.0.0
+        specifier: ^5.0.1
+        version: 5.0.1
       '@addasoft/titleformat':
         specifier: ^1.0.0
         version: 1.0.0
@@ -132,8 +132,8 @@ importers:
 
 packages:
 
-  '@addasoft/musicdbcore@5.0.0':
-    resolution: {integrity: sha512-NOb3oBwsKU7f0y7luGCma6zbS9ubnWhi0TYLf44IIA5PKkdo6ktuVzE2vWyfxztuu4eTQ4hNPvkno+u/Aw4+LA==}
+  '@addasoft/musicdbcore@5.0.1':
+    resolution: {integrity: sha512-iQz+kE0dAKOQodjWvynx910dxTta5y5VUNYdfgz6QkDUFaN/UAcKuP5WUL3NQEzl7aIg0cPC4jBDge6/J05pcg==}
 
   '@addasoft/titleformat@1.0.0':
     resolution: {integrity: sha512-zkRstaQ2njAkv6G8PF8Eb08Wzw1t3MAV6P3y8NAKEWIKiftIeTxbjZRyypkmoLTPqdxmuexX5p1vZhee1aOW+g==}
@@ -3482,7 +3482,7 @@ packages:
 
 snapshots:
 
-  '@addasoft/musicdbcore@5.0.0': {}
+  '@addasoft/musicdbcore@5.0.1': {}
 
   '@addasoft/titleformat@1.0.0': {}
 
