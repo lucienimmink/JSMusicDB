@@ -5,7 +5,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  workbox-build>glob: ^15.0.16
+  workbox-build>glob: ^15.0.17
 
 importers:
 
@@ -2171,8 +2171,8 @@ packages:
     resolution: {integrity: sha512-XxwI8EOhVQgWp6iDL+3b0r86f4d6AX6zSU55HfB4ydCEuXLXc5FcYeOu+nnGftS4TEju/11rt4KJPTMgbfmv4A==}
     engines: {node: '>=10.13.0'}
 
-  glob@15.0.16:
-    resolution: {integrity: sha512-+3WQYWXYbqfr0veqoOS5ll0bdV6FFGNG+b6uIyhQJvgt4h2z0bhuvwtO3G5TwlmTdNN2whINgJEr2cgqFkSSYw==}
+  glob@15.0.17:
+    resolution: {integrity: sha512-ZClFXPgIQl/n2mIs2fLmWdbzqW73zXTxz3woo0+UkRHC+eN3HqP/y52rWgDtjjXdTJr/lG8gbExvZBAQKWvLHw==}
     engines: {node: 20 || >=22}
 
   globalthis@1.0.4:
@@ -5529,7 +5529,7 @@ snapshots:
     dependencies:
       is-glob: 4.0.3
 
-  glob@15.0.16:
+  glob@15.0.17:
     dependencies:
       minimatch: 11.0.28
       path-scurry: 4.1.6
@@ -6676,7 +6676,7 @@ snapshots:
       eta: 4.6.2
       fast-json-stable-stringify: 2.1.0
       fs-extra: 9.1.0
-      glob: 15.0.16
+      glob: 15.0.17
       pretty-bytes: 5.6.0
       rollup: 4.71.1
       source-map: 0.8.0
