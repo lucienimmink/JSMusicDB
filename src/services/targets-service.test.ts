@@ -55,6 +55,38 @@ describe('TargetsService', () => {
     expect(changes).toHaveBeenCalledTimes(4);
   });
 
+  it('keeps the devices of a kind together, whatever their names', () => {
+    const service = new TargetsService();
+    service.setOwnWindow(undefined, true);
+    const add = (
+      type: 'cast' | 'dlna' | 'jsmusicdb',
+      name: string,
+      more = {},
+    ) =>
+      service.handle({
+        type: 'target-added',
+        target: { ...target(`${type}:${name}`, name), type, ...more },
+      });
+    add('dlna', 'Attic');
+    add('cast', 'Bedroom');
+    add('jsmusicdb', 'Desktop');
+    add('jsmusicdb', 'Topping', { output: { mode: 'exclusive' } });
+    add('dlna', 'Kitchen');
+    add('jsmusicdb', 'Phone');
+    add('cast', 'Yard');
+    add('jsmusicdb', 'Cyan', { output: { mode: 'shared' } });
+    const order = [
+      ...['Cyan', 'Topping'],
+      ...['Desktop', 'Phone'],
+      ...['Bedroom', 'Yard'],
+      ...['Attic', 'Kitchen'],
+    ];
+    expect(service.targets.map(({ name }) => name)).toEqual(order);
+    // switching a DAC does not move it
+    add('jsmusicdb', 'Topping', { output: { mode: 'shared' } });
+    expect(service.targets.map(({ name }) => name)).toEqual(order);
+  });
+
   it('leaves out this window, and in a tab every JSMusicDB window', () => {
     const window = (id: string, name: string) => ({
       ...target(`jsmusicdb:${id}`, name),

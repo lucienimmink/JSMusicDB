@@ -10,6 +10,11 @@ There is one release a day at most. Versions that came out on the same day, up t
 
 ## [Unreleased]
 
+### Changed
+
+- **Play on keeps devices of a kind together**: first your DAC players, then
+  JSMusicDB on your other devices, then Cast and then DLNA, each by name.
+
 ## [5.10.0] - 2026-12-28
 
 ### Added

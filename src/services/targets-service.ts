@@ -11,6 +11,11 @@ import { TypedEventTarget } from './typed-event-target';
 /** Where the chosen device is kept, so a reload plays on there still. */
 const SELECTED_KEY = 'playback-target';
 
+/** The kinds of device, in the order of the list: each kind stays together. */
+const KINDS = ['dac', 'jsmusicdb', 'cast', 'dlna'];
+const kindOf = ({ type, output }: PlaybackTarget) =>
+  KINDS.indexOf(output ? 'dac' : type);
+
 export interface TargetsEvents {
   /** The list of devices changed. */
   'targets-change': { targets: PlaybackTarget[] };
@@ -250,7 +255,7 @@ export class TargetsService extends TypedEventTarget<TargetsEvents> {
           target.type !== 'jsmusicdb' ||
           (this.listsWindows && target.id !== this.ownWindowId),
       )
-      .sort((a, b) => a.name.localeCompare(b.name));
+      .sort((a, b) => kindOf(a) - kindOf(b) || a.name.localeCompare(b.name));
     this.emit('targets-change', { targets: this._targets });
     // the chosen device came back, or went away
     if (this.selected !== selected)
