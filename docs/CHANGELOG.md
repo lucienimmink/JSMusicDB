@@ -10,22 +10,19 @@ There is one release a day at most. Versions that came out on the same day, up t
 
 ## [Unreleased]
 
+## [5.10.0] - 2026-12-28
+
 ### Added
 
 - **A DAC player says whether it is exclusive or shared**, under Play on, with an
   icon of its own for each. A switch next to it changes that: exclusive, the DAC
   gets every bit as it is; shared, other programs can use it too. Music that
   plays goes on after a short silence. It needs node-mp3stream 8.10 and
-  a player later than 0.5.0.
+  player 0.6.0.
 - **The equalizer and the balance work on a shared DAC too.** While your music
   plays there, turn on _Use on_ with its name in Preferences › Playback. It is
   off at first, as a preset for your headphones sounds wrong on speakers. A
   change is heard while the music plays. It needs the same versions.
-
-## [5.9.3] - 2026-12-28
-
-### Added
-
 - **A skin can show a handle on Now playing** on a phone, to pull the playlist
   up with, or to tap. Material You does. With it, a swipe on the art or the
   controls no longer opens the playlist.
@@ -1890,8 +1887,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.9.3...HEAD
-[5.9.3]: https://github.com/lucienimmink/JSMusicDB/compare/v5.9.0...v5.9.3
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.10.0...HEAD
+[5.10.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.9.0...v5.10.0
 [5.9.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.10...v5.9.0
 [5.5.10]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.7...v5.5.10
 [5.5.7]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.1...v5.5.7
