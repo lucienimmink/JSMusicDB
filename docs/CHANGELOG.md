@@ -10,6 +10,14 @@ the last one of that day.
 
 ## [Unreleased]
 
+### Fixed
+
+- The large art you open on Now playing or on an album's page is as large as the
+  window has room for. It was as small as the image itself, such as the 300
+  pixels of Last.fm.
+- Album art from Last.fm is sharper where Last.fm has the original. Art that was
+  found before stays as it is until you clear the album art cache in Preferences.
+
 ## [5.11.0] - 2026-12-28
 
 ### Added

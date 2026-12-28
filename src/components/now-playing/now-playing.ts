@@ -596,7 +596,10 @@ export class NowPlaying extends LitElement {
       onOpenModal: () => this._openModal(),
       onCloseModal: () => this._closeModal(),
       onCancelModal: event => this._cancelModal(event),
-      modalDimension: Math.min(window.innerHeight, window.innerWidth) - 200,
+      // the size of the large art, 90vmin: it loads at that size at once
+      modalDimension: Math.round(
+        Math.min(window.innerHeight, window.innerWidth) * 0.9,
+      ),
       onPrevious: () => this._previous(),
       onTogglePlayPause: () => this._togglePlayPause(),
       onNext: () => this._next(),

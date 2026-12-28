@@ -78,22 +78,19 @@ export default css`
     box-shadow: var(--dialog-shadow);
     overflow: hidden;
     padding: 0;
+    /* the browser's own limit is just under the art on a narrow phone */
+    max-width: none;
+    max-height: none;
     album-art {
       margin-inline: 0;
       display: block;
-      max-width: 90vw;
-      max-height: 90vw;
-      width: auto;
-      height: auto;
-      aspect-ratio: 1 / 1;
+      /* as large as the window has room for, however small the image is */
+      width: 90vmin;
+      height: 90vmin;
+      max-width: none;
+      max-height: none;
       overflow: hidden;
       cursor: pointer;
-    }
-    @media (orientation: landscape) {
-      album-art {
-        max-width: 90vh;
-        max-height: 90vh;
-      }
     }
   }
   /* the art and the controls */

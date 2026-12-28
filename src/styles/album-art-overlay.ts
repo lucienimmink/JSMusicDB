@@ -36,15 +36,17 @@ export default css`
     /* the close button sits in the corner of the art, not of the dialog */
     .wrapper {
       position: relative;
+      /* as large as the window has room for, however small the image is: less
+         the dialog's padding, and what is playing below it */
+      width: min(100vw - 3rem, 100vh - 300px);
     }
     album-art {
       margin-inline: 0;
       display: block;
-      /* the window, less the dialog's padding */
-      max-width: calc(100vw - 3rem);
-      max-height: calc(100vw - 3rem);
-      width: auto;
+      width: 100%;
       height: auto;
+      max-width: none;
+      max-height: none;
       aspect-ratio: 1 / 1;
       /* rounded by itself, so it stays rounded while it morphs from the
          thumbnail too */

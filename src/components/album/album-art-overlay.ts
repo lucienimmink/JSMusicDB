@@ -2,7 +2,6 @@ import { LitElement, html, nothing } from 'lit';
 import { SettingWatch } from '../../services/setting-watch';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
-import { styleMap } from 'lit/directives/style-map.js';
 import albumArtOverlay from '../../styles/album-art-overlay';
 import buttons from '../../styles/buttons';
 import frostedGlass from '../../styles/frosted-glass';
@@ -118,8 +117,9 @@ export class AlbumArtOverlay extends LitElement {
     this.close();
   }
 
+  /** The size of the art, as in the styles: it loads at that size at once. */
   private get _dimension() {
-    return window.innerHeight - 300;
+    return Math.min(window.innerWidth - 48, window.innerHeight - 300);
   }
 
   private _updatePlayer = ({ track, type, direction }: PlayerTrackUpdate) => {
@@ -194,10 +194,7 @@ export class AlbumArtOverlay extends LitElement {
       class="album-art-modal"
       aria-label="Album art of ${this.album}"
     >
-      <div
-        class="wrapper"
-        style=${styleMap({ maxWidth: `${this._dimension}px` })}
-      >
+      <div class="wrapper">
         <album-art
           artist=${this.artist}
           album=${this.album}
