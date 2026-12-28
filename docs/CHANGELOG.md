@@ -14,7 +14,8 @@ There is one release a day at most. Versions that came out on the same day, up t
 
 - **Now playing has a softer background**: only the colours of the album art are
   left, in place of its blurred shapes. In light it is brighter too, so that
-  dark art no longer turns it grey. Skins keep the background they had.
+  dark art no longer turns it grey. Skins with frosted glass have it too once
+  they are updated; the others keep the background they had.
 
 ## [5.10.1] - 2026-12-28
 
