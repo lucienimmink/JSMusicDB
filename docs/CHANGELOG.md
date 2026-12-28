@@ -5,6 +5,9 @@ All notable changes to JSMusicDB are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+There is one release a day at most. Versions that came out on the same day, up to
+28 December 2026, are described together under the last one of that day.
+
 ## [Unreleased]
 
 ### Changed
@@ -20,14 +23,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [5.9.2] - 2026-12-28
 
-### Changed
-
-- **A device that is paused is offered too**: the bar to follow what plays on
-  another device shows when its music is paused, so you can start it again from
-  here. A device that plays goes first.
-
-## [5.9.1] - 2026-12-28
-
 ### Added
 
 - **A skin can show a handle on Now playing** on a phone, to pull the playlist
@@ -36,10 +31,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **A device that is paused is offered too**: the bar to follow what plays on
+  another device shows when its music is paused, so you can start it again from
+  here. A device that plays goes first.
 - **Now playing fills a phone's screen**: the bar with the views slides away
   while music plays there, and comes back with the page you came from.
 
 ## [5.9.0] - 2026-12-27
+
+The look of your own system. This version takes the place of the 5.6.0 to 5.18.0
+that came out before it, within a day.
 
 ### Added
 
@@ -47,47 +48,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   while the music plays on. It needs node-mp3stream 8.6 and this version of
   JSMusicDB on that device; without them the button stays faded, and says so.
 - **Queue says that it worked**, on this device too.
-
-### Fixed
-
-- **With shuffle on, tracks you added with Queue are played**: the shuffled order
-  left them out. The playlists on the screen show them at once, too.
-
-## [5.8.5] - 2026-12-27
-
-### Fixed
-
-- **No more line between the player and the navigation bar** on some phones,
-  with a skin that has them against each other: what was behind them showed
-  through.
-
-## [5.8.4] - 2026-12-27
-
-### Changed
-
-- **Buttons to choose one of**, such as the style in the main menu and the
-  period in Listening history, look as in GNOME: a trough with the chosen one
-  raised in it. A skin can give them the shape of its own system.
-
-## [5.8.3] - 2026-12-27
-
-### Changed
-
-- **The Playlists page shows an album as Browse does**: with its art and details
-  above the tracks, and a heading for each disc.
-
-## [5.8.2] - 2026-12-27
-
-### Fixed
-
-- **An album from another device has its track numbers** in the playlist: one that
-  you follow, or that is played here from another device. The playlist on Now
-  playing has a heading for each disc, for an album with more than one.
-
-## [5.8.1] - 2026-12-27
-
-### Added
-
 - **A skin can set the size and weight of the title** on the loading screen, with
   `--loading-title-size` and `--loading-title-weight`.
 - **A skin can lay out the rows of tracks**: what they show, in which order and
@@ -99,54 +59,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   round corners, and another background for the playing one.
 - **A skin can say how buttons look that can't be used**: faded, or in colours of
   their own (`--disabled-opacity`, `--button-disabled-…`).
-
-### Changed
-
-- **The music goes on at the end of a playlist**: the next one is made while the
-  last track plays, and its first track loads near the end, as between other
-  tracks. When you skip the last track before it is ready, a message still says
-  that it is on its way.
-- **What plugins add to the home page comes last**, below _Recently added_ and
-  _New releases_.
-- **_Be the remote for_** is what the Play on menu now calls the devices you can
-  follow, instead of _Playing on other devices_.
-- **_Queue album_ shows that it can't be used** while you follow another device,
-  as you can't add to its playlist.
-
-### Fixed
-
-- **The buttons of a message**, such as the × that closes it, work while a dialog
-  is open. The click went to the dialog before.
-
-## [5.8.0] - 2026-12-27
-
-### Added
-
 - **A skin can shape the loading screen**: with the app's icon, as on Android and
   Windows, or only a spinner, as on a Mac (`--loading-…`).
 - **Play on can be turned off**, for those who don't use it: _Play on other
   devices_, in Preferences › Playback, for each device on its own. Turned off,
   there is no Play on button and nothing to follow, and the app doesn't load the
   code for it. Music that plays on another device then comes back to this one.
-
-### Changed
-
-- **The app starts in your skin and theme** from the first moment. There is one
-  loading screen rather than two, and it stays empty for the first half second:
-  most of the time the app is there by then.
-
-### Fixed
-
-- **The end of a playlist** no longer looks as if nothing happens while the next
-  one is being made, which can take a while: a message says so, until the music
-  goes on. When it fails, you are told, and the player is paused rather than
-  silent. Choose something else or close the player in the meantime, and the
-  next playlist no longer takes its place.
-
-## [5.7.1] - 2026-12-27
-
-### Added
-
 - **Less transparency and more contrast** when your system asks for it, with
   any skin. Without transparency nothing shows through the player, headings and
   dialogs, and the player is a bar along the bottom. With more contrast, text is
@@ -155,16 +73,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A skin can shape the play button**, with the custom properties
   `--play-button-…` and `--player-button-radius`, and give the seek bar on Now
   playing a size of its own, with `--seek-track` and `--seek-thumb-…`.
-
-### Changed
-
-- **Play here from other devices**, in Preferences › Playback, says that your
-  other devices can also see and control what this one plays.
-
-## [5.7.0] - 2026-12-27
-
-### Added
-
 - **Follow what another device plays**: Play on has a second group, _Playing on
   other devices_, with the JSMusicDB apps of your account that play something.
   With nothing playing here, a slim bar offers it: _Desktop plays_, with
@@ -173,32 +81,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   stays that device's, which goes on when you stop following with the ×, and
   your own is back as you left it, paused. Needs the installed app on both
   devices, and node-mp3stream 8.5.
-
-### Fixed
-
-- **No empty player** when the app opens on a device that never played anything.
-- **Play on** has every device again after two apps connect to the server at the
-  same moment, as when it restarts: one of them could be missing.
-- **Play on another device** says so when the app there needs a click before it
-  may play sound. It waited for that click without a word, and what you did
-  after it waited too.
-
-## [5.6.1] - 2026-12-27
-
-### Fixed
-
-- **Two editions of an album have a cover each**, such as a remix next to the
-  original: the second had that of the first. They are albums of their own with
-  scanner.py 3.5 (node-mp3stream 8.3) and other MusicBrainz releases in their
-  tags.
-
-## [5.6.0] - 2026-12-27
-
-The look of your own system. This version takes the place of the 5.6.0 to 5.18.0
-that came out before it, within a day.
-
-### Added
-
 - **Skins**: a plugin can give the whole app another look. With one or more of
   them, Preferences › Appearance has a choice between the skins and the app's
   own look, for this device: the modern ones, with frosted glass, and the
@@ -251,6 +133,26 @@ that came out before it, within a day.
 
 ### Changed
 
+- **Buttons to choose one of**, such as the style in the main menu and the
+  period in Listening history, look as in GNOME: a trough with the chosen one
+  raised in it. A skin can give them the shape of its own system.
+- **The Playlists page shows an album as Browse does**: with its art and details
+  above the tracks, and a heading for each disc.
+- **The music goes on at the end of a playlist**: the next one is made while the
+  last track plays, and its first track loads near the end, as between other
+  tracks. When you skip the last track before it is ready, a message still says
+  that it is on its way.
+- **What plugins add to the home page comes last**, below _Recently added_ and
+  _New releases_.
+- **_Be the remote for_** is what the Play on menu now calls the devices you can
+  follow, instead of _Playing on other devices_.
+- **_Queue album_ shows that it can't be used** while you follow another device,
+  as you can't add to its playlist.
+- **The app starts in your skin and theme** from the first moment. There is one
+  loading screen rather than two, and it stays empty for the first half second:
+  most of the time the app is there by then.
+- **Play here from other devices**, in Preferences › Playback, says that your
+  other devices can also see and control what this one plays.
 - **The accent colour is one you see on the album art**: its strongest hue, where
   it was the average of the whole cover. A red logo on black now gives red, not
   a dull grey, and red with green no longer gives brown. The Cast screen takes
@@ -273,6 +175,31 @@ that came out before it, within a day.
 
 ### Fixed
 
+- **With shuffle on, tracks you added with Queue are played**: the shuffled order
+  left them out. The playlists on the screen show them at once, too.
+- **No more line between the player and the navigation bar** on some phones,
+  with a skin that has them against each other: what was behind them showed
+  through.
+- **An album from another device has its track numbers** in the playlist: one that
+  you follow, or that is played here from another device. The playlist on Now
+  playing has a heading for each disc, for an album with more than one.
+- **The buttons of a message**, such as the × that closes it, work while a dialog
+  is open. The click went to the dialog before.
+- **The end of a playlist** no longer looks as if nothing happens while the next
+  one is being made, which can take a while: a message says so, until the music
+  goes on. When it fails, you are told, and the player is paused rather than
+  silent. Choose something else or close the player in the meantime, and the
+  next playlist no longer takes its place.
+- **No empty player** when the app opens on a device that never played anything.
+- **Play on** has every device again after two apps connect to the server at the
+  same moment, as when it restarts: one of them could be missing.
+- **Play on another device** says so when the app there needs a click before it
+  may play sound. It waited for that click without a word, and what you did
+  after it waited too.
+- **Two editions of an album have a cover each**, such as a remix next to the
+  original: the second had that of the first. They are albums of their own with
+  scanner.py 3.5 (node-mp3stream 8.3) and other MusicBrainz releases in their
+  tags.
 - **Headings that stick while you scroll** sit right under the header bar again on
   phones and small windows, where they left a gap. While the server cannot be
   reached, they no longer slide under the message about it.
@@ -301,16 +228,6 @@ that came out before it, within a day.
 ### Changed
 
 - The album art behind Now playing is centred, also from top to bottom.
-
-### Fixed
-
-- A file of the app or the website that is missing is no longer remembered as
-  missing for a year.
-
-## [5.5.9] - 2026-12-25
-
-### Changed
-
 - The app is at [www.jsmusicdb.com/app/](https://www.jsmusicdb.com/app/) now,
   and [www.jsmusicdb.com](https://www.jsmusicdb.com/) is the website. You stay
   signed in and keep your settings. Install the app again from its new address
@@ -318,15 +235,20 @@ that came out before it, within a day.
   longer work.
 - Hosting the app yourself: `APP_BASE` builds it for a folder of your server.
   Without it, nothing changes.
-
-## [5.5.8] - 2026-12-25
-
-### Changed
-
 - Now playing has larger buttons on wide windows, and more air between the
   progress bar and the titles, also with small album art.
 
+### Fixed
+
+- A file of the app or the website that is missing is no longer remembered as
+  missing for a year.
+
 ## [5.5.7] - 2026-12-24
+
+### Added
+
+- Tooltips in the app's own style, in place of the browser's, also for what
+  plugins add. They show for the mouse and for the keyboard.
 
 ### Changed
 
@@ -344,32 +266,11 @@ that came out before it, within a day.
   player and dialogs, and more of its colour shows.
 - On phones the titles on Now playing are larger and further apart, where the
   screen has the height for it.
-
-### Fixed
-
-- _Clear_ album art in Preferences clears all of it, and the page shows it anew
-  at once. The app kept using what it remembered until you reloaded it.
-- An album or artist whose image no longer loads gets a new lookup, where it
-  kept its placeholder until all art was cleared.
-- On narrow screens the art behind Now playing is in the middle and covers the
-  page. It was off to the left.
-- Going to a page right after another no longer leaves an empty page, when the
-  first one took longer to load.
-
-## [5.5.6] - 2026-12-24
-
-### Changed
-
 - The app is a smaller download: comments and indentation in the components' CSS
   are left out of the build. At the start it loads 5% less JavaScript.
 - Album art and artist photos are sharper on phones and other screens with a
   high pixel density: the app asks for up to twice the size. Small covers are
   no longer enlarged before they are sent.
-
-## [5.5.5] - 2026-12-24
-
-### Changed
-
 - The playlist over Now playing sits further from the edges, so it stands apart
   from the lyrics when both are open.
 - The tabs in Preferences fade from one to the next.
@@ -377,23 +278,6 @@ that came out before it, within a day.
   as it is. From a page inside the dialog, such as Equalizer, it goes back to
   the dialog first. On phones and smaller windows, it closes the playlist on Now
   playing too.
-
-### Fixed
-
-- Preferences no longer jumps while Library loads: what the server still has to
-  say is in its place already, greyed out.
-- The Playlists page opens with the chosen playlist and the whole list at once,
-  without "No playlist chosen" first. A spinner shows only when it takes longer
-  than 0.6 seconds.
-- Dropped files show at once that the collection has them, where they could keep
-  saying "Not in collection".
-- Dropped files that are ready to play stay marked as paused once they are
-  matched with the collection.
-
-## [5.5.4] - 2026-12-24
-
-### Changed
-
 - The playlist on Now playing opens over the page as a panel of frosted glass on
   wide windows, with a button next to Love and Shuffle, and stays open the next
   time. On smaller windows and phones it is a sheet that slides up: swipe it up
@@ -403,16 +287,6 @@ that came out before it, within a day.
 - A paused track is easier to see: its art in the player and on Now playing is
   darker with a pause symbol on it, and the progress bar is dimmed rather than
   pulsing. That includes the track that is ready to play on after a restart.
-
-## [5.5.3] - 2026-12-24
-
-### Added
-
-- Tooltips in the app's own style, in place of the browser's, also for what
-  plugins add. They show for the mouse and for the keyboard.
-
-### Changed
-
 - Another track slides in as one: its art, its titles and the background of
   Now playing move together, and the old ones make way. That goes for a track
   that follows by itself too, not only for Next and Previous, and skipping on
@@ -427,17 +301,6 @@ that came out before it, within a day.
 - Behind a dialog, and while files are dragged over the window, the page is
   behind frosted glass.
 - With reduced motion set on the device, pages and grids no longer move.
-
-### Fixed
-
-- The art on Now playing has its rounded corners.
-- The panel of a plugin on Now playing, such as Lyrics, no longer flickers
-  while it loads the next track: it stays as it was until there is an answer.
-
-## [5.5.2] - 2026-12-24
-
-### Changed
-
 - Search is faster, and finds words in any order: "zeppelin led" finds Led
   Zeppelin. Every word has to be there; only when nothing has them all, a
   word may have a typo.
@@ -450,6 +313,26 @@ that came out before it, within a day.
 
 ### Fixed
 
+- _Clear_ album art in Preferences clears all of it, and the page shows it anew
+  at once. The app kept using what it remembered until you reloaded it.
+- An album or artist whose image no longer loads gets a new lookup, where it
+  kept its placeholder until all art was cleared.
+- On narrow screens the art behind Now playing is in the middle and covers the
+  page. It was off to the left.
+- Going to a page right after another no longer leaves an empty page, when the
+  first one took longer to load.
+- Preferences no longer jumps while Library loads: what the server still has to
+  say is in its place already, greyed out.
+- The Playlists page opens with the chosen playlist and the whole list at once,
+  without "No playlist chosen" first. A spinner shows only when it takes longer
+  than 0.6 seconds.
+- Dropped files show at once that the collection has them, where they could keep
+  saying "Not in collection".
+- Dropped files that are ready to play stay marked as paused once they are
+  matched with the collection.
+- The art on Now playing has its rounded corners.
+- The panel of a plugin on Now playing, such as Lyrics, no longer flickers
+  while it loads the next track: it stays as it was until there is an answer.
 - An artist whose name starts with an emoji no longer keeps the whole
   collection from loading.
 - An album with ten or more discs has them in order.
@@ -459,14 +342,6 @@ that came out before it, within a day.
 
 ## [5.5.1] - 2026-12-23
 
-### Fixed
-
-- The popover of a MusicBrainz ID lookup keeps its size, whatever the name
-  of the artist or album it looks up: the name has a line of its own, and is
-  cut off when it is too long.
-
-## [5.5.0] - 2026-12-23
-
 ### Added
 
 - With node-mp3stream 8.2, Preferences › Collection has a switch for each
@@ -475,19 +350,6 @@ that came out before it, within a day.
   IDs up without it, in every scan and lookup, until it is on again. A
   service whose token or key the server lacks can't be switched. With an
   older server there are no switches.
-
-## [5.4.1] - 2026-12-23
-
-### Fixed
-
-- The popover of a scan, lookup or upload no longer rewraps its text as the
-  percentage counts up: the percentage is below the progress bar, with the
-  time left.
-
-## [5.4.0] - 2026-12-23
-
-### Added
-
 - With node-mp3stream 8.5, the scan popover says what the lookup of
   MusicBrainz IDs does: indexing the MusicBrainz data, once for each new
   dump, or how many artists and albums are done and found, the one looked up
@@ -496,24 +358,15 @@ that came out before it, within a day.
 - A banner under the header bar says when your server can't be reached, or
   when you're offline, after 5 seconds without a connection. Retry, or the
   device coming back online, connects again at once.
-
-### Fixed
-
-- The connection to your server comes back by itself after the server, or
-  a proxy before it, answered with an error, such as while it restarts.
-  Until a reload, scans, plugin changes and playback on other devices did
-  not show.
-- The scan progress ring no longer stands still while the server sends a
-  percentage with decimals.
-
-## [5.3.4] - 2026-12-23
-
-### Fixed
-
-- Now playing, and the plugin panels on it, start right under the header
-  bar again: since 5.3.3 a 3px strip of the art showed between them.
-
-## [5.3.3] - 2026-12-23
+- A tap on the version in About, or under About › Troubleshooting, checks
+  for a new version right away, and a toast says what it found. What's New,
+  the changelog, is a link in About now.
+- About › Troubleshooting says when this version was built.
+- **Play on another device**, with node-mp3stream 8.3: the app that plays
+  gets your whole playlist and plays on through it by itself, without a gap
+  between tracks, and Play on there doesn't offer the phone that plays on
+  it. A device that drops off the network leaves the list within 90
+  seconds.
 
 ### Changed
 
@@ -526,20 +379,6 @@ that came out before it, within a day.
 - On phones, dialogs are a bottom sheet, as Adwaita's: the width of the
   screen at its bottom, with rounded top corners, sliding up. They used to
   fill the screen.
-
-### Fixed
-
-- A Cast device shows the album art of a track that plays before the app
-  has shown its art, such as after Next to another album. The app looks the
-  art up before it starts the track, for two seconds at most.
-- A Cast device also has the art of the next three tracks when it moves on
-  to them: the app looks it up as soon as they are queued, and sends them
-  again once it has found it.
-
-## [5.3.2] - 2026-12-23
-
-### Changed
-
 - Plugin panels on Now playing use the same frosted glass as the track's
   details.
 - In the Now playing menu, the Play on heading looks like the section
@@ -549,16 +388,6 @@ that came out before it, within a day.
   header bar and the search bar fade between them as the others do.
 - The release alert on an artist page reloads the release feed only when
   the feed changes, not with every change in Preferences.
-
-### Fixed
-
-- The Replace in collection dialog tells a screen reader which copy is
-  better for each value, as the label of a dropped file already did.
-
-## [5.3.1] - 2026-12-23
-
-### Changed
-
 - With node-mp3stream 8.4, a Cast device shows the same album art as the
   app, also for albums the server has no art for in its cache. A DLNA
   device gets it when the server has none. Art you chose yourself stays in
@@ -566,27 +395,32 @@ that came out before it, within a day.
 
 ### Fixed
 
+- The popover of a MusicBrainz ID lookup keeps its size, whatever the name
+  of the artist or album it looks up: the name has a line of its own, and is
+  cut off when it is too long.
+- The popover of a scan, lookup or upload no longer rewraps its text as the
+  percentage counts up: the percentage is below the progress bar, with the
+  time left.
+- The connection to your server comes back by itself after the server, or
+  a proxy before it, answered with an error, such as while it restarts.
+  Until a reload, scans, plugin changes and playback on other devices did
+  not show.
+- The scan progress ring no longer stands still while the server sends a
+  percentage with decimals.
+- Now playing, and the plugin panels on it, start right under the header
+  bar again: a 3px strip of the art showed between them.
+- A Cast device shows the album art of a track that plays before the app
+  has shown its art, such as after Next to another album. The app looks the
+  art up before it starts the track, for two seconds at most.
+- A Cast device also has the art of the next three tracks when it moves on
+  to them: the app looks it up as soon as they are queued, and sends them
+  again once it has found it.
+- The Replace in collection dialog tells a screen reader which copy is
+  better for each value, as the label of a dropped file already did.
 - The Albums jump list opens at the letter you were at, as Artists and
   Years already did.
 - The JSMusicDB Cast receiver no longer shows Cast's own player controls
   over its screen for a few seconds with each new track.
-
-## [5.3.0] - 2026-12-23
-
-### Added
-
-- A tap on the version in About, or under About › Troubleshooting, checks
-  for a new version right away, and a toast says what it found. What's New,
-  the changelog, is a link in About now.
-- About › Troubleshooting says when this version was built.
-- **Play on another device**, with node-mp3stream 8.3: the app that plays
-  gets your whole playlist and plays on through it by itself, without a gap
-  between tracks, and Play on there doesn't offer the phone that plays on
-  it. A device that drops off the network leaves the list within 90
-  seconds.
-
-### Fixed
-
 - A toast shows above an open dialog, such as Preferences or About, instead
   of behind it.
 - When a device you choose under Play on doesn't play the music, it goes
@@ -599,6 +433,11 @@ that came out before it, within a day.
 - On phones, no seam shows between Now playing and the bar at the bottom.
 
 ## [5.2.0] - 2026-12-22
+
+A major release: **update node-mp3stream to 7.0.0 first.** JSMusicDB now reads
+the collection in its new format, `node-music.v2.json`, which only
+node-mp3stream 7.0.0 and later serve. With an older server, JSMusicDB says so
+and asks you to update it.
 
 ### Added
 
@@ -614,17 +453,6 @@ that came out before it, within a day.
 - A Cast device can show JSMusicDB's own screen while it plays: the album
   art large, the track, its progress and the next track, in the colours of
   the art. node-mp3stream launches it with `CAST_APP_ID`.
-
-### Changed
-
-- Play on has a cast icon, as do the devices on the network in its list;
-  _This device_ is a computer, or a phone on narrow screens. On narrow
-  screens Play on is in the player's menu.
-
-## [5.1.0] - 2026-12-22
-
-### Added
-
 - Listens sent to ListenBrainz carry the MusicBrainz IDs of the album and
   its artists, when the collection has them, so ListenBrainz links each
   listen to the right release and artists instead of guessing from names.
@@ -643,38 +471,10 @@ that came out before it, within a day.
   and a DLNA device gets it too, when node-mp3stream has the art in its
   cache. Plugins can tell where the music plays with `host.player.target`
   and the `target-change` event.
-
-## [5.0.1] - 2026-12-22
-
-### Added
-
 - The scan progress popover in the header bar says how long the update of
   your collection will still take, such as _About 3 minutes left_, once it
   has seen how fast the scan goes. The MusicBrainz lookup and uploads show
   it too.
-
-### Changed
-
-- _Rescan Collection_ in the main menu takes the place of _Refresh
-  Collection_: the collection now loads by itself once a scan is done.
-  Rescan stays in Preferences › Library.
-
-### Fixed
-
-- After the first scan of a new collection, it showed up only once the
-  page was reloaded.
-- An update of a plugin that was turned on could stay at _Loading…_ in
-  Preferences › Plugins instead of running.
-
-## [5.0.0] - 2026-12-22
-
-A major release: **update node-mp3stream to 7.0.0 first.** JSMusicDB now reads
-the collection in its new format, `node-music.v2.json`, which only
-node-mp3stream 7.0.0 and later serve. With an older server, JSMusicDB says so
-and asks you to update it.
-
-### Added
-
 - _Look up MusicBrainz IDs_ in Preferences › Library: the server finds the
   MusicBrainz IDs artists and albums miss. It also does so after each scan;
   the header bar shows _Looking up MusicBrainz IDs…_ while it runs, and the
@@ -687,6 +487,12 @@ and asks you to update it.
 
 ### Changed
 
+- Play on has a cast icon, as do the devices on the network in its list;
+  _This device_ is a computer, or a phone on narrow screens. On narrow
+  screens Play on is in the player's menu.
+- _Rescan Collection_ in the main menu takes the place of _Refresh
+  Collection_: the collection now loads by itself once a scan is done.
+  Rescan stays in Preferences › Library.
 - Signing in needs node-mp3stream 7.0.0 or later.
 - Track ids are shorter. The current playlist, and ids saved by plugins, keep
   working: they are converted to the new ids.
@@ -705,6 +511,10 @@ and asks you to update it.
 
 ### Fixed
 
+- After the first scan of a new collection, it showed up only once the
+  page was reloaded.
+- An update of a plugin that was turned on could stay at _Loading…_ in
+  Preferences › Plugins instead of running.
 - An installed app gets the new app icon of 4.17.0 the next time it starts, and
   browser tabs show it too: the icons are at new addresses, so the old ones
   are no longer used from the cache. Chrome on the desktop asks to confirm the
@@ -747,19 +557,6 @@ and asks you to update it.
 - For plugins: `host.playlistSources` adds an entry to the sidebar of the
   playlists page, with a form of its own and the playlist it makes under it.
   See [PLUGINS.md](PLUGINS.md#playlist-sources-hostplaylistsources).
-
-## [4.15.1] - 2026-12-20
-
-### Changed
-
-- The next track starts the moment the one before it ends, without a pause: it
-  loads during the last 30 seconds of the track that plays. That should also keep
-  Android from ending the browser between tracks while the screen is off.
-
-## [4.15.0] - 2026-12-20
-
-### Added
-
 - Visualizers on Now playing are plugins, so you can build your own. With more
   than one to choose from, Preferences → Appearance → Visualizer picks the one
   that shows.
@@ -769,27 +566,6 @@ and asks you to update it.
 - VU meters as a visualizer, in the new VU meters plugin: one for the left and
   one for the right channel, modern in the accent colour or classic with a
   needle.
-
-### Changed
-
-- The spectrum and the classic LEDs moved to the new Spectrum analyser plugin.
-  Now playing shows no visualisation until that or another visualizer plugin is
-  installed. Who had Classic LED style on gets the LEDs back with the plugin.
-- The spectrum analyser is our own, in place of audiomotion-analyzer. The
-  classic LEDs are green, yellow or red by their height, without shades in
-  between, and those that are off show dimly; the reflection under them is gone.
-  It stops drawing while the music is paused.
-
-### Fixed
-
-- With Browse with columns on, an album or artist you click on Home, or
-  anywhere outside Browse, opens at that album or artist. While music played,
-  it went to the playing album instead. The Browse tab still does.
-
-## [4.14.0] - 2026-12-20
-
-### Added
-
 - Problems in the app can be followed in Grafana, together with what the server
   did. When node-mp3stream sends its telemetry to
   a collector, the app reports uncaught errors, failed and slow requests, playback
@@ -798,37 +574,33 @@ and asks you to update it.
   tokens, media addresses or usage statistics, though an error can name a track
   or file. About → Troubleshooting says whether it is on. Without such a server,
   nothing is sent. This needs node-mp3stream 6.3.0.
-
-### Fixed
-
-- Errors from the server carry its error code; it was looked for in the wrong
-  place.
-
-## [4.13.0] - 2026-12-20
-
-### Changed
-
-- What a plugin shows over the art on Now playing, such as lyrics, is in a
-  panel of the app's own: rounded, with a margin, in frosted glass. Plugins no
-  longer draw a background; see [PLUGINS.md](PLUGINS.md).
-
-### Fixed
-
-- The buttons on the album page are evenly spaced and equally high, those of
-  plugins too. On phones they go on on the next line; the last ones were cut
-  off. Plugins' buttons have the same corners as the app's, and on the artist
-  page and in Browse they sit closer together.
-
-## [4.12.0] - 2026-12-20
-
-### Added
-
 - For plugins, so that there can be one for lyrics. All of it is described in
   [PLUGINS.md](PLUGINS.md):
   - Overlays over the art on Now playing, with a button there and on the
     player bar that shows and hides them.
   - `host.player.currentTime()` is exact. It could be a second behind.
   - A `seek` event.
+
+### Changed
+
+- The next track starts the moment the one before it ends, without a pause: it
+  loads during the last 30 seconds of the track that plays. That should also keep
+  Android from ending the browser between tracks while the screen is off.
+- The spectrum and the classic LEDs moved to the new Spectrum analyser plugin.
+  Now playing shows no visualisation until that or another visualizer plugin is
+  installed. Who had Classic LED style on gets the LEDs back with the plugin.
+- The spectrum analyser is our own, in place of audiomotion-analyzer. The
+  classic LEDs are green, yellow or red by their height, without shades in
+  between, and those that are off show dimly; the reflection under them is gone.
+  It stops drawing while the music is paused.
+- What a plugin shows over the art on Now playing, such as lyrics, is in a
+  panel of the app's own: rounded, with a margin, in frosted glass. Plugins no
+  longer draw a background; see [PLUGINS.md](PLUGINS.md).
+- On narrow screens, Now playing and the player bar have a ⋯ menu with the
+  previous and next track, love, shuffle and what plugins add. Play/pause
+  stays a button, and so do the playlist's button on Now playing and the close
+  button on the bar. Love and shuffle were missing from the bar there.
+- The address of a plugin that is not there says why, and who can add it.
 
 ### Removed
 
@@ -840,16 +612,17 @@ and asks you to update it.
   off. It needs a node-mp3stream with plugin support. Your settings move to
   the plugin, and old addresses such as `/history/month` open it.
 
-### Changed
-
-- On narrow screens, Now playing and the player bar have a ⋯ menu with the
-  previous and next track, love, shuffle and what plugins add. Play/pause
-  stays a button, and so do the playlist's button on Now playing and the close
-  button on the bar. Love and shuffle were missing from the bar there.
-- The address of a plugin that is not there says why, and who can add it.
-
 ### Fixed
 
+- With Browse with columns on, an album or artist you click on Home, or
+  anywhere outside Browse, opens at that album or artist. While music played,
+  it went to the playing album instead. The Browse tab still does.
+- Errors from the server carry its error code; it was looked for in the wrong
+  place.
+- The buttons on the album page are evenly spaced and equally high, those of
+  plugins too. On phones they go on on the next line; the last ones were cut
+  off. Plugins' buttons have the same corners as the app's, and on the artist
+  page and in Browse they sit closer together.
 - Dropped files wait for Play, also when the player was not open yet. Then
   they started by themselves, at whichever file was read first.
 - A dropped folder shows all its tracks. The playlist could keep showing only
@@ -876,23 +649,22 @@ and asks you to update it.
   - `host.accounts.user()`, `host.listenbrainz.get()`,
     `host.library.match()` and fresh answers from `host.lastfm.get()`.
   - More shared styles and custom properties, and `<loading-indicator>`.
+- Keyboard shortcuts for playback, for keyboards without media keys:
+  Ctrl+Space plays or pauses, Ctrl+→ and Ctrl+← go to the next and previous
+  track, and Ctrl+. stops. On a Mac the last three use ⌘. In a text field,
+  Ctrl with an arrow still moves the cursor.
+- Lists that scroll in a pane of their own (the column browser and its
+  playlist, the sidebar of _Playlists_ and the playlist on _Now playing_)
+  show a dashed line at the top or bottom while there is more to scroll to
+  on that side, as in GNOME apps.
+- When no other source has the cover of an album, the app looks for the
+  cover of any edition of it (its MusicBrainz release group) on the Cover
+  Art Archive and fanart.tv. This needs the MusicBrainz ID of the album.
 
 ### Changed
 
 - While you drag files over the window, the app behind _Drop to play_ turns
   grey and blurred, as it does behind a dialog.
-
-## [4.10.3] - 2026-12-19
-
-### Added
-
-- Keyboard shortcuts for playback, for keyboards without media keys:
-  Ctrl+Space plays or pauses, Ctrl+→ and Ctrl+← go to the next and previous
-  track, and Ctrl+. stops. On a Mac the last three use ⌘. In a text field,
-  Ctrl with an arrow still moves the cursor.
-
-### Changed
-
 - The style switcher in the main menu is a row of linked buttons with a
   computer, a sun and a moon, as in GNOME apps, instead of round swatches.
 - _Upload to collection_ shows each file as one closed row, with what happens
@@ -900,23 +672,6 @@ and asks you to update it.
   comparison with the file it replaces.
 - The period and source switches on the listening history page are linked
   buttons too, and the chosen one stands out more in dark mode.
-
-### Fixed
-
-- A dropped album starts at its first track. It started at whichever file was
-  read first, so sometimes at track 2 or 3.
-
-## [4.10.2] - 2026-12-19
-
-### Added
-
-- Lists that scroll in a pane of their own (the column browser and its
-  playlist, the sidebar of _Playlists_ and the playlist on _Now playing_)
-  show a dashed line at the top or bottom while there is more to scroll to
-  on that side, as in GNOME apps.
-
-### Changed
-
 - The sign-in page of node-mp3stream no longer opens _What's this?_ by
   itself.
 - Preferences closes when you log out of node-mp3stream, or link or unlink
@@ -935,22 +690,13 @@ and asks you to update it.
 
 ### Fixed
 
+- A dropped album starts at its first track. It started at whichever file was
+  read first, so sometimes at track 2 or 3.
 - Choosing another playlist while one is still being made cancels the first,
   so it no longer keeps asking Last.fm for tracks or replaces the playlist
   you chose after it.
 - _This week on the home page_ keeps its place while it loads, so _Recently
   added_ no longer jumps down when it appears.
-
-## [4.10.1] - 2026-12-19
-
-### Added
-
-- When no other source has the cover of an album, the app looks for the
-  cover of any edition of it (its MusicBrainz release group) on the Cover
-  Art Archive and fanart.tv. This needs the MusicBrainz ID of the album.
-
-### Fixed
-
 - Answers from fanart.tv are cached for a week, like those of Last.fm and the
   Cover Art Archive. The cache rule never matched them.
 - _Calculate ReplayGain_ no longer says the ReplayGain could not be saved
@@ -975,17 +721,6 @@ and asks you to update it.
   the files as they were for 30 days. It needs an account that may upload,
   and an up-to-date node-mp3stream, whose scanner (scanner.py 2.5.2 or later)
   reads the ReplayGain of MP3 files whatever the case of its tags.
-
-### Fixed
-
-- The album page and the album above the playlist in the browse view show
-  the collection as it is after it reloads, such as a new album gain,
-  instead of the details from before.
-
-## [4.9.0] - 2026-12-17
-
-### Added
-
 - A parametric equalizer, in Preferences › Playback › Sound › Equalizer:
   bands of any type, frequency, Q and gain, added and removed as in Easy
   Effects, with a graph of the curve and an automatic preamp. Presets can
@@ -1029,6 +764,12 @@ and asks you to update it.
   columns, so every shortcut fits without scrolling.
 - Search opens with Ctrl+F or the search button only: typing outside a
   field no longer starts a search.
+
+### Fixed
+
+- The album page and the album above the playlist in the browse view show
+  the collection as it is after it reloads, such as a new album gain,
+  instead of the details from before.
 
 ## [4.8.0] - 2026-12-15
 
@@ -1126,30 +867,6 @@ everyone who signs in to it.
   with, _This week on the home page_ (a panel with this week's top artist,
   top album and scrobbles: a card each to swipe through on a phone, one
   card on wider screens) and _Only your collection_.
-
-### Changed
-
-- The progress bars of the player, Now playing and the album art overlay
-  update once a second, with the time next to them, and glide to each new
-  position in between. A seek, and the buffered part, still move at once,
-  and a new track's bar starts at the beginning instead of sliding back
-  from where the last one ended.
-
-### Removed
-
-- Manual scrobbling, in Preferences › Accounts. It saved Last.fm scrobbles on
-  the device but never sent them. It is set to come back as a plugin that can
-  send them: see [docs/plugins](plugins/manual-scrobbling.md).
-
-### Fixed
-
-- The player's progress bar and time move every second again; in 4.5.1 they
-  only moved now and then, and when you paused.
-
-## [4.5.1] - 2026-12-13
-
-### Added
-
 - The column browser shows the selected album at a glance in the header of
   its tracks: the album art beside the title, and below it the year, number
   of tracks and discs, total length, file type and album gain. Point at the
@@ -1178,38 +895,6 @@ everyone who signs in to it.
   sliders: drag them, or use the arrow keys (5 seconds), Page Up and Page
   Down (30 seconds), Home and End. Screen readers read the position.
 - New screenshots of the track menu, and the Properties ones retaken.
-
-### Changed
-
-- Track rows line up their number, title, time and menu in the middle of
-  the row. The number and time are dimmed; the playing row shows a play or
-  pause icon, and only its title in bold. How often a track was played is
-  part of the line below the title.
-- Search loads its search engine the first time you search, so the app
-  starts with less code.
-- Links in the view switcher and elsewhere are plain links: middle-click
-  or Ctrl+click opens them in a new tab.
-- The accent colour always comes from the playing track, paused or not. The
-  album selected in the column browser only colours the app while nothing
-  plays, and the album page's art when neither does.
-
-### Fixed
-
-- Opening the column browser at an address, such as a bookmark or a reload,
-  scrolls the artists to the selected one again.
-- A large music library on a slow server loads again: the app waited only
-  1.5 seconds for it.
-- Tracks of 30 seconds or shorter are no longer scrobbled, as Last.fm asks.
-- The lock screen and media controls show the track also when its album has
-  no art.
-- The album art grows into the large album art, and back when you close
-  it, again: on the album page, above the playlist in the column browser,
-  and from the new art in the tracks header.
-
-## [4.5.0] - 2026-12-13
-
-### Added
-
 - Search from anywhere: the search button in the header bar, Ctrl+F, or just
   start typing outside a field. A search field slides down over the header
   bar and the results follow as you type. Enter moves to the first result;
@@ -1233,6 +918,22 @@ everyone who signs in to it.
 
 ### Changed
 
+- The progress bars of the player, Now playing and the album art overlay
+  update once a second, with the time next to them, and glide to each new
+  position in between. A seek, and the buffered part, still move at once,
+  and a new track's bar starts at the beginning instead of sliding back
+  from where the last one ended.
+- Track rows line up their number, title, time and menu in the middle of
+  the row. The number and time are dimmed; the playing row shows a play or
+  pause icon, and only its title in bold. How often a track was played is
+  part of the line below the title.
+- Search loads its search engine the first time you search, so the app
+  starts with less code.
+- Links in the view switcher and elsewhere are plain links: middle-click
+  or Ctrl+click opens them in a new tab.
+- The accent colour always comes from the playing track, paused or not. The
+  album selected in the column browser only colours the app while nothing
+  plays, and the album page's art when neither does.
 - Tabs for Home, Artists, Albums and Playlists replace the side menu. On
   wide screens they sit in the middle of the header bar and the page gets
   the full width of the window; on a phone they are a bar at the bottom of
@@ -1286,11 +987,26 @@ everyone who signs in to it.
 
 ### Removed
 
+- Manual scrobbling, in Preferences › Accounts. It saved Last.fm scrobbles on
+  the device but never sent them. It is set to come back as a plugin that can
+  send them: see [docs/plugins](plugins/manual-scrobbling.md).
 - Paste playlist, on the Playlists page. It is set to come back later as a
   plugin.
 
 ### Fixed
 
+- The player's progress bar and time move every second again; in 4.5.1 they
+  only moved now and then, and when you paused.
+- Opening the column browser at an address, such as a bookmark or a reload,
+  scrolls the artists to the selected one again.
+- A large music library on a slow server loads again: the app waited only
+  1.5 seconds for it.
+- Tracks of 30 seconds or shorter are no longer scrobbled, as Last.fm asks.
+- The lock screen and media controls show the track also when its album has
+  no art.
+- The album art grows into the large album art, and back when you close
+  it, again: on the album page, above the playlist in the column browser,
+  and from the new art in the tracks header.
 - Stopping the player, with its ✕ or a stop key, no longer leaves a track
   marked as paused (or playing) in the lists, or as "Paused right now" on
   the home page.
@@ -1479,6 +1195,12 @@ everyone who signs in to it.
 
 ## [4.2.1] - 2026-12-07
 
+### Added
+
+- A notice when a new version of the app is available, with automatic updates.
+- Your ListenBrainz Weekly Jams as a playlist, when a ListenBrainz token is
+  set.
+
 ### Changed
 
 - _Recently listened_ on the home page also works with only a ListenBrainz
@@ -1491,35 +1213,16 @@ everyone who signs in to it.
   it is visible.
 - _New releases_ from the RSS feed show as soon as the feed loads and disappear
   when the feed is cleared.
+- The app loads faster.
+- Smoother colour transitions.
+- Animations and loading use Lit's own motion and task libraries.
+- Smaller, optimised CSS.
 
 ### Fixed
 
 - The album art in the player is always exactly 75 × 75 pixels.
 - Artists with a dash in their name, such as Static-X, are matched in the
   release feed, and only `http(s)` links from the feed are used.
-
-## [4.2.0] - 2026-12-07
-
-### Added
-
-- A notice when a new version of the app is available, with automatic updates.
-
-### Changed
-
-- The app loads faster.
-- Smoother colour transitions.
-
-## [4.1.4] - 2026-12-07
-
-### Added
-
-- Your ListenBrainz Weekly Jams as a playlist, when a ListenBrainz token is
-  set.
-
-### Changed
-
-- Animations and loading use Lit's own motion and task libraries.
-- Smaller, optimised CSS.
 
 ## [4.1.3] - 2026-12-05
 
@@ -1552,22 +1255,8 @@ everyone who signs in to it.
 
 - Improved swiping.
 - Rounded corners on more images.
-
-### Fixed
-
-- More than one track could be shown as playing.
-
-## [4.1.1] - 2026-12-03
-
-### Changed
-
 - Internal clean-up: the code is now fully type-safe and relies more on
   built-in browser features.
-
-## [4.1.0] - 2026-12-03
-
-### Changed
-
 - App state is shared with Lit context and browser events instead of a custom
   event bus.
 - A new heart icon for loved tracks, and tweaks to the header, controls and
@@ -1577,15 +1266,10 @@ everyone who signs in to it.
 
 ### Fixed
 
+- More than one track could be shown as playing.
 - An error while copying data after a failed request.
 
 ## [4.0.1] - 2026-12-02
-
-### Fixed
-
-- Playback recovers better when a stream stalls.
-
-## [4.0.0] - 2026-12-02
 
 ### Changed
 
@@ -1603,6 +1287,10 @@ everyone who signs in to it.
 
 The 3.x releases are grouped by minor version. Each entry covers its patch
 releases too, and links to the full list of changes.
+
+### Fixed
+
+- Playback recovers better when a stream stalls.
 
 ## [3.58] - 2026-11-21
 
@@ -1881,15 +1569,13 @@ releases too, and links to the full list of changes.
 
 ## [3.28] - 2023-02-20
 
-### Removed
-
-- Endless scrolling, because of a memory leak.
-
-## [3.27] - 2023-02-20
-
 ### Added
 
 - Loved tracks are marked in recently played.
+
+### Removed
+
+- Endless scrolling, because of a memory leak.
 
 ## [3.26] - 2023-02-08
 
@@ -2180,72 +1866,27 @@ releases too, and links to the full list of changes.
 - The now-playing layering, header overflow and text position.
 
 [Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.9.2...HEAD
-[5.9.2]: https://github.com/lucienimmink/JSMusicDB/compare/v5.9.1...v5.9.2
-[5.9.1]: https://github.com/lucienimmink/JSMusicDB/compare/v5.9.0...v5.9.1
-[5.9.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.8.5...v5.9.0
-[5.8.5]: https://github.com/lucienimmink/JSMusicDB/compare/v5.8.4...v5.8.5
-[5.8.4]: https://github.com/lucienimmink/JSMusicDB/compare/v5.8.3...v5.8.4
-[5.8.3]: https://github.com/lucienimmink/JSMusicDB/compare/v5.8.2...v5.8.3
-[5.8.2]: https://github.com/lucienimmink/JSMusicDB/compare/v5.8.1...v5.8.2
-[5.8.1]: https://github.com/lucienimmink/JSMusicDB/compare/v5.8.0...v5.8.1
-[5.8.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.7.1...v5.8.0
-[5.7.1]: https://github.com/lucienimmink/JSMusicDB/compare/v5.7.0...v5.7.1
-[5.7.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.6.1...v5.7.0
-[5.6.1]: https://github.com/lucienimmink/JSMusicDB/compare/v5.6.0...v5.6.1
-[5.6.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.10...v5.6.0
-[5.5.10]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.9...v5.5.10
-[5.5.9]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.8...v5.5.9
-[5.5.8]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.7...v5.5.8
-[5.5.7]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.6...v5.5.7
-[5.5.6]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.5...v5.5.6
-[5.5.5]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.4...v5.5.5
-[5.5.4]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.3...v5.5.4
-[5.5.3]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.2...v5.5.3
-[5.5.2]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.1...v5.5.2
-[5.5.1]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.0...v5.5.1
-[5.5.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.4.1...v5.5.0
-[5.4.1]: https://github.com/lucienimmink/JSMusicDB/compare/v5.4.0...v5.4.1
-[5.4.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.3.4...v5.4.0
-[5.3.4]: https://github.com/lucienimmink/JSMusicDB/compare/v5.3.3...v5.3.4
-[5.3.3]: https://github.com/lucienimmink/JSMusicDB/compare/v5.3.2...v5.3.3
-[5.3.2]: https://github.com/lucienimmink/JSMusicDB/compare/v5.3.1...v5.3.2
-[5.3.1]: https://github.com/lucienimmink/JSMusicDB/compare/v5.3.0...v5.3.1
-[5.3.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.2.0...v5.3.0
-[5.2.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.1.0...v5.2.0
-[5.1.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.0.1...v5.1.0
-[5.0.1]: https://github.com/lucienimmink/JSMusicDB/compare/v5.0.0...v5.0.1
-[5.0.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.17.0...v5.0.0
+[5.9.2]: https://github.com/lucienimmink/JSMusicDB/compare/v5.9.0...v5.9.2
+[5.9.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.10...v5.9.0
+[5.5.10]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.7...v5.5.10
+[5.5.7]: https://github.com/lucienimmink/JSMusicDB/compare/v5.5.1...v5.5.7
+[5.5.1]: https://github.com/lucienimmink/JSMusicDB/compare/v5.2.0...v5.5.1
+[5.2.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.17.0...v5.2.0
 [4.17.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.16.0...v4.17.0
-[4.16.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.15.1...v4.16.0
-[4.15.1]: https://github.com/lucienimmink/JSMusicDB/compare/v4.15.0...v4.15.1
-[4.15.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.14.0...v4.15.0
-[4.14.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.13.0...v4.14.0
-[4.13.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.12.0...v4.13.0
-[4.12.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.11.0...v4.12.0
-[4.11.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.10.3...v4.11.0
-[4.10.3]: https://github.com/lucienimmink/JSMusicDB/compare/v4.10.2...v4.10.3
-[4.10.2]: https://github.com/lucienimmink/JSMusicDB/compare/v4.10.1...v4.10.2
-[4.10.1]: https://github.com/lucienimmink/JSMusicDB/compare/v4.10.0...v4.10.1
-[4.10.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.9.0...v4.10.0
-[4.9.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.8.1...v4.9.0
+[4.16.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.11.0...v4.16.0
+[4.11.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.10.0...v4.11.0
+[4.10.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.8.1...v4.10.0
 [4.8.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.7.0...v4.8.0
 [4.7.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.6.0...v4.7.0
-[4.6.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.5.1...v4.6.0
-[4.5.1]: https://github.com/lucienimmink/JSMusicDB/compare/v4.5.0...v4.5.1
-[4.5.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.4.2...v4.5.0
-[4.4.2]: https://github.com/lucienimmink/JSMusicDB/compare/v4.4.1...v4.4.2
+[4.6.0]: https://github.com/lucienimmink/JSMusicDB/compare/e5df8295...v4.6.0
+[4.4.2]: https://github.com/lucienimmink/JSMusicDB/compare/v4.4.1...e5df8295
 [4.4.1]: https://github.com/lucienimmink/JSMusicDB/compare/v4.3.1...v4.4.1
 [4.3.1]: https://github.com/lucienimmink/JSMusicDB/compare/v4.3.0...v4.3.1
 [4.3.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.2.1...v4.3.0
-[4.2.1]: https://github.com/lucienimmink/JSMusicDB/compare/v4.2.0...v4.2.1
-[4.2.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.1.4...v4.2.0
-[4.1.4]: https://github.com/lucienimmink/JSMusicDB/compare/v4.1.3...v4.1.4
+[4.2.1]: https://github.com/lucienimmink/JSMusicDB/compare/v4.1.3...v4.2.1
 [4.1.3]: https://github.com/lucienimmink/JSMusicDB/compare/v4.1.2...v4.1.3
-[4.1.2]: https://github.com/lucienimmink/JSMusicDB/compare/v4.1.1...v4.1.2
-[4.1.1]: https://github.com/lucienimmink/JSMusicDB/compare/v4.1.0...v4.1.1
-[4.1.0]: https://github.com/lucienimmink/JSMusicDB/compare/v4.0.1...v4.1.0
-[4.0.1]: https://github.com/lucienimmink/JSMusicDB/compare/v4.0.0...v4.0.1
-[4.0.0]: https://github.com/lucienimmink/JSMusicDB/compare/v3.58.0...v4.0.0
+[4.1.2]: https://github.com/lucienimmink/JSMusicDB/compare/v4.0.1...v4.1.2
+[4.0.1]: https://github.com/lucienimmink/JSMusicDB/compare/v3.58.0...v4.0.1
 [3.58]: https://github.com/lucienimmink/JSMusicDB/compare/v3.57.1...v3.58.0
 [3.57]: https://github.com/lucienimmink/JSMusicDB/compare/v3.56.0...v3.57.1
 [3.56]: https://github.com/lucienimmink/JSMusicDB/compare/v3.55.1...v3.56.0
@@ -2254,16 +1895,16 @@ releases too, and links to the full list of changes.
 [3.53]: https://github.com/lucienimmink/JSMusicDB/compare/v3.52.0...v3.53.8
 [3.52]: https://github.com/lucienimmink/JSMusicDB/compare/v3.51.3...v3.52.0
 [3.51]: https://github.com/lucienimmink/JSMusicDB/compare/v3.50.23...v3.51.3
-[3.50]: https://github.com/lucienimmink/JSMusicDB/compare/v3.49.0...v3.50.23
-[3.49]: https://github.com/lucienimmink/JSMusicDB/compare/v3.48.0...v3.49.0
-[3.48]: https://github.com/lucienimmink/JSMusicDB/compare/v3.47.3...v3.48.0
-[3.47]: https://github.com/lucienimmink/JSMusicDB/compare/v3.46.15...v3.47.3
+[3.50]: https://github.com/lucienimmink/JSMusicDB/compare/v3.50.0...v3.50.23
+[3.49]: https://github.com/lucienimmink/JSMusicDB/compare/v3.48.0...v3.50.0
+[3.48]: https://github.com/lucienimmink/JSMusicDB/compare/v3.47.2...v3.48.0
+[3.47]: https://github.com/lucienimmink/JSMusicDB/compare/v3.46.15...v3.48.0
 [3.46]: https://github.com/lucienimmink/JSMusicDB/compare/v3.45.3...v3.46.15
 [3.45]: https://github.com/lucienimmink/JSMusicDB/compare/v3.44.0...v3.45.3
 [3.44]: https://github.com/lucienimmink/JSMusicDB/compare/v3.43.0...v3.44.0
 [3.43]: https://github.com/lucienimmink/JSMusicDB/compare/v3.42.3...v3.43.0
-[3.42]: https://github.com/lucienimmink/JSMusicDB/compare/v3.41.0...v3.42.3
-[3.41]: https://github.com/lucienimmink/JSMusicDB/compare/v3.40.0...v3.41.0
+[3.42]: https://github.com/lucienimmink/JSMusicDB/compare/v3.42.0...v3.42.3
+[3.41]: https://github.com/lucienimmink/JSMusicDB/compare/v3.40.0...v3.42.0
 [3.40]: https://github.com/lucienimmink/JSMusicDB/compare/v3.39.1...v3.40.0
 [3.39]: https://github.com/lucienimmink/JSMusicDB/compare/v3.38.2...v3.39.1
 [3.38]: https://github.com/lucienimmink/JSMusicDB/compare/v3.37.0...v3.38.2
@@ -2273,35 +1914,34 @@ releases too, and links to the full list of changes.
 [3.34]: https://github.com/lucienimmink/JSMusicDB/compare/v3.33.6...v3.34.2
 [3.33]: https://github.com/lucienimmink/JSMusicDB/compare/v3.32.12...v3.33.6
 [3.32]: https://github.com/lucienimmink/JSMusicDB/compare/v3.31.5...v3.32.12
-[3.31]: https://github.com/lucienimmink/JSMusicDB/compare/v3.30.21...v3.31.5
-[3.30]: https://github.com/lucienimmink/JSMusicDB/compare/v3.29.2...v3.30.21
+[3.31]: https://github.com/lucienimmink/JSMusicDB/compare/v3.31.0...v3.31.5
+[3.30]: https://github.com/lucienimmink/JSMusicDB/compare/v3.29.2...v3.31.0
 [3.29]: https://github.com/lucienimmink/JSMusicDB/compare/v3.28.1...v3.29.2
-[3.28]: https://github.com/lucienimmink/JSMusicDB/compare/v3.27.3...v3.28.1
-[3.27]: https://github.com/lucienimmink/JSMusicDB/compare/v3.26.15...v3.27.3
-[3.26]: https://github.com/lucienimmink/JSMusicDB/compare/v3.25.4...v3.26.15
+[3.28]: https://github.com/lucienimmink/JSMusicDB/compare/v3.26.14...v3.28.1
+[3.26]: https://github.com/lucienimmink/JSMusicDB/compare/v3.25.4...v3.26.14
 [3.25]: https://github.com/lucienimmink/JSMusicDB/compare/v3.24.19...v3.25.4
 [3.24]: https://github.com/lucienimmink/JSMusicDB/compare/v3.23.24...v3.24.19
-[3.23]: https://github.com/lucienimmink/JSMusicDB/compare/v3.22.3...v3.23.24
-[3.22]: https://github.com/lucienimmink/JSMusicDB/compare/v3.21.16...v3.22.3
-[3.21]: https://github.com/lucienimmink/JSMusicDB/compare/v3.20.2...v3.21.16
-[3.20]: https://github.com/lucienimmink/JSMusicDB/compare/v3.19.9...v3.20.2
+[3.23]: https://github.com/lucienimmink/JSMusicDB/compare/v3.23.1...v3.23.24
+[3.22]: https://github.com/lucienimmink/JSMusicDB/compare/v3.21.16...v3.23.1
+[3.21]: https://github.com/lucienimmink/JSMusicDB/compare/v3.21.1...v3.21.16
+[3.20]: https://github.com/lucienimmink/JSMusicDB/compare/v3.19.9...v3.21.1
 [3.19]: https://github.com/lucienimmink/JSMusicDB/compare/v3.18.5...v3.19.9
 [3.18]: https://github.com/lucienimmink/JSMusicDB/compare/v3.17.14...v3.18.5
-[3.17]: https://github.com/lucienimmink/JSMusicDB/compare/v3.16.1...v3.17.14
-[3.16]: https://github.com/lucienimmink/JSMusicDB/compare/v3.15.28...v3.16.1
+[3.17]: https://github.com/lucienimmink/JSMusicDB/compare/v3.17.3...v3.17.14
+[3.16]: https://github.com/lucienimmink/JSMusicDB/compare/v3.15.28...v3.17.3
 [3.15]: https://github.com/lucienimmink/JSMusicDB/compare/v3.14.15...v3.15.28
 [3.14]: https://github.com/lucienimmink/JSMusicDB/compare/v3.13.1...v3.14.15
-[3.13]: https://github.com/lucienimmink/JSMusicDB/compare/v3.12.9...v3.13.1
-[3.12]: https://github.com/lucienimmink/JSMusicDB/compare/v3.11.1...v3.12.9
+[3.13]: https://github.com/lucienimmink/JSMusicDB/compare/v3.13.0...v3.13.1
+[3.12]: https://github.com/lucienimmink/JSMusicDB/compare/v3.11.1...v3.13.0
 [3.11]: https://github.com/lucienimmink/JSMusicDB/compare/v3.10.7...v3.11.1
-[3.10]: https://github.com/lucienimmink/JSMusicDB/compare/v3.9.6...v3.10.7
-[3.9]: https://github.com/lucienimmink/JSMusicDB/compare/v3.8.1...v3.9.6
-[3.8]: https://github.com/lucienimmink/JSMusicDB/compare/v3.7.4...v3.8.1
-[3.7]: https://github.com/lucienimmink/JSMusicDB/compare/v3.6.18...v3.7.4
+[3.10]: https://github.com/lucienimmink/JSMusicDB/compare/v3.10.0...v3.10.7
+[3.9]: https://github.com/lucienimmink/JSMusicDB/compare/v3.8.1...v3.10.0
+[3.8]: https://github.com/lucienimmink/JSMusicDB/compare/v3.8.0...v3.8.1
+[3.7]: https://github.com/lucienimmink/JSMusicDB/compare/v3.6.18...v3.8.0
 [3.6]: https://github.com/lucienimmink/JSMusicDB/compare/v3.5.3...v3.6.18
 [3.5]: https://github.com/lucienimmink/JSMusicDB/compare/v3.4.7...v3.5.3
 [3.4]: https://github.com/lucienimmink/JSMusicDB/compare/v3.3.6...v3.4.7
 [3.3]: https://github.com/lucienimmink/JSMusicDB/compare/v3.2.4...v3.3.6
 [3.2]: https://github.com/lucienimmink/JSMusicDB/compare/v3.1.3...v3.2.4
-[3.1]: https://github.com/lucienimmink/JSMusicDB/compare/v3.0.6...v3.1.3
-[3.0]: https://github.com/lucienimmink/JSMusicDB/compare/v3.0.1-rc.0...v3.0.6
+[3.1]: https://github.com/lucienimmink/JSMusicDB/compare/v3.1.0...v3.1.3
+[3.0]: https://github.com/lucienimmink/JSMusicDB/compare/v3.0.1-rc.0...v3.1.0

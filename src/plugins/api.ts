@@ -110,7 +110,7 @@ export interface PlayerEvents {
   seek: { position: number };
   /**
    * The music plays on another device now, or on this one again
-   * (`undefined`). Since API 5.1.
+   * (`undefined`). Since API 5.2.
    */
   'target-change': { target: PluginTarget | undefined };
 }
@@ -144,7 +144,7 @@ export interface PluginPlayer {
   currentTime(): number;
   /**
    * The device the music plays on, or `undefined` when it plays on this one.
-   * Since API 5.1.
+   * Since API 5.2.
    */
   readonly target: PluginTarget | undefined;
   play(): void;
@@ -259,14 +259,14 @@ export interface PluginSkin {
   stylesheet: string;
   /**
    * It has frosted glass (`--frosted-glass: 1`): Preferences lists it with
-   * the modern skins, and others with the classic ones. Since API 5.6.
+   * the modern skins, and others with the classic ones. Since API 5.9.
    */
   modern?: boolean;
 }
 
 /**
  * A look that follows something else, such as the system: it shows another
- * skin. Define it again to switch to another one. Since API 5.6.
+ * skin. Define it again to switch to another one. Since API 5.9.
  */
 export interface PluginSkinReference {
   /** Its name in Preferences. */
@@ -544,7 +544,7 @@ export interface PluginVolumeState {
  * The volume where the music plays: on this device, or on the one it plays on
  * (`player.target`). On this device it is the plugin's: it starts at 1, the
  * app does not keep it, and it is 1 again once the plugin stops. Since API
- * 5.6.
+ * 5.9.
  */
 export interface PluginVolume {
   /**
@@ -642,7 +642,7 @@ export interface PluginHost {
     /**
      * `render` is called each time the overlay opens. With `onTop`, a small
      * panel, such as a control, that opens over another overlay instead of
-     * in place of it. `onTop` since API 5.6.
+     * in place of it. `onTop` since API 5.9.
      */
     define(
       id: string,
@@ -749,7 +749,7 @@ export interface PluginHost {
   };
   /**
    * Looks for the whole app, for each person to choose from in Preferences ›
-   * Appearance. They need not be in the manifest. Since API 5.6.
+   * Appearance. They need not be in the manifest. Since API 5.9.
    */
   skins: {
     define(id: string, skin: PluginSkin | PluginSkinReference): void;
@@ -782,7 +782,7 @@ export interface PluginHost {
   settings: PluginSettings;
   /** The parametric equalizer: needs `equalizer:read` or `equalizer:write`. */
   equalizer: PluginEqualizer;
-  /** The volume where the music plays. Since API 5.6. */
+  /** The volume where the music plays. Since API 5.9. */
   volume: PluginVolume;
   /** A key-value store of the plugin's own. */
   storage: PluginStorage;
