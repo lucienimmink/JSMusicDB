@@ -79,6 +79,7 @@ import { CANT_RESUME, LocalFileUrls } from './local-files';
 import { LocalOutput } from './local-output';
 import { NEXT_COUNT, type OutputEvents, type PlayerOutput } from './output';
 import type { RemoteOutput } from './remote-output';
+import type { ShadowAudio } from './shadow-audio';
 import {
   handleMediaSession,
   mediaMetadata,
@@ -91,6 +92,9 @@ import { PRELOAD_SECONDS } from './next-track';
 import { PositionStore } from './position-store';
 import { listenOf, sendScrobble, shouldScrobble } from './scrobbling';
 import { sameFile, trackLength } from './segment';
+
+/** Now playing shows a visualizer from this width (now-playing.ts in styles). */
+const SHOWS_VISUALIZER = matchMedia('(min-width: 768px)');
 
 /** Plays on another device: loaded with the first one that is chosen. */
 let RemoteOutputClass: typeof RemoteOutput | undefined;
@@ -268,6 +272,9 @@ export class Album extends LitElement {
     | undefined;
   /** A restored dropped file waits for the user to allow its folder. */
   private waitingForAccess: number | undefined;
+  /** What plays along for the visualisers, and with which device. */
+  private shadow: ShadowAudio | undefined;
+  private shadowed: RemoteOutput | undefined;
   /** Whether ReplayGain is on, as last read: a track that follows needs it at once. */
   private replayGainOn = false;
   /* before the player service: restoring needs to know the device */
@@ -291,8 +298,11 @@ export class Album extends LitElement {
       playback.setAudioSource(
         this.output === this.localOutput
           ? this.localOutput.audioSource
-          : undefined,
+          : this.shadow?.source,
       );
+      playback.on('visualizing-change', () => void this._syncShadow(), {
+        signal,
+      });
       playback.attachController(
         {
           startCurrentPlaylist: () => this._startCurrentPlaylist(),
@@ -479,6 +489,9 @@ export class Album extends LitElement {
     document.addEventListener('visibilitychange', this._flushPosition, {
       signal,
     });
+    // what plays along costs data: not while nobody sees it
+    document.addEventListener('visibilitychange', this._syncShadow, { signal });
+    SHOWS_VISUALIZER.addEventListener('change', this._syncShadow, { signal });
     // back from a locked phone or a hidden tab: what the device did meanwhile
     document.addEventListener(
       'visibilitychange',
@@ -496,6 +509,7 @@ export class Album extends LitElement {
     this.listeners = undefined;
     this._flushPosition();
     this.output.detach();
+    void this._syncShadow();
     this.playback.value?.setAudioSource(undefined);
     playingAccentArt(null);
   }
@@ -617,15 +631,46 @@ export class Album extends LitElement {
       );
       this.output = remote;
       this.playingOn = target.name;
-      // the visualisers get no audio: the device plays it
+      // the visualisers get no audio, unless it plays along here
       this.playback.value?.setAudioSource(undefined);
+      void this._syncShadow();
       void this._markScrobbled();
     } else {
       this.output = this.localOutput;
       this.playingOn = undefined;
+      void this._syncShadow();
       this.playback.value?.setAudioSource(this.localOutput.audioSource);
     }
   }
+  /**
+   * While a DAC player plays and a visualizer shows, the music plays along
+   * here without a sound, for the visualizer to listen to.
+   */
+  private _syncShadow = async () => {
+    const wanted = () => {
+      const { remote } = this;
+      return this.isConnected &&
+        remote?.target.output &&
+        this.playback.value?.visualizing &&
+        SHOWS_VISUALIZER.matches &&
+        document.visibilityState === 'visible'
+        ? remote
+        : undefined;
+    };
+    if (this.shadow && wanted() !== this.shadowed) {
+      this.shadow.dispose();
+      this.shadow = undefined;
+      if (this.output !== this.localOutput)
+        this.playback.value?.setAudioSource(undefined);
+    }
+    if (this.shadow || !wanted()) return;
+    const { ShadowAudio } = await import('./shadow-audio');
+    const remote = wanted();
+    if (!remote || this.shadow) return;
+    this.shadowed = remote;
+    this.shadow = new ShadowAudio(() => remote.followed);
+    this.playback.value?.setAudioSource(this.shadow.source);
+  };
   /**
    * The JSMusicDB app that played took the music over: what it played is
    * scrobbled from the log, and this one goes back to itself, paused.

@@ -35,6 +35,8 @@ export interface PlayerEvents {
   'audio-source-change': {
     source: AudioTap | undefined;
   };
+  /** A visualizer shows, or none does any more. */
+  'visualizing-change': { visualizing: boolean };
   'playlist-loading': Record<string, never>;
   'playlist-loaded': Record<string, never>;
   'playlist-length-change': { length: number };
@@ -72,6 +74,7 @@ export class PlayerService extends TypedEventTarget<PlayerEvents> {
   private _hasError = false;
   private _currentTrack: PlayerTrack | undefined;
   private _audioSource: AudioTap | undefined;
+  private _visualizing = false;
 
   get active() {
     return this._active;
@@ -210,6 +213,15 @@ export class PlayerService extends TypedEventTarget<PlayerEvents> {
   setAudioSource(source: AudioTap | undefined) {
     this._audioSource = source;
     this.emit('audio-source-change', { source });
+  }
+  /** Whether a visualizer shows, which wants audio to listen to. */
+  get visualizing() {
+    return this._visualizing;
+  }
+  setVisualizing(visualizing: boolean) {
+    if (visualizing === this._visualizing) return;
+    this._visualizing = visualizing;
+    this.emit('visualizing-change', { visualizing });
   }
   setShuffled(isShuffled: boolean) {
     this._isShuffled = isShuffled;

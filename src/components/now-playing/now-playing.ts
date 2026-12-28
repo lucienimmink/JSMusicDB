@@ -124,11 +124,17 @@ export class NowPlaying extends LitElement {
   /** The device on the network the music plays on, by name. */
   @state()
   private playingOn: string | undefined;
+  /** That device is a DAC player: its position is precise enough to play along. */
+  @state()
+  private playsAlong = false;
   protected readonly targets = new ServiceConsumer(
     this,
     targetsContext,
     (targets, signal) => {
-      const update = () => (this.playingOn = targets.selected?.name);
+      const update = () => {
+        this.playingOn = targets.selected?.name;
+        this.playsAlong = !!targets.selected?.output;
+      };
       targets.on('selected-change', update, { signal });
       update();
     },
@@ -251,9 +257,11 @@ export class NowPlaying extends LitElement {
     WIDE.removeEventListener('change', this._onWidth);
     this._resetArt();
     this._clearLeftTracks();
+    this.playback.value?.setVisualizing(false);
   }
   protected willUpdate() {
     this.change.show(this.track, this.direction);
+    this.playback.value?.setVisualizing(this.isConnected && this.hasVisualizer);
     if (!this.hasVisualizer) return;
     import('../plugins/plugin-visualizer').catch(error => {
       console.error('Unable to load the visualisation:', error);
@@ -269,8 +277,10 @@ export class NowPlaying extends LitElement {
     return this.hasCanvas && this.canVisualize;
   }
   private get hasVisualizer() {
-    // a device on the network plays it: no audio here to show
-    return this.visualizes && !this.playingOn && !this.followingName;
+    // a device on the network plays it: no audio here to show, unless it
+    // plays along (shadow-audio.ts)
+    const heard = !this.playingOn || this.playsAlong;
+    return this.visualizes && heard && !this.followingName;
   }
   async _updatePlaylist() {
     const playlist = (await getCurrentPlaylist()) ?? null;

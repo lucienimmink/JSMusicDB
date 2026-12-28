@@ -15,6 +15,7 @@ import { getServer } from '../../utils/node-mp3stream';
 import { artistName } from '../../utils/album-info';
 import { artUrlForDevice, shownArtUrl } from '../album-art/art-store';
 import type { Track } from '../musicdb';
+import type { Followed } from './shadow-audio';
 import { isLocalTrack } from '../musicdb/local';
 import {
   NEXT_COUNT,
@@ -408,6 +409,19 @@ export class RemoteOutput implements PlayerOutput {
 
   currentTime() {
     return this.mediaId ? this.position() : undefined;
+  }
+
+  /** What the device plays, for the audio that plays along for the visualisers. */
+  get followed(): Followed {
+    return {
+      track: this.track,
+      position: this.endedMedia ? undefined : this.currentTime(),
+      paused: this.paused,
+      next: () => {
+        const [next] = this.host.upcoming();
+        return playsOnTarget(next) ? next : undefined;
+      },
+    };
   }
 
   /** The device works out the gain itself: it only hears whether to. */

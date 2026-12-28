@@ -22,6 +22,18 @@ describe('now-playing while a device on the network plays', () => {
     expect(page.hasVisualizer).toBe(false);
   });
 
+  it('shows one for a DAC player, which the app plays along with', () => {
+    const page = document.createElement('now-playing') as any;
+    Object.assign(page, {
+      hasCanvas: true,
+      playingOn: 'DAC',
+      playsAlong: true,
+    });
+    expect(page.hasVisualizer).toBe(true);
+    page.followingName = 'Laptop';
+    expect(page.hasVisualizer).toBe(false);
+  });
+
   it('keeps the art small when that is chosen', async () => {
     const page = document.createElement('now-playing') as any;
     page.track = {

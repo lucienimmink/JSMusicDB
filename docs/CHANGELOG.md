@@ -10,6 +10,13 @@ the last one of that day.
 
 ## [Unreleased]
 
+### Added
+
+- **Visualizers move along while a DAC player plays.** Now playing plays the same
+  music here without a sound, in step with the DAC, for the visualizer to listen
+  to. That downloads the music a second time, so it only happens while a
+  visualizer shows. Cast and DLNA devices still have none.
+
 ## [5.10.2] - 2026-12-28
 
 ### Changed

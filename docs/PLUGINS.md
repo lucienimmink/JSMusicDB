@@ -168,8 +168,10 @@ a speaker, with **Play on**. `target` is that device, `{ id, name, type }`
 with `type` `cast` or `dlna` (since API 5.2 also `jsmusicdb`: the JSMusicDB
 app on another device of the same account), or `undefined` while the music
 plays on this device. Everything else works the same while a device plays: the events, the
-state, `currentTime()` and the commands follow the device. Visualizers get no
-audio then, as when the music pauses.
+state, `currentTime()` and the commands follow the device. Visualizers do not show
+then, except while a DAC player plays: the app plays the same music along
+without a sound, and `visualizer.analyser()` reads that. It can be some
+hundredths of a second behind the DAC.
 
 The app can also follow what another JSMusicDB app plays of its own. The events,
 the state and the commands are about that device then, and `playTracks()` plays
