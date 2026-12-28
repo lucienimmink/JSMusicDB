@@ -10,6 +10,14 @@ There is one release a day at most. Versions that came out on the same day, up t
 
 ## [Unreleased]
 
+### Added
+
+- **A DAC player says whether it is exclusive or shared**, under Play on, with an
+  icon of its own for each. A switch next to it changes that: exclusive, the DAC
+  gets every bit as it is; shared, other programs can use it too. Music that
+  plays goes on after a short silence. It needs node-mp3stream 8.10 and
+  a player later than 0.5.0.
+
 ## [5.9.3] - 2026-12-28
 
 ### Added

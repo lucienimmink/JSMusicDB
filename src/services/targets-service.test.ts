@@ -11,7 +11,11 @@ vi.mock('../utils/node-mp3stream', () => ({
   getServer: async () => 'https://music.example',
 }));
 const listPlaybackTargets = vi.hoisted(() => vi.fn());
-vi.mock('../api/node-mp3stream/playback', () => ({ listPlaybackTargets }));
+const setPlaybackOutput = vi.hoisted(() => vi.fn());
+vi.mock('../api/node-mp3stream/playback', () => ({
+  listPlaybackTargets,
+  setPlaybackOutput,
+}));
 
 const { TargetsService } = await import('./targets-service');
 
@@ -85,6 +89,26 @@ describe('TargetsService', () => {
     service.setController(undefined);
     expect(service.controllerId).toBeUndefined();
     expect(changes).toHaveBeenCalledTimes(2);
+  });
+
+  it('switches one device at a time, and is ready again when that fails', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const service = new TargetsService();
+    let fail = () => {};
+    setPlaybackOutput.mockImplementationOnce(
+      () =>
+        new Promise<void>((_, reject) => (fail = () => reject(new Error()))),
+    );
+    const switching = service.setOutputMode('jsmusicdb:dac', 'shared');
+    await vi.waitFor(() => expect(setPlaybackOutput).toHaveBeenCalled());
+    expect(service.switchingId).toBe('jsmusicdb:dac');
+    await service.setOutputMode('jsmusicdb:other', 'shared');
+    fail();
+    await switching;
+    expect(service.switchingId).toBeUndefined();
+    expect(setPlaybackOutput.mock.calls).toEqual([
+      ['https://music.example', 'jsmusicdb:dac', 'shared'],
+    ]);
   });
 
   it('remembers the chosen device, and says when it goes away', async () => {

@@ -10,6 +10,7 @@ export type PlaybackTransport = Schemas['PlaybackTransportState'];
 export type PlaybackQueueItem = Schemas['PlaybackQueueItem'];
 export type PlaybackHandoverPlaylist = Schemas['PlaybackHandoverPlaylist'];
 export type PlaybackSound = Schemas['PlaybackSound'];
+export type PlaybackOutputMode = Schemas['PlaybackOutputMode'];
 export type PlaybackLogEntry = Schemas['PlaybackLogEntry'];
 export type LoadMediaResponse = Schemas['LoadMediaResponse'];
 export type PlaybackCommand = Schemas['PlaybackCommandEventData'];
@@ -141,6 +142,24 @@ export const setPlaybackSound = async (
     throw await normalizeApiError(
       response,
       'Unable to change the sound of the device',
+      error,
+    );
+};
+
+/** Has the device its sound card to itself, or shares it; only with `output.canSwitch`. */
+export const setPlaybackOutput = async (
+  server: string,
+  targetId: string,
+  mode: PlaybackOutputMode,
+) => {
+  const { error, response } = await clientFor(server).PUT(
+    '/api/playback/targets/{targetId}/output',
+    { ...target(targetId), body: { mode }, parseAs: 'text' },
+  );
+  if (!response.ok)
+    throw await normalizeApiError(
+      response,
+      'Unable to switch the device',
       error,
     );
 };

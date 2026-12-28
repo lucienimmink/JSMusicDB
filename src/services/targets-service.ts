@@ -1,6 +1,7 @@
 import { del, get, set } from 'idb-keyval';
 import type {
   PlaybackEvent,
+  PlaybackOutputMode,
   PlaybackTarget,
 } from '../api/node-mp3stream/playback';
 import { getServer } from '../utils/node-mp3stream';
@@ -45,6 +46,7 @@ export class TargetsService extends TypedEventTarget<TargetsEvents> {
   /** Whether other JSMusicDB windows are listed: in the installed app only. */
   private listsWindows = true;
   private _controllerId: string | undefined;
+  private _switchingId: string | undefined;
   /** Play on is turned off: no devices. */
   private isOff = false;
   private settingRead: Promise<void> | undefined;
@@ -172,6 +174,29 @@ export class TargetsService extends TypedEventTarget<TargetsEvents> {
       () => {},
     );
     this.emit('selected-change', { target: this.selected });
+  }
+
+  /** The device that is asked to switch now. */
+  get switchingId() {
+    return this._switchingId;
+  }
+
+  /** Has a DAC player its device to itself, or shares it. The list says what came of it. */
+  async setOutputMode(targetId: string, mode: PlaybackOutputMode) {
+    const server = await getServer();
+    if (!server || this._switchingId) return;
+    this._switchingId = targetId;
+    this.emit('targets-change', { targets: this._targets });
+    try {
+      const { setPlaybackOutput } =
+        await import('../api/node-mp3stream/playback');
+      await setPlaybackOutput(server, targetId, mode);
+    } catch (error) {
+      console.warn('Unable to switch the device:', error);
+    } finally {
+      this._switchingId = undefined;
+      this.emit('targets-change', { targets: this._targets });
+    }
   }
 
   /** A `playback.*` event from the server's stream. */

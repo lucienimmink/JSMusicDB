@@ -205,9 +205,21 @@ export class RemoteOutput implements PlayerOutput {
     private readonly host: RemoteOutputHost,
     private readonly keyOf: (track: Track) => string,
   ) {
-    this.unsubscribe = targets.on('playback', event => {
+    const events = targets.on('playback', event => {
       if (event.targetId === target.id) this.onEvent(event);
     });
+    let took = this.takesSound;
+    // a DAC player takes it on a shared device only, and can be switched
+    const list = targets.on('targets-change', () => {
+      if (this.takesSound === took) return;
+      took = this.takesSound;
+      this.sentSound = undefined;
+      if (took) void this.sendSound();
+    });
+    this.unsubscribe = () => {
+      events();
+      list();
+    };
   }
 
   get paused() {

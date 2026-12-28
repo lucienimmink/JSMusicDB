@@ -226,7 +226,7 @@ export class NowPlayingMenu extends PopoverMenu {
             ? html`<div role="separator"></div>
                 <div role="group" aria-labelledby="play-on-heading">
                   <div id="play-on-heading" class="section-label">Play on</div>
-                  ${places.map(place => playOn?.renderTargetChoice(place, choosePlace))}
+                  ${places.map(place => playOn?.renderTargetChoice(place, choosePlace, this.targets.value))}
                 </div>`
             : nothing
         }

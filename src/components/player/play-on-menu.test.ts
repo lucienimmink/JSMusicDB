@@ -1,10 +1,18 @@
 // @vitest-environment happy-dom
-import { describe, expect, it } from 'vitest';
+import { render } from 'lit';
+import { describe, expect, it, vi } from 'vitest';
 import type { Track } from '../musicdb';
-import { cannotPlay, followChoices, targetChoices } from './play-on-menu';
+import {
+  cannotPlay,
+  followChoices,
+  renderTargetChoice,
+  targetChoices,
+} from './play-on-menu';
 import { castIcon } from '../icons/cast';
 import { computerIcon } from '../icons/computer';
+import { dacIcon } from '../icons/dac';
 import { phoneIcon } from '../icons/phone';
+import { speakerIcon } from '../icons/speaker';
 
 const device = (formats?: string[], available = true) =>
   ({ id: 'cast:tv', name: 'TV', type: 'cast', available, formats }) as never;
@@ -50,6 +58,56 @@ describe('targetChoices', () => {
     expect(targetChoices(service, file('a.flac'))[1].reason).toBe(
       'Plays on this device',
     );
+  });
+});
+
+describe('a DAC player', () => {
+  const dac = (output: object) => ({
+    id: 'jsmusicdb:dac',
+    name: 'DAC',
+    type: 'jsmusicdb',
+    kind: 'computer',
+    available: true,
+    output,
+  });
+  const show = (output: object, more: object = {}) => {
+    const setOutputMode = vi.fn();
+    const service = { targets: [dac(output)], setOutputMode, ...more } as never;
+    const [, choice] = targetChoices(service, file('a.flac'));
+    const box = document.body.appendChild(document.createElement('div'));
+    render(
+      renderTargetChoice(choice, () => {}, service),
+      box,
+    );
+    const toggle = box.querySelector('input');
+    return { choice, toggle, setOutputMode, text: box.textContent };
+  };
+
+  it('says how it uses its device, with an icon of its own', () => {
+    const alone = show({ mode: 'exclusive' });
+    expect(alone.choice.icon).toBe(dacIcon);
+    expect(alone.text).toContain('Exclusive');
+    const shared = show({ mode: 'shared' });
+    expect(shared.choice.icon).toBe(speakerIcon);
+    expect(shared.text).toContain('Shared');
+    expect(shared.toggle, 'it has no other way').toBeNull();
+  });
+
+  it('is switched, and says why that failed', () => {
+    const { toggle, setOutputMode } = show({
+      mode: 'exclusive',
+      canSwitch: true,
+    });
+    expect(toggle!.checked).toBe(true);
+    toggle!.click();
+    expect(setOutputMode).toHaveBeenCalledWith('jsmusicdb:dac', 'shared');
+    const failed = show(
+      { mode: 'shared', canSwitch: true, problem: 'In use.' },
+      { switchingId: 'jsmusicdb:dac' },
+    );
+    expect(failed.toggle!.checked).toBe(false);
+    expect(failed.toggle!.disabled).toBe(true);
+    expect(failed.text).toContain('Shared. In use.');
   });
 });
 

@@ -107,7 +107,7 @@ const scrobbleTimes = () => {
 };
 
 // The devices Play on lists, made up: a Cast TV, two DLNA devices (one
-// switched off) and the JSMusicDB app on two other devices. The server's own
+// switched off), the JSMusicDB app on two other devices and the DAC player. The server's own
 // devices are left out, so every run shows these.
 const CAPABILITIES = {
   play: true,
@@ -154,6 +154,15 @@ const TARGETS = [
     name: 'Android phone',
     available: true,
     capabilities: { ...CAPABILITIES, volume: false, mute: false },
+  },
+  {
+    id: 'jsmusicdb:dacplayer01',
+    type: 'jsmusicdb',
+    kind: 'computer',
+    name: 'Headphone DAC',
+    available: true,
+    capabilities: { ...CAPABILITIES, volume: false, mute: false },
+    output: { mode: 'exclusive', canSwitch: true },
   },
 ];
 

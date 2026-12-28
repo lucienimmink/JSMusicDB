@@ -1,5 +1,6 @@
 import { css, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import { live } from 'lit/directives/live.js';
 import type { PlaybackTarget } from '../../api/node-mp3stream/playback';
 import { followContext, targetsContext } from '../../services/contexts';
 import type { FollowService } from '../../services/follow-service';
@@ -10,7 +11,9 @@ import { targetChoiceStyles } from '../../styles/target-choice';
 import { castIcon } from '../icons/cast';
 import { checkIcon } from '../icons/check';
 import { computerIcon } from '../icons/computer';
+import { dacIcon } from '../icons/dac';
 import { phoneIcon } from '../icons/phone';
+import { speakerIcon } from '../icons/speaker';
 import { PopoverMenu } from '../main-menu/popover-menu';
 import type { Track } from '../musicdb';
 import { playsOnTarget } from './remote-output';
@@ -60,13 +63,21 @@ export const cannotPlay = (
   return `Can't play ${extension.toUpperCase()}`;
 };
 
-/** A device on the network by what it is: the JSMusicDB app on a phone or computer, else something to cast to. */
+/**
+ * A device on the network by what it is: a DAC player, with its device to
+ * itself or shared, the JSMusicDB app on a phone or computer, else something
+ * to cast to.
+ */
 export const targetIcon = (target: PlaybackTarget) =>
-  target.type !== 'jsmusicdb'
-    ? castIcon
-    : target.kind === 'phone'
-      ? phoneIcon
-      : computerIcon;
+  target.output
+    ? target.output.mode === 'exclusive'
+      ? dacIcon
+      : speakerIcon
+    : target.type !== 'jsmusicdb'
+      ? castIcon
+      : target.kind === 'phone'
+        ? phoneIcon
+        : computerIcon;
 
 /** One place to play: this device, or a device on the network. */
 export interface TargetChoice {
@@ -77,9 +88,26 @@ export interface TargetChoice {
   checked: boolean;
   /** Why it can't be chosen. */
   reason?: string;
-  /** What it plays. */
+  /** What it plays, or how. */
   detail?: string;
+  /** Whether a DAC player has its device to itself, when that can be changed. */
+  exclusive?: boolean;
+  /** It is being changed. */
+  switching?: boolean;
 }
+
+/** How a DAC player uses its device; nothing for every other target. */
+const outputOf = ({
+  output,
+}: PlaybackTarget): Pick<TargetChoice, 'detail' | 'exclusive'> => {
+  if (!output) return {};
+  const exclusive = output.mode === 'exclusive';
+  const mode = exclusive ? 'Exclusive' : 'Shared';
+  return {
+    detail: output.problem ? `${mode}. ${output.problem}` : mode,
+    ...(output.canSwitch && { exclusive }),
+  };
+};
 
 /**
  * Where the music can play, for a menu: this device first, then the
@@ -114,6 +142,8 @@ export const targetChoices = (
         targetId: target.id,
         checked: selected?.id === target.id && !following,
         ...(reason && { reason }),
+        ...outputOf(target),
+        ...(service?.switchingId === target.id && { switching: true }),
       };
     }),
   ];
@@ -143,13 +173,17 @@ export const playOn = (
 
 /**
  * A menu item for one place to play. `choose` gets it only when it can be
- * chosen: the one that plays now, or one that can play the track.
+ * chosen: the one that plays now, or one that can play the track. A DAC
+ * player that can share its device has a switch after it.
  */
 export const renderTargetChoice = (
-  { icon, label, targetId, checked, reason, detail }: TargetChoice,
+  choice: TargetChoice,
   choose: (targetId: string | undefined) => void,
-) =>
-  html`<button
+  service?: TargetsService,
+) => {
+  const { icon, label, targetId, checked, reason, detail } = choice;
+  const { exclusive, switching = false } = choice;
+  const item = html`<button
     role="menuitemradio"
     tabindex="-1"
     aria-checked=${String(checked)}
@@ -169,6 +203,30 @@ export const renderTargetChoice = (
     </span>
     <span class="tick" aria-hidden="true">${checkIcon}</span>
   </button>`;
+  if (exclusive === undefined || !service || !targetId) return item;
+  return html`<div class="place" role="none">
+    ${item}
+    <input
+      type="checkbox"
+      class="switch"
+      role="menuitemcheckbox"
+      tabindex="-1"
+      aria-label=${`Exclusive use of ${label}`}
+      title=${
+        exclusive
+          ? 'Exclusive: other programs can’t use it while it plays'
+          : 'Shared with other programs'
+      }
+      .checked=${live(exclusive)}
+      ?disabled=${switching}
+      @change=${(e: Event) =>
+        void service.setOutputMode(
+          targetId,
+          (e.target as HTMLInputElement).checked ? 'exclusive' : 'shared',
+        )}
+    />
+  </div>`;
+};
 
 /**
  * Play on: this device, or a device on the network that node-mp3stream
@@ -255,7 +313,7 @@ export class PlayOnMenu extends PopoverMenu {
       >
         ${renderTargetChoice(here, choose)}
         <div role="separator"></div>
-        ${devices.map(choice => renderTargetChoice(choice, choose))}
+        ${devices.map(choice => renderTargetChoice(choice, choose, service))}
         ${
           playing.length
             ? html`<div role="separator"></div>

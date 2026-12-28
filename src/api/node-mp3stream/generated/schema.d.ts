@@ -515,9 +515,9 @@ export interface paths {
          *     from (a registration or a report) in 90 seconds, also one whose
          *     stream looks open but went away without closing.
          *
-         *     `append` is new in 8.8.0, and `sound` in 8.9.0: an older server
-         *     answers `400` to a registration that has one it doesn't know, and
-         *     the window registers without it.
+         *     `append` is new in 8.8.0, `sound` in 8.9.0 and `output` in 8.10.0:
+         *     an older server answers `400` to a registration that has one it
+         *     doesn't know, and the window registers without it.
          */
         put: operations["registerPlaybackClient"];
         post?: never;
@@ -835,6 +835,37 @@ export interface paths {
          *     didn't answer within 5 seconds.
          */
         put: operations["setPlaybackTargetSound"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/playback/targets/{targetId}/output": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Share the audio device of a target, or not
+         * @description Whether the target has its audio device to itself, or shares it with
+         *     other programs (8.10.0). The target remembers it, also when nothing
+         *     plays. Music that plays goes on after a short silence.
+         *
+         *     The answer comes once the target took it on, which can be before
+         *     the device is open. The new mode comes with
+         *     `playback.target-updated`. When the device can't be opened that way,
+         *     the target goes back to how it was, and says why in
+         *     `output.problem`.
+         *
+         *     `422` for a target without `output.canSwitch`. `504` when it didn't
+         *     answer within 5 seconds.
+         */
+        put: operations["setPlaybackTargetOutput"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1502,6 +1533,7 @@ export interface components {
              *     left out.
              */
             sound?: boolean;
+            output?: components["schemas"]["PlaybackOutput"];
         };
         /**
          * @description A window's answer to a command (with its `requestId`) or a report of
@@ -1563,6 +1595,7 @@ export interface components {
             available: boolean;
             capabilities: components["schemas"]["PlaybackCapabilities"];
             kind?: components["schemas"]["ClientKind"];
+            output?: components["schemas"]["PlaybackOutput"];
             /**
              * @description The MIME types the target plays: for DLNA from
              *     `ConnectionManager.GetProtocolInfo`, for Cast a fixed list, for
@@ -1638,6 +1671,32 @@ export interface components {
         PlaybackNextRequest: {
             next: components["schemas"]["PlaybackQueueItem"][];
             playlist?: components["schemas"]["PlaybackHandoverPlaylist"];
+        };
+        /**
+         * @description `exclusive`: the target has the audio device to itself, and other
+         *     programs can't use it while it plays. `shared`: the sound goes
+         *     through the mixer of the system.
+         * @enum {string}
+         */
+        PlaybackOutputMode: "exclusive" | "shared";
+        /**
+         * @description How a target uses its audio device (8.10.0). Only for one that said
+         *     so when it registered, such as the DAC player.
+         */
+        PlaybackOutput: {
+            mode: components["schemas"]["PlaybackOutputMode"];
+            /**
+             * @description The target takes the other mode too, with
+             *     `PUT /api/playback/targets/{targetId}/output`. False when it is
+             *     left out.
+             */
+            canSwitch?: boolean;
+            /**
+             * @description Why the target is not in the mode that was asked for last; left
+             *     out when it is.
+             * @example The audio device is in use by another program.
+             */
+            problem?: string;
         };
         /**
          * @description How the music sounds on a target with `capabilities.sound` (8.9.0):
@@ -1987,9 +2046,13 @@ export interface components {
              *
              *     `sound` (8.9.0): how the music sounds changed, with the whole
              *     new `sound`. Only for a window that registered with `sound`.
+             *
+             *     `output` (8.10.0): use the audio device in this `mode`, also
+             *     when nothing plays. Only for a window that registered with
+             *     `output.canSwitch`.
              * @enum {string}
              */
-            type: "load" | "play" | "pause" | "stop" | "seek" | "next" | "sound";
+            type: "load" | "play" | "pause" | "stop" | "seek" | "next" | "sound" | "output";
             /**
              * @description The `X-Client-Name` of the call that caused the command; left
              *     out when it had none.
@@ -2030,6 +2093,7 @@ export interface components {
              *     sound to the window.
              */
             sound?: components["schemas"]["PlaybackSound"];
+            mode?: components["schemas"]["PlaybackOutputMode"];
         };
         /**
          * @description A command from a window that follows this one, sent only on the event
@@ -4201,6 +4265,62 @@ export interface operations {
         };
         responses: {
             /** @description Sound changed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ApiBadRequest"];
+            401: components["responses"]["ApiUnauthorized"];
+            404: components["responses"]["PlaybackTargetNotFound"];
+            409: components["responses"]["PlaybackConflict"];
+            422: components["responses"]["PlaybackUnsupportedOperation"];
+            500: components["responses"]["ApiInternalError"];
+            504: components["responses"]["PlaybackTimeout"];
+        };
+    };
+    setPlaybackTargetOutput: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description The name of the window that sends the call, URL-encoded, since
+                 *     8.2.0. A controlled JSMusicDB window shows it (_Controlled from
+                 *     Android phone_); a call without it is from _another device_.
+                 */
+                "X-Client-Name"?: components["parameters"]["ClientName"];
+                /**
+                 * @description The client id of the JSMusicDB window that sends the call, since
+                 *     8.3.0. A controlled window gets it as `fromTargetId`, so it doesn't
+                 *     offer to play back on the window that plays on it.
+                 */
+                "X-Client-Id"?: components["parameters"]["ClientIdHeader"];
+            };
+            path: {
+                /**
+                 * @description Stable remote playback target identifier.
+                 *
+                 *     DLNA target IDs are derived from the UPnP UDN/UUID rather than
+                 *     an IP address: `dlna:<UDN>`. Cast target IDs are `cast:<id>`, with
+                 *     the `id` from the device's mDNS TXT record. A JSMusicDB window is
+                 *     `jsmusicdb:<clientId>`; another account gets `404` for it, as if
+                 *     it weren't there.
+                 * @example dlna:uuid:abc123
+                 */
+                targetId: components["parameters"]["TargetId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    mode: components["schemas"]["PlaybackOutputMode"];
+                };
+            };
+        };
+        responses: {
+            /** @description Taken on by the target. */
             204: {
                 headers: {
                     [name: string]: unknown;

@@ -479,6 +479,24 @@ describe('RemoteOutput', () => {
     );
   });
 
+  it('sends its sound to a DAC player that begins to share its device', async () => {
+    const alone = { ...DAC, capabilities: TARGET.capabilities };
+    const { output, targets, tracks } = setup(alone);
+    targets.handle({ type: 'target-added', target: alone });
+    await output.load(tracks[0], 0, { paused: false });
+    expect(api.setPlaybackSound).not.toHaveBeenCalled();
+    targets.handle({ type: 'target-updated', target: DAC });
+    await vi.waitFor(() =>
+      expect(api.setPlaybackSound).toHaveBeenCalledTimes(1),
+    );
+    // and again the next time
+    targets.handle({ type: 'target-updated', target: alone });
+    targets.handle({ type: 'target-updated', target: DAC });
+    await vi.waitFor(() =>
+      expect(api.setPlaybackSound).toHaveBeenCalledTimes(2),
+    );
+  });
+
   it('sends no sound to a device that keeps its own', async () => {
     const { output, host, tracks } = setup();
     await output.load(tracks[0], 0, { paused: false });
