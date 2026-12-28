@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { PlaybackCommand } from '../api/node-mp3stream/playback';
 import type { NowPlayingSource } from './now-playing-publisher';
 import { defaultDeviceName, deviceKind } from '../utils/device';
+import { setSetting } from '../utils/settings';
 import { ReceiverError } from './receiver-error';
 import {
   ReceiverService,
@@ -764,5 +765,27 @@ describe('the device', () => {
   it('is a phone or a computer', () => {
     expect(deviceKind('Mozilla/5.0 (Linux; Android 16) Mobile')).toBe('phone');
     expect(deviceKind('Mozilla/5.0 (X11; Linux x86_64)')).toBe('computer');
+  });
+});
+
+describe('the name of this device', () => {
+  it.each([
+    ['the one chosen', ' Laptop ', 'Laptop'],
+    ['the default without one', '', defaultDeviceName()],
+    [
+      'the default for a stored value that is no name',
+      false,
+      defaultDeviceName(),
+    ],
+  ])('is %s', async (_, stored, name) => {
+    await setSetting('deviceName', stored as string);
+    const setClientName = vi.fn();
+    const service = new ReceiverService({
+      isApp: () => true,
+      clientId: async () => 'k1F3s9aQ',
+      setClientName,
+    });
+    await service.updateName();
+    expect(setClientName).toHaveBeenCalledWith(name, 'k1F3s9aQ');
   });
 });

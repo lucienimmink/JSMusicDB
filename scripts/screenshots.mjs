@@ -89,8 +89,12 @@ const DEMO_EQ = {
 };
 const SOUND = { eq: DEMO_EQ, balance: -0.25 };
 
-// What a setting goes back to when it was not stored before the shots.
+// What a setting goes back to when it was not stored before the shots; one that
+// is not here goes off.
 const RESTORE_DEFAULTS = {
+  deviceName: '',
+  smallArt: true,
+  showNowPlayingInAlbumOverlay: true,
   theme: 'system',
   visualizer: '',
   balance: 0,

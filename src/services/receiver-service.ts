@@ -246,7 +246,7 @@ export class ReceiverService extends TypedEventTarget<ReceiverEvents> {
       clientId: storedClientId,
       playHere: async () => (await getSettingByName('playHere')) !== false,
       deviceName: async () =>
-        ((await getSettingByName('deviceName')) ?? '').trim() ||
+        ((await getSettingByName('deviceName')) || '').trim() ||
         defaultDeviceName(),
       setClientName,
       now: Date.now,
