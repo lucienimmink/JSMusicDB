@@ -706,7 +706,7 @@ export interface PluginHost {
       scrobbles: LastfmScrobble[],
     ): Promise<{ accepted: number; ignored: number }>;
     /**
-     * The scrobbles the app saved under `scrobble-cache` until 4.5.1, newest
+     * The scrobbles the app saved under `scrobble-cache` until 4.6, newest
      * first, which are then removed. Empty when there are none.
      */
     takeLegacyScrobbles(): Promise<LastfmScrobble[]>;

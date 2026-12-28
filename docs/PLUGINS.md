@@ -154,7 +154,7 @@ Events, with `host.player.on(…)`:
 | `track-change`    | `{ track }`, once per new track                                    |
 | `playback-state`  | `{ state }`: `playing`, `paused` or `stopped`                      |
 | `progress`        | `{ position, duration }` in seconds, once a second                 |
-| `seek`            | `{ position }` in seconds, once the audio is there. Since API 4.12 |
+| `seek`            | `{ position }` in seconds, once the audio is there. Since API 4.16 |
 | `playlist-loaded` | `{}`                                                               |
 | `scrobble`        | `{ track, loved, listenedAt }`                                     |
 | `target-change`   | `{ target }`: the music moved to a device, or back. Since API 5.2  |
@@ -177,7 +177,7 @@ there. There are no `scrobble` events, as that device scrobbles, and `target` is
 `undefined`. `queueTracks()` adds to the playlist there; it fails when that device
 or the server is too old for it, which was always so before JSMusicDB 5.9.
 
-Since API 4.12, `currentTime()` is where the audio is at that moment. Before, it
+Since API 4.16, `currentTime()` is where the audio is at that moment. Before, it
 was the position of the last `progress`, up to a second old. To follow the music
 closely, set a timer for the next thing to happen, and read `currentTime()`
 again when it goes off and on `seek` and `playback-state`.
@@ -186,22 +186,22 @@ A track:
 
 ```js
 {
-  id,          // 16 hex characters (since API 5.0)
+  id,          // 16 hex characters (since API 5.2)
   title,
   artist,      // the track's artist as shown: "A feat. B"
-  artists,     // the names of its artists, in order (since API 5.0)
+  artists,     // the names of its artists, in order (since API 5.2)
   albumArtist, // the album's artist as shown: "A & B"
   album, year, number, disc,
   duration,    // seconds
   type,        // mp3, flac, …
   file,        // its path in the library on the server
   mbid,        // the album's MusicBrainz id, when known
-  trackMbid,   // the MusicBrainz release track id, when known (since API 5.0)
+  trackMbid,   // the MusicBrainz release track id, when known (since API 5.2)
   path,        // its album's page in the app
 }
 ```
 
-Track ids changed in API 5.0, with the move to node-mp3stream 7's
+Track ids changed in API 5.2, with the move to node-mp3stream 7's
 collection: they are 16 hex characters now. An id saved before still works:
 `library.track(id)` and the ids given to `show()` or the playback calls find
 the track by an old id too, and the track comes back with its new id. Save
@@ -317,7 +317,7 @@ drawn in the text colour like the app's own icons: use a single-colour SVG.
 
 ### Now playing overlays: `host.nowPlayingOverlays`
 
-Since API 4.12. Something over the art on Now playing, such as lyrics:
+Since API 4.16. Something over the art on Now playing, such as lyrics:
 
 ```json
 "contributes": {
@@ -352,7 +352,7 @@ host.nowPlayingOverlays.setHidden('lyrics', true); // and false
   that one too, with a `container` and a `signal` of its own.
 - `container` covers the art, not the controls, and scrolls when its content is
   higher. Swipes and clicks on it do not change the track or open the large art.
-- Since API 4.13 the app draws the panel around it: the margin, the rounded
+- Since API 4.16 the app draws the panel around it: the margin, the rounded
   corners and frosted glass that text reads on over any cover. Draw no
   background of your own.
 - Only a message, such as _No lyrics for this track_? Put the attribute
@@ -367,7 +367,7 @@ host.nowPlayingOverlays.setHidden('lyrics', true); // and false
 
 ### Visualizers: `host.nowPlayingVisualizers`
 
-Since API 4.15. What moves with the music behind the art on Now playing:
+Since API 4.16. What moves with the music behind the art on Now playing:
 
 ```json
 "contributes": {
@@ -824,7 +824,7 @@ host.settingsPages.setSubtitle('saved', '12 waiting');
 - `host.listenbrainz.submit([{ artist, track, album?, listenedAt,
 durationMs? }])` sends up to 1000 listens as an `import`.
 - `host.lastfm.takeLegacyScrobbles()`: the scrobbles JSMusicDB kept until
-  4.5.1, handed over once.
+  4.6, handed over once.
 
 The [manual scrobbling](plugins/manual-scrobbling.md) plugin uses all of
 these but `accounts.user`.
@@ -834,7 +834,7 @@ these but `accounts.user`.
 The parametric equalizer of Preferences › Playback › Equalizer. Reading it
 needs `equalizer:read` in `permissions`, changing it `equalizer:write`;
 without them its methods throw. The balance is not part of it. Since API
-4.9.
+4.10.
 
 ```js
 host.equalizer.enabled; // on or off

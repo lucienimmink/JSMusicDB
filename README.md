@@ -12,9 +12,9 @@
   <img src="public/assets/screenshot-cast-receiver.webp" width="480" alt="JSMusicDB on a Cast TV: the album art, the track, artist and album, how far it is, and the next track" />
 </p>
 
-> **New in 5.0: JSMusicDB needs node-mp3stream 7.0.0 or later.** It reads the collection in node-mp3stream 7's new format: update your server first. See the [changelog](docs/CHANGELOG.md).
+> **New in 5.2: JSMusicDB needs node-mp3stream 7.0.0 or later.** It reads the collection in node-mp3stream 7's new format: update your server first. See the [changelog](docs/CHANGELOG.md).
 
-> **New in 4.15: visualizers are plugins.** Choose what moves with the music on Now playing: a spectrum, classic LEDs, a stereo spectrogram, or modern or classic VU meters, or [build your own](docs/PLUGINS.md#visualizers-hostnowplayingvisualizers). The spectrum and the LEDs moved out of the app, so **Now playing shows no visualisation until the owner of the server adds** the [Spectrum analyser](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/spectrum-analyser) or [VU meters](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/vu-meters) plugin in Preferences › Plugins and turns it on. See the [screenshots](#now-playing-with-vu-meters) and the [changelog](docs/CHANGELOG.md).
+> **New in 4.16: visualizers are plugins.** Choose what moves with the music on Now playing: a spectrum, classic LEDs, a stereo spectrogram, or modern or classic VU meters, or [build your own](docs/PLUGINS.md#visualizers-hostnowplayingvisualizers). The spectrum and the LEDs moved out of the app, so **Now playing shows no visualisation until the owner of the server adds** the [Spectrum analyser](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/spectrum-analyser) or [VU meters](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/vu-meters) plugin in Preferences › Plugins and turns it on. See the [screenshots](#now-playing-with-vu-meters) and the [changelog](docs/CHANGELOG.md).
 
 ## Why JSMusicDB
 
