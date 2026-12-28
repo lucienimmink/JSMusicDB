@@ -942,3 +942,13 @@ Hosting the app yourself takes none of this: `pnpm build` makes an app for the r
 ![Build and deploy](https://github.com/lucienimmink/JSMusicDB/workflows/Build%20and%20deploy/badge.svg)
 
 Use [JSMusicDB](https://www.jsmusicdb.com/app/) as frontend if you don't want to host your version.
+
+## Credits
+
+JSMusicDB is made by [Lucien Immink](https://github.com/lucienimmink), with the help of:
+
+- [Maarten Van Hoof](https://github.com/mrtnvh): a correction to the English translation ([#99](https://github.com/lucienimmink/JSMusicDB/pull/99)).
+- [@rsb1813](https://github.com/rsb1813): finding the tracks of artists that share a name ([MusicDBCore #14](https://github.com/lucienimmink/MusicDBCore/pull/14)).
+- [@Gary0302](https://github.com/Gary0302): skipping a track is no longer logged as an error by the server ([node-mp3stream #398](https://github.com/lucienimmink/node-mp3stream/pull/398)).
+
+The icons of the skins are the work of others too: `ICONS.md` in the folder of each [skin](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins) names their makers and licence.
