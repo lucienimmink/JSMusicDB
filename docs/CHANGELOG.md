@@ -10,17 +10,6 @@ There is one release a day at most. Versions that came out on the same day, up t
 
 ## [Unreleased]
 
-### Changed
-
-- **The first load shows how far it is**: on a slow connection a progress bar
-  takes the place of the spinner while your library is downloaded, in the look
-  of your skin.
-
-### Fixed
-
-- **The first letter you search for no longer makes a large library stutter**:
-  what a search looks in is made ahead, when the app has nothing else to do.
-
 ## [5.9.2] - 2026-12-28
 
 ### Added
@@ -31,11 +20,19 @@ There is one release a day at most. Versions that came out on the same day, up t
 
 ### Changed
 
+- **The first load shows how far it is**: on a slow connection a progress bar
+  takes the place of the spinner while your library is downloaded, in the look
+  of your skin.
 - **A device that is paused is offered too**: the bar to follow what plays on
   another device shows when its music is paused, so you can start it again from
   here. A device that plays goes first.
 - **Now playing fills a phone's screen**: the bar with the views slides away
   while music plays there, and comes back with the page you came from.
+
+### Fixed
+
+- **The first letter you search for no longer makes a large library stutter**:
+  what a search looks in is made ahead, when the app has nothing else to do.
 
 ## [5.9.0] - 2026-12-27
 
