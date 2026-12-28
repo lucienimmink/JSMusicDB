@@ -34,6 +34,35 @@ export default css`
     opacity: calc(0.12 * var(--album-header-art));
     pointer-events: none;
   }
+  /* as behind Now playing: only the colours of the art are left, under a veil
+     that keeps the text readable */
+  @container style(--soft-backdrop: 1) {
+    .backdrop {
+      --soft-blur: min(120px, 17vw);
+      inset: calc(-2 * var(--soft-blur));
+      filter: blur(var(--soft-blur)) saturate(2);
+      transform: none;
+      opacity: var(--album-header-art);
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: light-dark(rgb(255 255 255 / 54%), transparent);
+      }
+    }
+    .jumbotron::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      opacity: var(--album-header-art);
+      background: light-dark(
+        rgb(255 255 255 / 57%),
+        rgb(from var(--background2) r g b / 70%)
+      );
+    }
+  }
   album-art {
     flex: 0 0 125px;
     max-width: 125px;

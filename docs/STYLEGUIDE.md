@@ -509,7 +509,7 @@ blur is a `filter` on the art, not a `backdrop-filter` on the page over it: a
 glass panel inside an element with a `backdrop-filter` sees nothing behind that
 element. In the app's own look the blur is so strong that only the colours of
 the art are left, and in light a white veil lifts dark art
-(`--soft-backdrop`). A skin has the lighter blur of the glass, unless it asks
+(`--soft-backdrop`). The header of an album has the same. A skin has the lighter blur of the glass, unless it asks
 for this one.
 
 The panel of a plugin's overlay on Now playing is the app's, in

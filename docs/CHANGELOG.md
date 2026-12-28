@@ -10,6 +10,12 @@ the last one of that day.
 
 ## [Unreleased]
 
+### Changed
+
+- The header of an album has the softer background of Now playing: the colours of
+  the album art, in place of a faint picture of it. Skins with frosted glass have
+  it too.
+
 ## [5.11.1] - 2026-12-29
 
 ### Fixed

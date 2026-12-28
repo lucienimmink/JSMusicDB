@@ -500,7 +500,7 @@ plugin that is turned off.
   | `--album-header-art`   | The header of an album has its art as background                                                                                                                                                                        | `1`                  |
   | `--sticky-headings`    | Headings stay in sight while their list scrolls (5.9); the user can choose otherwise                                                                                                                                    | `1`                  |
   | `--heading-glass`      | Those that stay in sight are frosted glass, and solid with `0` (5.9)                                                                                                                                                    | as `--frosted-glass` |
-  | `--soft-backdrop`      | The art behind Now playing is blurred until only its colours are left (5.10.2). Off for a skin that does not set it                                                                                                     | `1`                  |
+  | `--soft-backdrop`      | The art behind Now playing (5.10.2) and an album's header (5.11.2, with `--album-header-art`) is blurred until only its colours are left. Off for a skin that does not set it                                           | `1`                  |
 
   A skin must look right with `--sticky-headings` both ways, whatever it says
   itself: the user can choose in Preferences.
