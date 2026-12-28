@@ -609,8 +609,8 @@ export class UploadDialog extends AppDialog {
         return html`<p class="description">
           ${
             this.replacing.length
-              ? 'The dropped files take the place of the files in your collection, with their details. The old files are kept on your server for 30 days. Open a file to compare the two.'
-              : 'Your files are copied to your server. Tags they have stay as they are; what they miss is added. Open a file to see its new name and details.'
+              ? 'Nothing has been replaced yet. Choose Replace to put the dropped files, with their details, in place of those in your collection. The old files are kept on your server for 30 days. Open a file to compare the two.'
+              : 'Nothing has been uploaded yet. Choose Upload to copy your files to your server. Existing tags stay as they are, and missing ones are added. Open a file to see its new name and details.'
           }
         </p>`;
       case 'sending':
