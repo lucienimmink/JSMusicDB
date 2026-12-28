@@ -105,6 +105,39 @@ export default css`
     height: var(--np-height);
     position: relative;
   }
+  /* The app's own look, and a skin that asks for it: only the colours of the
+     art are left. In light a veil in the blurred layer, under the saturation,
+     lifts dark art without turning it grey. */
+  @container style(--soft-backdrop: 1) {
+    .backdrop {
+      --soft-blur: min(120px, 17vw);
+      inset: calc(-2 * var(--soft-blur));
+      filter: blur(var(--soft-blur)) saturate(2);
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: light-dark(rgb(255 255 255 / 54%), transparent);
+      }
+    }
+    .stage {
+      background: linear-gradient(
+        to top,
+        light-dark(
+          rgb(255 255 255 / 57%),
+          rgb(from var(--background2) r g b / 55%)
+        ),
+        light-dark(
+          rgb(255 255 255 / 45%),
+          rgb(from var(--background2) r g b / 45%)
+        )
+      );
+    }
+    /* white art on a white page keeps its edge */
+    .wrapper:not(.smallArt) .album-art > album-art {
+      box-shadow: 0 1px 10px rgb(0 0 0 / 0.2);
+    }
+  }
   /* The playlist, over the stage: a panel of frosted glass at the end on wide
      windows, and a bottom sheet on others. --playlist-progress is how far it
      is open, which a finger sets while it drags the sheet. */

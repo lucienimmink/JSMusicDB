@@ -71,6 +71,23 @@ describe('the skin', () => {
     expect(shown()).toBe('');
   });
 
+  it('has the soft backdrop of Now playing only when it asks for it', async () => {
+    const value = () => {
+      const all = [...shown().matchAll(/--soft-backdrop:\s*(\d)/g)];
+      return all.at(-1)?.[1];
+    };
+    stored.set('choice', 'dusk/dusk');
+    await service.sync(plugins({ skins: () => [skin('dusk')] }));
+    expect(value()).toBe('0');
+    fetched.mockResolvedValue({
+      ok: true,
+      text: async () => ':root { --soft-backdrop: 1; }',
+    });
+    stored.set('choice', 'dawn/dawn');
+    await service.sync(plugins({ skins: () => [skin('dawn')] }));
+    expect(value()).toBe('1');
+  });
+
   it('is there from the start the next time, while its plugin loads', async () => {
     stored.set('choice', 'dusk/dusk');
     stored.set('skin', { key: 'dusk/dusk', css: DUSK });

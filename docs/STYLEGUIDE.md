@@ -507,7 +507,10 @@ behind a dialog. Never animate the blur itself, only the opacity of the glass.
 Now playing is glass over its own album art, which covers the page. There the
 blur is a `filter` on the art, not a `backdrop-filter` on the page over it: a
 glass panel inside an element with a `backdrop-filter` sees nothing behind that
-element.
+element. In the app's own look the blur is so strong that only the colours of
+the art are left, and in light a white veil lifts dark art
+(`--soft-backdrop`). A skin has the lighter blur of the glass, unless it asks
+for this one.
 
 The panel of a plugin's overlay on Now playing is the app's, in
 [`plugin-overlay.ts`](../src/components/plugins/plugin-overlay.ts): 0.5rem clear

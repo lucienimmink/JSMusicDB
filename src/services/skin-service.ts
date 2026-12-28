@@ -9,6 +9,11 @@ import type { PluginEntry, PluginService } from './plugin-service';
 
 /** The stylesheet of the skin that showed last, to start with. */
 const SAVED = 'skin';
+/**
+ * What is off with a skin unless it says yes itself: it was made for the look
+ * without. In front of its stylesheet, which goes over it.
+ */
+const UNASKED = ':root{--soft-backdrop:0}';
 interface SavedSkin {
   key: string;
   css: string;
@@ -111,7 +116,8 @@ export class SkinService {
     return response.text();
   }
 
-  private show(css: string, animate: boolean) {
+  private show(skin: string, animate: boolean) {
+    const css = skin && UNASKED + skin;
     if (css === this.css) {
       dropBootSkin();
       return;

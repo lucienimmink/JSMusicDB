@@ -488,7 +488,7 @@ plugin that is turned off.
   `var(--dynamic-primary, var(--system-primary, #005fb8))`. They are only set
   where the browser gives the real colour: Firefox (on Windows always a blue),
   and Chrome or Edge on a computer with JSMusicDB installed as an app.
-- **Glass, greys and art**: a skin says yes (`1`) or no (`0`) to five things.
+- **Glass, greys and art**: a skin says yes (`1`) or no (`0`) to six things.
   They are part of its look, not a preference:
 
   | Custom property        | With `1`                                                                                                                                                                                                                | The app's own        |
@@ -498,6 +498,7 @@ plugin that is turned off.
   | `--album-header-art`   | The header of an album has its art as background                                                                                                                                                                        | `1`                  |
   | `--sticky-headings`    | Headings stay in sight while their list scrolls (5.9); the user can choose otherwise                                                                                                                                    | `1`                  |
   | `--heading-glass`      | Those that stay in sight are frosted glass, and solid with `0` (5.9)                                                                                                                                                    | as `--frosted-glass` |
+  | `--soft-backdrop`      | The art behind Now playing is blurred until only its colours are left (5.10.2). Off for a skin that does not set it                                                                                                     | `1`                  |
 
   A skin must look right with `--sticky-headings` both ways, whatever it says
   itself: the user can choose in Preferences.

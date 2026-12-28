@@ -572,6 +572,9 @@
      list scrolls, as glass or solid. */
   --sticky-headings: 1;
   --heading-glass: var(--frosted-glass);
+  /* The art behind Now playing as soft colours, blurred until no shape is
+     left. Off for a skin that does not ask for it (skin-service.ts). */
+  --soft-backdrop: 1;
 
   --panel-info-filter: blur(calc(15px * var(--frosted-glass)))
     saturate(calc(1 + var(--frosted-glass)));
@@ -636,6 +639,7 @@
   :root {
     --frosted-glass: 0 !important;
     --heading-glass: 0 !important;
+    --soft-backdrop: 0 !important;
     /* not none: the backdrop of a dialog adds to it */
     --panel-info-filter: blur(0) !important;
     --background-seethrough: var(--background) !important;
