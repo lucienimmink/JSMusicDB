@@ -590,13 +590,13 @@ Every track row ends in a ⋯ button. Its menu starts an artist radio, loves or 
   </tr>
   <tr>
     <th>Desktop</th>
-    <td align="center"><img src="public/assets/screenshot-play-on-light.webp" width="480" alt="The Play on menu, with this device, a Cast TV, two DLNA devices (one not available) and the JSMusicDB app on a phone and a computer, in light mode" /></td>
-    <td align="center"><img src="public/assets/screenshot-play-on-dark.webp" width="480" alt="The Play on menu, with this device, a Cast TV, two DLNA devices (one not available) and the JSMusicDB app on a phone and a computer, in dark mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-play-on-light.webp" width="480" alt="The Play on menu, with this device, a Cast TV, two DLNA devices (one not available), a DAC with its switch and the JSMusicDB app on a phone and a computer, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-play-on-dark.webp" width="480" alt="The Play on menu, with this device, a Cast TV, two DLNA devices (one not available), a DAC with its switch and the JSMusicDB app on a phone and a computer, in dark mode" /></td>
   </tr>
   <tr>
     <th>Mobile</th>
-    <td align="center"><img src="public/assets/screenshot-play-on-light-xs.webp" width="200" alt="The Play on menu, with this device, a Cast TV, two DLNA devices (one not available) and the JSMusicDB app on a phone and a computer on a phone, in light mode" /></td>
-    <td align="center"><img src="public/assets/screenshot-play-on-dark-xs.webp" width="200" alt="The Play on menu, with this device, a Cast TV, two DLNA devices (one not available) and the JSMusicDB app on a phone and a computer on a phone, in dark mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-play-on-light-xs.webp" width="200" alt="The Play on menu, with this device, a Cast TV, two DLNA devices (one not available), a DAC with its switch and the JSMusicDB app on a phone and a computer on a phone, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-play-on-dark-xs.webp" width="200" alt="The Play on menu, with this device, a Cast TV, two DLNA devices (one not available), a DAC with its switch and the JSMusicDB app on a phone and a computer on a phone, in dark mode" /></td>
   </tr>
 </table>
 
@@ -870,7 +870,7 @@ A screenshot should only change when the app does, so you can spot a regression 
 - **Last.fm and ListenBrainz** are not asked about your account: recently listened and loved tracks are made up, as are the numbers for the history plugin. Nothing is scrobbled during a run either. Link Last.fm with `--login`, as the home page uses its data.
 - **The date** is always 19 December 2026, 21:00, in the Amsterdam time zone.
 - **Albums added to your collection after that date** are left out. If you remove or retag older ones, the screenshots do change.
-- **Play on** lists made-up devices: a Cast TV, two DLNA devices the JSMusicDB app on a phone and a computer, and the DAC player. Your server's own devices are left out, and every call to a device is answered without reaching the server. The app runs as the installed app, so it lists other JSMusicDB apps and can be played on; its registration is answered too, so none of your devices sees it.
+- **Play on** lists made-up devices: a Cast TV, two DLNA devices, the JSMusicDB app on a phone and a computer, and the DAC player. Your server's own devices are left out, and every call to a device is answered without reaching the server. The app runs as the installed app, so it lists other JSMusicDB apps and can be played on; its registration is answered too, so none of your devices sees it.
 - **The playing track** is held at one minute, fully loaded, and the visualizers get the same sound every time. Only the stereo spectrogram needs one that changes, so its screenshots differ a little from run to run.
 
 Album art still comes from your server and the online sources.

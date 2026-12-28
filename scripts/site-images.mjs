@@ -13,6 +13,8 @@
 // - skin-*.webp: the top of an album page with each skin, for its card on the
 //   plugins page. From the screenshots of the jsmusicdb-plugins repository next
 //   to this one; without it, they stay as they are.
+// - dac-*.webp: the switch of a DAC in Play on, and its equalizer, for the
+//   cards about it.
 // - screenshot-plugin-*.webp: copies of screenshots of that repository.
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -117,6 +119,20 @@ for (const id of ['material-you', 'fluent', 'breeze', 'adwaita']) {
   SKINS.push([`volume-${id}`, '-xs', cut, 620]);
 }
 
+// The same from this app's own screenshots, for the cards about a DAC: its
+// switch in the Play on menu, and the equalizer that can be used there.
+const MENU = { x: 229, y: 1173, width: 574 };
+const CARD_HEIGHT = 410;
+const CARDS = [
+  ['dac-exclusive', 'screenshot-play-on', MENU],
+  ['dac-shared', 'screenshot-play-on-shared', MENU],
+  [
+    'dac-equalizer',
+    'screenshot-settings-sound-on-dac',
+    { x: 0, y: 1277, width: SKIN_WIDTH },
+  ],
+];
+
 const run = promisify(execFile);
 try {
   await run('ffmpeg', ['-version']);
@@ -211,12 +227,23 @@ try {
     console.log(`Saved ${path}`);
   }
 
-  for (const theme of existsSync(PLUGINS) ? ['light', 'dark'] : []) {
-    for (const [id, size, cut, height = SKIN_HEIGHT] of SKINS) {
-      const source = await readFile(
+  for (const theme of ['light', 'dark']) {
+    const cuts = [
+      ...CARDS.map(([name, from, cut]) => [
+        name,
+        join(ASSETS, `${from}-${theme}-xs.webp`),
+        cut,
+        CARD_HEIGHT,
+      ]),
+      ...(existsSync(PLUGINS) ? SKINS : []).map(([id, size, cut, height]) => [
+        `skin-${id}`,
         join(PLUGINS, `${id}-${theme}${size}.webp`),
-        'base64',
-      );
+        cut,
+        height,
+      ]),
+    ];
+    for (const [name, from, cut, height = SKIN_HEIGHT] of cuts) {
+      const source = await readFile(from, 'base64');
       const dataUrl = await page.evaluate(
         async (source, { x, y, width }, toWidth, toHeight) => {
           const image = new Image();
@@ -237,7 +264,7 @@ try {
         SKIN_WIDTH,
         height,
       );
-      const path = join(OUTPUT, `skin-${id}-${theme}.webp`);
+      const path = join(OUTPUT, `${name}-${theme}.webp`);
       await writeFile(path, Buffer.from(dataUrl.split(',')[1], 'base64'));
       console.log(`Saved ${path}`);
     }

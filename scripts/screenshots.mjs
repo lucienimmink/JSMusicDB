@@ -55,6 +55,8 @@ const DATA_SETTINGS = {
   feed: '',
   recentlyListenedLimit: '4',
 };
+// The DAC player of screenshots-mocks.mjs.
+const DAC = 'jsmusicdb:dacplayer01';
 const BOTH = ['wide', 'narrow'];
 
 // The equalizer and balance for the Sound shots: a made-up headphone
@@ -92,6 +94,7 @@ const SOUND = { eq: DEMO_EQ, balance: -0.25 };
 // What a setting goes back to when it was not stored before the shots; one that
 // is not here goes off.
 const RESTORE_DEFAULTS = {
+  soundTargets: [],
   deviceName: '',
   smallArt: true,
   showNowPlayingInAlbumOverlay: true,
@@ -253,6 +256,24 @@ const SHOTS = [
     narrowRoute: '/playing',
     openPlayOn: true,
     sizes: BOTH,
+  },
+  // the DAC player shared with other programs, for the website: the menu,
+  // and the equalizer that can be used there
+  {
+    name: 'play-on-shared',
+    route: '/playing',
+    shareDac: true,
+    openPlayOn: true,
+    sizes: ['narrow'],
+  },
+  {
+    name: 'settings-sound-on-dac',
+    route: '/settings/playback',
+    settings: { ...SOUND, soundTargets: [DAC] },
+    shareDac: true,
+    playOn: DAC,
+    scrollTo: '>>> [name="use-on-device"]',
+    sizes: ['narrow'],
   },
   {
     name: 'playing-on-device',
@@ -710,6 +731,25 @@ const openEqualizer = async part => {
 // Play on's menu: in the player bar, or on a phone in the Now playing menu.
 const openPlayOn = size =>
   openMenu(size === 'narrow' ? 'now-playing-menu' : 'play-on-menu');
+
+// As if the switch of the DAC player was changed.
+const setDacMode = mode =>
+  page.evaluate(
+    (id, mode) => {
+      const { targets } = document.querySelector('lit-musicdb');
+      const target = targets.targets.find(target => target.id === id);
+      targets.handle({
+        type: 'target-updated',
+        target: {
+          ...target,
+          capabilities: { ...target.capabilities, sound: mode === 'shared' },
+          output: { ...target.output, mode },
+        },
+      });
+    },
+    DAC,
+    mode,
+  );
 
 // Plays on a device of screenshots-mocks.mjs, or on this device again.
 const playOn = async targetId => {
@@ -1259,6 +1299,7 @@ const takeShot = async (shot, theme, size, routes = {}) => {
     await page.waitForSelector('>>> .drop-overlay', { timeout: 10000 });
   }
   if (shot.openUpload) await openUpload();
+  if (shot.shareDac) await setDacMode('shared');
   if (shot.playOn) await playOn(shot.playOn);
   if (shot.playedFrom) await playedFrom(shot.playedFrom);
   if (shot.openPlayOn) await openPlayOn(size);
@@ -1306,6 +1347,7 @@ const takeShot = async (shot, theme, size, routes = {}) => {
   }
   if (shot.fakeUpdate) await setUpdateAvailable(false);
   if (shot.playOn) await playOn(undefined);
+  if (shot.shareDac) await setDacMode('exclusive');
   if (shot.playedFrom) await takeBack();
   if (shot.login) await hideLogin(shot.login);
 };
