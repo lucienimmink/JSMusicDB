@@ -1,88 +1,37 @@
 import { css } from 'lit';
-import { focusRingInside } from './focus-ring';
 
+/* The results as cards of rows, like the lists they come from: artists and
+   albums as on their own pages (item-in-list.ts), tracks as in a playlist
+   (track-nav.ts), so a skin lays them out the same here. */
 export default css`
   .container {
     display: block;
   }
+  section {
+    padding-block-end: 1.5rem;
+  }
+  /* clear of the card, so that its top edge shows: see album.ts */
+  .header {
+    z-index: 2;
+    margin-block: 0 2px;
+    padding-block-end: 0.5rem;
+  }
   ol {
-    list-style: none;
-    margin: 0 0 20px;
+    margin-block: 0;
     padding: 0;
-    width: 100%;
-    li {
-      display: block;
-      height: 70px;
-      border-top: 1px solid var(--border-colour);
-      box-sizing: border-box;
-      width: 100%;
-    }
-    app-link {
-      display: flex;
-      padding: 10px 1rem;
-
-      &:hover {
-        background: var(--hover-bg);
-      }
-      &:active {
-        background: var(--active-bg);
-      }
-    }
+    list-style: none;
   }
-  /* no line under a heading: rows are separated from each other only */
-  .header,
-  .header + li {
-    border-top-color: transparent;
-  }
-  album-art {
-    width: 50px;
-    height: 50px;
-    margin-right: 10px;
-    flex-grow: 0;
-    border: 1px solid var(--background2);
-    border-radius: var(--radius-small);
+  li {
+    box-sizing: border-box;
+    height: 70px;
+    border-bottom: 1px solid var(--border-colour);
+    /* a long name is cut off at the end of its row */
+    container-type: inline-size;
   }
   .details {
-    flex-grow: 1;
-    display: flex;
-    flex-direction: column;
-    max-width: calc(100vw - 80px);
-    .artist,
-    .album {
-      display: block;
-      white-space: nowrap;
-      text-overflow: ellipsis;
-      overflow: hidden;
-    }
-  }
-  .track:focus-visible {
-    ${focusRingInside}
-  }
-  .track {
-    display: flex;
-    flex-direction: row;
-    box-sizing: border-box;
-    border-top: 1px solid var(--border-colour);
-    padding: 0.5rem 1rem;
-    min-height: 60px;
-    width: 100%;
-    cursor: pointer;
-    &:hover {
-      background: var(--hover-bg);
-    }
-    &:active {
-      background: var(--active-bg);
-    }
-    .title {
-      flex-grow: 1;
-    }
-    .time {
-      flex-grow: 0;
-      text-align: end;
-      width: 65px;
-      min-width: 65px;
-      font-variant-numeric: tabular-nums;
-      font-family: inherit;
+    max-width: calc(100cqi - 2rem - 50px - 0.75rem);
+    @media (max-width: 575.98px) {
+      max-width: calc(100cqi - 1.5rem - 50px - 0.75rem);
     }
   }
 `;

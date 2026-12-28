@@ -161,6 +161,8 @@ describes.
   does not. Results follow as you type. Once the focus leaves
   the entry (Enter moves it to the first result) the bar slides away and
   the results stay, a page with "Search" and the query as its title.
+  They are in a card per kind, artists, albums and tracks, with the rows of
+  the lists they come from, and at most 100 of each ("100 of 554").
   Escape or the close button closes the search and goes back to where it
   started.
 - **The main menu** (`open-menu-symbolic`, "Main menu") holds the app-wide
