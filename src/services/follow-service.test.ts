@@ -100,10 +100,40 @@ describe('FollowService', () => {
     expect(service.playing).toEqual([]);
   });
 
-  it('offers one that plays, not one that is paused or put away', () => {
+  it('offers one that is paused, until it is put away or plays again', () => {
     const { service, says } = setup();
-    says({ ...playing, transport: 'paused' });
+    const paused = { ...playing, transport: 'paused' as const };
+    says(paused);
+    expect(service.offer?.target.name).toBe('Desktop');
+    service.dismiss(desktop.id);
+    says({ ...paused, trackId: 't2' });
     expect(service.offer).toBeUndefined();
+    says(playing);
+    expect(service.offer).toBeDefined();
+    // put away while it played: a pause doesn't bring it back
+    service.dismiss(desktop.id);
+    says(paused);
+    says(playing);
+    expect(service.offer).toBeUndefined();
+  });
+
+  it('offers one that plays before one that is paused', () => {
+    const { service, says, targets } = setup();
+    says({ ...playing, transport: 'paused' });
+    targets.handle({
+      type: 'target-added',
+      target: {
+        ...desktop,
+        id: 'jsmusicdb:kitchen',
+        name: 'Kitchen',
+        nowPlaying: playing,
+      },
+    });
+    expect(service.offer?.target.name).toBe('Kitchen');
+  });
+
+  it('offers one that plays, not one that is put away', () => {
+    const { service, says } = setup();
     says(playing);
     expect(service.offer?.target.name).toBe('Desktop');
     service.dismiss(desktop.id);

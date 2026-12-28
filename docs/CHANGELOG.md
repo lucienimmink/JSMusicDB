@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.9.2] - 2026-12-28
+
+### Changed
+
+- **A device that is paused is offered too**: the bar to follow what plays on
+  another device shows when its music is paused, so you can start it again from
+  here. A device that plays goes first.
+
 ## [5.9.1] - 2026-12-28
 
 ### Added
@@ -2160,7 +2168,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.9.1...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.9.2...HEAD
+[5.9.2]: https://github.com/lucienimmink/JSMusicDB/compare/v5.9.1...v5.9.2
 [5.9.1]: https://github.com/lucienimmink/JSMusicDB/compare/v5.9.0...v5.9.1
 [5.9.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.8.5...v5.9.0
 [5.8.5]: https://github.com/lucienimmink/JSMusicDB/compare/v5.8.4...v5.8.5

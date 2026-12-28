@@ -1,6 +1,7 @@
 import { css, html, LitElement, nothing } from 'lit';
 import { customElement } from 'lit/decorators.js';
 import { followContext } from '../../services/contexts';
+import { isPlaying } from '../../services/follow-service';
 import { ServiceConsumer } from '../../services/service-consumer';
 import buttons from '../../styles/buttons';
 import controls from '../../styles/controls';
@@ -9,8 +10,8 @@ import { timesIcon } from '../icons/times';
 import { targetIcon } from './play-on-menu';
 
 /**
- * Nothing plays here, but another device does: a slim bar in the place of
- * the player, to follow it. The app shows it while there is one to offer.
+ * Nothing plays here, but another device plays or is paused: a slim bar in
+ * the place of the player, to follow it. The app shows it while there is one to offer.
  */
 @customElement('follow-bar')
 export class FollowBar extends LitElement {
@@ -72,14 +73,12 @@ export class FollowBar extends LitElement {
     const offer = follow?.offer;
     if (!offer) return nothing;
     const { target, title, artist } = offer;
-    return html`<div
-      class="bar"
-      role="region"
-      aria-label="Playing on another device"
-    >
+    return html`<div class="bar" role="region" aria-label="On another device">
       <span class="device" aria-hidden="true">${targetIcon(target)}</span>
       <div class="what">
-        <div class="name">${target.name} plays</div>
+        <div class="name">
+          ${target.name} ${isPlaying(target) ? 'plays' : 'is paused'}
+        </div>
         <div class="track">
           ${title ? (artist ? `${title} • ${artist}` : title) : 'Music'}
         </div>
@@ -95,7 +94,7 @@ export class FollowBar extends LitElement {
         <button
           class="btn"
           title="Hide"
-          aria-label="Hide what ${target.name} plays"
+          aria-label="Hide ${target.name}"
           @click=${() => follow?.dismiss(target.id)}
         >
           ${timesIcon}

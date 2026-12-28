@@ -74,6 +74,10 @@ const hasMusic = (
 ): state is PlaybackNowPlaying =>
   !!state && (PLAYS.has(state.transport) || state.transport === 'paused');
 
+/** Whether it plays now: not when it is paused. */
+export const isPlaying = ({ nowPlaying }: PlaybackTarget) =>
+  !!nowPlaying && PLAYS.has(nowPlaying.transport);
+
 /**
  * What the account's other JSMusicDB apps play, and following one of them:
  * its music shows here, and the buttons here are pressed there. The music
@@ -88,8 +92,8 @@ export class FollowService extends TypedEventTarget<FollowEvents> {
   private reading = false;
   private leaving:
     { timer: ReturnType<typeof setTimeout>; why: 'idle' | 'away' } | undefined;
-  /** Offers put away, each until its device stops playing. */
-  private readonly dismissed = new Set<string>();
+  /** Offers put away, each until its device stops; one put away while it was paused, until it plays. */
+  private readonly dismissed = new Map<string, 'playing' | 'paused'>();
   private readonly names = new Map<string, TrackNames | undefined>();
 
   constructor(options: FollowOptions = {}) {
@@ -131,18 +135,23 @@ export class FollowService extends TypedEventTarget<FollowEvents> {
       });
   }
 
-  /** The device to offer when nothing plays here: one that isn't paused. */
+  /** The device to offer when nothing plays here: one that plays, or else one that is paused. */
   get offer(): PlayingDevice | undefined {
-    return this.playing.find(
-      ({ target }) =>
-        PLAYS.has(target.nowPlaying!.transport) &&
-        !this.dismissed.has(target.id),
+    const offers = this.playing.filter(
+      ({ target }) => !this.dismissed.has(target.id),
     );
+    return offers.find(({ target }) => isPlaying(target)) ?? offers[0];
   }
 
-  /** Doesn't offer this device any more, until it plays again after it stopped. */
+  /** Doesn't offer this device any more, until it starts to play again. */
   dismiss(targetId: string) {
-    this.dismissed.add(targetId);
+    const target = this.options.targets.targets.find(
+      ({ id }) => id === targetId,
+    );
+    this.dismissed.set(
+      targetId,
+      target && isPlaying(target) ? 'playing' : 'paused',
+    );
     this.emit('playing-change', {});
   }
 
@@ -220,11 +229,16 @@ export class FollowService extends TypedEventTarget<FollowEvents> {
 
   private targetsChanged() {
     void this.findNames();
-    for (const id of this.dismissed) {
+    for (const [id, was] of this.dismissed) {
       const target = this.options.targets.targets.find(
         target => target.id === id,
       );
-      if (!hasMusic(target?.nowPlaying)) this.dismissed.delete(id);
+      if (
+        !target ||
+        !hasMusic(target.nowPlaying) ||
+        (was === 'paused' && isPlaying(target))
+      )
+        this.dismissed.delete(id);
     }
     this.emit('playing-change', {});
     const id = this._followed?.id;
