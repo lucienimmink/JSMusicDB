@@ -82,10 +82,10 @@ const findArtUrl = async (
   name: string,
   ids: string[],
   find: (options: ArtRequestOptions) => Promise<string>,
-  { fresh = false, signal, first }: FindOptions,
+  { fresh = false, avoid, keep = true, signal, first }: FindOptions,
 ): Promise<string> => {
   const stored = `remoteURL-${name}`;
-  const question = [name, ...ids].join('\0');
+  const question = [name, ...ids, avoid ?? ''].join('\0');
   if (!fresh) {
     const known = await get<string>(stored, artStore);
     if (known) return known;
@@ -95,8 +95,8 @@ const findArtUrl = async (
   if (running) return join(question, running, signal);
   const stop = new AbortController();
   const result = (async () => {
-    const found = await find({ signal: stop.signal, first });
-    if (found) {
+    const found = await find({ signal: stop.signal, first, avoid });
+    if (found && keep) {
       await set(stored, found, artStore).catch(error =>
         console.error('Unable to cache artwork URL:', error),
       );
@@ -116,16 +116,24 @@ const findArtUrl = async (
 /** Tells every album-art that the art was cleared, with a `clear` event. */
 export const artEvents = new EventTarget();
 
+/** The address art was found at, before it is made to size. */
+export const foundArtUrl = (name: string) =>
+  get<string>(`remoteURL-${name}`, artStore);
+
 /**
  * Forgets all art: what is stored, what this session remembers, and the
- * images the service worker keeps. What is on the page looks its art up again.
+ * images and the answers about them that the service worker keeps. What is on the page looks its art up again.
  */
 export const clearArt = async () => {
   await clear(artStore);
   for (const key of Object.keys(sharedCache)) delete sharedCache[key];
   forgetWaits();
   forgetLoaded();
-  await globalThis.caches?.delete('images').catch(() => false);
+  await Promise.all(
+    ['images', 'XHR'].map(name =>
+      globalThis.caches?.delete(name).catch(() => false),
+    ),
+  );
   artEvents.dispatchEvent(new Event('clear'));
 };
 
@@ -141,6 +149,8 @@ export interface AlbumArtQuery {
 /** How to look art up; `fresh` also when it is known. */
 export interface FindOptions extends ArtRequestOptions {
   fresh?: boolean;
+  /** Whether to keep what is found; it is by default. */
+  keep?: boolean;
 }
 
 /**

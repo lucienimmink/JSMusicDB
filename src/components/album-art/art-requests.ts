@@ -23,6 +23,8 @@ export interface ArtRequestOptions {
   signal?: AbortSignal;
   /** Goes before the others that wait, for art the page is about. */
   first?: boolean;
+  /** Art that can't be shown: other art is looked for. */
+  avoid?: string;
   /** An image, not a lookup: these have a queue of their own. */
   image?: boolean;
 }

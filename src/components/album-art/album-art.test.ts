@@ -23,7 +23,9 @@ vi.mock('../../utils/settings', () => ({
 }));
 
 const images = vi.hoisted(() => ({
-  loadImage: vi.fn(async () => true),
+  loadImage: vi.fn(async (url: string): Promise<string> =>
+    url ? 'loaded' : 'failed',
+  ),
   forgetLoaded: () => {},
   anySize: new Map<string, string>(),
 }));
@@ -161,13 +163,13 @@ describe('album-art caching', () => {
 
   it('shows a spinner until the image has loaded', async () => {
     store.set('Slow', `${ARTBASE}/https://images.example/slow.jpg`);
-    const slow = Promise.withResolvers<boolean>();
+    const slow = Promise.withResolvers<string>();
     images.loadImage.mockReturnValueOnce(slow.promise);
     const element = await mountLazy('Slow');
     await vi.waitFor(() => expect(spinner(element)).not.toBeNull());
     await vi.waitFor(() => expect(images.loadImage).toHaveBeenCalled());
     expect(element.shadowRoot.querySelector('img').src).toContain('data:');
-    slow.resolve(true);
+    slow.resolve('loaded');
     await vi.waitFor(() => expect(spinner(element)).toBeNull());
     expect(element.shadowRoot.querySelector('img').src).toContain('slow.jpg');
   });
@@ -175,7 +177,7 @@ describe('album-art caching', () => {
   it('shows the size it has until its own has loaded', async () => {
     store.set('Sizes', `${ARTBASE}/https://images.example/sizes.jpg`);
     await mountArtist('Sizes');
-    const own = Promise.withResolvers<boolean>();
+    const own = Promise.withResolvers<string>();
     images.loadImage.mockReturnValueOnce(own.promise);
     const large = document.createElement('album-art') as any;
     Object.assign(large, { artist: 'Sizes', noLazy: true, dimension: 500 });
@@ -185,7 +187,7 @@ describe('album-art caching', () => {
     expect(src()).toContain('w_236');
     await vi.waitFor(() => expect(large.art).toContain('w_500'));
     expect(spinner(large)).toBeNull();
-    own.resolve(true);
+    own.resolve('loaded');
     await vi.waitFor(() => expect(src()).toContain('w_500'));
   });
 
@@ -244,10 +246,74 @@ describe('album-art caching', () => {
     await fail();
     expect(element.art).toContain('new.jpg');
     expect(element.isDefault).toBe(false);
-    expect(store.get('remoteURL-Moved')).toBe('https://images.example/new.jpg');
     await fail();
     expect(element.isDefault).toBe(true);
     expect(fetchArt.fetchArtForArtist).toHaveBeenCalledOnce();
+  });
+
+  it('shows the art from where it was found when Cloudinary fails', async () => {
+    const found = 'https://music.example/data/cache/slow.jpg';
+    images.loadImage.mockResolvedValueOnce('failed');
+    fetchArt.fetchArtForArtist.mockResolvedValue(found);
+    const element = await mountArtist('Slow source');
+    await vi.waitFor(() => expect(element.source).toBe(found));
+    expect(element.art).toBe(found);
+    expect(element.isDefault).toBe(false);
+    expect(fetchArt.fetchArtForArtist).toHaveBeenCalledOnce();
+    // Cloudinary is asked again the next time
+    expect(store.get('Slow source')).toContain(ARTBASE);
+  });
+
+  it("takes Cloudinary's image once it answers, while the art stays in view", async () => {
+    const found = 'https://music.example/data/cache/later.jpg';
+    let up = false;
+    images.loadImage.mockImplementation(async (url: string) =>
+      url === found || up ? 'loaded' : 'failed',
+    );
+    fetchArt.fetchArtForArtist.mockResolvedValue(found);
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    try {
+      const element = document.createElement('album-art') as any;
+      Object.assign(element, { artist: 'Later', noLazy: true });
+      document.body.append(element);
+      const settle = async () => {
+        for (let i = 0; i < 50; i++) await Promise.resolve();
+      };
+      await settle();
+      expect(element.source).toBe(found);
+      await vi.advanceTimersByTimeAsync(60_000);
+      await settle();
+      expect(element.source).toBe(found);
+      expect(element.loading).toBe(false);
+      up = true;
+      await vi.advanceTimersByTimeAsync(60_000);
+      await settle();
+      expect(element.source).toContain(ARTBASE);
+      expect(element.art).toBe(element.source);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it.each([
+    ['refused', true],
+    ['failed', false],
+  ])('shows other art for an image that is %s', async (outcome, kept) => {
+    const large = 'https://music.example/data/cache/large.png';
+    const name = `Large ${outcome}`;
+    images.loadImage.mockImplementation(async (url: string) =>
+      url.includes('large.png') ? outcome : 'loaded',
+    );
+    fetchArt.fetchArtForArtist.mockImplementation(async (_artist, _id, how) =>
+      how.avoid === large ? 'https://images.example/other.jpg' : large,
+    );
+    const element = await mountArtist(name);
+    await vi.waitFor(() => expect(element.art).toContain('other.jpg'));
+    await vi.waitFor(() => expect(element.source).toContain('other.jpg'));
+    expect(element.isDefault).toBe(false);
+    expect(store.get(`remoteURL-${name}`)).toBe(
+      kept ? 'https://images.example/other.jpg' : large,
+    );
   });
 
   it('looks up the art on the page again when all art is cleared', async () => {

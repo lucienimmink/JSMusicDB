@@ -10,6 +10,17 @@ the last one of that day.
 
 ## [Unreleased]
 
+## [5.11.8] - 2026-12-29
+
+### Fixed
+
+- Album art that Cloudinary can't get at that moment no longer stays away: it
+  comes from where it was found, until Cloudinary has it. Before, it could be
+  gone for a while after the album art cache was cleared.
+- Album art that is too large for Cloudinary, over 10 MB, makes way for that of
+  another service.
+- _Clear_ album art in Preferences also forgets what services answered about it.
+
 ## [5.11.7] - 2026-12-29
 
 ### Added
@@ -1980,7 +1991,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.7...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.8...HEAD
+[5.11.8]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.7...v5.11.8
 [5.11.7]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.6...v5.11.7
 [5.11.6]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.5...v5.11.6
 [5.11.5]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.4...v5.11.5

@@ -50,6 +50,7 @@ const populate = <Id extends ArtId>(
     if (typeof url !== 'string' || !url.trim()) {
       throw new Error('Provider returned no image');
     }
+    if (url === options?.avoid) throw new Error('This image does not load');
     return url;
   });
 

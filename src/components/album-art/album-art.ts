@@ -5,12 +5,14 @@ import { styleMap } from 'lit/directives/style-map.js';
 import albumArt from '../../styles/album-art';
 import { artName } from '../../utils/editions';
 import {
+  type FindOptions,
   artEvents,
   artStore,
   findAlbumArtUrl,
   findArtistArtUrl,
+  foundArtUrl,
 } from './art-store';
-import { anySize, loadImage } from './load-image';
+import { anySize, loadImage, type Loaded } from './load-image';
 import '../loading-indicator/loading-indicator';
 import {
   albumPlaceholder,
@@ -48,6 +50,9 @@ const resizeObserver = new ResizeObserver(entries => {
     }
   }
 });
+
+/** How long art shows from elsewhere before Cloudinary is asked again. */
+const RETRY_AFTER = 60_000;
 
 export const SLEEPTIMER = 500;
 
@@ -260,11 +265,10 @@ export class AlbumArt extends LitElement {
     else this.isDefault = true;
   };
   /**
-   * The image is gone, or doesn't load now: the placeholder, and a new
-   * lookup, as the art may have moved. What is kept stays when there is
-   * nothing else, for when this was the network.
+   * The image is refused, or doesn't load now: the placeholder, and a lookup
+   * for other art. That is kept in its place only when it was refused.
    */
-  private async _onMissing(request: ArtRequest) {
+  private async _onMissing(request: ArtRequest, refused = false) {
     this.loading = false;
     this.isDefault = true;
     anySize.delete(this.artKey(request));
@@ -272,7 +276,8 @@ export class AlbumArt extends LitElement {
     this.sourceOf = '';
     if (this.retried || navigator.onLine === false) return;
     this.retried = true;
-    await this.updateArt(request, true);
+    const avoid = await foundArtUrl(this.artKey(request));
+    await this.updateArt(request, { fresh: true, avoid, keep: refused });
   }
   /**
    * Resolves once the art, or the default art, is drawn, for a view
@@ -345,19 +350,61 @@ export class AlbumArt extends LitElement {
       this.sourceOf = '';
       return;
     }
-    const { signal } = request;
-    const loads = await loadImage(art, { signal, first: this.noLazy }).catch(
-      () => false,
-    );
+    const how = { signal: request.signal, first: this.noLazy };
+    const load = (url: string) =>
+      loadImage(url, how).catch((): Loaded => 'failed');
+    let source = art;
+    let loads = await load(source);
+    if (loads === 'failed' && !this.retried) {
+      // Cloudinary can fail to get art that is there, and then keeps to that
+      // for a while: from where it was found, for now
+      const found = await foundArtUrl(this.artKey(request)).catch(() => '');
+      if (found && (await load(found)) === 'loaded') {
+        source = found;
+        loads = 'loaded';
+      }
+    }
     if (!this._isCurrentArtRequest(request)) return;
-    if (!loads) {
-      await this._onMissing(request);
+    if (loads !== 'loaded') {
+      await this._onMissing(request, loads === 'refused');
       return;
     }
     this.loading = false;
-    this.source = art;
+    this._setSource(source, request);
+    if (source !== art) {
+      this.art = source;
+      this.dispatch();
+      this._retryLater(art, request);
+    }
+  }
+  private _setSource(source: string, request: ArtRequest) {
+    this.source = source;
     this.sourceOf = this.artKey(request);
-    anySize.set(this.sourceOf, art);
+    anySize.set(this.sourceOf, source);
+  }
+  /**
+   * Cloudinary's image is preferred, as it has the right size and a better
+   * format: while the art shows from elsewhere it is asked for now and then,
+   * and takes its place unseen. Art that comes into view asks for it anyway.
+   */
+  private _retryLater(art: string, request: ArtRequest) {
+    const isShown = () =>
+      this._isCurrentArtRequest(request) && this._isWanted();
+    setTimeout(async () => {
+      if (!isShown()) return;
+      this.stop = new AbortController();
+      const { signal } = this.stop;
+      const loads = await loadImage(art, { signal }).catch(() => 'failed');
+      if (!isShown()) return;
+      this.stop = undefined;
+      if (loads !== 'loaded') {
+        this._retryLater(art, request);
+        return;
+      }
+      this._setSource(art, request);
+      this.art = art;
+      this.dispatch();
+    }, RETRY_AFTER);
   }
   private _isCurrentArtRequest(request: ArtRequest) {
     return (
@@ -417,9 +464,10 @@ export class AlbumArt extends LitElement {
   }
   /** Looks the art up; `fresh` also when it is known, and then keeps to it
    * unless there is other art. */
-  async updateArt(request: ArtRequest, fresh = false) {
+  async updateArt(request: ArtRequest, options: FindOptions = {}) {
     const { artist, album, dimension, mbid, albumKey, signal } = request;
-    const how = { fresh, signal, first: this.noLazy };
+    const { fresh = false, keep = true } = options;
+    const how = { ...options, signal, first: this.noLazy };
     let art = '';
     try {
       const found = album
@@ -433,7 +481,7 @@ export class AlbumArt extends LitElement {
       if (signal.aborted) return;
       console.error(error);
     }
-    if (art) {
+    if (art && keep) {
       const cacheKey = this.artKey(request);
       sharedCache[cacheKey] = art;
       try {

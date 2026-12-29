@@ -38,31 +38,38 @@ const load = (url: string, signal: AbortSignal, first: boolean) =>
     image.src = url;
   });
 
+/**
+ * Whether an image loaded. If not: `refused` when it won't, such as one that
+ * is gone, or too large for Cloudinary; `failed` when it may another time.
+ */
+export type Loaded = 'loaded' | 'refused' | 'failed';
+
 /** An image doesn't tell why it failed; the headers of its address do. */
-const noteWhy = async (url: string) => {
-  if (globalThis.navigator?.onLine === false) return;
-  try {
-    const response = await artRequest(
-      signal => fetch(url, { method: 'HEAD', signal }),
-      { image: true },
-    );
-    if (!response.ok) noteFailure(url, response);
-  } catch {
-    // no answer says nothing about asking again
-  }
+const askWhy = async (url: string, options: ArtRequestOptions) => {
+  if (globalThis.navigator?.onLine === false) return 'failed';
+  const response = await artRequest(
+    signal => fetch(url, { method: 'HEAD', signal }),
+    { ...options, image: true },
+  );
+  if (response.ok) return 'fine';
+  noteFailure(url, response);
+  const reason = response.headers.get('X-Cld-Error') ?? '';
+  return response.status === 404 || /too large/i.test(reason)
+    ? 'refused'
+    : 'failed';
 };
 
 /**
- * Loads an image, so an `<img>` can show it at once. Resolves with whether
- * it loaded; rejects when its signal aborts.
+ * Loads an image, so an `<img>` can show it at once. Rejects when its signal
+ * aborts.
  */
 export const loadImage = async (
   url: string,
   options: ArtRequestOptions,
-): Promise<boolean> => {
-  if (loaded.has(url)) return true;
-  if (!mayAsk(url)) return false;
-  try {
+): Promise<Loaded> => {
+  if (loaded.has(url)) return 'loaded';
+  if (!mayAsk(url)) return 'failed';
+  const attempt = async () => {
     await artRequest(
       async signal => {
         // elsewhere on the page, while this one waited
@@ -71,10 +78,21 @@ export const loadImage = async (
       { ...options, image: true },
     );
     loaded.add(url);
-    return true;
+  };
+  try {
+    await attempt();
+    return 'loaded';
   } catch {
     options.signal?.throwIfAborted();
-    void noteWhy(url);
-    return false;
+  }
+  try {
+    const why = await askWhy(url, options);
+    if (why !== 'fine') return why;
+    // Cloudinary has it by now, as after a source that was slow
+    await attempt();
+    return 'loaded';
+  } catch {
+    options.signal?.throwIfAborted();
+    return 'failed';
   }
 };
