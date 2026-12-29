@@ -10,6 +10,8 @@ the last one of that day.
 
 ## [Unreleased]
 
+## [5.11.4] - 2026-12-29
+
 ### Added
 
 - **Names below the art, for skins.** A skin can have the name of an album or
@@ -1941,7 +1943,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.3...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.4...HEAD
+[5.11.4]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.3...v5.11.4
 [5.11.3]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.2...v5.11.3
 [5.11.2]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.1...v5.11.2
 [5.11.1]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.0...v5.11.1
