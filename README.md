@@ -13,7 +13,7 @@
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="public/assets/screenshot-playing-playlist-dark.webp" /><img src="public/assets/screenshot-playing-playlist-light.webp" width="480" alt="Now playing with large album art and the playlist open next to it, with the playing track marked" /></picture>
   <picture><source media="(prefers-color-scheme: dark)" srcset="public/assets/screenshot-play-on-dark-xs.webp" /><img src="public/assets/screenshot-play-on-light-xs.webp" width="160" alt="Play on in the Now playing menu on a phone: this device, a DAC with its switch, JSMusicDB on a phone and a computer, a TV and two speakers" /></picture>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="site-src/images/screenshot-plugin-material-you-dark.webp" /><img src="site-src/images/screenshot-plugin-material-you-light.webp" width="480" alt="An album page with the Material You skin" /></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="site-src/images/screenshot-plugin-material-you-dark.webp" /><img src="site-src/images/screenshot-plugin-material-you-light.webp" width="480" alt="An album page with the Material 3 Expressive skin" /></picture>
 </p>
 
 ## Why JSMusicDB
@@ -515,9 +515,9 @@ An album with each skin. Each is a [plugin](https://github.com/lucienimmink/jsmu
     <th>Dark</th>
   </tr>
   <tr>
-    <th><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/material-you">Material You</a><br />Android</th>
-    <td align="center"><img src="site-src/images/skin-material-you-light.webp" width="320" alt="The top of an album page with the Material You skin, in light mode" /></td>
-    <td align="center"><img src="site-src/images/skin-material-you-dark.webp" width="320" alt="The top of an album page with the Material You skin, in dark mode" /></td>
+    <th><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/material-you">Material 3 Expressive</a><br />Android</th>
+    <td align="center"><img src="site-src/images/skin-material-you-light.webp" width="320" alt="The top of an album page with the Material 3 Expressive skin, in light mode" /></td>
+    <td align="center"><img src="site-src/images/skin-material-you-dark.webp" width="320" alt="The top of an album page with the Material 3 Expressive skin, in dark mode" /></td>
   </tr>
   <tr>
     <th><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/fluent">Fluent</a><br />Windows</th>
