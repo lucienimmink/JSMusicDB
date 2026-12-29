@@ -48,6 +48,18 @@
   &[data-theme='dark'] {
     color-scheme: dark;
   }
+  /* how strong the colours of the art are behind Now playing and an album's
+     header: in light the white veil over them takes much away. light-dark()
+     is only for colours. */
+  --soft-saturation: 4;
+  &[data-theme='dark'] {
+    --soft-saturation: 2;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:not([data-theme='light']) {
+      --soft-saturation: 2;
+    }
+  }
 
   /* the accent: libadwaita blue, or the album art's colour, kept light
      enough on dark and dark enough on light for text on it */

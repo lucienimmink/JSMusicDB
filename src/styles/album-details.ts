@@ -40,14 +40,14 @@ export default css`
     .backdrop {
       --soft-blur: min(120px, 17vw);
       inset: calc(-2 * var(--soft-blur));
-      filter: blur(var(--soft-blur)) saturate(2);
+      filter: blur(var(--soft-blur)) saturate(var(--soft-saturation));
       transform: none;
       opacity: var(--album-header-art);
       &::after {
         content: '';
         position: absolute;
         inset: 0;
-        background: light-dark(rgb(255 255 255 / 54%), transparent);
+        background: light-dark(rgb(255 255 255 / 64%), transparent);
       }
     }
     .jumbotron::after {
@@ -57,7 +57,7 @@ export default css`
       z-index: -1;
       pointer-events: none;
       opacity: var(--album-header-art);
-      background: light-dark(rgb(255 255 255 / 57%), rgb(0 0 6 / 60%));
+      background: light-dark(rgb(255 255 255 / 36%), rgb(0 0 6 / 60%));
     }
   }
   album-art {

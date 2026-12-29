@@ -110,19 +110,19 @@ export default css`
     .backdrop {
       --soft-blur: min(120px, 17vw);
       inset: calc(-2 * var(--soft-blur));
-      filter: blur(var(--soft-blur)) saturate(2);
+      filter: blur(var(--soft-blur)) saturate(var(--soft-saturation));
       &::after {
         content: '';
         position: absolute;
         inset: 0;
-        background: light-dark(rgb(255 255 255 / 54%), transparent);
+        background: light-dark(rgb(255 255 255 / 64%), transparent);
       }
     }
     .stage {
       background: linear-gradient(
         to top,
-        light-dark(rgb(255 255 255 / 57%), rgb(0 0 6 / 60%)),
-        light-dark(rgb(255 255 255 / 45%), rgb(0 0 6 / 45%))
+        light-dark(rgb(255 255 255 / 36%), rgb(0 0 6 / 60%)),
+        light-dark(rgb(255 255 255 / 28%), rgb(0 0 6 / 45%))
       );
     }
     /* white art on a white page keeps its edge */
