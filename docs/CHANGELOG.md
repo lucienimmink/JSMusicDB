@@ -10,6 +10,8 @@ the last one of that day.
 
 ## [Unreleased]
 
+## [5.11.7] - 2026-12-29
+
 ### Added
 
 - **Album art shows that it is loading**: a spinner in its middle, once it takes
@@ -1978,7 +1980,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.6...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.7...HEAD
+[5.11.7]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.6...v5.11.7
 [5.11.6]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.5...v5.11.6
 [5.11.5]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.4...v5.11.5
 [5.11.4]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.3...v5.11.4
