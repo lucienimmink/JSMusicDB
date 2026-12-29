@@ -1,10 +1,10 @@
 import { css } from 'lit';
 import { focusRing } from './focus-ring';
 
-/* GtkSwitch, on a checkbox: in a row (boxed-list.ts), or in a menu with the
-   class switch. It also overrides the checkbox of the forms styles. */
+/* GtkSwitch, on the checkbox of a row (boxed-list.ts). It also overrides the
+   checkbox of the forms styles. */
 export const switchStyles = css`
-  input[type='checkbox']:is([role='switch'], .switch) {
+  input[type='checkbox'][role='switch'] {
     appearance: none;
     flex: 0 0 auto;
     box-sizing: border-box;

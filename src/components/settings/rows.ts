@@ -5,6 +5,7 @@
  */
 import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
+import { live } from 'lit/directives/live.js';
 import { chevronRightIcon } from '../icons/chevron-right';
 
 type Change = (event: Event) => void;
@@ -63,7 +64,10 @@ export const switchRow = (options: {
     />
   </label>`;
 
-/** AdwComboRow: one of a few choices. */
+/**
+ * AdwComboRow: one of a few choices. It shows `value`, also after a choice
+ * that didn't work out.
+ */
 export const choiceRow = <T extends string>(options: {
   name: string;
   title: string;
@@ -78,7 +82,7 @@ export const choiceRow = <T extends string>(options: {
   const items = (choices: Record<string, string>) =>
     Object.entries(choices).map(
       ([value, title]) =>
-        html`<option value=${value} .selected=${value === options.value}>
+        html`<option value=${value} .selected=${live(value === options.value)}>
           ${title}
         </option>`,
     );

@@ -36,11 +36,12 @@ vi.mock('./naming-scheme-preferences', () => ({}));
 vi.mock('./equalizer-preferences', () => ({}));
 vi.mock('../alerts/update-alert', () => ({}));
 
-const { sessionContext, settingsContext } =
+const { sessionContext, settingsContext, targetsContext } =
   await import('../../services/contexts');
 const { SessionService } = await import('../../services/session-service');
 const { PreferencesDialog, skinChoices } = await import('./settings');
 const { SubpageEvent } = await import('./subpage-event');
+const { TargetsService } = await import('../../services/targets-service');
 
 const changed = vi.fn();
 
@@ -218,6 +219,69 @@ describe('<preferences-dialog> appearance', () => {
     await vi.waitFor(() =>
       expect(set).toHaveBeenCalledWith('headings', 'scroll', preferences),
     );
+  });
+});
+
+describe('<preferences-dialog> a DAC player', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  const dac = (output: object) =>
+    ({
+      id: 'jsmusicdb:dac',
+      type: 'jsmusicdb',
+      name: 'Headphone DAC',
+      available: true,
+      capabilities: {},
+      output,
+    }) as never;
+
+  it('is exclusive or shared, and shows what came of a choice', async () => {
+    const targets = new TargetsService();
+    targets.handle({
+      type: 'target-added',
+      target: dac({ mode: 'shared', canSwitch: true }),
+    });
+    const setOutputMode = vi
+      .spyOn(targets, 'setOutputMode')
+      .mockResolvedValue(undefined);
+    const root = document.createElement('div');
+    new ContextProvider(root, {
+      context: targetsContext,
+      initialValue: targets,
+    });
+    document.body.append(root);
+    const preferences = new PreferencesDialog();
+    root.append(preferences);
+    await preferences.show('playback');
+    await preferences.updateComplete;
+    const select = () =>
+      preferences.shadowRoot!.querySelector<HTMLSelectElement>(
+        'select[name="output-jsmusicdb:dac"]',
+      );
+    expect(select()!.value).toBe('shared');
+
+    select()!.value = 'exclusive';
+    select()!.dispatchEvent(new Event('change'));
+    expect(setOutputMode).toHaveBeenCalledWith('jsmusicdb:dac', 'exclusive');
+
+    // it did not work: still shared, and it says why
+    targets.handle({
+      type: 'target-updated',
+      target: dac({ mode: 'shared', canSwitch: true, problem: 'In use.' }),
+    });
+    await preferences.updateComplete;
+    expect(select()!.value).toBe('shared');
+    expect(select()!.closest('.row')!.textContent).toContain('In use.');
+
+    // one that has no choice is not there
+    targets.handle({
+      type: 'target-updated',
+      target: dac({ mode: 'shared' }),
+    });
+    await preferences.updateComplete;
+    expect(select()).toBeNull();
   });
 });
 

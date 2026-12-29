@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { render } from 'lit';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { Track } from '../musicdb';
 import {
   cannotPlay,
@@ -70,44 +70,30 @@ describe('a DAC player', () => {
     available: true,
     output,
   });
-  const show = (output: object, more: object = {}) => {
-    const setOutputMode = vi.fn();
-    const service = { targets: [dac(output)], setOutputMode, ...more } as never;
+  const show = (output: object) => {
+    const service = { targets: [dac(output)] } as never;
     const [, choice] = targetChoices(service, file('a.flac'));
     const box = document.body.appendChild(document.createElement('div'));
     render(
-      renderTargetChoice(choice, () => {}, service),
+      renderTargetChoice(choice, () => {}),
       box,
     );
-    const toggle = box.querySelector('input');
-    return { choice, toggle, setOutputMode, text: box.textContent };
+    return { choice, box, text: box.textContent };
   };
 
   it('says how it uses its device, with an icon of its own', () => {
-    const alone = show({ mode: 'exclusive' });
+    const alone = show({ mode: 'exclusive', canSwitch: true });
     expect(alone.choice.icon).toBe(dacIcon);
     expect(alone.text).toContain('Exclusive');
+    expect(alone.box.querySelector('input'), 'changed elsewhere').toBeNull();
     const shared = show({ mode: 'shared' });
     expect(shared.choice.icon).toBe(speakerIcon);
     expect(shared.text).toContain('Shared');
-    expect(shared.toggle, 'it has no other way').toBeNull();
   });
 
-  it('is switched, and says why that failed', () => {
-    const { toggle, setOutputMode } = show({
-      mode: 'exclusive',
-      canSwitch: true,
-    });
-    expect(toggle!.checked).toBe(true);
-    toggle!.click();
-    expect(setOutputMode).toHaveBeenCalledWith('jsmusicdb:dac', 'shared');
-    const failed = show(
-      { mode: 'shared', canSwitch: true, problem: 'In use.' },
-      { switchingId: 'jsmusicdb:dac' },
-    );
-    expect(failed.toggle!.checked).toBe(false);
-    expect(failed.toggle!.disabled).toBe(true);
-    expect(failed.text).toContain('Shared. In use.');
+  it('says all of what went wrong', () => {
+    const { box } = show({ mode: 'shared', problem: 'In use.' });
+    expect(box.querySelector('.problem')?.textContent).toBe('Shared. In use.');
   });
 });
 

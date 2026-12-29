@@ -321,7 +321,7 @@ describe('equalizer-preferences while a device on the network plays', () => {
     await page.updateComplete;
     expect(page.shadowRoot.querySelector('.equalizer-row')).toBeNull();
     expect(page.shadowRoot.textContent).toContain(
-      'turn off its switch under Play on',
+      'choose Shared for it under Play on',
     );
 
     targets.handle({ type: 'target-updated', target: dac('shared') });

@@ -102,7 +102,10 @@ export default css`
 
   /* AdwComboRow */
   .row select {
+    /* the chosen one is not cut off by a long subtitle */
+    flex: none;
     width: auto;
+    max-width: 60%;
     margin: 0;
     min-width: var(--select-min-width);
     padding: 0.375rem 0.5rem;

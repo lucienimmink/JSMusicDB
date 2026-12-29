@@ -934,7 +934,7 @@ export class EqualizerPreferences extends LitElement {
       'Sound',
       nothing,
       output?.mode === 'exclusive' && output.canSwitch
-        ? `Music plays on ${name}, which gets every bit as it is. To use the equalizer and the balance there, turn off its switch under Play on: it then shares its DAC with other programs.`
+        ? `Music plays on ${name}, which gets every bit as it is. To use the equalizer and the balance there, choose Shared for it under Play on: other programs can use its DAC then too.`
         : `Music plays on ${name}: the equalizer and the balance work on this device only.`,
     );
   }

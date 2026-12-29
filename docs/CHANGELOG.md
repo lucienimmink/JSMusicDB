@@ -10,6 +10,21 @@ the last one of that day.
 
 ## [Unreleased]
 
+## [5.13.1] - 2026-12-29
+
+### Changed
+
+- **Exclusive or shared is chosen in Preferences**, for each DAC player: in
+  Playback, under _Play on_. The switch in the Play on menu is gone, as it looked
+  as if it said where the music plays. The menu still says how each DAC is used.
+
+### Fixed
+
+- When a DAC can't be used exclusively, the choice goes back to _Shared_, with
+  the reason below it.
+- On a phone, a choice in Preferences no longer cuts off what is chosen when the
+  text beside it is long.
+
 ## [5.13.0] - 2026-12-29
 
 ### Added
@@ -2035,7 +2050,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.13.0...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.13.1...HEAD
+[5.13.1]: https://github.com/lucienimmink/JSMusicDB/compare/v5.13.0...v5.13.1
 [5.13.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.12.1...v5.13.0
 [5.12.1]: https://github.com/lucienimmink/JSMusicDB/compare/v5.12.0...v5.12.1
 [5.12.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.10...v5.12.0

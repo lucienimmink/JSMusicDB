@@ -10,6 +10,7 @@ import {
   pluginContext,
   sessionContext,
   settingsContext,
+  targetsContext,
 } from '../../services/contexts';
 import './collection-preferences';
 import './plugins-preferences';
@@ -31,6 +32,10 @@ import {
 import { getServer, resetServer } from '../../utils/node-mp3stream';
 import { LOCALE } from '../../utils/date';
 import { defaultDeviceName, runsAsApp } from '../../utils/device';
+import type {
+  PlaybackOutputMode,
+  PlaybackTarget,
+} from '../../api/node-mp3stream/playback';
 import type { Contribution } from '../../services/plugin-service';
 import type { SkinItem } from '../../services/plugins/contributions';
 import {
@@ -166,6 +171,14 @@ export class PreferencesDialog extends AppDialog {
     pluginContext,
     (plugins, signal) => {
       plugins.on('change', () => this.requestUpdate(), { signal });
+    },
+  );
+  /** The DAC players, to choose how they use their device. */
+  private readonly targets = new ServiceConsumer(
+    this,
+    targetsContext,
+    (targets, signal) => {
+      targets.on('targets-change', () => this.requestUpdate(), { signal });
     },
   );
   /** The pages to show, in order. */
@@ -472,8 +485,29 @@ export class PreferencesDialog extends AppDialog {
     );
   }
   /** Playing on other devices, and being played on from them: that is for the installed app only. */
+  /** A DAC player that can have its DAC to itself or share it. */
+  private _renderOutput({ id, name, available, output }: PlaybackTarget) {
+    const mode = output?.mode ?? 'shared';
+    return choiceRow<PlaybackOutputMode>({
+      name: `output-${id}`,
+      title: name,
+      subtitle: !available
+        ? 'Not available'
+        : (output?.problem ??
+          (mode === 'exclusive'
+            ? 'Gets every bit as it is; other programs can’t use it while it plays'
+            : 'Other programs can use it too, and it can have your equalizer')),
+      value: mode,
+      choices: { exclusive: 'Exclusive', shared: 'Shared' },
+      disabled: !available || this.targets.value?.switchingId !== undefined,
+      onChange: chosen => void this.targets.value?.setOutputMode(id, chosen),
+    });
+  }
   private _renderPlayOn() {
     const isApp = runsAsApp();
+    const players = (this.targets.value?.targets ?? []).filter(
+      ({ output }) => output?.canSwitch,
+    );
     return group(
       'play-on',
       'Play on',
@@ -495,6 +529,7 @@ export class PreferencesDialog extends AppDialog {
               ${this._entryRow('deviceName', "This device's name", 'text', 100)}`
             : nothing
         }
+        ${players.map(player => this._renderOutput(player))}
       </div>`,
       isApp
         ? `Your other devices list this one by its name; without one, as ${defaultDeviceName()}.`

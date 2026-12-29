@@ -13,7 +13,7 @@
 // - skin-*.webp: the top of an album page with each skin, for its card on the
 //   plugins page. From the screenshots of the jsmusicdb-plugins repository next
 //   to this one; without it, they stay as they are.
-// - dac-*.webp: the switch of a DAC in Play on, and its equalizer, for the
+// - dac-*.webp: the choice for a DAC in Preferences, and its equalizer, for the
 //   cards about it.
 // - screenshot-plugin-*.webp: copies of screenshots of that repository.
 import { execFile } from 'node:child_process';
@@ -124,12 +124,12 @@ for (const id of ['material-you', 'fluent', 'breeze', 'adwaita']) {
 }
 
 // The same from this app's own screenshots, for the cards about a DAC: its
-// switch in the Play on menu, and the equalizer that can be used there.
-const MENU = { x: 229, y: 965, width: 574 };
+// choice in Preferences, and the equalizer that can be used there.
+const CHOICE = { x: 0, y: 906, width: SKIN_WIDTH };
 const CARD_HEIGHT = 410;
 const CARDS = [
-  ['dac-exclusive', 'screenshot-play-on', MENU],
-  ['dac-shared', 'screenshot-play-on-shared', MENU],
+  ['dac-exclusive', 'screenshot-settings-play-on', CHOICE],
+  ['dac-shared', 'screenshot-settings-play-on-shared', CHOICE],
   [
     'dac-equalizer',
     'screenshot-settings-sound-on-dac',

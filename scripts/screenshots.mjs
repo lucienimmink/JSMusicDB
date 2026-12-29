@@ -259,13 +259,14 @@ const SHOTS = [
     openPlayOn: true,
     sizes: BOTH,
   },
-  // the DAC player shared with other programs, for the website: the menu,
+  // the DAC player shared with other programs, for the website: its choice,
   // and the equalizer that can be used there
   {
-    name: 'play-on-shared',
-    route: '/playing',
+    name: 'settings-play-on-shared',
+    route: '/settings/playback',
+    scrollTo: '>>> #play-on-title',
+    settings: { ...SOUND, deviceName: 'Laptop' },
     shareDac: true,
-    openPlayOn: true,
     sizes: ['narrow'],
   },
   {
@@ -287,7 +288,7 @@ const SHOTS = [
     name: 'settings-play-on',
     route: '/settings/playback',
     scrollTo: '>>> #play-on-title',
-    settings: { deviceName: 'Laptop' },
+    settings: { ...SOUND, deviceName: 'Laptop' },
     sizes: BOTH,
   },
   {
@@ -734,7 +735,7 @@ const openEqualizer = async part => {
 const openPlayOn = size =>
   openMenu(size === 'narrow' ? 'now-playing-menu' : 'play-on-menu');
 
-// As if the switch of the DAC player was changed.
+// As if the choice of the DAC player was changed.
 const setDacMode = mode =>
   page.evaluate(
     (id, mode) => {

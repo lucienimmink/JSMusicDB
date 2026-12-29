@@ -8,13 +8,13 @@
 >
 > **New skins: Firefox and Thunderbird.** With these two there are thirteen [skins](#skins), after Android, Windows, macOS, eight Linux desktops, and now a browser and a mail app.
 >
-> **New in 5.10: one switch for your DAC.** The [JSMusicDB player](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/player) plays on the DAC of your computer, with your phone as the remote. Choose in the app how: with the DAC to itself, so it gets every bit as it is, or shared with other programs, with your equalizer if you like. It needs node-mp3stream 8.10 and player 0.6. See the [screenshots](#a-dac-exclusive-or-shared).
+> **New in 5.10: your DAC, exclusive or shared.** The [JSMusicDB player](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/player) plays on the DAC of your computer, with your phone as the remote. Choose how in Preferences › Playback: with the DAC to itself, so it gets every bit as it is, or shared with other programs, with your equalizer if you like. It needs node-mp3stream 8.10 and player 0.6. See the [screenshots](#a-dac-exclusive-or-shared).
 >
 > Everything that changed is in the [changelog](docs/CHANGELOG.md).
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="public/assets/screenshot-playing-playlist-dark.webp" /><img src="public/assets/screenshot-playing-playlist-light.webp" width="480" alt="Now playing with large album art and the playlist open next to it, with the playing track marked" /></picture>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="public/assets/screenshot-play-on-dark-xs.webp" /><img src="public/assets/screenshot-play-on-light-xs.webp" width="160" alt="Play on in the Now playing menu on a phone: this device, a DAC with its switch, JSMusicDB on a phone and a computer, a TV and two speakers" /></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="public/assets/screenshot-play-on-dark-xs.webp" /><img src="public/assets/screenshot-play-on-light-xs.webp" width="160" alt="Play on in the Now playing menu on a phone: this device, a DAC and how it is used, JSMusicDB on a phone and a computer, a TV and two speakers" /></picture>
   <picture><source media="(prefers-color-scheme: dark)" srcset="site-src/images/screenshot-plugin-material-you-dark.webp" /><img src="site-src/images/screenshot-plugin-material-you-light.webp" width="480" alt="An album page with the Material 3 Expressive skin" /></picture>
 </p>
 
@@ -713,19 +713,19 @@ An album with each skin. Each is a [plugin](https://github.com/lucienimmink/jsmu
   </tr>
   <tr>
     <th>Desktop</th>
-    <td align="center"><img src="public/assets/screenshot-play-on-light.webp" width="480" alt="The Play on menu, with this device, a Cast TV, two DLNA devices (one not available), a DAC with its switch and the JSMusicDB app on a phone and a computer, in light mode" /></td>
-    <td align="center"><img src="public/assets/screenshot-play-on-dark.webp" width="480" alt="The Play on menu, with this device, a Cast TV, two DLNA devices (one not available), a DAC with its switch and the JSMusicDB app on a phone and a computer, in dark mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-play-on-light.webp" width="480" alt="The Play on menu, with this device, a Cast TV, two DLNA devices (one not available), a DAC and how it is used and the JSMusicDB app on a phone and a computer, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-play-on-dark.webp" width="480" alt="The Play on menu, with this device, a Cast TV, two DLNA devices (one not available), a DAC and how it is used and the JSMusicDB app on a phone and a computer, in dark mode" /></td>
   </tr>
   <tr>
     <th>Mobile</th>
-    <td align="center"><img src="public/assets/screenshot-play-on-light-xs.webp" width="200" alt="The Play on menu, with this device, a Cast TV, two DLNA devices (one not available), a DAC with its switch and the JSMusicDB app on a phone and a computer on a phone, in light mode" /></td>
-    <td align="center"><img src="public/assets/screenshot-play-on-dark-xs.webp" width="200" alt="The Play on menu, with this device, a Cast TV, two DLNA devices (one not available), a DAC with its switch and the JSMusicDB app on a phone and a computer on a phone, in dark mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-play-on-light-xs.webp" width="200" alt="The Play on menu, with this device, a Cast TV, two DLNA devices (one not available), a DAC and how it is used and the JSMusicDB app on a phone and a computer on a phone, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-play-on-dark-xs.webp" width="200" alt="The Play on menu, with this device, a Cast TV, two DLNA devices (one not available), a DAC and how it is used and the JSMusicDB app on a phone and a computer on a phone, in dark mode" /></td>
   </tr>
 </table>
 
 ### A DAC, exclusive or shared
 
-The switch in Play on, and the equalizer and balance that a shared DAC can use.
+The choice in Preferences › Playback, under _Play on_, and the equalizer and balance that a shared DAC can use.
 
 <table>
   <tr>
@@ -735,13 +735,13 @@ The switch in Play on, and the equalizer and balance that a shared DAC can use.
   </tr>
   <tr>
     <th>Exclusive</th>
-    <td align="center"><img src="public/assets/screenshot-play-on-light-xs.webp" width="200" alt="The Play on menu on a phone, with the switch of Headphone DAC on: Exclusive, in light mode" /></td>
-    <td align="center"><img src="public/assets/screenshot-play-on-dark-xs.webp" width="200" alt="The Play on menu on a phone, with the switch of Headphone DAC on: Exclusive, in dark mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-settings-play-on-light-xs.webp" width="200" alt="Preferences on a phone, with Exclusive chosen for Headphone DAC, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-settings-play-on-dark-xs.webp" width="200" alt="Preferences on a phone, with Exclusive chosen for Headphone DAC, in dark mode" /></td>
   </tr>
   <tr>
     <th>Shared</th>
-    <td align="center"><img src="public/assets/screenshot-play-on-shared-light-xs.webp" width="200" alt="The Play on menu on a phone, with the switch of Headphone DAC off: Shared, in light mode" /></td>
-    <td align="center"><img src="public/assets/screenshot-play-on-shared-dark-xs.webp" width="200" alt="The Play on menu on a phone, with the switch of Headphone DAC off: Shared, in dark mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-settings-play-on-shared-light-xs.webp" width="200" alt="Preferences on a phone, with Shared chosen for Headphone DAC, in light mode" /></td>
+    <td align="center"><img src="public/assets/screenshot-settings-play-on-shared-dark-xs.webp" width="200" alt="Preferences on a phone, with Shared chosen for Headphone DAC, in dark mode" /></td>
   </tr>
   <tr>
     <th>Equalizer</th>

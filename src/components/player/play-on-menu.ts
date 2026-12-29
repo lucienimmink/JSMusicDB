@@ -1,6 +1,5 @@
 import { css, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
-import { live } from 'lit/directives/live.js';
 import type { PlaybackTarget } from '../../api/node-mp3stream/playback';
 import { followContext, targetsContext } from '../../services/contexts';
 import type { FollowService } from '../../services/follow-service';
@@ -90,23 +89,22 @@ export interface TargetChoice {
   reason?: string;
   /** What it plays, or how. */
   detail?: string;
-  /** Whether a DAC player has its device to itself, when that can be changed. */
-  exclusive?: boolean;
-  /** It is being changed. */
-  switching?: boolean;
+  /** The detail says what went wrong: all of it shows. */
+  problem?: boolean;
 }
 
-/** How a DAC player uses its device; nothing for every other target. */
+/**
+ * How a DAC player uses its device; nothing for every other target. It is
+ * changed in Preferences › Playback, not in a menu: it can fail.
+ */
 const outputOf = ({
   output,
-}: PlaybackTarget): Pick<TargetChoice, 'detail' | 'exclusive'> => {
+}: PlaybackTarget): Pick<TargetChoice, 'detail' | 'problem'> => {
   if (!output) return {};
-  const exclusive = output.mode === 'exclusive';
-  const mode = exclusive ? 'Exclusive' : 'Shared';
-  return {
-    detail: output.problem ? `${mode}. ${output.problem}` : mode,
-    ...(output.canSwitch && { exclusive }),
-  };
+  const mode = output.mode === 'exclusive' ? 'Exclusive' : 'Shared';
+  return output.problem
+    ? { detail: `${mode}. ${output.problem}`, problem: true }
+    : { detail: mode };
 };
 
 /**
@@ -143,7 +141,6 @@ export const targetChoices = (
         checked: selected?.id === target.id && !following,
         ...(reason && { reason }),
         ...outputOf(target),
-        ...(service?.switchingId === target.id && { switching: true }),
       };
     }),
   ];
@@ -173,17 +170,14 @@ export const playOn = (
 
 /**
  * A menu item for one place to play. `choose` gets it only when it can be
- * chosen: the one that plays now, or one that can play the track. A DAC
- * player that can share its device has a switch after it.
+ * chosen: the one that plays now, or one that can play the track.
  */
 export const renderTargetChoice = (
   choice: TargetChoice,
   choose: (targetId: string | undefined) => void,
-  service?: TargetsService,
 ) => {
-  const { icon, label, targetId, checked, reason, detail } = choice;
-  const { exclusive, switching = false } = choice;
-  const item = html`<button
+  const { icon, label, targetId, checked, reason, detail, problem } = choice;
+  return html`<button
     role="menuitemradio"
     tabindex="-1"
     aria-checked=${String(checked)}
@@ -197,35 +191,14 @@ export const renderTargetChoice = (
       <span>${label}</span>
       ${
         (reason ?? detail)
-          ? html`<span class="reason">${reason ?? detail}</span>`
+          ? html`<span class="reason ${problem && !reason ? 'problem' : ''}"
+              >${reason ?? detail}</span
+            >`
           : nothing
       }
     </span>
     <span class="tick" aria-hidden="true">${checkIcon}</span>
   </button>`;
-  if (exclusive === undefined || !service || !targetId) return item;
-  return html`<div class="place" role="none">
-    ${item}
-    <input
-      type="checkbox"
-      class="switch"
-      role="menuitemcheckbox"
-      tabindex="-1"
-      aria-label=${`Exclusive use of ${label}`}
-      title=${
-        exclusive
-          ? 'Exclusive: other programs can’t use it while it plays'
-          : 'Shared with other programs'
-      }
-      .checked=${live(exclusive)}
-      ?disabled=${switching}
-      @change=${(e: Event) =>
-        void service.setOutputMode(
-          targetId,
-          (e.target as HTMLInputElement).checked ? 'exclusive' : 'shared',
-        )}
-    />
-  </div>`;
 };
 
 /**
@@ -313,7 +286,7 @@ export class PlayOnMenu extends PopoverMenu {
       >
         ${renderTargetChoice(here, choose)}
         <div role="separator"></div>
-        ${devices.map(choice => renderTargetChoice(choice, choose, service))}
+        ${devices.map(choice => renderTargetChoice(choice, choose))}
         ${
           playing.length
             ? html`<div role="separator"></div>
