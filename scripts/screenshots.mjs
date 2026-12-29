@@ -305,6 +305,9 @@ const SHOTS = [
     login: 'listenbrainz',
     sizes: BOTH,
   },
+  // what a TV shows of the playing track: a page of its own, the same in both
+  // themes, so one file without a theme in its name
+  { name: 'cast-receiver', castReceiver: true, sizes: ['wide'] },
 ];
 
 const LOGIN_TAGS = {
@@ -1187,7 +1190,8 @@ for (const [setting, value] of Object.entries(DATA_SETTINGS)) {
 }
 
 const total = shots.reduce(
-  (sum, shot) => sum + shot.sizes.length * THEMES.length,
+  (sum, shot) =>
+    sum + (shot.castReceiver ? 1 : shot.sizes.length * THEMES.length),
   0,
 );
 let count = 0;
@@ -1355,6 +1359,134 @@ const takeShot = async (shot, theme, size, routes = {}) => {
   if (shot.login) await hideLogin(shot.login);
 };
 
+// Stands in for the Cast Web Receiver SDK, which only runs on a Cast device:
+// it says that `media` was loaded, and plays at one minute.
+const castSdk = (media, seconds) => {
+  let element;
+  const listeners = [];
+  const player = {
+    setMediaElement: audio => {
+      element = audio;
+      Object.defineProperties(element, {
+        duration: { value: seconds },
+        currentTime: { value: Math.min(60, seconds / 4) },
+      });
+    },
+    setMessageInterceptor: () => {},
+    getMediaInformation: () => media,
+    getPlayerState: () => 'PLAYING',
+    addEventListener: (types, listener) =>
+      listeners.push([[types].flat(), listener]),
+  };
+  const context = {
+    getPlayerManager: () => player,
+    addCustomMessageListener: () => {},
+    sendCustomMessage: () => {},
+    setLoggerLevel: () => {},
+    start: () => {
+      const type = 'PLAYER_LOAD_COMPLETE';
+      for (const [types, listener] of listeners) {
+        if (types.includes(type)) listener({ type });
+      }
+    },
+  };
+  window.cast = {
+    framework: {
+      CastReceiverContext: { getInstance: () => context },
+      CastReceiverOptions: class {},
+      // every name is its own value
+      events: { EventType: new Proxy({}, { get: (_, name) => name }) },
+      messages: { MessageType: { LOAD: 'LOAD' } },
+      system: { MessageType: { JSON: 'JSON' } },
+      LoggerLevel: { DEBUG: 0, INFO: 1 },
+    },
+  };
+};
+
+// The Cast receiver (site-src/cast/) with the playing track, as the dev server
+// serves it, at the size of a TV.
+const takeCastReceiver = async ({ name }) => {
+  count++;
+  log(`[${count}/${total}] screenshot-${name}: 1920x1080`);
+  await navigate('/playing');
+  const art = await page.waitForFunction(
+    () => {
+      const images = [];
+      const walk = root => {
+        for (const element of root.querySelectorAll('*')) {
+          if (element.localName === 'album-art' && !element.loading) {
+            const image =
+              element.shadowRoot?.querySelector('img:not(.default)');
+            if (image?.complete && image.naturalWidth > 1) images.push(image);
+          }
+          if (element.shadowRoot) walk(element.shadowRoot);
+        }
+      };
+      walk(document);
+      return images.toSorted((a, b) => b.naturalWidth - a.naturalWidth)[0]?.src;
+    },
+    { timeout: 20000, polling: 250 },
+  );
+  const url = await art.jsonValue();
+  const { media, seconds } = await page.evaluate(url => {
+    const { track, playlist } = document
+      .querySelector('lit-musicdb')
+      .shadowRoot.querySelector('lit-player');
+    const next =
+      playlist.tracks[
+        playlist.tracks.findIndex(({ id }) => id === track.id) + 1
+      ];
+    return {
+      seconds: track.duration / 1000,
+      media: {
+        metadata: {
+          title: track.title,
+          artist: track.credit,
+          albumName: track.album.name,
+          images: [{ url }],
+        },
+        customData: next && {
+          next: { title: next.title, artist: next.credit },
+        },
+      },
+    };
+  }, url);
+  const tv = await browser.newPage();
+  try {
+    await tv.setViewport({ width: 1920, height: 1080 });
+    await tv.setRequestInterception(true);
+    tv.on('request', request => {
+      if (!request.url().includes('/cast_receiver_framework.js')) {
+        return request.continue();
+      }
+      return request.respond({
+        contentType: 'text/javascript',
+        body: `(${castSdk})(${JSON.stringify(media)}, ${seconds})`,
+      });
+    });
+    await tv.goto(new URL('/site-src/cast/index.html', options.url).href);
+    await tv.waitForFunction(
+      () => {
+        const image = document.querySelector('.art img');
+        return (
+          image.complete &&
+          image.naturalWidth > 1 &&
+          // the accent, from the art
+          document.documentElement.style.getPropertyValue('--accent')
+        );
+      },
+      { timeout: 20000 },
+    );
+    await sleep(1000);
+    const file = resolve(OUTPUT, `screenshot-${name}.webp`);
+    await tv.screenshot({ path: file, type: 'webp', quality: 85 });
+    log(`  saved ${file}`);
+  } finally {
+    await tv.close();
+    await page.bringToFront();
+  }
+};
+
 const takeShots = async (list, routes) => {
   for (const shot of list) {
     for (const theme of THEMES) {
@@ -1369,7 +1501,8 @@ const takeShots = async (list, routes) => {
 // state" off and the app reloaded, no playlist is resumed, so they show the
 // default accent colour instead of one taken from album art.
 const loginShots = shots.filter(shot => shot.login);
-const appShots = shots.filter(shot => !shot.login);
+const castShot = shots.find(shot => shot.castReceiver);
+const appShots = shots.filter(shot => !shot.login && !shot.castReceiver);
 
 const startWithoutMusic = async () => {
   log('Turning off "Save playlist state" and reloading, so no music plays');
@@ -1388,9 +1521,10 @@ try {
     await startWithoutMusic();
     await takeShots(loginShots);
   }
-  if (appShots.length) {
+  if (appShots.length || castShot) {
     await pickAlbum();
     await startPlayback();
+    if (castShot) await takeCastReceiver(castShot);
     const artist = album.replace(/\/album\/[^/]+\/?$/, '');
     const browse = album.replace(
       /^.*\/artist\/([^/]+)\/album\/([^/]+)\/?$/,
