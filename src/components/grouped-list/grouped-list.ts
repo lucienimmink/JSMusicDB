@@ -9,8 +9,8 @@ import { libraryContext } from '../../services/contexts';
 import { ServiceConsumer } from '../../services/service-consumer';
 import {
   StickyHeaderController,
+  VirtualizerReveal,
   groupEdges,
-  handleScroll,
 } from '../../utils/virtual-scroll';
 import '../jump-list/jump-list';
 import type { JumpEvent, JumpList } from '../jump-list/jump-list';
@@ -81,12 +81,14 @@ export abstract class GroupedList<T extends object> extends LitElement {
     isGroupHeader<T>,
   );
 
+  private readonly reveal = new VirtualizerReveal();
   private _jump = ({ label }: JumpEvent) => {
     const scroller = this.shadowRoot?.querySelector('lit-virtualizer');
     const index = this.items.findIndex(
       item => isGroupHeader(item) && String(item.jumpTo) === label,
     );
-    handleScroll(scroller, index);
+    if (index > 0) void this.reveal.reveal(scroller, index, { block: 'start' });
+    else document.documentElement.scrollTo({ top: 0 });
   };
   private _openJumpList(header: GroupHeader, from?: Element) {
     this.renderRoot

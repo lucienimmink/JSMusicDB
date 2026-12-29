@@ -8,7 +8,9 @@ import { JumpEvent } from '../jump-list/jump-list';
 const scroll = vi.hoisted(() => vi.fn());
 vi.mock('../../utils/virtual-scroll', async original => ({
   ...(await original<typeof import('../../utils/virtual-scroll')>()),
-  handleScroll: scroll,
+  VirtualizerReveal: class {
+    reveal = scroll;
+  },
 }));
 vi.mock('@lit-labs/virtualizer', () => ({}));
 
@@ -94,7 +96,9 @@ describe('grouped lists', () => {
     ]);
     jumpList.dispatchEvent(new JumpEvent('O'));
     // Opeth's heading: after Anathema, its 2 albums, Ayreon and its album
-    expect(scroll).toHaveBeenCalledWith(expect.anything(), 5);
+    expect(scroll).toHaveBeenCalledWith(expect.anything(), 5, {
+      block: 'start',
+    });
   });
 
   it('opens the jump list at the letter of the heading, not its name', async () => {
@@ -117,7 +121,9 @@ describe('grouped lists', () => {
     expect(jumpList.getAttribute('style')).toBe('--jump-size: 5rem');
     // the jump list's label is text, the year a number
     jumpList.dispatchEvent(new JumpEvent('2001'));
-    expect(scroll).toHaveBeenCalledWith(expect.anything(), 2);
+    expect(scroll).toHaveBeenCalledWith(expect.anything(), 2, {
+      block: 'start',
+    });
   });
 
   it('reads the collection again after a scan', async () => {

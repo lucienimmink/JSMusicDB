@@ -228,7 +228,8 @@ have 1.5rem between them.
 - **Font:** Adwaita Sans, falling back to Cantarell and the system font. Don't
   set another font.
 - **Sizes:** body text 1rem. Secondary text 0.875rem (`small`). Section
-  headings 1.25rem bold. Page and album titles 1.5rem extra bold (800).
+  headings 1.25rem bold; a skin can give those in lists another look
+  (`--heading-*`, see `list-heading.ts`). Page and album titles 1.5rem extra bold (800).
 - **Phones** (below 576px) fit more of a long name: the rows of lists are
   0.9375rem with 0.75rem at their sides, and the player's track title and
   artist are 1.0625rem and 0.9375rem.

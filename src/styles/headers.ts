@@ -1,4 +1,5 @@
 import { css } from 'lit';
+import { listHeading } from './list-heading';
 
 export default css`
   /* Sticky headings blend in with the page: frosted glass in its background
@@ -58,11 +59,27 @@ export default css`
     .header::after {
       border-bottom-color: var(--headerbar-shade);
     }
+    .virtual-scroll .header::after,
+    .album-details .header::after {
+      border-bottom-color: var(--heading-stuck-line, var(--headerbar-shade));
+    }
+  }
+  .virtual-scroll,
+  .album-details {
+    .header {
+      ${listHeading}
+      min-height: var(--heading-height, 60px);
+      padding-block: 0 var(--heading-gap, 4px);
+      border-end-start-radius: var(--heading-radius, var(--radius-large));
+      border-end-end-radius: var(--heading-radius, var(--radius-large));
+      color: var(--heading-color, var(--text-color));
+      font-size: var(--heading-size, 1.25rem);
+      font-weight: var(--heading-weight, var(--strong-weight));
+    }
   }
   .virtual-scroll {
     .header {
       top: 0;
-      color: var(--text-color);
       transition: none;
       height: auto !important;
       cursor: pointer;

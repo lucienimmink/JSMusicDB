@@ -18,6 +18,8 @@ export default css`
     }
     /* no line under a heading: only between rows */
     li.header {
+      /* a jump to it ends right below the fixed bars */
+      scroll-margin-top: var(--app-top, var(--headerbar-height));
       border-bottom-color: transparent;
       /* inset like the cards (see headers.ts), so not the full width */
       inline-size: calc(100% - 1.5rem);

@@ -10,6 +10,19 @@ the last one of that day.
 
 ## [Unreleased]
 
+## [5.13.0] - 2026-12-29
+
+### Added
+
+- A skin can give the headings in lists (letters, years and discs) the look they
+  have on its system: their text, height, corners and lines. The skins of the
+  systems do so, in their new versions.
+
+### Fixed
+
+- A jump to a letter or year ends exactly at its heading. Before, the end of the
+  previous one stayed in sight above it.
+
 ## [5.12.1] - 2026-12-29
 
 ### Fixed
@@ -2022,7 +2035,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.12.1...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.13.0...HEAD
+[5.13.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.12.1...v5.13.0
 [5.12.1]: https://github.com/lucienimmink/JSMusicDB/compare/v5.12.0...v5.12.1
 [5.12.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.10...v5.12.0
 [5.11.10]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.9...v5.11.10

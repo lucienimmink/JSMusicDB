@@ -1,6 +1,7 @@
 import { css } from 'lit';
 import { squareArt } from './square-art';
 import { focusRing, focusRingInside } from './focus-ring';
+import { listHeading } from './list-heading';
 
 /*
  * The column browser, in libadwaita style: three panes side by side like an
@@ -247,19 +248,19 @@ export default css`
   /* Disc headings, like the album page's */
   .header {
     box-sizing: border-box;
+    ${listHeading}
     padding: 1rem 1rem 0.375rem;
-    font-size: 1rem;
-    font-weight: var(--strong-weight);
+    color: var(--heading-color, var(--text-color));
+    font-size: var(--heading-size, 1rem);
+    font-weight: var(--heading-weight, var(--strong-weight));
   }
   /* Letters stand apart from the artists: large, in the accent colour, with
-     room above. Choosing one opens the jump list. */
+     room above, unless the skin has another look for headings. Choosing one opens the jump list. */
   .header.letter {
-    display: flex;
-    align-items: baseline;
-    gap: 0.5rem;
+    column-gap: 0.5rem;
     padding: 1.25rem 1rem 0.25rem;
-    font-size: 1.375rem;
-    font-weight: var(--title-weight);
+    font-size: var(--heading-size, 1.375rem);
+    font-weight: var(--heading-weight, var(--title-weight));
     line-height: 1.2;
     opacity: 1;
     button {
@@ -267,7 +268,7 @@ export default css`
       margin-inline-start: -0.375rem;
       padding: 0 0.375rem;
       border-radius: var(--radius-small);
-      color: var(--primary);
+      color: var(--heading-color, var(--primary));
       cursor: pointer;
       transition: var(--colour-transition);
       &:hover {

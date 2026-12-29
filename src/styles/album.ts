@@ -24,8 +24,11 @@ export default css`
      on a fraction of a pixel, and then the heading covers a one-pixel gap */
   .header {
     z-index: 2;
-    padding-bottom: 0.5rem;
     margin-bottom: 2px;
+  }
+  .album-details .header {
+    min-height: calc(var(--heading-height, 60px) + 0.5rem);
+    padding-bottom: max(0.5rem, var(--heading-gap, 4px));
   }
   album-details {
     @media (min-width: 1024px) {

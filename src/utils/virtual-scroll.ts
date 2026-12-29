@@ -6,17 +6,6 @@ import type {
 } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 
-export const handleScroll = (
-  scroller: Pick<RevealableList, 'element'> | null | undefined,
-  index = 0,
-) => {
-  const offsetted = index === 0 ? 0 : index - 1;
-  scroller?.element(offsetted)?.scrollIntoView({ block: 'start' });
-  if (offsetted === 0) {
-    document.documentElement.scrollTo({ top: 0 });
-  }
-};
-
 /** What revealing a row needs of a lit-virtualizer. */
 interface RevealableList extends HTMLElement {
   readonly updateComplete: Promise<unknown>;
