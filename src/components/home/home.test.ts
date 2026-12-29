@@ -157,9 +157,9 @@ describe('<home-nav> recently listened', () => {
   });
 
   const rows = (home: InstanceType<typeof HomeNav>) =>
-    [...home.shadowRoot!.querySelectorAll('li:not(.dummy) .details')].map(row =>
-      row.textContent?.replace(/\s+/g, ' ').trim(),
-    );
+    [
+      ...home.shadowRoot!.querySelectorAll('li:not(.dummy, [hidden]) .details'),
+    ].map(row => row.textContent?.replace(/\s+/g, ' ').trim());
 
   it('shows nothing without Last.fm or ListenBrainz', async () => {
     const home = await mount();

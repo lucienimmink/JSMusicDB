@@ -2,6 +2,7 @@ import { LitElement, html, nothing } from 'lit';
 import { SettingWatch } from '../../services/setting-watch';
 import { customElement, state } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
+import { repeat } from 'lit/directives/repeat.js';
 import container from '../../styles/container';
 import headers from '../../styles/headers';
 import home from '../../styles/home';
@@ -27,6 +28,7 @@ import musicdb, { type Album, type Track } from '../musicdb';
 import '../album/album-in-grid';
 import '../plugins/plugin-home-panels';
 import '../album-art/album-art';
+import { RecentRows, type RecentRow } from './recent-rows';
 import { RecentlyPlayedController } from './recently-played-controller';
 import { LOCALE, getRelativeTime } from '../../utils/date';
 import { artistName } from '../../utils/album-info';
@@ -46,6 +48,9 @@ export class HomeNav extends LitElement {
   @state()
   currentTrack: Track | null = null;
   private readonly recent = new RecentlyPlayedController(this);
+  private readonly rows = new RecentRows<Track>();
+  /** Whether the last render had listens. */
+  private listed = false;
 
   private readonly LATEST_ADDITIONS = 12;
 
@@ -156,37 +161,18 @@ export class HomeNav extends LitElement {
     `;
   }
 
-  private _renderCurrentTrack() {
-    return html`<li>
-      <div>
-        <album-art
-          artist="${artistName(this.currentTrack?.artist)}"
-          album="${this.currentTrack?.album?.name}"
-          mbid="${this.currentTrack?.album?.mbid}"
-          album-key="${this.currentTrack?.album?.key ?? ''}"
-          dimension="70"
-          static
-        ></album-art>
-      </div>
-      <span class="details">
-        <span class="title"
-          ><span class="name"
-            >${this.currentTrack?.credit} • ${this.currentTrack?.title}</span
-          ></span
-        >
-        <span class="small muted">${this.currentTrack?.album?.name}</span>
-      </span>
-      <span class="time"
-        >${this._formatDate('0', !this.currentTrack || this.currentTrack.isPlaying)}</span
-      >
-    </li>`;
-  }
-  private _renderRecentTrack(track: RecentTrack) {
-    const label = `${track.artist} • ${track.title}`;
-    return html`<li class="${track.dummy ? 'dummy' : ''}">
+  private _renderRow({ id, now, listen, leaving }: RecentRow<Track>) {
+    const artist = now ? artistName(now.artist) : listen?.artist;
+    const album = now ? now.album?.name : listen?.album;
+    const label = `${now ? now.credit : artist} • ${now?.title ?? listen?.title}`;
+    return html`<li
+      class=${listen?.dummy ? 'dummy' : ''}
+      data-row=${id}
+      ?hidden=${leaving}
+    >
       <div>
         ${
-          track.dummy
+          listen?.dummy
             ? html`<svg
                 class="album-art placeholder"
                 viewBox="0 0 128 128"
@@ -195,9 +181,10 @@ export class HomeNav extends LitElement {
                 ${albumPlaceholder}
               </svg>`
             : html`<album-art
-                artist=${track.artist}
-                album=${track.album}
-                mbid=${track.mbid ?? ''}
+                artist=${ifDefined(artist)}
+                album=${ifDefined(album)}
+                mbid=${(now ? now.album?.mbid : listen?.mbid) ?? ''}
+                album-key=${now?.album?.key ?? ''}
                 dimension="70"
                 static
               ></album-art>`
@@ -206,22 +193,18 @@ export class HomeNav extends LitElement {
       <span class="details">
         <span class="title"
           ><span class="name">${label}</span>${
-            track.loved
+            listen?.loved
               ? html`<span class="heart" title="Loved">${lovedHeartIcon}</span>`
               : nothing
           }</span
         >
-        <span class="small muted">${track.album}</span>
+        <span class="small muted">${album}</span>
       </span>
-      <span class="time">
-        ${this._formatDate(String(track.listenedAt || 0), false)}
-      </span>
+      <span class="time"
+        >${this._formatDate(String(listen?.listenedAt || 0), now?.isPlaying || leaving)}</span
+      >
     </li>`;
   }
-  /**
-   * The track that is playing has its own row at the top; once it has been
-   * scrobbled it also shows up as a listen, so that copy is left out.
-   */
   /**
    * The track that is playing or paused right now. A stopped player has
    * none: its last track is neither, and shows only as a listen.
@@ -230,8 +213,11 @@ export class HomeNav extends LitElement {
     const track = this.currentTrack;
     return track?.isPlaying || track?.isPaused ? track : null;
   }
-  private _isCurrentListen(track: RecentTrack) {
-    const current = this._nowPlaying;
+  /**
+   * The track that is playing has its own row at the top; once it has been
+   * scrobbled it also shows up as a listen, so that copy is left out.
+   */
+  private _isListenOf(current: Track | null, track: RecentTrack) {
     if (!current || track.dummy) return false;
     const same = (a?: string, b?: string) =>
       a?.trim().toLowerCase() === b?.trim().toLowerCase();
@@ -243,16 +229,29 @@ export class HomeNav extends LitElement {
     );
   }
   private _renderRecentTracks() {
+    const now = this._nowPlaying;
     const tracks = this.recent.tracks
-      .filter(track => !this._isCurrentListen(track))
+      .filter(track => !this._isListenOf(now, track))
       .slice(0, this.recent.limit);
-    if (!tracks.length && !this._nowPlaying) return nothing;
+    const rows = this.rows.update(
+      now
+        ? { track: now, isListen: listen => this._isListenOf(now, listen) }
+        : undefined,
+      tracks,
+    );
+    // the list as it is found shows at once, and only what changes in it moves
+    const live = this.listed;
+    this.listed = tracks.some(track => !track.dummy);
+    if (!tracks.length && !now) return nothing;
 
     return html`<div class="container">
       <h2 class="header">Recently listened</h2>
-      <ol class="recent">
-        ${this._nowPlaying ? this._renderCurrentTrack() : nothing}
-        ${tracks.map(track => this._renderRecentTrack(track))}
+      <ol class="recent ${live ? 'live' : ''}">
+        ${repeat(
+          rows,
+          ({ id }) => id,
+          row => this._renderRow(row),
+        )}
       </ol>
     </div>`;
   }

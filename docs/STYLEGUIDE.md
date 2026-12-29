@@ -571,8 +571,8 @@ in the app. As a page to read rather than an app to use, it differs in:
   `--slide-easing` for what crosses a larger part of the window, such as the
   player and the titles of a track.
 - **Animate `opacity`, `translate`, `scale` and `rotate`**, which are cheap to
-  draw. Never a blur, and no `transition: all`. An expander's height is the
-  exception.
+  draw. Never a blur, and no `transition: all`. The height of an expander, and
+  of a row that comes or leaves, are the exceptions.
 - **CSS only:** transitions with `@starting-style`, and `allow-discrete` for
   what goes to `display: none`. They turn around halfway when the user does.
 - **Respect reduced motion.** Under `prefers-reduced-motion: reduce`, turn off
@@ -595,6 +595,7 @@ What moves, and how:
 | Tooltips                    | Fade                                                                                                     |
 | Menus                       | Open at once                                                                                             |
 | Expander rows               | Open to their height, while the chevron turns                                                            |
+| Rows of Recently listened   | A new one opens to its height as it fades in, and closes as it leaves; the others move along             |
 | Search bar, offline banner  | Slide down                                                                                               |
 | The playlist on Now playing | The panel grows out of its button, and shrinks back into it; the sheet slides up, and follows the finger |
 | A plugin on Now playing     | Its panel keeps its size while it loads, and changes only once there is an answer                        |

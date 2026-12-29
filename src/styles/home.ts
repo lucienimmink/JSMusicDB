@@ -116,8 +116,61 @@ export default css`
       gap: 0.75rem;
       min-height: 64px;
       padding: 0.5rem 1rem;
-      &:last-child {
-        border-bottom: 0;
+      /* the last one that stays: its line is unseen but keeps its height, so
+         the list doesn't jump when another row becomes the last */
+      &:not(:has(~ li:not([hidden]))) {
+        border-bottom-color: transparent;
+      }
+      /* A row opens to its height as it fades in, and closes as it leaves:
+         the others move along. A skin says how (--row-*). */
+      interpolate-size: allow-keywords;
+      transform-origin: top;
+      transition:
+        filter var(--motion-fast) var(--fade-easing),
+        opacity var(--row-motion) var(--fade-easing),
+        block-size var(--row-motion) var(--row-easing),
+        min-height var(--row-motion) var(--row-easing),
+        padding var(--row-motion) var(--row-easing),
+        border-width var(--row-motion) var(--row-easing),
+        translate var(--row-motion) var(--row-easing),
+        scale var(--row-motion) var(--row-easing),
+        display var(--row-motion) allow-discrete;
+      &[hidden] {
+        display: none;
+        overflow: clip;
+        block-size: 0;
+        min-height: 0;
+        padding-block: 0;
+        border-bottom-width: 0;
+        opacity: 0;
+        translate: 0 var(--row-shift);
+        scale: var(--row-scale);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        transition: none;
+      }
+    }
+    &.live li {
+      @starting-style {
+        block-size: 0;
+        min-height: 0;
+        padding-block: 0;
+        border-bottom-width: 0;
+        opacity: 0;
+        translate: 0 var(--row-shift);
+        scale: var(--row-scale);
+      }
+    }
+    /* "Playing" makes way for the time it was */
+    .time > span {
+      transition: opacity var(--row-motion) var(--fade-easing);
+      @media (prefers-reduced-motion: reduce) {
+        transition: none;
+      }
+    }
+    &.live .time > span {
+      @starting-style {
+        opacity: 0;
       }
     }
     .album-art,

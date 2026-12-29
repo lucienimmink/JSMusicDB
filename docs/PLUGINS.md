@@ -1061,6 +1061,7 @@ Plugins follow the app's look with CSS, never with script:
 | `--progress-pulse`, `--progress-pulse-size`, `--progress-pulse-fill` | How a bar moves while the progress is not known: `progress-bounce`, `progress-run` or `progress-stripes` (a pattern of 28px) with a time and an easing, how long the moving part is, and its colour (5.9) |
 | `--ring-width`, `--ring-cap`, `--ring-track-opacity`, `--ring-gap` | The ring of a scan or an upload in the header bar, in a box of 16, and the gap between its two parts (5.9) |
 | `--popover-shadow`, `--popover-padding`, `--popover-arrow` | The shadow and edge of menus and popovers, the room in those without a menu, and with `1` an arrow on that of a scan (5.9) |
+| `--row-motion`, `--row-easing`, `--row-shift`, `--row-scale` | How a row comes into a list or leaves it, as in Recently listened on the home page: how long it takes to open to its height or close, its easing, and from where and which size (5.11.6) |
 | `--popover-motion`, `--popover-shift`, `--popover-scale` | How long menus and popovers take to open, `0s` for at once, and from where and which size (5.9) |
 | `--drop-border`, `--drop-radius`, `--drop-tint` | The card that shows when files are dragged over the window: its line, its corners and a colour over its background (5.9) |
 | `--icon-size` | How large a skin's own icons are in the room for them, such as `80%`; `contain` fills it (5.9) |

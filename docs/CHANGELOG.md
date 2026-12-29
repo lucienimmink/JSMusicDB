@@ -10,6 +10,15 @@ the last one of that day.
 
 ## [Unreleased]
 
+## [5.11.6] - 2026-12-29
+
+### Changed
+
+- **Recently listened moves along with the music.** On the home page a row opens
+  as a track starts and closes when it stops, in place of a jump. A track that
+  was scrobbled keeps its row: "Playing" makes way for the time. Skins can say
+  how, with `--row-motion`, `--row-easing`, `--row-shift` and `--row-scale`.
+
 ## [5.11.5] - 2026-12-29
 
 ### Changed
@@ -1950,7 +1959,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.5...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.6...HEAD
+[5.11.6]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.5...v5.11.6
 [5.11.5]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.4...v5.11.5
 [5.11.4]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.3...v5.11.4
 [5.11.3]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.2...v5.11.3

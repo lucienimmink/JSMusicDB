@@ -462,6 +462,14 @@
   --ring-track-opacity: 0.25;
   --ring-gap: 0;
 
+  /* a row that comes into a list or leaves it, such as Recently listened: how
+     long it takes to open to its height or close, and from where and which
+     size it comes */
+  --row-motion: var(--motion);
+  --row-easing: var(--slide-easing);
+  --row-shift: 0px;
+  --row-scale: 1;
+
   /* popovers: their shadow and edge, how they open, and the arrow and the
      padding of the one below the ring */
   --popover-shadow: var(--dialog-shadow);
