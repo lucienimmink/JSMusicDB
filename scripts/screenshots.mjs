@@ -14,9 +14,9 @@ const { values: options } = parseArgs({
     url: { type: 'string', default: 'http://localhost:5173' },
     // what plays while the screenshots are taken: an album by its name (or
     // its path, as in the address bar), and the track to start at
-    album: { type: 'string', default: 'The Source' },
-    artist: { type: 'string', default: 'Ayreon' },
-    track: { type: 'string', default: 'Star of Sirrah' },
+    album: { type: 'string', default: 'Aspiral' },
+    artist: { type: 'string', default: 'Epica' },
+    track: { type: 'string', default: 'Arcana' },
     // the folder whose files are dropped for the drop to play screenshots
     drop: { type: 'string' },
     login: { type: 'boolean', default: false },
