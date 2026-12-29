@@ -10,6 +10,25 @@ the last one of that day.
 
 ## [Unreleased]
 
+### Added
+
+- **Album art shows that it is loading**: a spinner in its middle, once it takes
+  longer than a moment.
+
+### Changed
+
+- Album art is asked for calmly: at most two lookups and six images at once, and
+  those for art that has left the view stop. What Now playing and the player
+  show goes first.
+- Art that wasn't found is looked for again each time it comes into view, unless
+  the service that was asked says to wait.
+- An album's page shows the art you clicked at once, until its own size is there.
+
+### Fixed
+
+- Album art keeps its rounded corners while it grows into the art on another
+  page, or into the large art. Skins with large corners showed it most.
+
 ## [5.11.6] - 2026-12-29
 
 ### Changed

@@ -1,12 +1,13 @@
-import { fetchWithTimeout } from '../../../../utils/fetch';
+import { artFetch, type ArtRequestOptions } from '../../art-requests';
 import { getReleaseGroup } from '../release-group';
 
 type Image = { front?: boolean; types?: string[]; thumbnails: { 500: string } };
 
-const fetchFront = async (path: string) => {
-  const response = await fetchWithTimeout(
+const fetchFront = async (path: string, options?: ArtRequestOptions) => {
+  const response = await artFetch(
     `https://coverartarchive.org/${path}/`,
     { timeout: 10000 },
+    options,
   );
   if (response.status === 200) {
     const { images } = (await response.json()) as { images: Image[] };
@@ -19,13 +20,16 @@ const fetchFront = async (path: string) => {
 };
 
 /** The cover of this very release. */
-const fetchArt = async (mbid: string) => {
+const fetchArt = async (mbid: string, options?: ArtRequestOptions) => {
   if (!mbid) throw Error('no mbid');
-  return fetchFront(`release/${mbid}`);
+  return fetchFront(`release/${mbid}`, options);
 };
 
 /** The cover of the album the release is an edition of. */
-const fetchReleaseGroupArt = async (mbid: string) =>
-  fetchFront(`release-group/${await getReleaseGroup(mbid)}`);
+const fetchReleaseGroupArt = async (
+  mbid: string,
+  options?: ArtRequestOptions,
+) =>
+  fetchFront(`release-group/${await getReleaseGroup(mbid, options)}`, options);
 
 export { fetchArt, fetchReleaseGroupArt };

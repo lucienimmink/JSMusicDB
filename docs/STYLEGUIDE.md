@@ -534,6 +534,7 @@ there.
   few milliseconds. Read all of it before drawing, in one go, as the Playlists
   page does. Never show an empty state before you know that it is empty.
 - **Spinners** show only after 0.6s: one that comes and goes is a flicker.
+  So does the one in the middle of album art that is still loading.
 - **Tabs** keep their pages while the dialog is open (`AdwViewStack`), so
   choosing a tab doesn't load it again.
 

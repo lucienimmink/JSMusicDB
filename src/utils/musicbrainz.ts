@@ -28,9 +28,24 @@ const retryDelay = (response: Response, retryNumber: number) => {
   return Math.min(RETRY_DELAY * 2 ** (retryNumber - 1), MAX_RETRY_DELAY);
 };
 
-const withRetries = async (url: string) => {
+export interface MusicBrainzOptions {
+  /** Aborted once the answer is no longer wanted. */
+  signal?: AbortSignal;
+  /** Runs each request, for a caller that limits its own. */
+  through?: (
+    request: (signal?: AbortSignal) => Promise<Response>,
+  ) => Promise<Response>;
+}
+
+const withRetries = async (
+  url: string,
+  { signal, through = request => request(signal) }: MusicBrainzOptions,
+) => {
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-    const response = await fetchWithTimeout(url, { timeout: TIMEOUT });
+    signal?.throwIfAborted();
+    const response = await through(signal =>
+      fetchWithTimeout(url, { timeout: TIMEOUT, signal }),
+    );
     if (response.status !== 503) return response;
     if (attempt === MAX_ATTEMPTS) {
       throw new Error(
@@ -47,12 +62,16 @@ let queue: Promise<unknown> = Promise.resolve();
 let lastStart = 0;
 
 /** Fetches a MusicBrainz URL in turn, one a second, with retries. */
-export const musicbrainzFetch = (url: string): Promise<Response> => {
+export const musicbrainzFetch = (
+  url: string,
+  options: MusicBrainzOptions = {},
+): Promise<Response> => {
   const call = queue.then(async () => {
+    options.signal?.throwIfAborted();
     const wait = lastStart + CALL_GAP - Date.now();
     if (wait > 0) await sleep(wait);
     lastStart = Date.now();
-    return withRetries(url);
+    return withRetries(url, options);
   });
   // the next call waits for this one, whether it worked or not
   queue = call.catch(() => undefined);
@@ -66,6 +85,7 @@ export const musicbrainzFetch = (url: string): Promise<Response> => {
 export const musicbrainzGet = async (
   path: string,
   params: Record<string, string> = {},
+  options?: MusicBrainzOptions,
 ): Promise<Record<string, unknown>> => {
   if (!/^\/[a-z-]+(\/[A-Za-z0-9-]+)?\/?$/.test(path)) {
     throw new Error(
@@ -73,7 +93,10 @@ export const musicbrainzGet = async (
     );
   }
   const query = new URLSearchParams({ ...params, fmt: 'json' });
-  const response = await musicbrainzFetch(`${MUSICBRAINZ}${path}?${query}`);
+  const response = await musicbrainzFetch(
+    `${MUSICBRAINZ}${path}?${query}`,
+    options,
+  );
   if (!response.ok) {
     throw new Error(`MusicBrainz ${path} failed: ${response.status}`);
   }

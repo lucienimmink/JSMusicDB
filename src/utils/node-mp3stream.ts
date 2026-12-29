@@ -56,9 +56,10 @@ export const useCorsProxy = async (
   server: string,
   jwt: string,
   remote: string,
+  signal?: AbortSignal,
 ) => {
   void jwt;
-  return proxyImage(server, remote);
+  return proxyImage(server, remote, signal);
 };
 
 export const authenticate = async (server: string, payload: ArrayBuffer) => {

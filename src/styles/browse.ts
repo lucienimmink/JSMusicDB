@@ -1,4 +1,5 @@
 import { css } from 'lit';
+import { squareArt } from './square-art';
 import { focusRing, focusRingInside } from './focus-ring';
 
 /*
@@ -391,6 +392,11 @@ export default css`
     }
     .too-narrow {
       display: block;
+    }
+  }
+  @container style(--art-grows: page) {
+    .header-art[part] {
+      ${squareArt}
     }
   }
 `;

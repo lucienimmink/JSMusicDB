@@ -144,19 +144,29 @@ export const setLookupServices = async (
   return data.services;
 };
 
-export const findCachedImage = async (server: string, mbid?: string) => {
+export const findCachedImage = async (
+  server: string,
+  mbid?: string,
+  signal?: AbortSignal,
+) => {
   const { data, error, response } = await clientFor(server).GET('/image', {
     params: { query: mbid ? { mbid } : {} },
+    signal,
   });
   if (!response.ok)
     throw await normalizeApiError(response, 'No cached artwork found', error);
   return data;
 };
 
-export const proxyImage = async (server: string, remote: string) => {
+export const proxyImage = async (
+  server: string,
+  remote: string,
+  signal?: AbortSignal,
+) => {
   const { response } = await clientFor(server).GET('/proxy', {
     params: { query: { remote } },
     parseAs: 'stream',
+    signal,
   });
   return response;
 };

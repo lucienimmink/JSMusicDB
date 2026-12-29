@@ -1,4 +1,5 @@
 import { css } from 'lit';
+import { squareArt } from './square-art';
 import { focusRing } from './focus-ring';
 
 /* A playlist that is an album: its art and details above its tracks, with a
@@ -58,5 +59,10 @@ export default css`
     padding-inline: 0.125rem;
     font-size: 1rem;
     font-weight: var(--strong-weight);
+  }
+  @container style(--art-grows: page) {
+    album-art:not(:has(~ album-art-overlay[open])) {
+      ${squareArt}
+    }
   }
 `;

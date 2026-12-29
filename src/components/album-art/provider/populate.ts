@@ -1,3 +1,5 @@
+import type { ArtRequestOptions } from '../art-requests';
+
 /** What art is looked up by: an artist, or an album and its artist. */
 export type ArtId = Record<string, string>;
 
@@ -6,25 +8,67 @@ export type ArtId = Record<string, string>;
  * such as the MusicBrainz ID. It resolves with the image's address.
  */
 export type ArtProvider<Id extends ArtId> =
-  | { provider: (id: Id) => Promise<unknown>; key?: undefined }
-  | { provider: (value: string) => Promise<unknown>; key: keyof Id & string };
+  | {
+      provider: (id: Id, options?: ArtRequestOptions) => Promise<unknown>;
+      key?: undefined;
+    }
+  | {
+      provider: (
+        value: string,
+        options?: ArtRequestOptions,
+      ) => Promise<unknown>;
+      key: keyof Id & string;
+    };
 
 // a union of functions does not narrow with its key: each call says which
-const ask = <Id extends ArtId>(entry: ArtProvider<Id>, id: Id) =>
+const ask = <Id extends ArtId>(
+  entry: ArtProvider<Id>,
+  id: Id,
+  options?: ArtRequestOptions,
+) =>
   entry.key === undefined
-    ? (entry.provider as (id: Id) => Promise<unknown>)(id)
-    : (entry.provider as (value: string) => Promise<unknown>)(
-        id[entry.key] ?? '',
-      );
+    ? (
+        entry.provider as (
+          id: Id,
+          options?: ArtRequestOptions,
+        ) => Promise<unknown>
+      )(id, options)
+    : (
+        entry.provider as (
+          value: string,
+          options?: ArtRequestOptions,
+        ) => Promise<unknown>
+      )(id[entry.key] ?? '', options);
 
-const populate = <Id extends ArtId>(id: Id, config: ArtProvider<Id>[]) =>
+const populate = <Id extends ArtId>(
+  id: Id,
+  config: ArtProvider<Id>[],
+  options?: ArtRequestOptions,
+) =>
   config.map(async entry => {
-    const url = await ask(entry, id);
+    const url = await ask(entry, id, options);
     if (typeof url !== 'string' || !url.trim()) {
       throw new Error('Provider returned no image');
     }
     return url;
   });
+
+/** The first image of these providers; the others are then no longer asked. */
+const firstOf = async <Id extends ArtId>(
+  id: Id,
+  config: ArtProvider<Id>[],
+  options: ArtRequestOptions,
+) => {
+  const found = new AbortController();
+  const signal = options.signal
+    ? AbortSignal.any([options.signal, found.signal])
+    : found.signal;
+  try {
+    return await Promise.any(populate(id, config, { ...options, signal }));
+  } finally {
+    found.abort();
+  }
+};
 
 /**
  * Finds art with the first provider of the list on its own, and only when it
@@ -36,24 +80,27 @@ const findArt = async <Id extends ArtId>(
   id: Id,
   config: ArtProvider<Id>[],
   fallback: ArtProvider<Id>[] = [],
+  options: ArtRequestOptions = {},
 ): Promise<string> => {
   if (fallback.length) {
     try {
-      return await findArt(id, config);
+      return await findArt(id, config, [], options);
     } catch {
-      return await Promise.any(populate(id, fallback));
+      options.signal?.throwIfAborted();
+      return await firstOf(id, fallback, options);
     }
   }
   const [first, ...rest] = config;
   try {
-    return await populate(id, [first])[0];
+    return await populate(id, [first], options)[0];
   } catch (error) {
+    options.signal?.throwIfAborted();
     if (!rest.length) {
       throw new AggregateError([error], 'No provider has art', {
         cause: error,
       });
     }
-    return await Promise.any(populate(id, rest));
+    return await firstOf(id, rest, options);
   }
 };
 

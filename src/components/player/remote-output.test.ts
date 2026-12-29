@@ -186,6 +186,7 @@ describe('RemoteOutput', () => {
     expect(fetchArt.fetchArtForAlbum).toHaveBeenCalledOnce();
     expect(fetchArt.fetchArtForAlbum).toHaveBeenCalledWith(
       expect.objectContaining({ artist: 'Opeth', album: 'Blackwater Park' }),
+      expect.anything(),
     );
     // the tracks after it are not waited for
     expect(options.next[0].metadata).not.toHaveProperty('artUrl');

@@ -127,8 +127,39 @@ html:active-view-transition-type(page) {
 ::view-transition-new(page-new) {
   animation-name: fade-in;
 }
-::view-transition-old(album-art) {
+/* art without other art to grow into shrinks away */
+::view-transition-old(album-art):only-child {
   animation-name: shrink;
+}
+/*
+ * Art that grows into other art: the new fades in over the old, both square
+ * (see square-art.ts) and rounded here, so the corners keep their size.
+ */
+html:active-view-transition {
+  --art-grows: page;
+}
+html:active-view-transition-type(playing) {
+  --art-grows: playing;
+}
+html:active-view-transition-type(theme),
+html:active-view-transition-type(player-closes) {
+  --art-grows: none;
+}
+html:active-view-transition:not(:active-view-transition-type(theme)) {
+  &::view-transition-old(album-art),
+  &::view-transition-new(album-art) {
+    height: 100%;
+    /* less on small art, as a corner there is too */
+    border-radius: min(var(--radius-large), 15%);
+    overflow: clip;
+    box-shadow: var(--card-shadow);
+  }
+  &::view-transition-old(album-art):not(:only-child) {
+    animation: none;
+  }
+  &::view-transition-new(album-art) {
+    animation-name: fade-in;
+  }
 }
 
 /*
@@ -225,13 +256,6 @@ html:active-view-transition-type(playing) {
   }
   &::view-transition-new(view-switcher):only-child {
     animation: player-up var(--motion) var(--slide-easing) both;
-  }
-  /* the same art, smaller and larger: one fades in over the other */
-  &::view-transition-old(album-art) {
-    animation: none;
-  }
-  &::view-transition-new(album-art) {
-    animation-name: fade-in;
   }
 }
 html:active-view-transition-type(player-closes) {

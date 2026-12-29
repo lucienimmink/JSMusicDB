@@ -1,4 +1,5 @@
 import { fetchWithTimeout } from '../../../utils/fetch';
+import { artRequest, type ArtRequestOptions } from '../art-requests';
 import { limited } from '../../../utils/limit';
 import { MUSICBRAINZ, musicbrainzFetch } from '../../../utils/musicbrainz';
 const LASTFMAPIKEY = import.meta.env.VITE_LASTFM_APIKEY;
@@ -82,12 +83,16 @@ const getMetaInfo = async ({
   return lastfmRead('artist.getinfo', { artist, autocorrect: '1' });
 };
 
-const getMBID = async (artist: string) => {
+const getMBID = async (artist: string, options: ArtRequestOptions = {}) => {
   const searchParams = new URLSearchParams();
   searchParams.set('fmt', 'json');
   searchParams.set('query', artist);
   const response = await musicbrainzFetch(
     `${MUSICBRAINZ}/artist/?${searchParams}`,
+    {
+      signal: options.signal,
+      through: request => artRequest(request, options),
+    },
   );
   const { artists } = await response.json();
   return artists[0].id;

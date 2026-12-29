@@ -1,6 +1,9 @@
 import { css } from 'lit';
 
 export default css`
+  :host {
+    position: relative;
+  }
   img,
   .default {
     border-radius: inherit;
@@ -15,12 +18,35 @@ export default css`
   p {
     margin: 0;
   }
-  .loading {
+  img.loading {
     opacity: 0.25;
     filter: blur(5px);
   }
   .transparent {
     background: transparent;
+  }
+  /* only when it takes a while, as one that comes and goes is a flicker */
+  loading-indicator {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: clamp(20px, 30%, 48px);
+    pointer-events: none;
+    animation: appear var(--motion) linear 0.6s both;
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
+  /* art that is asked for again: the spinner takes the placeholder's place */
+  .default.loading {
+    animation: make-way var(--motion) linear 0.6s both;
+  }
+  @keyframes make-way {
+    to {
+      stroke-opacity: 0;
+    }
   }
   /* the placeholder: its stroke follows the theme */
   .default {

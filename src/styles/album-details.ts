@@ -1,4 +1,5 @@
 import { css } from 'lit';
+import { squareArt } from './square-art';
 
 export default css`
   .dummy {
@@ -220,6 +221,11 @@ export default css`
       animation-timeline: scroll(root);
       animation-range: 0 160px;
       transform-origin: left;
+    }
+  }
+  @container style(--art-grows: page) {
+    album-art:not(:has(~ album-art-overlay[open])) {
+      ${squareArt}
     }
   }
 `;

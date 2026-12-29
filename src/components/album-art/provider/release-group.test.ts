@@ -39,9 +39,11 @@ describe('album art by release group', () => {
       ]),
     ).resolves.toEqual([COVER, COVER]);
     expect(musicbrainzGet).toHaveBeenCalledOnce();
-    expect(musicbrainzGet).toHaveBeenCalledWith('/release/release', {
-      inc: 'release-groups',
-    });
+    expect(musicbrainzGet).toHaveBeenCalledWith(
+      '/release/release',
+      { inc: 'release-groups' },
+      expect.anything(),
+    );
     const urls = fetchMock.mock.calls.map(([url]) => url);
     expect(urls).toContain('https://coverartarchive.org/release-group/group/');
     expect(urls).toContainEqual(

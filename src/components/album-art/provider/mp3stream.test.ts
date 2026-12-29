@@ -55,6 +55,7 @@ describe('album art from node-mp3stream', () => {
     expect(findCachedImage).toHaveBeenLastCalledWith(
       'https://music.example',
       'release-id',
+      expect.any(AbortSignal),
     );
 
     expect(await fetchAlbumArt({ mbid: '', key: 'album-key' })).toBe(
@@ -63,6 +64,7 @@ describe('album art from node-mp3stream', () => {
     expect(findCachedImage).toHaveBeenLastCalledWith(
       'https://music.example',
       'album-key',
+      expect.any(AbortSignal),
     );
 
     findCachedImage.mockClear();

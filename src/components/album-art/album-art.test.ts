@@ -22,6 +22,13 @@ vi.mock('../../utils/settings', () => ({
   getSettingByName: async () => 'light',
 }));
 
+const images = vi.hoisted(() => ({
+  loadImage: vi.fn(async () => true),
+  forgetLoaded: () => {},
+  anySize: new Map<string, string>(),
+}));
+vi.mock('./load-image', () => images);
+
 import './album-art';
 import { noteEditions } from '../../utils/editions';
 import { clearArt } from './art-store';
@@ -130,11 +137,95 @@ describe('album-art caching', () => {
     expect(fetchArt.fetchArtForArtist).toHaveBeenCalledOnce();
   });
 
-  it('does not ask again for a while when nobody has the art', async () => {
+  it('asks again, each time it comes into view, for art nobody had', async () => {
     fetchArt.fetchArtForArtist.mockRejectedValue(new AggregateError([]));
     await mountArtist('Unknown');
+    fetchArt.fetchArtForArtist.mockResolvedValue(
+      'https://images.example/by-now.jpg',
+    );
     const again = await mountArtist('Unknown');
-    expect(again.isDefault).toBe(true);
+    expect(again.art).toContain('by-now.jpg');
+    expect(again.isDefault).toBe(false);
+  });
+
+  const mountLazy = async (artist: string) => {
+    const element = document.createElement('album-art') as any;
+    element.artist = artist;
+    document.body.append(element);
+    element.visible = 'true';
+    await element.updateComplete;
+    return element;
+  };
+  const spinner = (element: any) =>
+    element.shadowRoot.querySelector('loading-indicator');
+
+  it('shows a spinner until the image has loaded', async () => {
+    store.set('Slow', `${ARTBASE}/https://images.example/slow.jpg`);
+    const slow = Promise.withResolvers<boolean>();
+    images.loadImage.mockReturnValueOnce(slow.promise);
+    const element = await mountLazy('Slow');
+    await vi.waitFor(() => expect(spinner(element)).not.toBeNull());
+    await vi.waitFor(() => expect(images.loadImage).toHaveBeenCalled());
+    expect(element.shadowRoot.querySelector('img').src).toContain('data:');
+    slow.resolve(true);
+    await vi.waitFor(() => expect(spinner(element)).toBeNull());
+    expect(element.shadowRoot.querySelector('img').src).toContain('slow.jpg');
+  });
+
+  it('shows the size it has until its own has loaded', async () => {
+    store.set('Sizes', `${ARTBASE}/https://images.example/sizes.jpg`);
+    await mountArtist('Sizes');
+    const own = Promise.withResolvers<boolean>();
+    images.loadImage.mockReturnValueOnce(own.promise);
+    const large = document.createElement('album-art') as any;
+    Object.assign(large, { artist: 'Sizes', noLazy: true, dimension: 500 });
+    document.body.append(large);
+    const src = () => large.shadowRoot.querySelector('img').src;
+    await large.updateComplete;
+    expect(src()).toContain('w_236');
+    await vi.waitFor(() => expect(large.art).toContain('w_500'));
+    expect(spinner(large)).toBeNull();
+    own.resolve(true);
+    await vi.waitFor(() => expect(src()).toContain('w_500'));
+  });
+
+  it('stops asking when it leaves the view, and asks anew when back', async () => {
+    let signal!: AbortSignal;
+    fetchArt.fetchArtForArtist.mockImplementationOnce((_artist, _id, how) => {
+      signal = how.signal;
+      return new Promise((_, reject) =>
+        signal.addEventListener('abort', () => reject(signal.reason)),
+      );
+    });
+    const element = await mountLazy('Passing');
+    await vi.waitFor(() => expect(signal).toBeDefined());
+    element.visible = 'false';
+    await vi.waitFor(() => expect(signal.aborted).toBe(true));
+    expect(element.loading).toBe(false);
+    expect(element.isDefault).toBe(false);
+
+    fetchArt.fetchArtForArtist.mockResolvedValue(
+      'https://images.example/passing.jpg',
+    );
+    element.visible = 'true';
+    await vi.waitFor(() => expect(element.art).toContain('passing.jpg'));
+  });
+
+  it('keeps a lookup going while other art on the page waits for it', async () => {
+    const found = Promise.withResolvers<string>();
+    let signal!: AbortSignal;
+    fetchArt.fetchArtForArtist.mockImplementationOnce((_artist, _id, how) => {
+      signal = how.signal;
+      return found.promise;
+    });
+    const a = await mountLazy('Shared');
+    const b = await mountLazy('Shared');
+    await vi.waitFor(() => expect(signal).toBeDefined());
+    await new Promise(resolve => setTimeout(resolve, 10));
+    a.remove();
+    expect(signal.aborted).toBe(false);
+    found.resolve('https://images.example/shared.jpg');
+    await vi.waitFor(() => expect(b.art).toContain('shared.jpg'));
     expect(fetchArt.fetchArtForArtist).toHaveBeenCalledOnce();
   });
 

@@ -1,4 +1,5 @@
 import { css } from 'lit';
+import { squareArt } from './square-art';
 import dialogBackdrop from './dialog-backdrop';
 import { focusRing } from './focus-ring';
 
@@ -167,6 +168,11 @@ export default css`
           font-size: 1.5rem;
         }
       }
+    }
+  }
+  @container style(--art-grows: page) {
+    dialog album-art {
+      ${squareArt}
     }
   }
 `;

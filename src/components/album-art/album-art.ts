@@ -1,5 +1,5 @@
 import { del, get, set } from 'idb-keyval';
-import { LitElement, PropertyValues, html } from 'lit';
+import { LitElement, PropertyValues, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import albumArt from '../../styles/album-art';
@@ -10,6 +10,8 @@ import {
   findAlbumArtUrl,
   findArtistArtUrl,
 } from './art-store';
+import { anySize, loadImage } from './load-image';
+import '../loading-indicator/loading-indicator';
 import {
   albumPlaceholder,
   artistPlaceholder,
@@ -31,10 +33,8 @@ type ArtKey = {
 type ArtRequest = ArtKey & {
   mbid: string;
   generation: number;
+  signal: AbortSignal;
 };
-
-/** Art that wouldn't load and was looked up again, once a session. */
-const retried = new Set<string>();
 
 const resizeObserver = new ResizeObserver(entries => {
   for (const entry of entries) {
@@ -101,7 +101,18 @@ export class AlbumArt extends LitElement {
   loading = false;
   @state()
   isDefault = false;
+  /** The image that shows: the art, once it has loaded. */
+  @state()
+  private source = defaultPixel;
+  /** What that image is of. */
+  private sourceOf = '';
   private artRequestGeneration = 0;
+  /** Stops the request that runs. */
+  private stop?: AbortController;
+  /** Whether a request was stopped before it was done. */
+  private interrupted = false;
+  /** Whether art that wouldn't load was already looked up again. */
+  private retried = false;
   /** Resolves once there is art to show, or the placeholder instead. */
   private readonly artReady = Promise.withResolvers<void>();
   private readonly customStore = artStore;
@@ -117,7 +128,9 @@ export class AlbumArt extends LitElement {
   async willUpdate(changedProperties: PropertyValues) {
     if (this.src) {
       if (this.art !== this.src) {
-        this.artRequestGeneration++;
+        this._interrupt();
+        this.source = this.src;
+        this.sourceOf = '';
         this.isDefault = false;
         this.loading = false;
         this.art = this.src;
@@ -126,6 +139,17 @@ export class AlbumArt extends LitElement {
       return;
     }
     if (!this.artist || this.artist === 'undefined') return;
+
+    // a page that opens shows the art at the size it has, such as the cover
+    // that was clicked, until its own size is there
+    if (this.source === defaultPixel && !this.isDefault) {
+      const name = artName(this.artist, this.album, this.albumKey);
+      const other = anySize.get(name);
+      if (other) {
+        this.source = other;
+        this.sourceOf = name;
+      }
+    }
 
     const artPropertiesChanged =
       !this.hasUpdated ||
@@ -138,39 +162,47 @@ export class AlbumArt extends LitElement {
       changedProperties.has('noLazy');
     const becameVisible =
       changedProperties.has('visible') && this.visible === 'true';
-    if (!this.noLazy && this.visible !== 'true') return;
+    if (!this._isWanted()) {
+      this._interrupt();
+      return;
+    }
     if (!artPropertiesChanged && !becameVisible) return;
 
     const cached = await this.getCachedUrl();
-    if (this.art === cached && (becameVisible || !artPropertiesChanged)) return;
+    if (this.source === cached && (becameVisible || !artPropertiesChanged))
+      return;
 
-    this.initArt();
+    void this.initArt();
   }
   protected updated() {
-    if (this.isDefault || this.art !== defaultPixel) this.artReady.resolve();
+    if ((this.isDefault && !this.loading) || this.source !== defaultPixel) {
+      this.artReady.resolve();
+    }
   }
   render() {
     const alt = `${this.artist}${this.album ? ` - ${this.album}` : ''}`;
+    const spinner = this.loading
+      ? html`<loading-indicator aria-hidden="true"></loading-indicator>`
+      : nothing;
     if (this.isDefault) {
       return html`<svg
-        class="default ${this.transparent ? 'transparent' : ''}"
-        viewBox="0 0 128 128"
-        role="img"
-        aria-label=${alt}
-        width=${this.dimension}
-        height=${this.dimension}
-      >
-        ${this.album ? albumPlaceholder : artistPlaceholder}
-      </svg>`;
+          class="default ${this.transparent ? 'transparent' : ''} ${
+            this.loading ? 'loading' : ''
+          }"
+          viewBox="0 0 128 128"
+          role="img"
+          aria-label=${alt}
+          width=${this.dimension}
+          height=${this.dimension}
+        >
+          ${this.album ? albumPlaceholder : artistPlaceholder}</svg
+        >${spinner}`;
     }
     return html`
       <img
-        src="${this.art}"
+        src="${this.source}"
         alt=${alt}
         style=${styleMap({ objectFit: this.objectFit })}
-        @load=${() => {
-          this.loading = false;
-        }}
         @error=${this._onError}
         class="${this.transparent ? 'transparent ' : ''} ${
           this.loading ? 'loading' : ''
@@ -180,7 +212,7 @@ export class AlbumArt extends LitElement {
         crossorigin="anonymous"
         decoding="async"
         fetchpriority=${this.noLazy ? 'high' : 'auto'}
-      />
+      />${spinner}
     `;
   }
   disconnectedCallback() {
@@ -188,6 +220,9 @@ export class AlbumArt extends LitElement {
     resizeObserver.unobserve(this);
     intersectionObserver.unobserve(this);
     artEvents.removeEventListener('clear', this._onClear);
+    this._interrupt();
+    // back on the page it is looked at again
+    if (!this.noLazy) this.visible = 'false';
   }
   async connectedCallback() {
     super.connectedCallback();
@@ -198,27 +233,47 @@ export class AlbumArt extends LitElement {
     }
     intersectionObserver.observe(this);
     artEvents.addEventListener('clear', this._onClear);
+    if (this.interrupted && this.noLazy) void this.initArt();
   }
   /** All art was cleared: what is in view now, the rest once it is. */
   private readonly _onClear = () => {
     if (this.src || !this.artist) return;
-    if (this.noLazy || this.visible === 'true') void this.initArt();
+    this.sourceOf = '';
+    if (this._isWanted()) void this.initArt();
+  };
+  /** On the page and in view, or near it; or art the page is about. */
+  private _isWanted() {
+    return this.isConnected && (this.noLazy || this.visible === 'true');
+  }
+  /** Stops what is asked for, which is asked anew once it is wanted. */
+  private _interrupt() {
+    this.artRequestGeneration++;
+    if (!this.stop) return;
+    this.stop.abort();
+    this.stop = undefined;
+    this.interrupted = true;
+    this.loading = false;
+  }
+  private readonly _onError = () => {
+    const request = this.src ? undefined : this._request();
+    if (request) void this._onMissing(request);
+    else this.isDefault = true;
   };
   /**
-   * The image is gone, or doesn't load now: the placeholder, and once a
-   * session a new lookup, as the art may have moved. What is kept stays when
-   * there is nothing else, for when this was the network.
+   * The image is gone, or doesn't load now: the placeholder, and a new
+   * lookup, as the art may have moved. What is kept stays when there is
+   * nothing else, for when this was the network.
    */
-  private readonly _onError = async () => {
+  private async _onMissing(request: ArtRequest) {
     this.loading = false;
     this.isDefault = true;
-    const request = this._request();
-    if (this.src || !request || navigator.onLine === false) return;
-    const failed = this.artKey(request);
-    if (retried.has(failed)) return;
-    retried.add(failed);
+    anySize.delete(this.artKey(request));
+    this.source = defaultPixel;
+    this.sourceOf = '';
+    if (this.retried || navigator.onLine === false) return;
+    this.retried = true;
     await this.updateArt(request, true);
-  };
+  }
   /**
    * Resolves once the art, or the default art, is drawn, for a view
    * transition to wait for before it takes its picture of the page. Until
@@ -242,24 +297,34 @@ export class AlbumArt extends LitElement {
   }
   async initArt() {
     if (!this.artist) return;
-    const shown = this.art;
-    if (!this.noLazy) this.loading = true;
+    if (!this._isWanted()) {
+      this.interrupted = true;
+      return;
+    }
+    this.retried = false;
     this.getDimensions();
     const request = this._request()!;
+    // another size of what shows takes its place unseen, and art the page is
+    // about shows the last one until then
+    const shows = this.source !== defaultPixel;
+    this.loading = !(
+      shows &&
+      (this.noLazy || this.sourceOf === this.artKey(request))
+    );
     const known = await this.getCachedUrl();
     if (!this._isCurrentArtRequest(request)) return;
-    if (known) this._show(known);
+    if (known) await this._show(known, request);
     else await this.updateArt(request);
-    // the image only fires load for a new source: when the art found is the
-    // one already shown, as when it scrolls back into view, nothing would
-    // end the loading state
-    if (this._isCurrentArtRequest(request) && this.art === shown) {
-      this.loading = false;
-    }
+    if (!this._isCurrentArtRequest(request)) return;
+    this.stop = undefined;
+    this.loading = false;
   }
-  /** What to look up now, which outdates every request before it. */
+  /** What to look up now, which stops and outdates the request before it. */
   private _request(): ArtRequest | undefined {
     if (!this.artist) return undefined;
+    this.stop?.abort();
+    this.stop = new AbortController();
+    this.interrupted = false;
     return {
       artist: this.artist,
       album: this.album,
@@ -267,14 +332,32 @@ export class AlbumArt extends LitElement {
       mbid: this.mbid,
       albumKey: this.albumKey,
       generation: ++this.artRequestGeneration,
+      signal: this.stop.signal,
     };
   }
-  private _show(art: string) {
-    this.isDefault = !art;
-    // the placeholder has nothing to load
-    if (!art) this.loading = false;
+  /** Shows the art once it has loaded, or the placeholder without any. */
+  private async _show(art: string, request: ArtRequest) {
     this.art = art;
+    this.isDefault = !art;
     this.dispatch();
+    if (!art) {
+      this.source = defaultPixel;
+      this.sourceOf = '';
+      return;
+    }
+    const { signal } = request;
+    const loads = await loadImage(art, { signal, first: this.noLazy }).catch(
+      () => false,
+    );
+    if (!this._isCurrentArtRequest(request)) return;
+    if (!loads) {
+      await this._onMissing(request);
+      return;
+    }
+    this.loading = false;
+    this.source = art;
+    this.sourceOf = this.artKey(request);
+    anySize.set(this.sourceOf, art);
   }
   private _isCurrentArtRequest(request: ArtRequest) {
     return (
@@ -335,17 +418,19 @@ export class AlbumArt extends LitElement {
   /** Looks the art up; `fresh` also when it is known, and then keeps to it
    * unless there is other art. */
   async updateArt(request: ArtRequest, fresh = false) {
-    const { artist, album, dimension, mbid, albumKey } = request;
+    const { artist, album, dimension, mbid, albumKey, signal } = request;
+    const how = { fresh, signal, first: this.noLazy };
     let art = '';
     try {
       const found = album
-        ? await findAlbumArtUrl({ artist, album, mbid, key: albumKey }, fresh)
-        : await findArtistArtUrl(artist, mbid, fresh);
+        ? await findAlbumArtUrl({ artist, album, mbid, key: albumKey }, how)
+        : await findArtistArtUrl(artist, mbid, how);
       if (found) {
         art = cloudinaryImageUrl(found, this.ARTBASE, dimension, !!album);
       }
       if (this.isEmptyArt(art)) art = '';
     } catch (error) {
+      if (signal.aborted) return;
       console.error(error);
     }
     if (art) {
@@ -360,6 +445,6 @@ export class AlbumArt extends LitElement {
     if (!this._isCurrentArtRequest(request)) return;
     // the same art that just failed: the placeholder stays
     if (fresh && (!art || art === this.art)) return;
-    this._show(art);
+    await this._show(art, request);
   }
 }

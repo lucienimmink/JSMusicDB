@@ -1,4 +1,5 @@
 import { css } from 'lit';
+import { squareArt } from './square-art';
 import dialogBackdrop from './dialog-backdrop';
 import { flatButton } from './flat-button';
 import { focusRingInside } from './focus-ring';
@@ -968,6 +969,16 @@ export default css`
         padding-left: calc(var(--small-art-text-start) - var(--panel-inset));
         padding-bottom: calc(var(--controls-height) + var(--panel-padding));
       }
+    }
+  }
+  @container style(--art-grows: page) {
+    .current-album-art:not(:has(dialog[open])) > album-art {
+      ${squareArt}
+    }
+  }
+  @container style(--art-grows: playing) {
+    .current-album-art > album-art {
+      ${squareArt}
     }
   }
 `;

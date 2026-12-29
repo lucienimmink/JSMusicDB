@@ -61,6 +61,7 @@ describe('art of an edition', () => {
     expect(server.findCachedImage).toHaveBeenCalledWith(
       'https://music.example',
       'id-b',
+      expect.any(AbortSignal),
     );
   });
 

@@ -1,4 +1,5 @@
 import { css } from 'lit';
+import { squareArt } from './square-art';
 
 export default css`
   :host {
@@ -234,5 +235,10 @@ export default css`
     align-items: center;
     justify-content: center;
     opacity: var(--dim-opacity);
+  }
+  @container style(--art-grows: playing) {
+    album-art {
+      ${squareArt}
+    }
   }
 `;
