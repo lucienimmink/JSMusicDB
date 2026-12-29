@@ -13,18 +13,23 @@ export interface ArtProgress {
 
 /** What came of it: `busy` and `offline` when it had to end early. */
 export interface ArtOutcome {
+  /** Art that is ready. */
   found: number;
+  /** Art that Cloudinary couldn't get, also not later. */
+  failed: number;
   total: number;
   ended?: 'busy' | 'offline';
 }
 
 const NUMBER = new Intl.NumberFormat(LOCALE);
 
-const message = ({ found, total, ended }: ArtOutcome) => {
+const message = ({ found, failed, total, ended }: ArtOutcome) => {
   if (ended === 'busy')
     return 'Cloudinary has no room for more album art now: try again later';
   if (ended === 'offline')
     return 'Preparing album art stopped: this device is offline';
+  if (failed)
+    return `Album art is prepared, but ${NUMBER.format(failed)} did not load: prepare it again later`;
   return `Album art is prepared: ${NUMBER.format(found)} of ${NUMBER.format(total)} have art`;
 };
 

@@ -4,6 +4,7 @@ import { artistName } from '../../utils/album-info';
 import musicdb from '../musicdb';
 import { artFetch, mayAsk, type ArtRequestOptions } from './art-requests';
 import { artStore, findAlbumArtUrl, findArtistArtUrl } from './art-store';
+import { isRefused } from './load-image';
 import { CLOUDINARY, cloudinaryImageUrl } from './provider/cloudinary';
 
 /**
@@ -22,10 +23,24 @@ const USUAL_SIZE = 180;
 /** Smaller art is that of a list: a grid shows the most of it at once. */
 const GRID_FROM = 100;
 
+/**
+ * Cloudinary gives up on a source that is slow, and keeps to that for a few
+ * minutes. It mostly gets it another time.
+ */
+const RETRY_AFTER = 5 * 60_000;
+const TRIES = 3;
+
 interface Item {
   name: string;
   isAlbum: boolean;
   find: (options: ArtRequestOptions) => Promise<string>;
+}
+
+interface Job {
+  item: Item;
+  tries: number;
+  /** Not before then. */
+  from: number;
 }
 
 const listItems = async (): Promise<Item[]> => {
@@ -50,6 +65,19 @@ const listItems = async (): Promise<Item[]> => {
     }),
   ];
 };
+
+/** Waits, until the signal aborts at most. */
+const pause = (ms: number, signal: AbortSignal) =>
+  new Promise<void>(resolve => {
+    const wake = () => {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', wake);
+      resolve();
+    };
+    const timer = setTimeout(wake, ms);
+    signal.addEventListener('abort', wake, { once: true });
+    if (signal.aborted) wake();
+  });
 
 /** The transformation this device asks for most, of the art in its grids. */
 const usualTransformation = (shown: unknown[], isAlbum: boolean) => {
@@ -88,44 +116,66 @@ export const prepareArt = async (
     artist: usualTransformation(shown, false),
   };
   const total = items.length;
-  let next = 0;
+  const jobs = items.map((item): Job => ({ item, tries: 0, from: 0 }));
   let done = 0;
   let found = 0;
+  let failed = 0;
   let ended: ArtOutcome['ended'];
+  /** Wakes the others that wait once it has to end. */
+  const over = new AbortController();
+  const awake = AbortSignal.any([signal, over.signal]);
 
-  const prepare = async ({ isAlbum, find }: Item) => {
-    const url = await find({ signal });
-    if (!url) return;
-    found++;
+  /** Whether it is done with: false for art to ask for another time. */
+  const prepare = async ({ isAlbum, find }: Item): Promise<boolean> => {
+    // art nobody has, or that can't be looked up now
+    const url = await find({ signal }).catch(() => '');
+    signal.throwIfAborted();
+    if (!url) return true;
     const transformation = isAlbum ? usual.album : usual.artist;
     const image = transformation
       ? `${CLOUDINARY},${transformation}/${url}`
       : cloudinaryImageUrl(url, CLOUDINARY, USUAL_SIZE, isAlbum);
-    await artFetch(
-      image,
-      { method: 'HEAD', headers: { Accept: ACCEPT }, timeout: 30_000 },
-      { signal, image: true },
-    );
+    try {
+      const response = await artFetch(
+        image,
+        { method: 'HEAD', headers: { Accept: ACCEPT }, timeout: 30_000 },
+        { signal, image: true },
+      );
+      if (response.ok) found++;
+      return response.ok || isRefused(response);
+    } catch {
+      signal.throwIfAborted();
+      return false;
+    }
+  };
+
+  const mayGoOn = () => {
+    if (navigator.onLine === false) ended ??= 'offline';
+    else if (!mayAsk(CLOUDINARY)) ended ??= 'busy';
+    if (ended) over.abort();
+    return !ended;
   };
 
   const work = async () => {
-    while (next < total && !ended) {
+    let job: Job | undefined;
+    while ((job = jobs.shift())) {
+      const wait = job.from - Date.now();
+      if (wait > 0) await pause(wait, awake);
       signal.throwIfAborted();
-      if (navigator.onLine === false) ended = 'offline';
-      else if (!mayAsk(CLOUDINARY)) ended = 'busy';
-      if (ended) return;
-      const item = items[next++];
+      if (!mayGoOn()) return;
+      const { item } = job;
       onProgress({ done, total, current: item.name });
-      try {
-        await prepare(item);
-      } catch {
-        // art nobody has, or that Cloudinary can't get now: on to the next
-        signal.throwIfAborted();
+      if (await prepare(item)) done++;
+      else if (++job.tries < TRIES) {
+        job.from = Date.now() + RETRY_AFTER;
+        jobs.push(job);
+      } else {
+        failed++;
+        done++;
       }
-      done++;
       onProgress({ done, total, current: item.name });
     }
   };
   await Promise.all(Array.from({ length: AT_ONCE }, work));
-  return { found, total, ended };
+  return { found, failed, total, ended };
 };

@@ -44,6 +44,10 @@ const load = (url: string, signal: AbortSignal, first: boolean) =>
  */
 export type Loaded = 'loaded' | 'refused' | 'failed';
 
+/** Whether a failed answer is final, rather than for now. */
+export const isRefused = ({ status, headers }: Response) =>
+  status === 404 || /too large/i.test(headers.get('X-Cld-Error') ?? '');
+
 /** An image doesn't tell why it failed; the headers of its address do. */
 const askWhy = async (url: string, options: ArtRequestOptions) => {
   if (globalThis.navigator?.onLine === false) return 'failed';
@@ -53,10 +57,7 @@ const askWhy = async (url: string, options: ArtRequestOptions) => {
   );
   if (response.ok) return 'fine';
   noteFailure(url, response);
-  const reason = response.headers.get('X-Cld-Error') ?? '';
-  return response.status === 404 || /too large/i.test(reason)
-    ? 'refused'
-    : 'failed';
+  return isRefused(response) ? 'refused' : 'failed';
 };
 
 /**

@@ -20,7 +20,7 @@ describe('ArtService', () => {
     service.on('change', ({ progress }) => seen.push(progress?.done));
     prepareArt.mockImplementation(async (_signal, onProgress) => {
       onProgress({ done: 1, total: 2, current: 'Ayreon' });
-      return { found: 1, total: 2 };
+      return { found: 1, failed: 0, total: 2 };
     });
     await Promise.all([service.prepare(), service.prepare()]);
     expect(prepareArt).toHaveBeenCalledOnce();
@@ -41,7 +41,7 @@ describe('ArtService', () => {
     await vi.waitFor(() => expect(prepareArt).toHaveBeenCalled());
     service.stop();
     expect(service.progress).toBeUndefined();
-    prepareArt.mockResolvedValue({ found: 0, total: 0 });
+    prepareArt.mockResolvedValue({ found: 0, failed: 0, total: 0 });
     const second = service.prepare();
     await first;
     expect(service.progress).toBeDefined();

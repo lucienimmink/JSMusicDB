@@ -10,6 +10,13 @@ the last one of that day.
 
 ## [Unreleased]
 
+## [5.12.1] - 2026-12-29
+
+### Fixed
+
+- _Prepare album art_ asks again, after a few minutes, for art that Cloudinary
+  could not get in time. Before, it was skipped and counted as ready.
+
 ## [5.12.0] - 2026-12-29
 
 ### Added
@@ -2015,7 +2022,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.12.0...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.12.1...HEAD
+[5.12.1]: https://github.com/lucienimmink/JSMusicDB/compare/v5.12.0...v5.12.1
 [5.12.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.10...v5.12.0
 [5.11.10]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.9...v5.11.10
 [5.11.9]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.8...v5.11.9
