@@ -293,6 +293,111 @@ describe('RemoteOutput', () => {
     expect(host.seeked).toHaveBeenCalledWith(90);
   });
 
+  it('loads the track again where it was when the device forgot it', async () => {
+    const forgot = Object.assign(new Error('Unable to seek on the device'), {
+      code: 'TAKEN_OVER',
+    });
+    const { output, host, tracks, event } = setup();
+    await output.load(tracks[0], 0, { paused: false });
+    event('state', { transport: 'playing', mediaId: 'm1', trackId: 'a' });
+    api.loadPlaybackMedia.mockClear();
+
+    // a seek
+    api.seekPlaybackTarget.mockRejectedValueOnce(forgot);
+    expect(await output.load(tracks[0], 60, { paused: false })).toBe('playing');
+    expect(api.loadPlaybackMedia).toHaveBeenCalledOnce();
+    expect(api.loadPlaybackMedia.mock.calls[0][3]).toMatchObject({
+      positionMs: 60_000,
+      autoplay: true,
+    });
+
+    // Play, after a pause
+    event('state', {
+      transport: 'paused',
+      mediaId: 'm1',
+      trackId: 'a',
+      positionMs: 90_000,
+    });
+    api.loadPlaybackMedia.mockClear();
+    api.sendPlaybackCommand.mockRejectedValueOnce(forgot);
+    output.resume();
+    await vi.waitFor(() =>
+      expect(api.loadPlaybackMedia).toHaveBeenCalledOnce(),
+    );
+    expect(api.loadPlaybackMedia.mock.calls[0][3]).toMatchObject({
+      positionMs: 90_000,
+      autoplay: true,
+    });
+    expect(host.failed).not.toHaveBeenCalled();
+  });
+
+  it('loads the track again after a stop, as when files were dropped', async () => {
+    const { output, host, tracks, event } = setup();
+    const playing = async () => {
+      await output.load(tracks[0], 0, { paused: false });
+      event('state', {
+        transport: 'paused',
+        mediaId: 'm1',
+        trackId: 'a',
+        positionMs: 90_000,
+      });
+      api.loadPlaybackMedia.mockClear();
+    };
+
+    // chosen again
+    await playing();
+    output.stop();
+    // the device tells of the track once more, before it heard of the stop
+    event('state', { transport: 'paused', mediaId: 'm1', trackId: 'a' });
+    expect(await output.load(tracks[0], 0, { paused: false })).toBe('playing');
+    expect(api.loadPlaybackMedia).toHaveBeenCalledOnce();
+    expect(api.seekPlaybackTarget).not.toHaveBeenCalled();
+    // it is there now: a seek is a seek
+    await output.load(tracks[0], 30, { paused: false });
+    expect(api.seekPlaybackTarget).toHaveBeenCalledOnce();
+    output.stop();
+
+    // Play, from where it was
+    await playing();
+    output.stop();
+    api.sendPlaybackCommand.mockClear();
+    output.resume();
+    await vi.waitFor(() =>
+      expect(api.loadPlaybackMedia).toHaveBeenCalledOnce(),
+    );
+    expect(api.loadPlaybackMedia.mock.calls[0][3]).toMatchObject({
+      positionMs: 90_000,
+      autoplay: true,
+    });
+    expect(api.sendPlaybackCommand).not.toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      'play',
+    );
+    expect(host.failed).not.toHaveBeenCalled();
+
+    // Play for the dropped file: not the track before it
+    await playing();
+    output.stop();
+    const file = { ...tracks[1], local: { key: 'x' } } as unknown as Track;
+    expect(await output.load(file, 0, { paused: true })).toBe('failed');
+    output.resume();
+    expect(host.reload).toHaveBeenCalledExactlyOnceWith(file);
+    expect(api.loadPlaybackMedia).not.toHaveBeenCalled();
+  });
+
+  it('tells a seek the device refuses for another reason', async () => {
+    const { output, host, tracks } = setup();
+    await output.load(tracks[0], 0, { paused: false });
+    api.loadPlaybackMedia.mockClear();
+    api.seekPlaybackTarget.mockRejectedValueOnce(
+      Object.assign(new Error('gone'), { code: 'TARGET_UNAVAILABLE' }),
+    );
+    expect(await output.load(tracks[0], 60, { paused: false })).toBe('failed');
+    expect(host.failed).toHaveBeenCalledOnce();
+    expect(api.loadPlaybackMedia).not.toHaveBeenCalled();
+  });
+
   it('follows the device to the next track it plays by itself', async () => {
     const { output, host, tracks, event, moveTo } = setup();
     await output.load(tracks[0], 0, { paused: false });

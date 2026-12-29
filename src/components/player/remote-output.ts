@@ -166,6 +166,13 @@ type StateData = Pick<
 >;
 
 /**
+ * Whether a JSMusicDB app or DAC player no longer has the track, as after it
+ * restarted: the server still thinks it plays there. It needs the track again.
+ */
+const isForgotten = (error: unknown) =>
+  (error as { code?: unknown } | undefined)?.code === 'TAKEN_OVER';
+
+/**
  * Plays on a device on the network through node-mp3stream: a TV, a
  * receiver or a speaker. The device fetches the music from the server; this
  * sends it what to play, and follows the `playback.*` events of the device.
@@ -184,6 +191,11 @@ export class RemoteOutput implements PlayerOutput {
   private hasStarted = false;
   /** The media that ended: the next track follows, or it stopped. */
   private endedMedia?: string;
+  /**
+   * Where it was, in seconds, when it was stopped: the device has nothing
+   * then, until a track is loaded.
+   */
+  private stoppedAt?: number;
   /** The keys of the tracks the server plays after this one. */
   private queue: string[] = [];
   /** The playlist the JSMusicDB app that plays has, as sent: its ids and index. */
@@ -244,6 +256,12 @@ export class RemoteOutput implements PlayerOutput {
   ): Promise<LoadResult> {
     const generation = ++this.generation;
     if (!playsOnTarget(track)) {
+      // Play is for this track, not for the one that was stopped
+      if (this.stoppedAt !== undefined) {
+        this.stoppedAt = undefined;
+        this.track = track;
+        this.mediaId = undefined;
+      }
       this.fail(new Error(`${this.target.name} can't play a dropped file`));
       return 'failed';
     }
@@ -258,12 +276,14 @@ export class RemoteOutput implements PlayerOutput {
       this.track &&
       this.mediaId &&
       !this.endedMedia &&
+      this.stoppedAt === undefined &&
       this.keyOf(this.track) === this.keyOf(track)
     ) {
-      return this.seek(server, position, paused, generation);
+      return this.seek(server, track, position, paused, generation);
     }
     this.track = track;
     this.mediaId = undefined;
+    this.stoppedAt = undefined;
     this.hasStarted = false;
     this.endedMedia = undefined;
     this.ahead = undefined;
@@ -314,6 +334,7 @@ export class RemoteOutput implements PlayerOutput {
 
   private async seek(
     server: string,
+    track: Track,
     position: number,
     paused: boolean,
     generation: number,
@@ -332,6 +353,10 @@ export class RemoteOutput implements PlayerOutput {
       }
     } catch (error) {
       if (generation !== this.generation) return 'superseded';
+      if (isForgotten(error)) {
+        this.mediaId = undefined;
+        return this.load(track, position, { paused });
+      }
       this.fail(error);
       return 'failed';
     }
@@ -344,6 +369,12 @@ export class RemoteOutput implements PlayerOutput {
   resume() {
     const track = this.track;
     if (!track) return;
+    // on from where it was stopped
+    if (this.stoppedAt !== undefined) {
+      this.loop.play();
+      void this.load(track, this.stoppedAt, { paused: false });
+      return;
+    }
     // nothing left on the device to play on: it plays the track again
     if (!this.mediaId || this.endedMedia || this.transport === 'idle') {
       this.host.reload(track);
@@ -361,6 +392,7 @@ export class RemoteOutput implements PlayerOutput {
   stop() {
     this.loop.pause();
     this.queue = [];
+    if (this.mediaId && !this.endedMedia) this.stoppedAt ??= this.position();
     // a JSMusicDB app hears it after the last track too: it is let go
     if (this.mediaId && (!this.endedMedia || this.target.type === 'jsmusicdb'))
       void this.command('stop');
@@ -383,6 +415,7 @@ export class RemoteOutput implements PlayerOutput {
     this.queue.shift();
     this.track = track;
     this.mediaId = undefined;
+    this.stoppedAt = undefined;
     this.hasStarted = false;
     this.endedMedia = undefined;
     this.durationMs = undefined;
@@ -481,6 +514,7 @@ export class RemoteOutput implements PlayerOutput {
     ++this.generation;
     this.track = track;
     this.mediaId = state.mediaId;
+    this.stoppedAt = undefined;
     this.hasStarted = true;
     this.endedMedia = undefined;
     this.ahead = undefined;
@@ -682,6 +716,7 @@ export class RemoteOutput implements PlayerOutput {
   }
 
   private async command(command: 'play' | 'pause' | 'stop') {
+    const { generation } = this;
     const server = await getServer();
     if (!server) return;
     const { sendPlaybackCommand } =
@@ -689,6 +724,15 @@ export class RemoteOutput implements PlayerOutput {
     try {
       await sendPlaybackCommand(server, this.target.id, command);
     } catch (error) {
+      const { track } = this;
+      if (command === 'play' && track && isForgotten(error)) {
+        // another track is on its way there by now
+        if (generation !== this.generation) return;
+        const position = this.position() ?? 0;
+        this.mediaId = undefined;
+        await this.load(track, position, { paused: false });
+        return;
+      }
       this.fail(error);
     }
   }
