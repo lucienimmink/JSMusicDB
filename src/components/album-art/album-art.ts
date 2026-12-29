@@ -21,6 +21,7 @@ import {
 } from './defaultart';
 import sharedCache from './shared-cache';
 import {
+  CLOUDINARY,
   cloudinaryImageUrl,
   isEmptyCloudinaryUrl,
 } from './provider/cloudinary';
@@ -122,7 +123,7 @@ export class AlbumArt extends LitElement {
   private readonly artReady = Promise.withResolvers<void>();
   private readonly customStore = artStore;
 
-  ARTBASE = `https://res.cloudinary.com/jsmusicdb-com/image/fetch/f_auto,q_auto`;
+  ARTBASE = CLOUDINARY;
 
   static styles = [albumArt];
   public getDimensions() {

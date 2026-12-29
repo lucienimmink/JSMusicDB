@@ -18,6 +18,7 @@ import './equalizer-preferences';
 import { confirmAction } from '../dialog/alert-dialog';
 import { SubpageEvent, type Subpage } from './subpage-event';
 import { ServiceConsumer } from '../../services/service-consumer';
+import { artService } from '../../services/art-service';
 import type { Account } from '../../services/session-service';
 import { getLastFMUserName, removeLastFMLink } from '../../utils/lastfm';
 import { getListenBrainzUserName } from '../../utils/listenbrainz';
@@ -28,6 +29,7 @@ import {
   setLinkedListenBrainzUser,
 } from '../../utils/listenbrainz-session';
 import { getServer, resetServer } from '../../utils/node-mp3stream';
+import { LOCALE } from '../../utils/date';
 import { defaultDeviceName, runsAsApp } from '../../utils/device';
 import type { Contribution } from '../../services/plugin-service';
 import type { SkinItem } from '../../services/plugins/contributions';
@@ -110,6 +112,7 @@ const PAGES = [
 ] as const;
 type Page = (typeof PAGES)[number];
 type PageId = Page['id'];
+const NUMBER = new Intl.NumberFormat(LOCALE);
 const isPageId = (id: unknown): id is PageId =>
   PAGES.some(page => page.id === id);
 
@@ -146,6 +149,7 @@ export class PreferencesDialog extends AppDialog {
   @state()
   private wide = { nowPlaying: true, browse: true };
   private stopWatchingWidth?: () => void;
+  private stopWatchingArt?: () => void;
   @state()
   lastFMUsername: string | null = '';
   /** The linked user, 'skipped', or null while not set up. */
@@ -195,12 +199,14 @@ export class PreferencesDialog extends AppDialog {
       });
     update();
     for (const list of queries) list.addEventListener('change', update);
+    this.stopWatchingArt = artService.on('change', () => this.requestUpdate());
     this.stopWatchingWidth = () => {
       for (const list of queries) list.removeEventListener('change', update);
     };
   }
   disconnectedCallback() {
     this.stopWatchingWidth?.();
+    this.stopWatchingArt?.();
     super.disconnectedCallback();
   }
   private async _loadAccounts() {
@@ -619,11 +625,33 @@ export class PreferencesDialog extends AppDialog {
       'Show upcoming releases from an RSS feed. Leave empty to turn this off.',
     );
   }
+  /** How far the preparation of all art is, or what it is for. */
+  private _artSubtitle() {
+    const { progress } = artService;
+    if (!progress)
+      return 'Find and resize the art of all artists and albums beforehand, so it shows sooner';
+    return progress.total
+      ? `${NUMBER.format(progress.done)} of ${NUMBER.format(progress.total)}`
+      : 'Preparing…';
+  }
   private _renderDevice() {
+    const preparing = !!artService.progress;
     return group(
       'device',
       'This device',
       html`<div class="boxed-list">
+        ${actionRow(
+          'Prepare album art',
+          this._artSubtitle(),
+          html`<button
+            type="button"
+            class="btn btn-secondary prepare-art"
+            @click=${() =>
+              preparing ? artService.stop() : void artService.prepare()}
+          >
+            ${preparing ? 'Stop' : 'Prepare'}
+          </button>`,
+        )}
         ${actionRow(
           'Album art cache',
           'Remove all album art stored on this device',

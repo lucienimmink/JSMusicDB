@@ -1,0 +1,51 @@
+// @vitest-environment happy-dom
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const prepareArt = vi.hoisted(() => vi.fn());
+vi.mock('../components/album-art/prepare-art', () => ({ prepareArt }));
+
+const { ArtService } = await import('./art-service');
+
+describe('ArtService', () => {
+  const toast = vi.fn();
+  beforeEach(() => {
+    toast.mockReset();
+    prepareArt.mockReset();
+    window.addEventListener('show-toast', toast);
+  });
+
+  it('shows how far it is until it is done, and runs once', async () => {
+    const service = new ArtService();
+    const seen: unknown[] = [];
+    service.on('change', ({ progress }) => seen.push(progress?.done));
+    prepareArt.mockImplementation(async (_signal, onProgress) => {
+      onProgress({ done: 1, total: 2, current: 'Ayreon' });
+      return { found: 1, total: 2 };
+    });
+    await Promise.all([service.prepare(), service.prepare()]);
+    expect(prepareArt).toHaveBeenCalledOnce();
+    expect(seen).toEqual([0, 1, undefined]);
+    expect(service.progress).toBeUndefined();
+    expect(toast).toHaveBeenCalledOnce();
+  });
+
+  it('stops at once, quietly, and can start again', async () => {
+    const service = new ArtService();
+    prepareArt.mockImplementation(
+      (signal: AbortSignal) =>
+        new Promise((_, reject) =>
+          signal.addEventListener('abort', () => reject(signal.reason)),
+        ),
+    );
+    const first = service.prepare();
+    await vi.waitFor(() => expect(prepareArt).toHaveBeenCalled());
+    service.stop();
+    expect(service.progress).toBeUndefined();
+    prepareArt.mockResolvedValue({ found: 0, total: 0 });
+    const second = service.prepare();
+    await first;
+    expect(service.progress).toBeDefined();
+    await second;
+    expect(toast).toHaveBeenCalledOnce();
+  });
+});

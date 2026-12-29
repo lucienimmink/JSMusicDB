@@ -10,6 +10,14 @@ the last one of that day.
 
 ## [Unreleased]
 
+## [5.12.0] - 2026-12-29
+
+### Added
+
+- _Prepare album art_ in Preferences › Library › This device looks up the art of
+  all artists and albums, and has Cloudinary make it ready, so it shows sooner.
+  The header bar shows how far it is, and you can stop it and go on later.
+
 ## [5.11.10] - 2026-12-29
 
 ### Changed
@@ -2007,7 +2015,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.10...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.12.0...HEAD
+[5.12.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.10...v5.12.0
 [5.11.10]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.9...v5.11.10
 [5.11.9]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.8...v5.11.9
 [5.11.8]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.7...v5.11.8

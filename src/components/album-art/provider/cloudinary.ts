@@ -1,3 +1,7 @@
+/** Where the art shows from: Cloudinary gets it, and makes it to size. */
+export const CLOUDINARY =
+  'https://res.cloudinary.com/jsmusicdb-com/image/fetch/f_auto,q_auto';
+
 export const isEmptyCloudinaryUrl = (url: string, cloudinaryBase: string) => {
   if (url === cloudinaryBase || url === `${cloudinaryBase}/`) return true;
   if (!url.startsWith(`${cloudinaryBase},`)) return false;

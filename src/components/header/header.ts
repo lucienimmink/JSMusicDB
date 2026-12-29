@@ -16,6 +16,7 @@ import type { ScanStatus } from '../../services/library-service';
 import { loadReceiver } from '../../services/load-receiver';
 import type { ReceiverService } from '../../services/receiver-service';
 import { ServiceConsumer } from '../../services/service-consumer';
+import { artService } from '../../services/art-service';
 import { uploadService } from '../../services/upload-service';
 import { UploadWatch } from '../../utils/drop/upload-watch';
 import { getJwt, getServer, setupStream } from '../../utils/node-mp3stream';
@@ -155,6 +156,7 @@ export class Header extends LitElement {
     events: ['change'],
     ask: false,
   });
+  private stopWatchingArt?: () => void;
   private progressStream: NodeMp3StreamEventSource | undefined;
   private progressGeneration = 0;
   private readonly navigation = new ServiceConsumer(
@@ -229,6 +231,7 @@ export class Header extends LitElement {
   private stopScanPreview?: () => void;
   connectedCallback() {
     super.connectedCallback();
+    this.stopWatchingArt = artService.on('change', () => this.requestUpdate());
     if (import.meta.env.DEV) {
       this.stopScanPreview = initScanPreview(this._showScanPreview);
     }
@@ -242,6 +245,7 @@ export class Header extends LitElement {
   }
   disconnectedCallback() {
     super.disconnectedCallback();
+    this.stopWatchingArt?.();
     this.stopScanPreview?.();
     this.stopScanPreview = undefined;
     this._stopProgressUpdates();
@@ -451,6 +455,21 @@ export class Header extends LitElement {
       .progress=${percent}
     ></scan-progress>`;
   }
+  /* All album art that is prepared, as Preferences can ask for; a scan or an
+     upload goes before it. */
+  private _renderPreparing() {
+    const art = artService.progress;
+    if (!art || this.isReloading || uploadService.progress) return nothing;
+    void loadScanProgress();
+    return html`<scan-progress
+      heading="Preparing album art"
+      detail="Art that is ready shows sooner. You can use the app meanwhile, but keep it open."
+      .current=${art.current}
+      .progress=${
+        art.total ? Math.floor((art.done / art.total) * 100) : undefined
+      }
+    ></scan-progress>`;
+  }
   /** An AdwWindowTitle: the page's title, and a subtitle below it. */
   private _renderTitle() {
     const alb = this.alb;
@@ -506,6 +525,7 @@ export class Header extends LitElement {
               </button>`
         }
         ${this._renderUploading()} ${this._renderReloading()}
+        ${this._renderPreparing()}
       </div>
       <div class="centre">
         <view-switcher
