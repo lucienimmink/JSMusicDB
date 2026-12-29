@@ -45,7 +45,7 @@ export default css`
     padding: var(--radius-medium);
     margin: var(--radius-small);
     border-radius: var(--radius-medium);
-    text-align: start;
+    text-align: var(--tile-align);
     pointer-events: none;
     > span {
       display: block;
@@ -60,6 +60,42 @@ export default css`
       font-weight: 400;
       font-feature-settings: 'tnum';
       opacity: 0.8;
+    }
+  }
+  /* A skin can have the names below the art, as the music players of most
+     systems do: the art is the card then, and the names stand on the page. */
+  @container style(--tile-text: below) {
+    .panel:has(> .panel-info) {
+      --default-art-shift: 0;
+      height: auto;
+      max-height: none;
+      aspect-ratio: auto;
+      overflow: visible;
+      box-shadow: none;
+      > album-art {
+        aspect-ratio: 1;
+        overflow: hidden;
+        border-radius: var(--radius-large);
+        box-shadow: var(--card-shadow);
+      }
+      > .panel-info {
+        position: static;
+        margin: 0;
+        padding: 0.5rem 0.25rem 0.25rem;
+        border-radius: 0;
+        background: none;
+        backdrop-filter: none;
+        box-shadow: none;
+        text-shadow: none;
+        /* without a second line, such as a year: as high as the others, so
+           that the art stays in line with theirs */
+        &:not(:has(> .small))::after {
+          content: '\\a0';
+          display: block;
+          font-size: 0.82rem;
+          line-height: 1.3;
+        }
+      }
     }
   }
 `;

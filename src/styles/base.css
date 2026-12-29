@@ -489,6 +489,10 @@
   /* the views on a wide window: tabs in the header bar (top), a list along
      its side (sidebar), or icons with small labels there (rail) */
   --navigation: top;
+  /* An album or artist in a grid (panel.ts): its name over the art, or below
+     it, and at the start or in the center */
+  --tile-text: over;
+  --tile-align: start;
   /* A track row (track-nav.ts): the artist and album below the title, or each
      in a column of its own (columns) where the row is wide enough */
   --track-details: below;

@@ -10,6 +10,13 @@ the last one of that day.
 
 ## [Unreleased]
 
+### Added
+
+- **Names below the art, for skins.** A skin can have the name of an album or
+  artist in a grid below its art instead of over it, at the start or in the
+  center, as the music players of its system do: `--tile-text` and
+  `--tile-align`. JSMusicDB's own look keeps them over the art.
+
 ## [5.11.3] - 2026-12-29
 
 ### Changed

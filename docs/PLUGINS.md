@@ -1025,6 +1025,7 @@ Plugins follow the app's look with CSS, never with script:
 | `--radius-icon-button` | Corners of round buttons with an icon, in rows and dialogs (5.9) |
 | `--switch-width`, `--switch-height`, `--switch-thumb-size`, `--switch-thumb-off-scale` | The size of a switch, and how much smaller its round part is while off (5.9) |
 | `--navigation` | Where the views are on a wide window: `top`, tabs in the header bar; `sidebar`, a list along the side; `rail`, icons with small labels there (5.9) |
+| `--tile-text`, `--tile-align` | The name of an album or artist in a grid: `over` its art, or `below` it; and at the `start` or in the `center` (5.11.4) |
 | `--menu-side` | Where the main menu is in the header bar: `end`, `start` or `before-search`; on phones `start` is the end too (5.9) |
 | `--back-side` | Where the back button is: `start`, `before-menu` (with the menu at the `start`) or `page`, beside the views at the side (5.9) |
 | `--dialog-tab-radius`, `--dialog-tab-selected-bg`, `--dialog-tab-selected-color`, `--dialog-tab-line`, `--dialog-tab-line-size`, `--dialog-tab-line-position` | The tabs in Preferences, with a line at the `top` or `bottom` of the chosen one (5.9) |
