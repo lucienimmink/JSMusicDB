@@ -239,6 +239,9 @@ const renderDetails = ({ change, where }: PlayerBarModel, track: Track) => html`
   </div>
 `;
 
+/** The size of the art, as in the styles (--player-art in lit-musicdb.ts). */
+const artSize = () => (window.innerWidth < 768 ? 75 : 96);
+
 /* no-lazy: the art of a new album has to load while the player is hidden, on
    Now playing, as the accent colour comes from it. The part is on the art that
    stays only: a view transition name may be there once. */
@@ -257,7 +260,7 @@ const renderArt = (player: PlayerBarModel, track: Track) => html`
             mbid="${track.album.mbid}"
             album-key="${track.album.key}"
             .src=${localArtUrl(track)}
-            dimension="96"
+            dimension=${artSize()}
             static
             no-lazy
             part=${leaves ? nothing : 'player-art'}

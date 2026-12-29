@@ -53,7 +53,7 @@ export const renderAlbumHeader = (album: Album, onReplayGain?: () => void) => {
       album=${album.name}
       mbid=${album.mbid}
       album-key=${album.key}
-      dimension="256"
+      dimension="128"
       static
       part="album-art"
       role="button"

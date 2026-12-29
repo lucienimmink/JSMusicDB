@@ -237,7 +237,6 @@ export class AlbumDetails extends LitElement {
             album="${this.albumDetails?.name}"
             mbid="${this.albumDetails?.mbid}"
             album-key="${this.albumDetails?.key ?? ''}"
-            ?static=${true}
             dimension="190"
             part="album-art"
             data-testid="album-art"

@@ -10,6 +10,14 @@ the last one of that day.
 
 ## [Unreleased]
 
+## [5.11.9] - 2026-12-29
+
+### Fixed
+
+- Album art is downloaded at the size it shows, for your screen. In Browse,
+  Recently listened, New releases, and on phones the player and an album's page,
+  it was up to four times as wide and high as that.
+
 ## [5.11.8] - 2026-12-29
 
 ### Fixed
@@ -1991,7 +1999,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.8...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.9...HEAD
+[5.11.9]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.8...v5.11.9
 [5.11.8]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.7...v5.11.8
 [5.11.7]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.6...v5.11.7
 [5.11.6]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.5...v5.11.6

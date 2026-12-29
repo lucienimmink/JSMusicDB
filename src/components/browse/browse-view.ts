@@ -736,7 +736,7 @@ export class BrowseView extends LitElement {
         album=${album.name}
         mbid=${album.mbid}
         album-key=${album.key}
-        dimension="80"
+        dimension="40"
         static
       ></album-art>
       <span class="details">
@@ -820,7 +820,7 @@ export class BrowseView extends LitElement {
         album=${album.name}
         mbid=${album.mbid}
         album-key=${album.key}
-        dimension="160"
+        dimension="74"
         static
         role="button"
         tabindex="0"

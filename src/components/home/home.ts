@@ -185,7 +185,7 @@ export class HomeNav extends LitElement {
                 album=${ifDefined(album)}
                 mbid=${(now ? now.album?.mbid : listen?.mbid) ?? ''}
                 album-key=${now?.album?.key ?? ''}
-                dimension="70"
+                dimension="48"
                 static
               ></album-art>`
         }
@@ -297,6 +297,7 @@ export class HomeNav extends LitElement {
                       <album-art
                         artist="${release.artist}"
                         album="${release.album}"
+                        dimension="70"
                         static
                       ></album-art>
                     </div>
