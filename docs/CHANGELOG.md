@@ -10,6 +10,14 @@ the last one of that day.
 
 ## [Unreleased]
 
+## [5.11.10] - 2026-12-29
+
+### Changed
+
+- The app keeps nothing in localStorage any more. The look it starts with, which
+  albums share their name and the room for plugins on the homepage come from
+  IndexedDB, which doesn't hold up the page while it is read.
+
 ## [5.11.9] - 2026-12-29
 
 ### Fixed
@@ -1999,7 +2007,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.9...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.10...HEAD
+[5.11.10]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.9...v5.11.10
 [5.11.9]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.8...v5.11.9
 [5.11.8]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.7...v5.11.8
 [5.11.7]: https://github.com/lucienimmink/JSMusicDB/compare/v5.11.6...v5.11.7

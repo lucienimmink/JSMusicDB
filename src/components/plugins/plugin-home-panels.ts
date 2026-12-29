@@ -13,7 +13,7 @@ import { pluginContext } from '../../services/contexts';
 import type { HomePanelLink } from '../../plugins/api.js';
 import type { PluginService } from '../../services/plugin-service';
 import { ServiceConsumer } from '../../services/service-consumer';
-import { PanelRoom } from './panel-room';
+import { panelRoom } from './panel-room';
 import { telemetry } from '../../services/telemetry';
 
 interface Panel {
@@ -44,14 +44,14 @@ const COMING = new Set(['idle', 'loading']);
  * there, as the plugin dialog does, and each panel is a `.section`.
  *
  * Until a plugin has loaded and drawn its panel, the room it took last time
- * stays free (PanelRoom).
+ * stays free (panel-room.ts).
  */
 @customElement('plugin-home-panels')
 export class PluginHomePanels extends LitElement {
   @state()
   private places: Place[] = [];
   private panels = new Map<string, Panel>();
-  private readonly room = new PanelRoom();
+  private readonly room = panelRoom;
 
   static styles = [
     container,

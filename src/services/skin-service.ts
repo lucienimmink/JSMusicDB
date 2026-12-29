@@ -1,17 +1,18 @@
 import { get, set } from 'idb-keyval';
 import { ToastEvent } from '../components/toast/toast-event';
 import { syncThemeColor } from '../utils/colour';
-import { dropBootSkin, saveBootLook } from '../utils/boot-look';
+import { dropBootSkin } from '../utils/boot-look';
 import { setDocumentStyles } from '../utils/document-styles';
 import { getSettingByName } from '../utils/settings';
 import { startViewTransition } from '../utils/view-transitions';
 import type { PluginEntry, PluginService } from './plugin-service';
 
-/** The stylesheet of the skin that showed last, to start with. */
+/** The stylesheet of the skin that showed last; index.html starts with it. */
 const SAVED = 'skin';
 /**
  * What is off with a skin unless it says yes itself: it was made for the look
- * without. In front of its stylesheet, which goes over it.
+ * without. In front of its stylesheet, which goes over it. index.html starts
+ * with the same.
  */
 const UNASKED = ':root{--soft-backdrop:0}';
 interface SavedSkin {
@@ -123,7 +124,6 @@ export class SkinService {
       return;
     }
     this.css = css;
-    saveBootLook({ skin: css });
     const apply = () => {
       setDocumentStyles('skin', css || undefined);
       dropBootSkin();

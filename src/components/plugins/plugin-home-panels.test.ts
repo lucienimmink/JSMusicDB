@@ -3,10 +3,12 @@ import { ContextProvider } from '@lit/context';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PluginHost } from '../../plugins/api.js';
 
+const db = vi.hoisted(() => new Map<string, unknown>());
 vi.mock('idb-keyval', () => ({
   createStore: () => ({}),
-  get: async () => undefined,
-  set: async () => {},
+  get: async (key: string) => structuredClone(db.get(key)),
+  set: async (key: string, value: unknown) =>
+    void db.set(key, structuredClone(value)),
   del: async () => {},
   delMany: async () => {},
   keys: async () => [],
@@ -15,10 +17,16 @@ vi.mock('../musicdb', () => ({ default: Promise.resolve({}) }));
 
 const { pluginContext } = await import('../../services/contexts');
 const { PluginService } = await import('../../services/plugin-service');
+const { panelRoom } = await import('./panel-room');
 await import('./plugin-home-panels');
 
 const STORED = 'plugin-home-panels';
-const stored = () => JSON.parse(localStorage.getItem(STORED) ?? '{}');
+const stored = () => db.get(STORED) ?? {};
+/** Starts with the heights of last time. */
+const keep = (heights: Record<string, number>) => {
+  db.set(STORED, heights);
+  return panelRoom.read();
+};
 
 /** Home panels over a service through the real host, not loaded yet. */
 const render = (activate: (host: PluginHost) => void) => {
@@ -72,12 +80,13 @@ const render = (activate: (host: PluginHost) => void) => {
 };
 
 describe('<plugin-home-panels>', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    await panelRoom.read();
     vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(190);
   });
   afterEach(() => {
     document.body.replaceChildren();
-    localStorage.clear();
+    db.clear();
     vi.restoreAllMocks();
   });
 
@@ -116,7 +125,7 @@ describe('<plugin-home-panels>', () => {
   });
 
   it('keeps the room of last time until the panel is drawn', async () => {
-    localStorage.setItem(STORED, JSON.stringify({ 'history/this-week': 190 }));
+    await keep({ 'history/this-week': 190 });
     let drawn = () => {};
     const { service, section } = render(host =>
       host.homePanels.define('this-week', async container => {
@@ -143,10 +152,7 @@ describe('<plugin-home-panels>', () => {
   });
 
   it('gives the room back when the plugin shows no panel', async () => {
-    localStorage.setItem(
-      STORED,
-      JSON.stringify({ 'history/this-week': 190, 'gone/panel': 50 }),
-    );
+    await keep({ 'history/this-week': 190, 'gone/panel': 50 });
     const { service, section } = render(() => {});
     await service.refresh();
     expect(stored()).toEqual({ 'history/this-week': 190 });

@@ -1,3 +1,5 @@
+import { get, set } from 'idb-keyval';
+
 /**
  * Albums that share their name and artist with another, such as a remix next
  * to the original. What the app keeps by name, such as album art, is that of
@@ -15,22 +17,32 @@ interface EditionAlbum {
   artist?: { key: string };
 }
 
-const KEY = 'jsmusicdb-editions';
+const KEY = 'editions';
+
+let editions = new Map<string, Edition>();
+/** The collection has told which there are. */
+let noted = false;
 
 /**
- * Kept, so that the album art of a playlist from last time is right before
- * the collection has loaded.
+ * Those of last time, read as the app starts, so that the album art of a
+ * playlist is right before the collection has loaded.
  */
-const read = (): Map<string, Edition> => {
+export const readEditions = async () => {
   try {
-    const stored: unknown = JSON.parse(localStorage.getItem(KEY) ?? '[]');
-    return new Map(Array.isArray(stored) ? stored : []);
+    const kept = await get<Map<string, Edition>>(KEY);
+    if (kept && !noted) editions = kept;
   } catch {
-    return new Map();
+    // known once the collection has loaded
   }
 };
 
-let editions = read();
+const keepEditions = async () => {
+  try {
+    await set(KEY, editions);
+  } catch {
+    // full, or not allowed: known again once the collection has loaded
+  }
+};
 
 /** Takes the editions from a collection's albums, in its order. */
 export const noteEditions = (albums: Iterable<EditionAlbum>) => {
@@ -41,11 +53,8 @@ export const noteEditions = (albums: Iterable<EditionAlbum>) => {
     if (names.has(id)) editions.set(key, { year: year ?? '' });
     else names.add(id);
   }
-  try {
-    localStorage.setItem(KEY, JSON.stringify([...editions]));
-  } catch {
-    // full, or not allowed: known again once the collection has loaded
-  }
+  noted = true;
+  void keepEditions();
 };
 
 /** The edition an album is, by its key; none for the first of its name. */

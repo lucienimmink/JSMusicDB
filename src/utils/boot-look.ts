@@ -1,31 +1,18 @@
-const KEY = 'look';
-
 declare global {
   interface Window {
-    /** The skin that the script in index.html started with. */
-    bootSkin?: CSSStyleSheet;
+    /**
+     * The skin that the script in index.html started with; null once the app
+     * has its own, after which that script leaves it alone.
+     */
+    bootSkin?: CSSStyleSheet | null;
   }
 }
-
-/**
- * What index.html starts with, before the app has read its settings: a skin
- * and a theme that come later would flash. In localStorage, as that can be
- * read at once.
- */
-export const saveBootLook = (look: { theme?: string; skin?: string }) => {
-  try {
-    const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}');
-    localStorage.setItem(KEY, JSON.stringify({ ...saved, ...look }));
-  } catch {
-    // no room, or not allowed: it starts with its own look
-  }
-};
 
 /** The app has its skin by now, or none: what it started with goes. */
 export const dropBootSkin = () => {
   const { bootSkin } = window;
+  window.bootSkin = null;
   if (!bootSkin) return;
-  delete window.bootSkin;
   document.adoptedStyleSheets = document.adoptedStyleSheets.filter(
     sheet => sheet !== bootSkin,
   );

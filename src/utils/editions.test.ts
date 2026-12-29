@@ -1,5 +1,12 @@
-// @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const stored = vi.hoisted(() => new Map<string, unknown>());
+vi.mock('idb-keyval', () => ({
+  get: async (key: string) => structuredClone(stored.get(key)),
+  set: async (key: string, value: unknown) =>
+    void stored.set(key, structuredClone(value)),
+}));
+
 import { artName, editionOf, noteEditions } from './editions';
 
 const ayreon = { key: 'ayreon' };
@@ -11,7 +18,7 @@ const albums = [
 
 describe('editions', () => {
   beforeEach(() => {
-    localStorage.clear();
+    stored.clear();
     noteEditions(albums);
   });
 
@@ -31,9 +38,14 @@ describe('editions', () => {
   it('are known before the collection loads, and forgotten when gone', async () => {
     vi.resetModules();
     const next = await import('./editions');
+    await next.readEditions();
     expect(next.editionOf('b')).toEqual({ year: '2025' });
     next.noteEditions(albums.slice(0, 1));
     expect(next.editionOf('b')).toBeUndefined();
-    expect(localStorage.getItem('jsmusicdb-editions')).toBe('[]');
+    expect(stored.get('editions')).toEqual(new Map());
+    // what is read late does not undo what the collection told
+    stored.set('editions', new Map([['b', { year: '2025' }]]));
+    await next.readEditions();
+    expect(next.editionOf('b')).toBeUndefined();
   });
 });

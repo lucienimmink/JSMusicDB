@@ -50,17 +50,46 @@
     />
     <script>
       // the skin and theme of the last time, before anything shows: the app
-      // reads its settings later (src/utils/boot-look.ts)
-      try {
-        const look = JSON.parse(localStorage.getItem('look')) ?? {};
-        if (look.theme) document.documentElement.dataset.theme = look.theme;
-        if (look.skin) {
+      // applies them later (LitMusicdb.ts and src/services/skin-service.ts).
+      // They come from where it keeps them, the database of idb-keyval; the
+      // page is hidden for the moment that takes, so no other look flashes
+      {
+        const root = document.documentElement;
+        const show = () => root.style.removeProperty('visibility');
+        const applyLook = (settings, skin) => {
+          if (settings?.theme) root.dataset.theme = settings.theme;
+          // null: the app has its own by now (src/utils/boot-look.ts)
+          if (window.bootSkin === null) return;
+          if (!skin?.css || skin.key !== settings?.skin) return;
           window.bootSkin = new CSSStyleSheet();
-          window.bootSkin.replaceSync(look.skin);
+          // as in skin-service.ts
+          window.bootSkin.replaceSync(':root{--soft-backdrop:0}' + skin.css);
           document.adoptedStyleSheets = [window.bootSkin];
+        };
+        root.style.visibility = 'hidden';
+        // a database that doesn't answer: it starts with its own look
+        setTimeout(show, 500);
+        try {
+          const opening = indexedDB.open('keyval-store');
+          opening.onupgradeneeded = () =>
+            opening.result.createObjectStore('keyval');
+          opening.onerror = show;
+          opening.onsuccess = () => {
+            const db = opening.result;
+            const reading = db.transaction('keyval');
+            const store = reading.objectStore('keyval');
+            const settings = store.get('settings');
+            const skin = store.get('skin');
+            reading.onabort = show;
+            reading.oncomplete = () => {
+              applyLook(settings.result, skin.result);
+              show();
+              db.close();
+            };
+          };
+        } catch {
+          show();
         }
-      } catch {
-        // it starts with its own look
       }
     </script>
     <link rel="stylesheet" href="./src/styles/base.css" />

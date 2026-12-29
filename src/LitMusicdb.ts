@@ -38,7 +38,7 @@ import {
 } from './utils/login-preview';
 import { layerTakesBack } from './utils/open-layers';
 import { startViewTransition } from './utils/view-transitions';
-import { saveBootLook } from './utils/boot-look';
+import { readEditions } from './utils/editions';
 import { runsAsApp } from './utils/device';
 import { getSettingByName } from './utils/settings';
 import {
@@ -101,6 +101,7 @@ import { telemetryTransport } from './api/node-mp3stream/telemetry-transport';
 import type { Routes } from '@lit-labs/router';
 import type { NowPlaying } from './components/now-playing/now-playing';
 import type { LetterNav } from './components/playlists/playlists';
+import { panelRoom } from './components/plugins/panel-room';
 import { skinService } from './services/skin-service';
 import { ToastEvent } from './components/toast/toast-event';
 
@@ -584,7 +585,12 @@ export class LitMusicdb extends LitElement {
     void this._getTheme();
     void this._getHeadings();
     void skinService.restore();
+    // what versions up to 5.11.9 kept there; it is in IndexedDB now
+    for (const key of ['look', 'jsmusicdb-editions', 'plugin-home-panels'])
+      localStorage.removeItem(key);
     await Promise.all([
+      readEditions(),
+      panelRoom.read(),
       this._initLastFM(),
       this._initListenBrainz(),
       this._initToken(),
@@ -781,7 +787,6 @@ export class LitMusicdb extends LitElement {
   /** The theme chosen, as the colour scheme base.css picks the colours by. */
   async _getTheme(animate = false) {
     const theme = await getSettingByName('theme');
-    saveBootLook({ theme });
     const apply = () => {
       document.documentElement.dataset.theme = theme;
       syncThemeColor();
