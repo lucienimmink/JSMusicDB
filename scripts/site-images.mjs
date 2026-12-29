@@ -113,6 +113,8 @@ const SKINS = [
   'menta',
   'elementary',
   'cosmic',
+  'firefox',
+  'thunderbird',
 ].map(id => [id, '-xs', { x: 0, y: 0, width: SKIN_WIDTH }]);
 SKINS.push(['system', '', { x: 616, y: 150, width: 688 }]);
 // the sliders on Now playing, down to the buttons

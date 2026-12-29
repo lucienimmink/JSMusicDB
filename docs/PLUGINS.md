@@ -18,7 +18,8 @@ Working plugins, and the tools to validate, test and build them, are in the
 - **loudness**: the equalizer, switched from a Now playing button.
 - **lyrics**: an overlay on Now playing that follows the music.
 - **material-you**, **fluent**, **aqua**, **adwaita**, **breeze**, **yaru** and more: skins,
-  which are only CSS. **system** chooses between them by the system the app runs on.
+  which are only CSS. **mozilla** has two of them, after Firefox and
+  Thunderbird. **system** chooses between them by the system the app runs on.
 - **spectrum-analyser** and **vu-meters**: visualizers on Now playing, the
   first on a canvas, the second with SVG and CSS.
 - **biography** and **manual-scrobbling**: complete plugins, with tests.
@@ -81,7 +82,7 @@ does the same for any plugin folder, into `dist-plugins/`. Allowed files are `.j
 - `version`: a semantic version. Upload a new version to update a plugin.
 - `jsmusicdb`: the versions of JSMusicDB the plugin works with, such as
   `^4.7 || ^5.0`. The plugin API's version is always the app's own version
-  (`5.9.2` now), so name the release that added what the plugin uses. The
+  (such as `5.13.0`), so name the release that added what the plugin uses. The
   app skips a plugin whose range does not include its version and says so in
   Preferences. A range such as `^4.7` stops before 5.0.0: add `|| ^5.0` once
   the plugin works with 5.0, which changed track ids and added track fields
@@ -508,6 +509,9 @@ plugin that is turned off.
 - **Controls**: a skin can also shape buttons, switches, tabs, menus, toasts,
   tooltips, the chosen row, menus under the pointer, fields, scrollbars, and the
   sizes of rows and switches: see the [properties](#styling) marked 5.9.
+- **Lists and grids**: the headings of a list (`--heading-…`, 5.13), how its rows
+  come and go (`--row-…`, 5.11.6), and names over or below the art in a grid
+  (`--tile-…`, 5.11.4).
 - **Forms and jump lists** (5.9): how forms are laid out, their controls, and the
   letters to jump to can differ per system, and between wide and narrow windows:
   those with `-narrow` are for the latter. For forms narrow is below 720px, for

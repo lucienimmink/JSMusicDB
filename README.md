@@ -4,9 +4,11 @@
 
 [Open JSMusicDB](https://www.jsmusicdb.com/app/) · [Website](https://www.jsmusicdb.com/) · [What's new](docs/CHANGELOG.md) · [Getting started](#getting-started)
 
-> **New in 5.10: one switch for your DAC.** The [JSMusicDB player](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/player) plays on the DAC of your computer, with your phone as the remote. Choose in the app how: with the DAC to itself, so it gets every bit as it is, or shared with other programs, with your equalizer if you like. It needs node-mp3stream 8.10 and player 0.6. See the [screenshots](#a-dac-exclusive-or-shared).
+> **New in 5.12: all your album art, ready before you need it.** _Prepare album art_, in Preferences › Library, looks up the art of all artists and albums and has it made ready, so it shows sooner. Since 5.11, art is also downloaded at the size it shows, and [visualizers](https://github.com/lucienimmink/jsmusicdb-plugins#readme) move along while your DAC plays.
 >
-> **New in 5.9: the look of your own system.** Eleven [skins](#skins) give the app the look of Android, Windows, macOS or your Linux desktop.
+> **New skins: Firefox and Thunderbird.** With these two there are thirteen [skins](#skins), after Android, Windows, macOS, eight Linux desktops, and now a browser and a mail app.
+>
+> **New in 5.10: one switch for your DAC.** The [JSMusicDB player](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/player) plays on the DAC of your computer, with your phone as the remote. Choose in the app how: with the DAC to itself, so it gets every bit as it is, or shared with other programs, with your equalizer if you like. It needs node-mp3stream 8.10 and player 0.6. See the [screenshots](#a-dac-exclusive-or-shared).
 >
 > Everything that changed is in the [changelog](docs/CHANGELOG.md).
 
@@ -19,10 +21,10 @@
 ## Why JSMusicDB
 
 - **Your music, your server.** Stream your own files in full quality, FLAC included, with ReplayGain (measured for you where an album has none), no pause between tracks and automatic recovery when a stream stalls. Your sign-in stays with your own server; JSMusicDB never stores it.
-- **Made for browsing.** Tabs for Home, Artists, Albums and Playlists, with the page using the full width of the window and the player floating above it. Group albums by name or year, browse in columns with artists, albums and tracks side by side, or search with Ctrl+F. Albums get large artwork from MusicBrainz, fanart.tv, Deezer and more, and the accent colour follows the album that is playing.
+- **Made for browsing.** Tabs for Home, Artists, Albums and Playlists, with the page using the full width of the window and the player floating above it. Group albums by name or year, browse in columns with artists, albums and tracks side by side, or search with Ctrl+F. Albums get large artwork from MusicBrainz, fanart.tv, Deezer and more, which you can have made ready for the whole collection at once, and the accent colour follows the album that is playing.
 - **Sound the way you like it.** A parametric equalizer with presets, imported from AutoEQ or Equalizer APO, and a balance control. Plugins can add presets of their own.
-- **Straight to your DAC.** The [JSMusicDB player](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/player), a small program for Windows and Linux, plays gapless at the sample rate of the file, with the app as its remote. Or share the DAC with other programs, with ReplayGain, your equalizer and the balance.
-- **The look of your own system.** [Skins](#skins) after Android, Windows, macOS, GNOME, KDE Plasma and six more Linux desktops, in light and dark. The System skin picks the one that goes with your device.
+- **Straight to your DAC.** The [JSMusicDB player](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/player), a small program for Windows and Linux, plays gapless at the sample rate of the file, with the app as its remote. Or share the DAC with other programs, with ReplayGain, your equalizer and the balance. Visualizers move along with it.
+- **The look of your own system.** [Skins](#skins) after Android, Windows, macOS, GNOME, KDE Plasma and six more Linux desktops, and after Firefox and Thunderbird, in light and dark. The System skin picks the one that goes with your device.
 - **Drop to play.** Drag files or a whole folder onto the window and they play straight away. Then add them to your collection, with the tags and ReplayGain they miss, if your server allows it.
 - **A now playing screen to leave open.** Large or compact album art with the playlist beside it, in light, dark or system theme, with a spectrum analyser, classic LEDs, a spectrogram or VU meters behind it from [plugins](https://github.com/lucienimmink/jsmusicdb-plugins), or a visualizer you build yourself.
 - **Playlists that write themselves.** Radio by preference, artist radio, random tracks, your loved and most played tracks from Last.fm and your ListenBrainz _Weekly Jams_. Or paste a list of tracks, or a playlist file, with the [Paste a playlist](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/paste-playlist) plugin. Start an artist radio, or love a track, from any track's menu.
@@ -568,6 +570,16 @@ An album with each skin. Each is a [plugin](https://github.com/lucienimmink/jsmu
     <th><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/cosmic">COSMIC</a><br />COSMIC</th>
     <td align="center"><img src="site-src/images/skin-cosmic-light.webp" width="320" alt="The top of an album page with the COSMIC skin, in light mode" /></td>
     <td align="center"><img src="site-src/images/skin-cosmic-dark.webp" width="320" alt="The top of an album page with the COSMIC skin, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/mozilla">Firefox</a><br />The browser</th>
+    <td align="center"><img src="site-src/images/skin-firefox-light.webp" width="320" alt="The top of an album page with the Firefox skin, in light mode" /></td>
+    <td align="center"><img src="site-src/images/skin-firefox-dark.webp" width="320" alt="The top of an album page with the Firefox skin, in dark mode" /></td>
+  </tr>
+  <tr>
+    <th><a href="https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/mozilla">Thunderbird</a><br />The mail app</th>
+    <td align="center"><img src="site-src/images/skin-thunderbird-light.webp" width="320" alt="The top of an album page with the Thunderbird skin, in light mode" /></td>
+    <td align="center"><img src="site-src/images/skin-thunderbird-dark.webp" width="320" alt="The top of an album page with the Thunderbird skin, in dark mode" /></td>
   </tr>
 </table>
 
