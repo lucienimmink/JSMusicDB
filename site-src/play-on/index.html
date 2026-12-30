@@ -84,7 +84,7 @@
               <p>Devices fetch the music from your server's port 16882, not through your reverse proxy. With the ufw firewall, for a network of 192.168.1.x:</p>
               <pre><code><span class="prompt">$ </span>sudo ufw allow from 192.168.1.0/24 to any port 16882 proto tcp
 <span class="prompt">$ </span>sudo ufw allow proto udp from 192.168.1.0/24 port 1900</code></pre>
-              <p>The second line lets DLNA devices answer. On a Synology NAS with its firewall on, allow TCP port 16882 for your network in Control Panel › Security › Firewall.</p>
+              <p>The second line lets DLNA devices answer. On a Synology or UGREEN NAS with its firewall on, allow TCP port 16882 for your network in Control Panel › Security › Firewall.</p>
             </li>
             <li class="step card">
               <h3>Pick a device</h3>

@@ -66,7 +66,7 @@
               <h3>Start it</h3>
               <pre><code><span class="prompt">$ </span>docker compose up -d</code></pre>
               <p>The server listens on port 16882. Your collection's details and your accounts are kept in the <code>data</code> folder, so they survive an update.</p>
-              <p>On a Synology NAS you can do this in Container Manager: choose <em>Project</em>, then <em>Create</em>, and pick the folder. The <a href="https://github.com/lucienimmink/node-mp3stream#synology">server's README</a> has more about Synology.</p>
+              <p>On a NAS you can do this without the command line, in Container Manager (Synology) or the Docker app (UGREEN): choose <em>Project</em>, then <em>Create</em>, and pick the folder. The server's README has more about <a href="https://github.com/lucienimmink/node-mp3stream#synology">Synology</a> and <a href="https://github.com/lucienimmink/node-mp3stream#ugreen">UGREEN</a>.</p>
             </li>
             <li class="step card">
               <h3>Add your account</h3>
@@ -134,7 +134,7 @@ MUSICDB=./public/data</code></pre>
               <pre><code>music.example.org {
     reverse_proxy localhost:16882
 }</code></pre>
-              <p>nginx, Traefik and the reverse proxy in Synology DSM work as well.</p>
+              <p>nginx, Traefik and the reverse proxy in Synology DSM work as well. On a UGREEN NAS, run the proxy <a href="https://github.com/lucienimmink/node-mp3stream#ugreen">in a container</a>.</p>
             </li>
             <li class="step card">
               <h3>Check two things</h3>
