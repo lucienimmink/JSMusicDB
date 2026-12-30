@@ -16,18 +16,22 @@
   for = "/*"
   [headers.values]
     Strict-Transport-Security = "max-age=31536000"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
 
-# The app has nothing for search engines; the website does.
+# The app has nothing for search engines; the website does. No other site may
+# show it in a frame, where a click could be led astray. What the app may load is
+# in _headers, which scripts/build-deploy.mjs writes: it needs the built page.
 [[headers]]
   for = "/app/*"
   [headers.values]
     X-Robots-Tag = "noindex"
+    X-Frame-Options = "SAMEORIGIN"
 
 [[headers]]
   for = "/app/manifest.webmanifest"
   [headers.values]
     Content-Type = "application/manifest+json"
 
-# How long the files in the asset folders are cached is in _headers, which
-# scripts/build-deploy.mjs writes with a rule for each file: a rule for a whole
+# How long the files in the asset folders are cached is in _headers too, with a rule for each file: a rule for a whole
 # folder here would also have a 404 in it cached for a year.

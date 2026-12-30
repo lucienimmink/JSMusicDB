@@ -18,6 +18,13 @@ the last one of that day.
   Before, it asked to check your username and password. That takes node-mp3stream
   8.12.0.
 
+### Security
+
+- www.jsmusicdb.com sends security headers: no other site can show the app in a
+  frame, and browsers keep to the file types the site says. A policy for what the
+  app may load is only tried out for now: the browser's console says what it
+  would block, and nothing is blocked.
+
 ## [5.14.0] - 2026-12-30
 
 ### Changed
