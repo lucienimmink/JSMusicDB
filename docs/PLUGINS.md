@@ -1067,7 +1067,9 @@ Plugins follow the app's look with CSS, never with script:
 | `--progress-pulse`, `--progress-pulse-size`, `--progress-pulse-fill` | How a bar moves while the progress is not known: `progress-bounce`, `progress-run` or `progress-stripes` (a pattern of 28px) with a time and an easing, how long the moving part is, and its colour (5.9) |
 | `--ring-width`, `--ring-cap`, `--ring-track-opacity`, `--ring-gap` | The ring of a scan or an upload in the header bar, in a box of 16, and the gap between its two parts (5.9) |
 | `--popover-shadow`, `--popover-padding`, `--popover-arrow` | The shadow and edge of menus and popovers, the room in those without a menu, and with `1` an arrow on that of a scan (5.9) |
-| `--heading-size`, `--heading-weight`, `--heading-color` | The text of the headings in a list: letters, years and discs, not those of a section of a page (5.13) |
+| `--font-mono`, `--code-bg`, `--code-radius` | Code in a text, such as in What's New: its font, background and corners (5.14.2) |
+| `--link-line` | The line under a link in a text: `underline`, or `none` until the pointer is on it (5.14.2) |
+| `--heading-size`, `--heading-weight`, `--heading-color` | The text of the headings in a list: letters, years, discs and the versions in What's New, not those of a section of a page (5.13) |
 | `--heading-height`, `--heading-gap`, `--heading-radius` | How high such a heading is, with its text at the bottom, the room below that text, and its corners at the bottom (5.13) |
 | `--heading-line`, `--heading-side-line`, `--heading-stuck-line` | The colour of a line below such a heading, of one next to its text, and of one below it while it stays in sight; `transparent` for none (5.13) |
 | `--row-motion`, `--row-easing`, `--row-shift`, `--row-scale` | How a row comes into a list or leaves it, as in Recently listened on the home page: how long it takes to open to its height or close, its easing, and from where and which size (5.11.6) |

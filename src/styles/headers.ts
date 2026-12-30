@@ -60,12 +60,14 @@ export default css`
       border-bottom-color: var(--headerbar-shade);
     }
     .virtual-scroll .header::after,
-    .album-details .header::after {
+    .album-details .header::after,
+    .releases .header::after {
       border-bottom-color: var(--heading-stuck-line, var(--headerbar-shade));
     }
   }
   .virtual-scroll,
-  .album-details {
+  .album-details,
+  .releases {
     .header {
       ${listHeading}
       min-height: var(--heading-height, 60px);

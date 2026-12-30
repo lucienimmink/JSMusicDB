@@ -18,6 +18,9 @@ the last one of that day.
 
 ### Changed
 
+- _What's New_, in _About JSMusicDB_, shows this list in the app itself, also
+  without a connection. Before, it was a link to GitHub. A skin can shape the
+  code and links in it, with `--font-mono`, `--code-…` and `--link-line`.
 - The page moves along smoothly when the banner that says your server can't be
   reached comes and goes. Before, it jumped down and up.
 

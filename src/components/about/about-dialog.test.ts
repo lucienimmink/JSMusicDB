@@ -74,16 +74,44 @@ describe('<about-dialog> Troubleshooting', () => {
     shadow.querySelector<HTMLButtonElement>('.version')?.click();
     expect(await toast()).toBe('This is the latest version');
     expect(check).toHaveBeenCalledOnce();
-    const links = [...shadow.querySelectorAll('a .row-title')].map(
-      title => title.textContent,
-    );
-    expect(links).toContain("What's New");
   });
 
   it("says when it couldn't check, such as offline", async () => {
     const { shadow, toast } = await troubleshooting(new UpdateService());
     shadow.querySelector<HTMLButtonElement>('.check')?.click();
     expect(await toast()).toBe("Couldn't check for a new version");
+  });
+});
+
+describe("<about-dialog> What's New", () => {
+  it('shows the changelog inside the dialog, without its Markdown', async () => {
+    const about = document.createElement('about-dialog') as any;
+    document.body.append(about);
+    await about.updateComplete;
+    const shadow = about.shadowRoot as ShadowRoot;
+    shadow.querySelector<HTMLButtonElement>('[data-page="whats-new"]')?.click();
+    const notes = await vi.waitFor(() => {
+      const found = shadow.querySelector('release-notes');
+      if (!found?.shadowRoot) throw new Error('not loaded yet');
+      return found;
+    });
+    await notes.updateComplete;
+    const root = notes.shadowRoot as ShadowRoot;
+    // headings of a list, which stick or not as the skin and the user have it
+    const versions = [...root.querySelectorAll('.releases .header')].map(
+      heading => heading.querySelector('a')?.textContent,
+    );
+    expect(versions).toContain('5.14.0');
+    expect(root.querySelector('time')?.getAttribute('datetime')).toMatch(
+      /^\d{4}-\d{2}-\d{2}$/,
+    );
+    // code may have such characters; the rest of the text may not
+    for (const code of root.querySelectorAll('code')) code.remove();
+    expect(root.textContent).not.toMatch(/\*\*|`|\]\(|(^|\s)_\w/);
+    for (const link of root.querySelectorAll('a')) {
+      expect(link.getAttribute('href')).toMatch(/^https:/);
+    }
+    about.remove();
   });
 });
 

@@ -33,7 +33,7 @@ export class DropDetails extends AppDialog {
       }
       .row {
         overflow-wrap: anywhere;
-        font-family: var(--monospace-font, monospace);
+        font-family: var(--font-mono);
         font-size: 0.875rem;
       }
     `,

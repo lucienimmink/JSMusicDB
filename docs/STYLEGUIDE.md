@@ -382,9 +382,11 @@ includes), so the focus is on the dialog.
   a column of preferences groups made of boxed lists. An update waiting
   shows as a banner (AdwBanner) under the header bar.
 - **About** (AdwAboutDialog): the app icon, name, developer and version,
-  the version linking to what's new, then the links (website, source,
-  issues) with an external-link icon and the Credits, Legal and
-  Troubleshooting pages with a chevron.
+  which looks for a new one, then the links (website, source, issues) with
+  an external-link icon and the What's New, Credits, Legal and
+  Troubleshooting pages with a chevron. What's New is the changelog, in the
+  look of the app: its versions are headings of a list, which stick or not as
+  everywhere, and its bullets have the colour of the text.
 - **Keyboard Shortcuts** (AdwShortcutsDialog): sections of rows, each a
   title and its keys as `<kbd>` caps.
 - **Properties** of a track: its album art, then groups (Track, Audio,

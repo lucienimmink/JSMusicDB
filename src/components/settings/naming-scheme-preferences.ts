@@ -88,7 +88,7 @@ export class NamingSchemePreferences extends LitElement {
       }
       .preview code {
         overflow-wrap: anywhere;
-        font-family: ui-monospace, monospace;
+        font-family: var(--font-mono);
       }
       .problems {
         margin: 0;

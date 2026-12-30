@@ -200,7 +200,7 @@ export class UploadDialog extends AppDialog {
         font-variant-numeric: tabular-nums;
       }
       .path {
-        font-family: var(--monospace-font, monospace);
+        font-family: var(--font-mono);
       }
       .warnings {
         margin: 0;

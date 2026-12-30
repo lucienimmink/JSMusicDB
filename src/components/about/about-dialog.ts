@@ -1,6 +1,7 @@
 import { toAddress } from '../../utils/base-path';
 import { css, html, nothing } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
+import { keyed } from 'lit/directives/keyed.js';
 import boxedList from '../../styles/boxed-list';
 import dialog from '../../styles/dialog';
 import dialogRows from '../../styles/dialog-rows';
@@ -19,7 +20,6 @@ const REPOSITORY = 'https://github.com/lucienimmink/JSMusicDB';
 const CHANGELOG = `${REPOSITORY}/blob/main/docs/CHANGELOG.md`;
 const LINKS = [
   { title: 'Website', href: 'https://www.jsmusicdb.com' },
-  { title: "What's New", href: CHANGELOG },
   { title: 'Source Code', href: REPOSITORY },
   { title: 'Report an Issue', href: `${REPOSITORY}/issues` },
 ] as const;
@@ -45,6 +45,7 @@ const THANKS = [
 ] as const;
 
 const PAGES = [
+  { id: 'whats-new', title: "What's New" },
   { id: 'credits', title: 'Credits' },
   { id: 'legal', title: 'Legal' },
   { id: 'troubleshooting', title: 'Troubleshooting' },
@@ -66,8 +67,8 @@ const CHECKING = 'Checking for a new version…';
 
 /**
  * AdwAboutDialog: the app icon, name, developer and version, links to the
- * website, the source and the issue tracker, and Credits, Legal and
- * Troubleshooting as pages inside it.
+ * website, the source and the issue tracker, and What's New, Credits, Legal
+ * and Troubleshooting as pages inside it.
  */
 @customElement('about-dialog')
 export class AboutDialog extends AppDialog {
@@ -81,6 +82,8 @@ export class AboutDialog extends AppDialog {
   private reportsProblems = false;
   @state()
   private checking = false;
+  @state()
+  private notes: 'loading' | 'ready' | 'failed' = 'loading';
   private readonly updates = new ServiceConsumer(this, updateContext);
 
   static styles = [
@@ -243,9 +246,19 @@ export class AboutDialog extends AppDialog {
     this._open(null);
     return true;
   }
+  /** The changelog is large, so it comes when it is asked for. */
+  private async _loadNotes() {
+    try {
+      await import('./release-notes');
+      this.notes = 'ready';
+    } catch {
+      this.notes = 'failed';
+    }
+  }
   private _open(page: SubPage | null) {
     const from = this.page;
     this.page = page;
+    if (page?.id === 'whats-new') void this._loadNotes();
     // into a page: its back button; back: the row of the page just left
     const target = page ? '.back-button' : `[data-page="${from?.id}"]`;
     void this.updateComplete.then(() =>
@@ -315,6 +328,21 @@ export class AboutDialog extends AppDialog {
   }
   private _renderPage(page: SubPage) {
     switch (page.id) {
+      case 'whats-new':
+        if (this.notes === 'ready')
+          return html`<release-notes></release-notes>`;
+        return html`<section class="group">
+          <p role="status">
+            ${
+              this.notes === 'loading'
+                ? 'Loading…'
+                : html`Couldn't load what's new. Read it
+                    <a href=${CHANGELOG} target="_blank" rel="noopener"
+                      >on GitHub</a
+                    >.`
+            }
+          </p>
+        </section>`;
       case 'credits':
         return html`<section class="group" aria-labelledby="developers">
             <h3 id="developers">Developed by</h3>
@@ -409,13 +437,19 @@ export class AboutDialog extends AppDialog {
             </button>`
           : nothing,
       )}
-      <div class="dialog-content">
-        ${
-          page
-            ? html`<div class="page">${this._renderPage(page)}</div>`
-            : this._renderMain()
-        }
-      </div>
+      ${
+        // an element of its own for each page, so each opens at its top
+        keyed(
+          page?.id,
+          html`<div class="dialog-content">
+            ${
+              page
+                ? html`<div class="page">${this._renderPage(page)}</div>`
+                : this._renderMain()
+            }
+          </div>`,
+        )
+      }
     </dialog>`;
   }
 }
