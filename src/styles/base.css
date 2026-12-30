@@ -6,6 +6,13 @@
   inherits: false;
   initial-value: 33;
 }
+/* The room the connection banner takes under the top bars
+   (styles/lit-musicdb.ts): a length, so that it can grow and shrink. */
+@property --banner-height {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
 
 /*
  * The accent colour of the system, only where the browser gives the real one:

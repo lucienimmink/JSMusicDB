@@ -16,6 +16,11 @@ the last one of that day.
   security policy blocks, or would block. Before, only the browser's console
   said so.
 
+### Changed
+
+- The page moves along smoothly when the banner that says your server can't be
+  reached comes and goes. Before, it jumped down and up.
+
 ## [5.14.1] - 2026-12-30
 
 ### Changed

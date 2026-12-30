@@ -38,7 +38,7 @@ describe('<connection-banner>', () => {
     expect(banner.lost).toBe(false);
     library.setSseConnected(true);
     await banner.updateComplete;
-    expect(text(banner)).toBeUndefined();
+    expect(banner.lost).toBe(false);
   });
 
   it('says so once the connection is gone for a while, and not for a moment', async () => {

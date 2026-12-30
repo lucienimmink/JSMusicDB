@@ -24,8 +24,14 @@ export default css`
     --nav-width: 0px;
     --app-bottom: calc(var(--player-height) + var(--switcher-height));
     touch-action: pan-y pinch-zoom;
+    /* the page makes way for the banner as it slides in, and comes back up
+       with it: a registered length (base.css) */
+    transition: --banner-height var(--motion) var(--edge-easing);
     &:has(> connection-banner[lost]) {
       --banner-height: 3rem;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
     }
     /* the controls on Now playing float in every skin: a toast stays above
        them */
@@ -123,9 +129,13 @@ export default css`
     inset-inline: 0;
     top: calc(env(titlebar-area-y, 0px) + var(--top-bars));
     z-index: 3;
-    /* it slides out from under the bars */
-    transition: translate var(--motion) var(--edge-easing);
+    /* it slides out from under the bars, and back: only then it is gone */
+    translate: 0 -100%;
+    transition:
+      translate var(--motion) var(--edge-easing),
+      display var(--motion) allow-discrete;
     &[lost] {
+      translate: 0 0;
       @starting-style {
         translate: 0 -100%;
       }

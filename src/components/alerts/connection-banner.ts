@@ -1,4 +1,4 @@
-import { LitElement, css, html, nothing } from 'lit';
+import { LitElement, css, html } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import buttons from '../../styles/buttons';
 import { libraryContext } from '../../services/contexts';
@@ -86,13 +86,13 @@ export default class ConnectionBanner extends LitElement {
     this.lostTimer = undefined;
   }
   private _connectionChanged(connected: boolean) {
-    this.retrying = false;
     if (connected) {
       clearTimeout(this.lostTimer);
       this.lostTimer = undefined;
       this.lost = false;
       return;
     }
+    this.retrying = false;
     if (this.lost || this.lostTimer) return;
     this.lostTimer = setTimeout(() => {
       this.lostTimer = undefined;
@@ -108,8 +108,8 @@ export default class ConnectionBanner extends LitElement {
     this.retrying = true;
     this.library.value?.retryConnection();
   };
+  /** Also while not shown: it slides away with what it said. */
   render() {
-    if (!this.lost) return nothing;
     return html`
       <div class="banner" role="status">
         <span
