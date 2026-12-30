@@ -135,4 +135,48 @@ describe('telemetry before its code is there', () => {
       'Unhandled rejection: Error: nobody listened',
     ]);
   });
+
+  it('tells what the content security policy stops, once and without paths', async () => {
+    const listening = new AbortController();
+    telemetry.listen(listening.signal);
+    const violation = (blockedURI: string, more = {}) =>
+      window.dispatchEvent(
+        Object.assign(new Event('securitypolicyviolation'), {
+          blockedURI,
+          effectiveDirective: 'img-src',
+          disposition: 'report',
+          sourceFile: '',
+          lineNumber: 0,
+          ...more,
+        }),
+      );
+    violation('http://art.example/secret/1.jpg?key=secret');
+    violation('http://art.example/secret/2.jpg?key=secret');
+    violation('inline', {
+      effectiveDirective: 'script-src-attr',
+      disposition: 'enforce',
+      sourceFile: 'https://app.example/app/index.js?key=secret',
+      lineNumber: 12,
+    });
+    violation('data');
+    violation('data:text/plain,secret');
+    violation('eval', { sourceFile: 'chrome-extension://abc/x.js' });
+    violation('eval', { sourceFile: 'moz-extension' });
+    await telemetry.check();
+    listening.abort();
+    expect(
+      core.problem.mock.calls.map(([{ level, message }]) => [level, message]),
+    ).toEqual([
+      [
+        'warn',
+        'Content security policy would block http://art.example for img-src',
+      ],
+      [
+        'warn',
+        'Content security policy blocked inline for script-src-attr (https://app.example/app/index.js:12)',
+      ],
+      ['warn', 'Content security policy would block data for img-src'],
+      ['warn', 'Content security policy would block data: for img-src'],
+    ]);
+  });
 });

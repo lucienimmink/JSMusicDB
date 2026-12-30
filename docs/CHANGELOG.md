@@ -10,6 +10,12 @@ the last one of that day.
 
 ## [Unreleased]
 
+### Added
+
+- When your server collects telemetry, the app also reports what its content
+  security policy blocks, or would block. Before, only the browser's console
+  said so.
+
 ## [5.14.1] - 2026-12-30
 
 ### Changed

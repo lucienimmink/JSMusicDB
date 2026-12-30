@@ -26,6 +26,20 @@ export const isAbort = (error: unknown) =>
 export const describe = (error: unknown) =>
   error instanceof Error ? `${error.name}: ${error.message}` : String(error);
 
+/** Where an address leads, without its path: that can hold a token. */
+const originOf = (address: string) => {
+  const url = URL.parse(address);
+  // `inline` and `eval` are no address, and `data:` has no origin
+  if (!url) return address;
+  return url.origin === 'null' ? url.protocol : url.origin;
+};
+
+/** The file, without what follows a `?`. */
+const placeOf = ({ sourceFile, lineNumber }: SecurityPolicyViolationEvent) => {
+  const url = URL.parse(sourceFile);
+  return url ? ` (${url.origin}${url.pathname}:${lineNumber})` : '';
+};
+
 /**
  * What goes wrong in the app, for the server's telemetry: see
  * telemetry-core.ts. The code that makes and sends reports loads once the app
@@ -37,6 +51,8 @@ export class TelemetryFront {
   private loading?: Promise<Telemetry | undefined>;
   /** Undefined once it could not load: then this page reports nothing. */
   private waiting?: ((core: Telemetry) => void)[] = [];
+  /** What the content security policy stopped, each told once per page. */
+  private readonly violations = new Set<string>();
 
   get isEnabled() {
     return this.core?.isEnabled ?? false;
@@ -69,6 +85,27 @@ export class TelemetryFront {
       },
       { signal },
     );
+    window.addEventListener(
+      'securitypolicyviolation',
+      event => this.violation(event),
+      { signal },
+    );
+  }
+
+  /** See scripts/content-security-policy.mjs. */
+  private violation(event: SecurityPolicyViolationEvent) {
+    // a browser extension's doing, not the app's
+    if (/^[a-z-]+-extension:?/.test(event.sourceFile)) return;
+    if (/^[a-z-]+-extension:?/.test(event.blockedURI)) return;
+    const what = `${originOf(event.blockedURI)} for ${event.effectiveDirective}`;
+    if (this.violations.has(what)) return;
+    this.violations.add(what);
+    const did = event.disposition === 'report' ? 'would block' : 'blocked';
+    this.problem({
+      kind: 'error',
+      level: 'warn',
+      message: `Content security policy ${did} ${what}${placeOf(event)}`,
+    });
   }
 
   /** Starts sending, once the app has started, if the server wants it. */
