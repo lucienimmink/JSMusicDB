@@ -100,7 +100,7 @@ export class ReleaseNotes extends LitElement {
     css`
       :host {
         display: block;
-        line-height: 1.5;
+        line-height: var(--text-line-height);
         overflow-wrap: anywhere;
       }
       .releases {
@@ -144,9 +144,11 @@ export class ReleaseNotes extends LitElement {
         padding-inline: 0.125rem;
       }
       h4 {
+        /* below the version, however small a skin has that */
         margin-block: 1rem 0.375rem;
-        font-size: 0.9375rem;
+        font-size: 0.875rem;
         font-weight: var(--strong-weight);
+        opacity: var(--dim-opacity);
       }
       section > p,
       .header + ul {
