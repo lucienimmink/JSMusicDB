@@ -164,7 +164,12 @@ export class SilentLoop {
 type PlaybackEvent = TargetsEvents['playback'];
 type StateData = Pick<
   PlaybackState,
-  'transport' | 'mediaId' | 'trackId' | 'positionMs' | 'durationMs'
+  | 'transport'
+  | 'mediaId'
+  | 'trackId'
+  | 'positionMs'
+  | 'durationMs'
+  | 'bufferedMs'
 >;
 
 /**
@@ -189,6 +194,8 @@ export class RemoteOutput implements PlayerOutput {
   private positionMs = 0;
   private positionAt = 0;
   private durationMs?: number;
+  /** How far the device has loaded the track, as last shown. */
+  private loadedMs?: number;
   /** Whether `started` went out for this track. */
   private hasStarted = false;
   /** The media that ended: the next track follows, or it stopped. */
@@ -296,6 +303,7 @@ export class RemoteOutput implements PlayerOutput {
     this.endedMedia = undefined;
     this.ahead = undefined;
     this.durationMs = undefined;
+    this.loadedMs = undefined;
     this.setPosition(position * 1000);
     this.host.loadStart();
     const [item, next, sound] = await Promise.all([
@@ -428,6 +436,7 @@ export class RemoteOutput implements PlayerOutput {
     this.hasStarted = false;
     this.endedMedia = undefined;
     this.durationMs = undefined;
+    this.loadedMs = undefined;
     this.setPosition(0);
     const ahead = this.ahead;
     this.ahead = undefined;
@@ -532,6 +541,8 @@ export class RemoteOutput implements PlayerOutput {
     this.sentSound = undefined;
     this.transport = state.transport;
     this.durationMs = state.durationMs;
+    this.loadedMs = undefined;
+    this.showLoaded(state.bufferedMs);
     this.setPosition(state.positionMs ?? 0);
     this.followLoop();
     void this.sendNext();
@@ -579,10 +590,11 @@ export class RemoteOutput implements PlayerOutput {
         if (event.data.reason === 'TAKEN_OVER') this.host.takenOver();
         return;
       case 'position': {
-        const { mediaId, positionMs, durationMs } = event.data;
+        const { mediaId, positionMs, durationMs, bufferedMs } = event.data;
         if (mediaId && mediaId !== this.mediaId) return;
         this.setPosition(positionMs);
         if (durationMs !== undefined) this.durationMs = durationMs;
+        this.showLoaded(bufferedMs);
         this.host.time(
           positionMs / 1000,
           this.durationMs ? this.durationMs / 1000 : NaN,
@@ -618,6 +630,7 @@ export class RemoteOutput implements PlayerOutput {
     if (data.mediaId) this.mediaId = data.mediaId;
     if (data.positionMs !== undefined) this.setPosition(data.positionMs);
     if (data.durationMs !== undefined) this.durationMs = data.durationMs;
+    this.showLoaded(data.bufferedMs);
     const was = this.transport;
     this.transport = data.transport;
     this.followLoop();
@@ -645,6 +658,13 @@ export class RemoteOutput implements PlayerOutput {
     if (this.transport === 'playing') this.loop.play();
     else if (this.transport !== 'loading' && this.transport !== 'transitioning')
       this.loop.pause();
+  }
+
+  /** Only a DAC player says how far it has loaded the track. */
+  private showLoaded(ms: number | undefined) {
+    if (ms === undefined || ms === this.loadedMs) return;
+    this.loadedMs = ms;
+    this.host.buffered(0, ms);
   }
 
   private setPosition(ms: number) {

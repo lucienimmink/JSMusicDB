@@ -10,6 +10,11 @@ the last one of that day.
 
 ## [Unreleased]
 
+### Added
+
+- The seek bar shows what has loaded for music on a DAC player too. It needs
+  node-mp3stream 9.1 and DAC player 0.7.
+
 ### Fixed
 
 - The seek bar shows what has loaded for every track again. A track that loaded

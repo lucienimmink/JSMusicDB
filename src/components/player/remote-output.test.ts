@@ -141,6 +141,21 @@ describe('RemoteOutput', () => {
     });
   });
 
+  it('shows how far a DAC player has loaded the track', async () => {
+    const { output, host, tracks, event } = setup();
+    await output.load(tracks[0], 0, { paused: false });
+    const data = { mediaId: 'm1', trackId: 'a', positionMs: 0 };
+    event('state', { ...data, transport: 'playing' });
+    expect(host.buffered).not.toHaveBeenCalled();
+    event('position', { mediaId: 'm1', positionMs: 1000, bufferedMs: 90_000 });
+    event('position', { mediaId: 'm1', positionMs: 2000, bufferedMs: 90_000 });
+    event('state', { ...data, transport: 'paused', bufferedMs: 200_000 });
+    expect(host.buffered.mock.calls).toEqual([
+      [0, 90_000],
+      [0, 200_000],
+    ]);
+  });
+
   describe('when another app plays on the device', () => {
     const displaced = async () => {
       const all = setup();

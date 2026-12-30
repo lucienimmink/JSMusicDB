@@ -193,8 +193,8 @@ describes.
   it keeps its height, and its handle, on the card's edge, stays clear of the
   art and of the corner, while the bar still starts at the art. The styles
   are shared, in [`seekbar.ts`](../src/styles/seekbar.ts). What has loaded
-  shows as a lighter part (`--seek-buffered`), only for music that plays in
-  this browser.
+  shows as a lighter part (`--seek-buffered`), for music that plays in
+  this browser or on a DAC player.
 - **Pages use the full height** of the window. The player floats over
   them, so a page leaves room at its end (`--player-height`, part of
   `--app-bottom`) for its last row to scroll clear; it never shortens

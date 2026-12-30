@@ -1554,6 +1554,11 @@ export interface components {
                 trackId?: string;
                 positionMs?: number;
                 durationMs?: number;
+                /**
+                 * @description How far the player has loaded the track, from its start (9.1.0).
+                 *     Left out when it does not say.
+                 */
+                bufferedMs?: number;
             };
         };
         /**
@@ -1635,6 +1640,12 @@ export interface components {
             positionMs?: number;
             /** @example 256000 */
             durationMs?: number;
+            /**
+             * @description How far the player has loaded the track, from its start (9.1.0).
+             *     Left out when it does not say.
+             * @example 256000
+             */
+            bufferedMs?: number;
             /** @example 0.72 */
             volume?: number;
             muted?: boolean;
@@ -2007,6 +2018,11 @@ export interface components {
             positionMs?: number;
             durationMs?: number;
             /**
+             * @description How far the player has loaded the track, from its start (9.1.0).
+             *     Left out when it does not say.
+             */
+            bufferedMs?: number;
+            /**
              * @description Why the session ended, with `transport` `stopped`: `TAKEN_OVER`
              *     when the JSMusicDB window took the music over (8.2.0).
              * @enum {string}
@@ -2017,6 +2033,11 @@ export interface components {
             mediaId?: string;
             positionMs: number;
             durationMs?: number;
+            /**
+             * @description How far the player has loaded the track, from its start (9.1.0).
+             *     Left out when it does not say.
+             */
+            bufferedMs?: number;
         };
         PlaybackVolumeEventData: {
             volume?: number;
