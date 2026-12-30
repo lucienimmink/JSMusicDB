@@ -118,7 +118,9 @@ describe('parseReleaseFeed with an Atom feed', () => {
       return escapedName ? ({ escapedName } as never) : undefined;
     },
   };
-  const page = 'https://listenbrainz.org/release/9b790e62';
+  const id = '9b790e62-e576-460f-93af-73a131f54dc7';
+  // as in the feed, with its two slashes
+  const page = `https://listenbrainz.org/release//${id}`;
   const atom = (...titles: string[]) =>
     parseReleaseFeed(
       `<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><title>Fresh Releases by Sirenia</title><link href="https://listenbrainz.org/" rel="self"/>${titles
@@ -136,7 +138,8 @@ describe('parseReleaseFeed with an Atom feed', () => {
         artist: 'Sirenia',
         artistKey: 'sirenia',
         album: 'Riddles',
-        link: page,
+        // its own page of a new release often isn't there yet
+        link: `https://musicbrainz.org/release/${id}`,
         isHires: false,
       },
     ]);

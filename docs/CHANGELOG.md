@@ -15,7 +15,7 @@ the last one of that day.
 - _New releases_ on the home page also reads Atom feeds, such as your _Fresh
   Releases_ from ListenBrainz: set
   `https://listenbrainz.org/syndication-feed/user/your-name/fresh-releases` as
-  the feed in Preferences › Library.
+  the feed in Preferences › Library. Its releases link to MusicBrainz.
 
 ### Changed
 

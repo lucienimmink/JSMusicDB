@@ -71,6 +71,13 @@ const splitByTitle = (title: string, mdb: ArtistLookup) => {
   return undefined;
 };
 
+/**
+ * ListenBrainz's page of a release: a new one often isn't there yet ("Page not
+ * found"), while MusicBrainz, where it comes from, has it by the same ID.
+ */
+const LISTENBRAINZ_RELEASE =
+  /^https:\/\/listenbrainz\.org\/release\/+([\da-f-]{36})\/?$/i;
+
 /** The page of an item: the text of RSS's <link>, the address in Atom's. */
 const linkOf = (item: Element) => {
   const links = [...item.querySelectorAll('link')];
@@ -78,7 +85,10 @@ const linkOf = (item: Element) => {
     links.find(
       link => (link.getAttribute('rel') ?? 'alternate') === 'alternate',
     ) ?? links[0];
-  return page?.getAttribute('href') ?? page?.textContent;
+  const address = page?.getAttribute('href') ?? page?.textContent;
+  return address
+    ?.trim()
+    .replace(LISTENBRAINZ_RELEASE, 'https://musicbrainz.org/release/$1');
 };
 
 export const parseReleaseItem = (
