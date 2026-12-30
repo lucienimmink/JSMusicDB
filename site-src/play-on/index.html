@@ -77,7 +77,7 @@
           <ol class="steps">
             <li class="step card">
               <h3>Let your server see the devices</h3>
-              <p>They have to be on the same network. In Docker, run the server with <code>--network host</code>, as in the <a href="../install/">install guide</a>: looking for devices doesn't cross Docker's own network.</p>
+              <p>They have to be on the same network. In Docker, give the server <code>network_mode: host</code>, as in the <a href="../install/">install guide</a>: looking for devices doesn't cross Docker's own network.</p>
             </li>
             <li class="step card">
               <h3>Open its port</h3>

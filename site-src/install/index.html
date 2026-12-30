@@ -19,7 +19,7 @@
           <div class="hero-copy">
             <span class="eyebrow">Guide</span>
             <h1>Install your own<br /><span class="accent-text">music server</span></h1>
-            <p class="lead dim-label">JSMusicDB plays music from node-mp3stream, a small free server on your own NAS or PC. With Docker it is one command. The player itself needs no installing: it's a web app.</p>
+            <p class="lead dim-label">JSMusicDB plays music from node-mp3stream, a small free server on your own NAS or PC. With Docker it takes one small file. The player itself needs no installing: it's a web app.</p>
             <div class="button-row">
               <a class="btn suggested large" href="#docker">Install with Docker</a>
               <a class="btn large" href="#node">Install with Node.js</a>
@@ -38,16 +38,35 @@
 
           <ol class="steps">
             <li class="step card">
-              <h3>Start the server</h3>
-              <p>Replace <code>/path/to/your/music</code> with the folder your music is in:</p>
-              <pre><code><span class="prompt">$ </span>docker run -d --name node-mp3stream \
-    --restart unless-stopped --network host \
-    -e MUSICPATH=/mnt/music -e MUSICDB=./public/data/ \
-    -v /path/to/your/music:/mnt/music \
-    -v jsmusicdb-data:/app/public/data \
-    jsmusicdb/node-mp3stream:latest</code></pre>
-              <p>The server listens on port 16882. Your collection's details and your accounts are kept in the <code>jsmusicdb-data</code> volume, so they survive an update.</p>
-              <div class="note"><svg class="icon" aria-hidden="true"><use href="#i-info" /></svg><span>Host networking lets the server find TVs and speakers on your network, for <a href="../play-on/">Play on</a>. If you don't need that, or use Docker Desktop, put <code>-p 16882:16882</code> in place of <code>--network host</code>.</span></div>
+              <h3>Make a folder</h3>
+              <p>It holds the server's settings and its data:</p>
+              <pre><code><span class="prompt">$ </span>mkdir -p jsmusicdb/data
+<span class="prompt">$ </span>cd jsmusicdb</code></pre>
+            </li>
+            <li class="step card">
+              <h3>Describe the server</h3>
+              <p>Create a file named <code>compose.yaml</code> in that folder:</p>
+              <pre><code>services:
+  node-mp3stream:
+    image: jsmusicdb/node-mp3stream:latest
+    container_name: node-mp3stream
+    restart: unless-stopped
+    network_mode: host
+    user: "<span class="comment">1000:1000</span>"
+    environment:
+      MUSICPATH: /mnt/music
+      MUSICDB: ./public/data/
+    volumes:
+      - ./data:/app/public/data
+      - <span class="comment">/path/to/your/music</span>:/mnt/music</code></pre>
+              <p>Change two things: the folder your music is in, and the user the server runs as, so that it doesn't run as root. <code>id -u</code> and <code>id -g</code> show your two numbers.</p>
+              <div class="note"><svg class="icon" aria-hidden="true"><use href="#i-info" /></svg><span>Host networking lets the server find TVs and speakers on your network, for <a href="../play-on/">Play on</a>. If you don't need that, or use Docker Desktop, put <code>ports: ["16882:16882"]</code> in place of <code>network_mode: host</code>.</span></div>
+            </li>
+            <li class="step card">
+              <h3>Start it</h3>
+              <pre><code><span class="prompt">$ </span>docker compose up -d</code></pre>
+              <p>The server listens on port 16882. Your collection's details and your accounts are kept in the <code>data</code> folder, so they survive an update.</p>
+              <p>On a Synology NAS you can do this in Container Manager: choose <em>Project</em>, then <em>Create</em>, and pick the folder. The <a href="https://github.com/lucienimmink/node-mp3stream#synology">server's README</a> has more about Synology.</p>
             </li>
             <li class="step card">
               <h3>Add your account</h3>
@@ -159,7 +178,11 @@ MUSICDB=./public/data</code></pre>
             </details>
             <details class="expander">
               <summary class="row"><span class="title">How do I update?</span><svg class="icon suffix" aria-hidden="true"><use href="#i-chevron" /></svg></summary>
-              <p class="answer">Fetch the new image with <code>docker pull jsmusicdb/node-mp3stream:latest</code>, remove the container with <code>docker rm -f node-mp3stream</code> and run the first command again. Your data is in the volume. Without Docker: <code>git pull</code>, <code>pnpm install --frozen-lockfile</code> and restart.</p>
+              <p class="answer">In the folder with <code>compose.yaml</code>, run <code>docker compose pull</code> and then <code>docker compose up -d</code>. Your data stays in the <code>data</code> folder. Without Docker: <code>git pull</code>, <code>pnpm install --frozen-lockfile</code> and restart.</p>
+            </details>
+            <details class="expander">
+              <summary class="row"><span class="title">I started it with docker run. Do I have to change?</span><svg class="icon suffix" aria-hidden="true"><use href="#i-chevron" /></svg></summary>
+              <p class="answer">No, that keeps working. To update, fetch the new image with <code>docker pull jsmusicdb/node-mp3stream:latest</code>, remove the container with <code>docker rm -f node-mp3stream</code> and run your <code>docker run</code> command again. Your data is in the <code>jsmusicdb-data</code> volume.</p>
             </details>
             <details class="expander">
               <summary class="row"><span class="title">Can I use it away from home?</span><svg class="icon suffix" aria-hidden="true"><use href="#i-chevron" /></svg></summary>
