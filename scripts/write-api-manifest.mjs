@@ -1,8 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 
 const manifestPath = 'src/api/node-mp3stream/generated/manifest.json';
-const packageJson = JSON.parse(readFileSync('package.json', 'utf8'));
 const specCommit = execFileSync('git', ['-C', 'api-spec', 'rev-parse', 'HEAD'], {
   encoding: 'utf8',
 }).trim();
@@ -11,7 +10,6 @@ const manifest = {
   specCommit,
   generatedAt: new Date(0).toISOString(),
   generator: 'openapi-typesafe',
-  generatorVersion: packageJson.devDependencies['openapi-typesafe'],
 };
 
 writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
