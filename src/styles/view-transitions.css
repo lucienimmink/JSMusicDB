@@ -247,6 +247,7 @@ html:active-view-transition-type(playing) {
   }
   &::view-transition-group(player) {
     z-index: 1;
+    animation-duration: var(--playing-player-motion);
   }
   &::view-transition-group(np-seek),
   &::view-transition-group(np-seek-handle),
@@ -279,28 +280,24 @@ html:active-view-transition-type(playing) {
     overflow: clip;
     border-radius: var(--radius-large);
     box-shadow: var(--dialog-shadow);
-    animation-duration: var(--playing-motion);
+    animation-duration: var(--playing-player-motion);
   }
   /* its small titles and buttons are gone before the large ones are there */
   &::view-transition-old(player) {
-    animation-duration: calc(var(--playing-motion) * 0.4);
+    animation-duration: calc(var(--playing-player-motion) * 0.8);
   }
-  /* without that panel the player slides away, and takes its glass along: the
-     group stays where it is */
-  &::view-transition-group(player) {
-    backdrop-filter: none;
+  /* without that panel the player slides away: its group does, as that has the
+     glass, which does not blur on a picture */
+  &:has(lit-musicdb:not([small-art]))::view-transition-group(player) {
+    animation: var(--playing-player-in) var(--playing-player-motion)
+      var(--playing-easing) both;
+  }
+  &:has(lit-musicdb[playing]:not([small-art]))::view-transition-group(player) {
+    animation-name: var(--playing-player-out);
   }
   &::view-transition-old(player):only-child,
   &::view-transition-new(player):only-child {
-    backdrop-filter: var(--panel-info-filter);
-  }
-  &::view-transition-old(player):only-child {
-    animation: var(--playing-player-out) var(--playing-motion)
-      var(--playing-easing) both;
-  }
-  &::view-transition-new(player):only-child {
-    animation: var(--playing-player-in) var(--playing-motion)
-      var(--playing-easing) both;
+    animation: none;
   }
   &::view-transition-group(np-controls),
   &::view-transition-group(view-switcher) {
@@ -335,17 +332,15 @@ html:active-view-transition-type(player-closes) {
   lit-musicdb::part(view-switcher) {
     view-transition-name: view-switcher;
   }
-  /* the glass goes along with the picture: the group stays where it is */
+  /* the group goes, as that has the glass */
   &::view-transition-group(player) {
     z-index: 1;
-    backdrop-filter: none;
-  }
-  &::view-transition-old(player):only-child {
-    border-radius: var(--radius-large);
-    backdrop-filter: var(--panel-info-filter);
     animation:
       player-down var(--motion) ease-in both,
       fade-out var(--motion) ease-in both;
+  }
+  &::view-transition-old(player):only-child {
+    animation: none;
   }
   /* on phones it goes behind the bar */
   &::view-transition-group(view-switcher) {

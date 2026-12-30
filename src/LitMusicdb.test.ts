@@ -210,6 +210,25 @@ describe('<lit-musicdb>', () => {
     await waitFor(() => !shown());
   });
 
+  it('tells the styles whether the player grows into a panel', async () => {
+    const panel = () => app.hasAttribute('small-art');
+    const page = { hasPanel: true };
+    const find = app.shadowRoot.querySelector.bind(app.shadowRoot);
+    const spy = vi
+      .spyOn(app.shadowRoot, 'querySelector')
+      .mockImplementation(((selector: string) =>
+        selector === 'now-playing'
+          ? { ...page, artShown: async () => {} }
+          : find(selector)) as any);
+    await app._changeUrl('/playing');
+    await waitFor(panel);
+    // the setting changed meanwhile
+    page.hasPanel = false;
+    await app._changeUrl('/albums');
+    await waitFor(() => !panel());
+    spy.mockRestore();
+  });
+
   it('marks the view a page was pushed onto', async () => {
     await app._changeUrl('/albums');
     await app.updateComplete;

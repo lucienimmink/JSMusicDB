@@ -1078,6 +1078,7 @@ Plugins follow the app's look with CSS, never with script:
 | `--popover-motion`, `--popover-shift`, `--popover-scale` | How long menus and popovers take to open, `0s` for at once, and from where and which size (5.9) |
 | `--playing-art`, `--playing-seek`, `--playing-seek-handle`, `--playing-title`, `--playing-artist`, `--playing-play`, `--playing-previous`, `--playing-next` | What moves from the player to its place on Now playing, and back: the art, the seek bar and its handle, the titles and the buttons. Set one to `none` to have it fade instead; give no other values (5.15) |
 | `--playing-motion`, `--playing-easing` | How long that takes and its easing, if not `--motion` and `--slide-easing` (5.15) |
+| `--playing-player-motion` | How long the player itself takes, with its glass: half of `--playing-motion`, so it goes first and is back before the rest (after 5.15.1) |
 | `--playing-player-out`, `--playing-player-in` | How the player itself leaves and comes back: `player-down` and `player-up`, or `fade-out` and `fade-in`. With small art it grows into the panel there instead (5.15) |
 | `--drop-border`, `--drop-radius`, `--drop-tint` | The card that shows when files are dragged over the window: its line, its corners and a colour over its background (5.9) |
 | `--icon-size` | How large a skin's own icons are in the room for them, such as `80%`; `contain` fills it (5.9) |

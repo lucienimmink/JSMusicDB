@@ -10,6 +10,17 @@ the last one of that day.
 
 ## [Unreleased]
 
+### Changed
+
+- To Now playing, the player's glass is the first thing to go. On the way back
+  it is there before the art, the titles and the buttons land on it. A skin
+  sets how long it takes with `--playing-player-motion`.
+
+### Fixed
+
+- The player's frosted glass blurs what is behind it from the start as it slides
+  in or away, instead of only once it is in its place.
+
 ## [5.15.1] - 2026-12-31
 
 ### Added

@@ -726,11 +726,20 @@ export class LitMusicdb extends LitElement {
     outlet?.setAttribute('part', 'page-old');
     const transition = ++this.outletTransitions;
 
+    // the player grows into that panel, or slides away without one
+    const findPanel = () =>
+      this.toggleAttribute(
+        'small-art',
+        !!this.shadowRoot?.querySelector<NowPlaying>('now-playing')?.hasPanel,
+      );
+    if (type === 'playing' && url !== '/playing') findPanel();
+
     const navigate = async () => {
       this.outletRoute = url;
       window.scrollTo(0, 0);
       await this.appRouter.goto(url);
       await this._pageShown(url);
+      if (url === '/playing') findPanel();
       if (outlet && transition === this.outletTransitions) {
         outlet.setAttribute('part', 'page-new');
       }

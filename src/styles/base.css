@@ -599,6 +599,9 @@
   --playing-easing: var(--slide-easing);
   --playing-player-out: player-down;
   --playing-player-in: player-up;
+  /* the player itself, with its glass, is quicker: gone first, and back before
+     the rest falls into place on it */
+  --playing-player-motion: calc(var(--playing-motion) * 0.5);
 
   --primary-seethrough: rgb(from var(--primary) r g b / 90%);
   --primary-subtle: color-mix(in srgb, var(--primary) 10%, var(--background2));

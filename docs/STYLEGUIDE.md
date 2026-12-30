@@ -616,7 +616,10 @@ What moves, and how:
   a component's own styles does nothing. What moves between the player and
   Now playing has a part in both, `player-…` and `np-…`, and gets its name from
   a `--playing-…` property, so a skin can turn it off with `none`. Text moves
-  as wide as it is, a line at a time, or its letters would stretch.
+  as wide as it is, a line at a time, or its letters would stretch. The player
+  itself takes half the time: it goes first, and is back before the rest lands
+  on it. Frosted glass blurs only on a `::view-transition-group`, not on the
+  pictures in it: to move glass, move the group.
 - **A change of track** uses the classes in
   [`motion.ts`](../src/styles/motion.ts), so skipping on halfway goes on from
   there.

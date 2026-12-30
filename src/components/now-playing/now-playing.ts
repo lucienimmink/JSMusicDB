@@ -276,6 +276,10 @@ export class NowPlaying extends LitElement {
   private get visualizes() {
     return this.hasCanvas && this.canVisualize;
   }
+  /** Small art has a glass panel, which the player grows into. */
+  get hasPanel() {
+    return this.smallArt && this.visualizes;
+  }
   private get hasVisualizer() {
     // a device on the network plays it: no audio here to show, unless it
     // plays along (shadow-audio.ts)
@@ -577,7 +581,7 @@ export class NowPlaying extends LitElement {
       hasVisualizer: this.hasVisualizer,
       // it makes room for a visualizer, and stays small on another device: the
       // page does not change with where the music plays
-      smallArt: this.smallArt && this.visualizes,
+      smallArt: this.hasPanel,
       visualizer: this.visualizer,
       audioSource: this.audioSource,
       isPlaylistShown: this.isPlaylistShown,
