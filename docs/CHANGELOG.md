@@ -10,6 +10,12 @@ the last one of that day.
 
 ## [Unreleased]
 
+### Fixed
+
+- The app keeps following a DAC player or another device it plays on when the
+  server restarts. Before, it could take the music back, or stay on the track
+  that played then.
+
 ## [5.14.2] - 2026-12-30
 
 ### Added

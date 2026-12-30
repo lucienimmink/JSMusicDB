@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const stored = vi.hoisted(() => new Map<string, unknown>());
 vi.mock('idb-keyval', () => ({
@@ -195,6 +195,55 @@ describe('TargetsService', () => {
     await refreshed;
     expect(service.targets.map(t => t.name)).toEqual(['Living room', 'Study']);
     expect(service.targets[1].nowPlaying?.trackId).toBe('t1');
+  });
+
+  describe('after the server restarted', () => {
+    const chosen = async () => {
+      vi.useFakeTimers();
+      const service = new TargetsService();
+      service.handle({ type: 'target-added', target: target('dac', 'DAC') });
+      await service.select('dac');
+      const selected = vi.fn();
+      const back = vi.fn();
+      service.on('selected-change', selected);
+      service.on('selected-back', back);
+      return { service, selected, back };
+    };
+    afterEach(() => void vi.useRealTimers());
+
+    it('keeps the music on the chosen device until it is back', async () => {
+      const { service, selected, back } = await chosen();
+      listPlaybackTargets.mockResolvedValueOnce([target('tv', 'TV')]);
+      await service.refresh({ reconnected: true });
+      expect(service.selected?.name).toBe('DAC');
+      // the menu reads the list meanwhile
+      listPlaybackTargets.mockResolvedValueOnce([target('tv', 'TV')]);
+      await service.refresh();
+      expect(service.selected?.name).toBe('DAC');
+      expect(back).not.toHaveBeenCalled();
+      service.handle({ type: 'target-added', target: target('dac', 'DAC') });
+      expect(back).toHaveBeenCalledOnce();
+      vi.advanceTimersByTime(60_000);
+      expect(service.selected?.name).toBe('DAC');
+      expect(selected.mock.calls.every(([{ target }]) => !!target)).toBe(true);
+    });
+
+    it('says so when the device was back before this app', async () => {
+      const { service, back } = await chosen();
+      listPlaybackTargets.mockResolvedValueOnce([target('dac', 'DAC')]);
+      await service.refresh({ reconnected: true });
+      expect(back).toHaveBeenCalledOnce();
+    });
+
+    it('lets go of a device that stays away', async () => {
+      const { service, selected, back } = await chosen();
+      listPlaybackTargets.mockResolvedValueOnce([]);
+      await service.refresh({ reconnected: true });
+      vi.advanceTimersByTime(15_000);
+      expect(service.selected).toBeUndefined();
+      expect(selected.mock.lastCall?.[0]).toEqual({ target: undefined });
+      expect(back).not.toHaveBeenCalled();
+    });
   });
 
   it('hands on what a device does', () => {

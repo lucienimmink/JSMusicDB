@@ -349,7 +349,7 @@ export class Header extends LitElement {
       this.library.value?.setSseConnected(true);
       // events are not replayed: what changed while it was away
       if (opened) void this.plugins.value?.refresh();
-      void this.targets.value?.refresh();
+      void this.targets.value?.refresh({ reconnected: opened });
       receiver?.streamOpened();
       opened = true;
     };

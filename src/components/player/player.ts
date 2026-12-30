@@ -289,6 +289,15 @@ export class Album extends LitElement {
           signal,
         },
       );
+      // the server restarted, or the network was away: the device played on
+      targets.on(
+        'selected-back',
+        ({ target }) => {
+          const { remote } = this;
+          if (remote?.target.id === target.id) void this._catchUp(remote);
+        },
+        { signal },
+      );
     },
   );
   private readonly playback = new ServiceConsumer(

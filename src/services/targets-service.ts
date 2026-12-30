@@ -11,6 +11,9 @@ import { TypedEventTarget } from './typed-event-target';
 /** Where the chosen device is kept, so a reload plays on there still. */
 const SELECTED_KEY = 'playback-target';
 
+/** How long the chosen device may be away when the server restarted: it signs up again. */
+const AWAY_MS = 15_000;
+
 /** The kinds of device, in the order of the list: each kind stays together. */
 const KINDS = ['dac', 'jsmusicdb', 'cast', 'dlna'];
 const kindOf = ({ type, output }: PlaybackTarget) =>
@@ -21,6 +24,8 @@ export interface TargetsEvents {
   'targets-change': { targets: PlaybackTarget[] };
   /** Music plays on another device now: undefined for this one. */
   'selected-change': { target: PlaybackTarget | undefined };
+  /** The chosen device is there after the stream was away: what it did meanwhile is not known. */
+  'selected-back': { target: PlaybackTarget };
   /** What a device does: its state, position, end, error and volume. */
   playback: Exclude<
     PlaybackEvent,
@@ -55,6 +60,8 @@ export class TargetsService extends TypedEventTarget<TargetsEvents> {
   /** Play on is turned off: no devices. */
   private isOff = false;
   private settingRead: Promise<void> | undefined;
+  /** Runs while the chosen device is waited for: it is still in the list. */
+  private away: ReturnType<typeof setTimeout> | undefined;
   /** For each list being read, the events that came in meanwhile. */
   private readonly reading = new Set<PlaybackEvent[]>();
 
@@ -113,8 +120,11 @@ export class TargetsService extends TypedEventTarget<TargetsEvents> {
     return reading;
   }
 
-  /** Reads the list from the server: when the app starts, and after the stream was away. */
-  async refresh() {
+  /**
+   * Reads the list from the server: when the app starts, and after the stream
+   * was away. After that the chosen device may take a moment to be back.
+   */
+  async refresh({ reconnected = false } = {}) {
     await this.readSetting();
     if (this.isOff) return;
     const server = await getServer();
@@ -126,14 +136,36 @@ export class TargetsService extends TypedEventTarget<TargetsEvents> {
     try {
       const targets = await listPlaybackTargets(server);
       this.reading.delete(meanwhile);
-      this.setTargets(targets);
+      const { selected } = this;
+      const isListed = targets.some(({ id }) => id === selected?.id);
+      if (isListed) this.stopWaiting();
+      else if (selected && reconnected) this.waitFor(selected.id);
+      this.setTargets(
+        selected && !isListed && this.away ? [...targets, selected] : targets,
+      );
       // the list may be from before them: a device that just came would go
       for (const event of meanwhile) this.handle(event);
+      if (reconnected && isListed && this.selected)
+        this.emit('selected-back', { target: this.selected });
     } catch (error) {
       console.warn('Unable to list playback devices:', error);
     } finally {
       this.reading.delete(meanwhile);
     }
+  }
+
+  /** Keeps the device in the list for a while: the music stays on it. */
+  private waitFor(targetId: string) {
+    this.stopWaiting();
+    this.away = setTimeout(() => {
+      this.away = undefined;
+      this.setTargets(this._targets.filter(({ id }) => id !== targetId));
+    }, AWAY_MS);
+  }
+
+  private stopWaiting() {
+    clearTimeout(this.away);
+    this.away = undefined;
   }
 
   /**
@@ -173,6 +205,7 @@ export class TargetsService extends TypedEventTarget<TargetsEvents> {
   /** Plays on `targetId` from now on, or on this device when undefined. */
   async select(targetId: string | undefined) {
     if (targetId === this._selectedId) return;
+    this.stopWaiting();
     this._selectedId = targetId;
     this.restored = Promise.resolve();
     await (targetId ? set(SELECTED_KEY, targetId) : del(SELECTED_KEY)).catch(
@@ -223,6 +256,10 @@ export class TargetsService extends TypedEventTarget<TargetsEvents> {
           ...others,
           { ...(nowPlaying && { nowPlaying }), ...event.target },
         ]);
+        if (this.away && this.selected?.id === event.target.id) {
+          this.stopWaiting();
+          this.emit('selected-back', { target: this.selected });
+        }
         return;
       }
       case 'now-playing': {
