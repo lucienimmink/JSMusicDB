@@ -19,6 +19,12 @@
       "minimumReleaseAge": "1 day"
     },
     {
+      "description": "GitHub Actions are pinned to a commit: wait a week, so that a hijacked release is found before it gets here",
+      "matchManagers": ["github-actions"],
+      "pinDigests": true,
+      "minimumReleaseAge": "7 days"
+    },
+    {
       "description": "Merge patch and minor updates automatically, only once every CI check passes",
       "matchUpdateTypes": ["minor", "patch", "digest"],
       "automerge": true
