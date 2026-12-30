@@ -635,6 +635,12 @@ export class Album extends LitElement {
           takenOver: () => {
             if (this.output === remote) void this._takenOver(remote);
           },
+          displaced: () => {
+            if (this.output !== remote) return;
+            this.dispatchEvent(
+              new ToastEvent(`Another app plays on ${target.name} now`),
+            );
+          },
         },
         keyOf,
       );
@@ -740,6 +746,8 @@ export class Album extends LitElement {
       }
     }
     const track = index < 0 ? undefined : this._trackAt(index);
+    // the music of another app
+    if (!track && remote.isForeign(state)) remote.displace();
     if (!track || this.output !== remote) return false;
     const changed = !this.track || keyOf(this.track) !== keyOf(track);
     playlist.index = index;

@@ -15,6 +15,9 @@ the last one of that day.
 - The app keeps following a DAC player or another device it plays on when the
   server restarts. Before, it could take the music back, or stay on the track
   that played then.
+- When another app plays its own music on the device you play on, this app says
+  so and pauses, and _Play_ brings your music back there. Before, _Play_ did
+  nothing until you chose another track.
 
 ## [5.14.2] - 2026-12-30
 

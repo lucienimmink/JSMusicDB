@@ -41,6 +41,8 @@ export interface RemoteOutputHost extends OutputEvents {
   sound(): Promise<PlaybackSound>;
   /** The JSMusicDB app that played took the music over: this one lets go. */
   takenOver(): void;
+  /** Another app plays its own music on the device now. */
+  displaced(): void;
 }
 
 /** A playlist as sent, to tell whether it changed. */
@@ -196,6 +198,10 @@ export class RemoteOutput implements PlayerOutput {
    * then, until a track is loaded.
    */
   private stoppedAt?: number;
+  /** Another app plays its own music there: what the device says is about that. */
+  private isDisplaced = false;
+  /** The media this app played before: a late word of it says nothing about now. */
+  private lastMedia?: string;
   /** The keys of the tracks the server plays after this one. */
   private queue: string[] = [];
   /** The playlist the JSMusicDB app that plays has, as sent: its ids and index. */
@@ -282,8 +288,10 @@ export class RemoteOutput implements PlayerOutput {
       return this.seek(server, track, position, paused, generation);
     }
     this.track = track;
+    this.lastMedia = this.mediaId;
     this.mediaId = undefined;
     this.stoppedAt = undefined;
+    this.isDisplaced = false;
     this.hasStarted = false;
     this.endedMedia = undefined;
     this.ahead = undefined;
@@ -386,6 +394,7 @@ export class RemoteOutput implements PlayerOutput {
 
   pause() {
     this.loop.pause();
+    if (this.isDisplaced) return;
     void this.command('pause');
   }
 
@@ -515,6 +524,7 @@ export class RemoteOutput implements PlayerOutput {
     this.track = track;
     this.mediaId = state.mediaId;
     this.stoppedAt = undefined;
+    this.isDisplaced = false;
     this.hasStarted = true;
     this.endedMedia = undefined;
     this.ahead = undefined;
@@ -527,7 +537,42 @@ export class RemoteOutput implements PlayerOutput {
     void this.sendNext();
   }
 
+  /**
+   * Another app plays its own music on the device: this one is paused where
+   * it was, and Play brings its track back there. Nothing goes to the device
+   * until then, for its music is not this app's.
+   */
+  displace() {
+    if (this.isDisplaced || !this.track) return;
+    const position = this.position() ?? 0;
+    ++this.generation;
+    this.isDisplaced = true;
+    this.stoppedAt ??= position;
+    this.setPosition(position * 1000);
+    this.transport = 'stopped';
+    this.mediaId = undefined;
+    this.ahead = undefined;
+    this.queue = [];
+    this.followLoop();
+    this.host.paused(false);
+    this.host.displaced();
+  }
+
+  /** Whether this is about media that another app sent to the device. */
+  isForeign({ mediaId, trackId }: StateData) {
+    return (
+      !!mediaId &&
+      !!this.mediaId &&
+      !this.endedMedia &&
+      mediaId !== this.mediaId &&
+      mediaId !== this.lastMedia &&
+      !!trackId &&
+      !this.queue.includes(trackId)
+    );
+  }
+
   private onEvent(event: PlaybackEvent) {
+    if (this.isDisplaced) return;
     switch (event.type) {
       case 'state':
         this.onState(event.data);
@@ -563,6 +608,10 @@ export class RemoteOutput implements PlayerOutput {
     const key = this.track ? this.keyOf(this.track) : undefined;
     // the device plays the next track before the player moved to it
     if (data.trackId && data.trackId !== key) {
+      if (this.isForeign(data)) {
+        this.displace();
+        return;
+      }
       this.ahead = data;
       return;
     }

@@ -104,6 +104,7 @@ const setup = (target: typeof TARGET | PlaybackTarget = TARGET) => {
     upcoming: () => tracks.slice(index + 1),
     playlist: () => ({ name: 'Opeth', tracks, index }),
     takenOver: vi.fn(),
+    displaced: vi.fn(),
     sound: vi.fn(async () => ({ replayGain: true })),
   };
   const output = new RemoteOutput(target, targets, host, t => t.id);
@@ -137,6 +138,80 @@ describe('RemoteOutput', () => {
         albumKey: '3f9a1c0d7e2b4a65',
         durationMs: 200_000,
       },
+    });
+  });
+
+  describe('when another app plays on the device', () => {
+    const displaced = async () => {
+      const all = setup();
+      await all.output.load(all.tracks[0], 0, { paused: false });
+      const data = { mediaId: 'm1', trackId: 'a', positionMs: 42_000 };
+      all.event('state', { ...data, transport: 'paused' });
+      all.event('state', { ...data, transport: 'playing' });
+      // what the load still sends
+      await new Promise(resolve => setTimeout(resolve, 20));
+      vi.clearAllMocks();
+      all.event('state', {
+        transport: 'transitioning',
+        mediaId: 'other',
+        trackId: 'x',
+        positionMs: 0,
+      });
+      return all;
+    };
+
+    it('pauses where it was, and leaves the music there alone', async () => {
+      const { output, host, event } = await displaced();
+      expect(host.displaced).toHaveBeenCalledOnce();
+      expect(host.paused).toHaveBeenCalledExactlyOnceWith(false);
+      expect(output.paused).toBe(true);
+      expect(output.position()).toBeCloseTo(42, 0);
+      // what it says from now on is about the other music
+      event('state', { transport: 'playing', mediaId: 'other', trackId: 'x' });
+      event('position', { mediaId: 'other', positionMs: 90_000 });
+      event('error', { error: { code: 'INTERNAL_ERROR', message: 'x' } });
+      expect(host.playing).not.toHaveBeenCalled();
+      expect(host.failed).not.toHaveBeenCalled();
+      output.pause();
+      output.preload();
+      output.soundChanged();
+      output.stop();
+      await new Promise(resolve => setTimeout(resolve, 20));
+      expect(output.position()).toBeCloseTo(42, 0);
+      expect(api.sendPlaybackCommand).not.toHaveBeenCalled();
+      expect(api.setPlaybackNext).not.toHaveBeenCalled();
+      expect(api.setPlaybackSound).not.toHaveBeenCalled();
+    });
+
+    it('brings its track back with Play, from where it was', async () => {
+      const { output, host, event } = await displaced();
+      api.loadPlaybackMedia.mockResolvedValue({
+        targetId: TARGET.id,
+        mediaId: 'm2',
+        state: 'transitioning',
+      });
+      output.resume();
+      await vi.waitFor(() => expect(api.loadPlaybackMedia).toHaveBeenCalled());
+      const [, , item, options] = api.loadPlaybackMedia.mock.lastCall!;
+      expect(item.metadata.id).toBe('a');
+      expect(options.positionMs).toBeGreaterThanOrEqual(42_000);
+      expect(options.autoplay).toBe(true);
+      await vi.waitFor(() => expect(output.currentTime()).toBeDefined());
+      event('state', { transport: 'playing', mediaId: 'm2', trackId: 'a' });
+      expect(host.started).toHaveBeenCalledOnce();
+    });
+
+    it('takes a next track of its own, or a late word, for what it is', async () => {
+      const { output, host, tracks, event } = setup();
+      await output.load(tracks[0], 0, { paused: false });
+      const load = { targetId: TARGET.id, mediaId: 'm2', state: 'playing' };
+      api.loadPlaybackMedia.mockResolvedValue(load);
+      await output.load(tracks[3], 0, { paused: false });
+      event('state', { transport: 'playing', mediaId: 'm1', trackId: 'a' });
+      expect(host.displaced).not.toHaveBeenCalled();
+      event('ended', { mediaId: 'm2', trackId: 'd' });
+      event('state', { transport: 'playing', mediaId: 'm3', trackId: 'e' });
+      expect(host.displaced).not.toHaveBeenCalled();
     });
   });
 
