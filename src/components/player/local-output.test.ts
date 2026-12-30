@@ -95,6 +95,57 @@ describe('LocalOutput without a pause between tracks', () => {
   });
 });
 
+/** What an audio element has loaded, in seconds. */
+const loads = (audio: HTMLAudioElement, ...parts: [number, number][]) =>
+  Object.defineProperty(audio, 'buffered', {
+    configurable: true,
+    value: {
+      length: parts.length,
+      start: (part: number) => parts[part][0],
+      end: (part: number) => parts[part][1],
+    },
+  });
+
+describe('LocalOutput and what has loaded', () => {
+  it('tells it of a track that loaded before its turn, once it plays', () => {
+    const { output, host, second, tracks } = setup();
+    second.src = '/stream/b';
+    loads(second, [0, 200]);
+    fire(output, second, 'progress');
+    expect(host.buffered).not.toHaveBeenCalled();
+    (output as any).switchTo(second, tracks[1], 0);
+    fire(output, second, 'timeupdate');
+    fire(output, second, 'timeupdate');
+    expect(host.buffered).toHaveBeenCalledExactlyOnceWith(0, 200_000);
+  });
+
+  it('tells of the part where it plays, not the last one', () => {
+    const { output, host, first } = setup();
+    loads(first, [0, 40], [120, 150]);
+    first.currentTime = 10;
+    fire(output, first, 'progress');
+    expect(host.buffered).toHaveBeenLastCalledWith(0, 40_000);
+    first.currentTime = 130;
+    fire(output, first, 'timeupdate');
+    expect(host.buffered).toHaveBeenLastCalledWith(120_000, 150_000);
+  });
+
+  it('counts from the start of a cue sheet track', () => {
+    const { output, host, first } = setup();
+    Object.assign(output, {
+      track: {
+        id: 'a#2',
+        duration: 300_000,
+        segment: { start: 300, end: 600 },
+      },
+    });
+    loads(first, [0, 450]);
+    first.currentTime = 330;
+    fire(output, first, 'timeupdate');
+    expect(host.buffered).toHaveBeenCalledExactlyOnceWith(0, 150_000);
+  });
+});
+
 describe('LocalOutput times', () => {
   it('counts from the start of a cue sheet track, in its file', () => {
     const { output, host, first } = setup();

@@ -115,8 +115,9 @@ export const renderSeekBar = ({ track, onSeek, place }: SeekBarModel) => {
     event.preventDefault();
     seek(to);
   };
+  // not past the end: a file can have more than this track
   const percent = (value: number) =>
-    `${duration ? (value / duration) * 100 : 0}%`;
+    `${duration ? Math.min(value / duration, 1) * 100 : 0}%`;
   return html`<div
     class="progress"
     @pointermove=${(event: PointerEvent) => setSeekHover(event, duration)}

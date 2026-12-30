@@ -71,6 +71,8 @@ export class LocalOutput implements PlayerOutput {
   private hasError = false;
   /** Where the track was last, in seconds, for when the audio lost it. */
   private lastPosition = 0;
+  /** What it last said has loaded of the track, in seconds. */
+  private loaded: { track: Track; start: number; end: number } | undefined;
 
   private readonly graph: AudioGraph;
   private readonly segmentClock = new SegmentClock(() => this.segmentEnded());
@@ -139,6 +141,7 @@ export class LocalOutput implements PlayerOutput {
     this.track = track;
     this.shouldResume = !paused;
     this.lastPosition = position;
+    this.loaded = undefined;
     this.segmentClock.clear();
 
     try {
@@ -347,6 +350,7 @@ export class LocalOutput implements PlayerOutput {
       const time = trackTime(track, audio.currentTime);
       this.lastPosition = time;
       this.host.time(time, audio.duration);
+      this.showLoaded(audio);
     }),
     play: this.own(() => this.host.playing()),
     pause: this.own(audio => {
@@ -355,14 +359,7 @@ export class LocalOutput implements PlayerOutput {
       this.host.paused(audio.ended);
     }),
     progress: this.own(audio => {
-      const buffered = audio.buffered;
-      if (buffered.length !== 0) {
-        const last = buffered.length - 1;
-        this.host.buffered(
-          buffered.start(last) * 1000,
-          buffered.end(last) * 1000,
-        );
-      }
+      this.showLoaded(audio);
       if (audio.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
         this.stream.reset();
       }
@@ -402,6 +399,29 @@ export class LocalOutput implements PlayerOutput {
     this.lastPosition = position;
     this.segmentClock.schedule(player, track);
     this.host.started(position);
+  }
+
+  /**
+   * Says how much of the track has loaded, around where it plays: a seek can
+   * leave more than one part. Also while it plays, as a track that loaded as
+   * the next one has no progress to tell any more once it is its turn.
+   */
+  private showLoaded({ buffered, currentTime }: HTMLAudioElement) {
+    const track = this.track;
+    if (!track) return;
+    for (let part = 0; part < buffered.length; part++) {
+      // a little room: playing starts just before what has loaded
+      if (buffered.start(part) > currentTime + 0.25) continue;
+      if (buffered.end(part) < currentTime) continue;
+      const start = trackTime(track, buffered.start(part));
+      const end = trackTime(track, buffered.end(part));
+      const last = this.loaded;
+      if (last?.track === track && last.start === start && last.end === end)
+        return;
+      this.loaded = { track, start, end };
+      this.host.buffered(start * 1000, end * 1000);
+      return;
+    }
   }
 
   /** The end of a cue sheet's track, inside its file. */

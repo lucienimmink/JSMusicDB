@@ -45,6 +45,20 @@ describe('renderSeekBar', () => {
     expect(bar().hasAttribute('data-jump')).toBe(false);
   });
 
+  it('keeps what has loaded on the bar when the file has more', () => {
+    const root = document.createElement('div');
+    const track = {
+      id: 't1',
+      duration: 100_000,
+      position: 0,
+      isPlaying: true,
+      buffered: { start: 0, end: 150_000 },
+    };
+    render(renderSeekBar({ track, onSeek: () => {} }), root);
+    const bar = root.querySelector<HTMLElement>('.progress-buffered-bar');
+    expect(bar?.style.getPropertyValue('--progress-perc')).toBe('100%');
+  });
+
   it('names what moves to Now playing only where it is told its place', () => {
     const root = document.createElement('div');
     const parts = (place?: 'player' | 'np') => {

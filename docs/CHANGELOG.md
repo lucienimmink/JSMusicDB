@@ -10,6 +10,11 @@ the last one of that day.
 
 ## [Unreleased]
 
+### Fixed
+
+- The seek bar shows what has loaded for every track again. A track that loaded
+  while the one before it played, or one of a cue sheet, showed nothing.
+
 ## [5.15.0] - 2026-12-30
 
 ### Added
