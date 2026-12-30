@@ -10,6 +10,8 @@ the last one of that day.
 
 ## [Unreleased]
 
+## [5.14.2] - 2026-12-30
+
 ### Added
 
 - When your server collects telemetry, the app also reports what its content
@@ -2103,7 +2105,9 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.14.0...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.14.2...HEAD
+[5.14.2]: https://github.com/lucienimmink/JSMusicDB/compare/v5.14.1...v5.14.2
+[5.14.1]: https://github.com/lucienimmink/JSMusicDB/compare/v5.14.0...v5.14.1
 [5.14.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.13.2...v5.14.0
 [5.13.2]: https://github.com/lucienimmink/JSMusicDB/compare/v5.13.1...v5.13.2
 [5.13.1]: https://github.com/lucienimmink/JSMusicDB/compare/v5.13.0...v5.13.1
