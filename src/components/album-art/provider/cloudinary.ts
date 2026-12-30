@@ -10,17 +10,18 @@ export const isEmptyCloudinaryUrl = (url: string, cloudinaryBase: string) => {
 };
 
 /**
- * The size of art in a grid, in pixels: on a phone, and on a computer unless
- * its screen is large and sharp. The size to have ready.
+ * The size of nearly all art, in pixels: what a grid needs on a phone, and on
+ * a computer unless its screen is large and sharp. Lists use it too: it is
+ * there already, while a smaller one would have to be made of every image.
  */
 const BASE_SIZE = 400;
 
 /**
- * The only sizes art is asked for in. Cloudinary makes each size of each image
- * anew, and counts it: lists, windows and screens that differ a little share
- * these. Two for lists and bars, the one of the grids, and those of large art.
+ * The only sizes art is asked for in: the base, and those of large art.
+ * Cloudinary makes each size of each image anew, and counts it, which costs
+ * far more than the data of a somewhat larger image.
  */
-const SIZES = [100, 200, BASE_SIZE, 600, 800, 1200, 1600];
+const SIZES = [BASE_SIZE, 600, 800, 1200, 1600];
 
 /**
  * The pixels to ask for, for art of this size on the page: up to twice as
@@ -45,7 +46,7 @@ const sizedUrl = (
   return `${cloudinaryBase},w_${size},h_${size},${crop}/${imageUrl}`;
 };
 
-/** The art as the grids show it. */
+/** The art as grids and lists show it. */
 export const baseImageUrl = (imageUrl: string, isAlbum: boolean) =>
   sizedUrl(imageUrl, CLOUDINARY, BASE_SIZE, isAlbum);
 

@@ -12,19 +12,19 @@ describe('Cloudinary artwork URLs', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it.each([
-    [1, 200],
-    [1.5, 200],
-    [2, 400],
-    [3, 400],
-    [0.5, 200],
+    [1, 600],
+    [1.5, 800],
+    [2, 1200],
+    [3, 1200],
+    [0.5, 600],
   ])('asks for sharper art at %s pixels per point', (density, size) => {
     vi.stubGlobal('devicePixelRatio', density);
     const url = 'https://images.example/w_9/h_9.jpg';
-    const fresh = cloudinaryImageUrl(url, base, 120, true);
+    const fresh = cloudinaryImageUrl(url, base, 500, true);
     expect(fresh).toBe(`${base},w_${size},h_${size},c_lfill/${url}`);
     // from the cache: the same, not doubled again
-    expect(cloudinaryImageUrl(fresh, base, 120, true)).toBe(fresh);
-    expect(cloudinaryImageUrl(url, base, 120, false)).toBe(
+    expect(cloudinaryImageUrl(fresh, base, 500, true)).toBe(fresh);
+    expect(cloudinaryImageUrl(url, base, 500, false)).toBe(
       `${base},w_${size},h_${size},c_thumb,g_faces/${url}`,
     );
   });
@@ -43,9 +43,9 @@ describe('Cloudinary artwork URLs', () => {
       });
     };
     const lists = [40, 48, 50, 70, 74, 75, 96];
-    expect(new Set(sizes(1, lists))).toEqual(new Set([100]));
-    expect(new Set(sizes(2, lists))).toEqual(new Set([100, 200]));
-    // the grids of a computer and a phone share one, which is made ready
+    expect(new Set(sizes(1, lists))).toEqual(new Set([400]));
+    expect(new Set(sizes(2, lists))).toEqual(new Set([400]));
+    // the grids of a computer and a phone share it, and it is made ready
     expect(sizes(1, [235, 270])).toEqual([400, 400]);
     expect(sizes(2.6, [160, 190])).toEqual([400, 400]);
     expect(baseImageUrl('https://images.example/a.jpg', true)).toBe(
@@ -64,7 +64,7 @@ describe('Cloudinary artwork URLs', () => {
         false,
       ),
     ).toBe(
-      `${base},w_200,h_200,c_thumb,g_faces/https://www.arielext.org/data/cache/artist.jpg`,
+      `${base},w_400,h_400,c_thumb,g_faces/https://www.arielext.org/data/cache/artist.jpg`,
     );
   });
 
@@ -124,6 +124,6 @@ describe('Cloudinary artwork URLs', () => {
         120,
         true,
       ),
-    ).toBe(`${base},w_200,h_200,c_lfill/https://images.example/album.jpg`);
+    ).toBe(`${base},w_400,h_400,c_lfill/https://images.example/album.jpg`);
   });
 });
