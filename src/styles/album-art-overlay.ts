@@ -129,6 +129,10 @@ export default css`
     .progress .track {
       border-radius: 0;
     }
+    /* the card would cut the handle off */
+    .seek-handle {
+      display: none;
+    }
     /* the seek bar is a slider: with keyboard focus it rings the whole card,
        as the bar itself is too thin to show a ring */
     .progress:focus-visible {

@@ -472,6 +472,7 @@ export default css`
   }
   .time-controls {
     --time-padding-block: 0px;
+    --track-hover-height: calc(1lh + 2 * var(--time-padding-block));
     display: flex;
     align-items: center;
     gap: 0.75rem;
@@ -495,63 +496,6 @@ export default css`
       bottom: auto;
       translate: 0 -50%;
       border-radius: var(--radius-control);
-    }
-  }
-  @media (hover: hover) {
-    .progress:hover {
-      --track-height: calc(1lh + 2 * var(--time-padding-block));
-    }
-  }
-  /* a skin can have it as the sliders of its system: it keeps its height and
-     has the handle, which glides along with the bar */
-  @container style(--seek: slider) {
-    .progress,
-    .progress:hover {
-      --track-height: var(--seek-track);
-    }
-    .track {
-      background: var(--slider-track-color);
-    }
-    .progress-bar {
-      background: var(--slider-fill);
-    }
-    .seek-handle {
-      --half: calc(var(--seek-thumb-width) / 2 + 4px);
-      display: block;
-      position: absolute;
-      inset: 0 calc(-1 * var(--half));
-      overflow-x: clip;
-      overflow-y: visible;
-      pointer-events: none;
-      > div {
-        position: absolute;
-        inset: 0 var(--half);
-        transform: translateX(var(--progress-perc, 0%));
-        transition: transform 1s linear;
-        &[data-jump] {
-          transition: transform var(--motion-fast) ease-out;
-        }
-        &::before {
-          content: '';
-          position: absolute;
-          top: 50%;
-          left: 0;
-          width: var(--seek-thumb-width);
-          height: var(--seek-thumb-height);
-          translate: -50% -50%;
-          border-radius: var(--slider-thumb-radius);
-          background: var(--slider-thumb);
-          box-shadow: var(--slider-thumb-shadow);
-        }
-      }
-    }
-    @media (hover: hover) {
-      .progress:hover {
-        --slider-thumb: var(--slider-thumb-hover);
-      }
-    }
-    .progress:active {
-      --slider-thumb: var(--slider-thumb-active);
     }
   }
   h3 {

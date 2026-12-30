@@ -426,12 +426,15 @@
   );
   --play-button-color: var(--letter-color);
   --play-button-shadow: none;
-  /* where the track is on Now playing: a line, or a slider with its handle */
+  /* where the track is, on Now playing and the player bar: a line, or a slider
+     with its handle */
   --seek: line;
   /* the size of that slider, for a system whose player has a finer one */
   --seek-track: var(--slider-track);
   --seek-thumb-width: var(--slider-thumb-width);
   --seek-thumb-height: var(--slider-thumb-height);
+  /* what of the track has loaded, on that slider */
+  --seek-buffered: color-mix(in srgb, var(--slider-fill) 40%, transparent);
   /* on a phone, a handle on Now playing to pull the playlist up with, in place
      of the art and the controls: block, or none */
   --playlist-handle: none;

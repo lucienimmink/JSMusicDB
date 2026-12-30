@@ -90,7 +90,7 @@ export default css`
   }
   @media (hover: hover) {
     .progress:hover {
-      --track-height: 10px;
+      --track-height: var(--track-hover-height, 10px);
       .track::after {
         opacity: 1;
       }
@@ -101,6 +101,68 @@ export default css`
   }
   .seek-handle {
     display: none;
+  }
+  /* a skin can have it as the sliders of its system: it keeps its height and
+     has the handle, which glides along with the bar */
+  @container style(--seek: slider) {
+    .progress,
+    .progress:hover {
+      --track-height: var(--seek-track);
+      height: var(--track-height);
+    }
+    /* as high as the handle, to take it anywhere */
+    .progress input[type='range'] {
+      --over: calc((var(--seek-track) - var(--seek-thumb-height)) / 2);
+      inset-block: min(-6px, var(--over)) min(-4px, var(--over));
+    }
+    .track {
+      background: var(--slider-track-color);
+    }
+    .progress-bar {
+      background: var(--slider-fill);
+    }
+    .progress-buffered-bar {
+      background: var(--seek-buffered);
+      opacity: 1;
+    }
+    .seek-handle {
+      --half: calc(var(--seek-thumb-width) / 2 + 4px);
+      display: block;
+      position: absolute;
+      inset: 0 calc(-1 * var(--half));
+      overflow-x: clip;
+      overflow-y: visible;
+      pointer-events: none;
+      > div {
+        position: absolute;
+        inset: 0 var(--half);
+        transform: translateX(var(--progress-perc, 0%));
+        transition: transform 1s linear;
+        &[data-jump] {
+          transition: transform var(--motion-fast) ease-out;
+        }
+        &::before {
+          content: '';
+          position: absolute;
+          top: 50%;
+          left: 0;
+          width: var(--seek-thumb-width);
+          height: var(--seek-thumb-height);
+          translate: -50% -50%;
+          border-radius: var(--slider-thumb-radius);
+          background: var(--slider-thumb);
+          box-shadow: var(--slider-thumb-shadow);
+        }
+      }
+    }
+    @media (hover: hover) {
+      .progress:hover {
+        --slider-thumb: var(--slider-thumb-hover);
+      }
+    }
+    .progress:active {
+      --slider-thumb: var(--slider-thumb-active);
+    }
   }
   @media (prefers-reduced-motion: reduce) {
     .track,

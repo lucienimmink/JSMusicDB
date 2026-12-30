@@ -70,6 +70,37 @@ export default css`
         );
     }
   }
+  /* as a slider its handle stays clear of the art and of the corner */
+  @container style(--seek: slider) {
+    .progress {
+      /* half the handle, and the 4px that .seek-handle has for its shadow */
+      --room: calc(var(--seek-thumb-width) / 2 + 4px);
+      margin-inline: var(--room) max(var(--corner), var(--room));
+      /* the track itself starts at the art: before where the handle starts,
+         it is filled as the bars are, by their shadow */
+      .track {
+        left: calc(-1 * var(--room));
+        mask: none;
+        border-radius: 0 var(--radius-control) var(--radius-control) 0;
+        /* the line under the pointer, along the part to seek in */
+        &::after {
+          left: var(--room);
+          width: calc(100% - var(--room));
+          translate: none;
+          background: linear-gradient(var(--text-color) 0 0) var(--hover-x, 0%)
+            0 / 2px 100% no-repeat;
+        }
+      }
+      .progress-bar {
+        left: var(--room);
+        width: calc(100% - var(--room));
+        box-shadow: calc(-1 * var(--room)) 0 var(--slider-fill);
+      }
+      .progress-buffered-bar {
+        box-shadow: calc(-1 * var(--room)) 0 var(--seek-buffered);
+      }
+    }
+  }
   .row {
     display: flex;
     flex-direction: row;
