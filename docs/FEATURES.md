@@ -2,6 +2,8 @@
 
 [← README](../README.md)
 
+> **New in 5.15: new releases from ListenBrainz.** Set your _Fresh Releases_ as the feed in Preferences › Library, and they show on the home page. The seek bar, titles and buttons of the player now move to their places on Now playing along with the album art, in the way of your skin, and the app keeps following a device when your server restarts.
+>
 > **New in 5.12: all your album art, ready before you need it.** _Prepare album art_, in Preferences › Library, looks up the art of all artists and albums and has it made ready, so it shows sooner. Since 5.11, art is also downloaded at the size it shows, and [visualizers](https://github.com/lucienimmink/jsmusicdb-plugins#readme) move along while your DAC plays.
 >
 > **New skins: Firefox and Thunderbird.** With these two there are thirteen [skins](SCREENSHOTS.md#skins), after Android, Windows, macOS, eight Linux desktops, and now a browser and a mail app.

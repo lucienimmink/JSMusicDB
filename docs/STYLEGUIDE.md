@@ -189,6 +189,12 @@ describes.
   the rest, from the art's edge to the card's end, cut along its rounded
   corner. On hover it grows down into the card, never out of it, and the
   time under the pointer shows above it, as on every progress bar.
+  A skin can have it as a slider, there and on Now playing (`--seek`): then
+  it keeps its height, and its handle, on the card's edge, stays clear of the
+  art and of the corner, while the bar still starts at the art. The styles
+  are shared, in [`seekbar.ts`](../src/styles/seekbar.ts). What has loaded
+  shows as a lighter part (`--seek-buffered`), only for music that plays in
+  this browser.
 - **Pages use the full height** of the window. The player floats over
   them, so a page leaves room at its end (`--player-height`, part of
   `--app-bottom`) for its last row to scroll clear; it never shortens
@@ -607,7 +613,10 @@ What moves, and how:
 - **Page changes and the player** are view transitions
   ([`view-transitions.css`](../src/styles/view-transitions.css)). Name what
   takes part there, as a `::part` of `lit-musicdb`: a `view-transition-name` in
-  a component's own styles does nothing.
+  a component's own styles does nothing. What moves between the player and
+  Now playing has a part in both, `player-…` and `np-…`, and gets its name from
+  a `--playing-…` property, so a skin can turn it off with `none`. Text moves
+  as wide as it is, a line at a time, or its letters would stretch.
 - **A change of track** uses the classes in
   [`motion.ts`](../src/styles/motion.ts), so skipping on halfway goes on from
   there.

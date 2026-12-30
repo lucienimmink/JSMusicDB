@@ -1052,7 +1052,7 @@ Plugins follow the app's look with CSS, never with script:
 | `--slider-gap`, `--slider-inset` | A gap between the handle and the track, and how far the handle stays from the ends (5.9) |
 | `--seek` | The seek bar on Now playing, and since 5.15 on the player bar: a `line`, or a `slider` with the handle (5.9) |
 | `--seek-track`, `--seek-thumb-width`, `--seek-thumb-height` | With that `slider`: how thick its track is, and the size of its handle, if not those of other sliders (5.9) |
-| `--seek-buffered` | With that `slider`: the colour of what has loaded (5.15) |
+| `--seek-buffered` | With that `slider`: the colour of what has loaded, which only shows for music that plays in this browser (5.15) |
 | `--playlist-handle` | A handle on Now playing on a phone, to pull the playlist up with in place of the art and the controls: `block` or `none` (5.9.2) |
 | `--player-button-radius` | Corners of the buttons in the player and on Now playing (5.9) |
 | `--play-button-bg`, `--play-button-hover-bg`, `--play-button-active-bg`, `--play-button-color`, `--play-button-radius`, `--play-button-shadow` | The play button there: its background, also under the pointer and pressed, its icon and its corners. Give it a line with an inset shadow (5.9) |
@@ -1078,7 +1078,7 @@ Plugins follow the app's look with CSS, never with script:
 | `--popover-motion`, `--popover-shift`, `--popover-scale` | How long menus and popovers take to open, `0s` for at once, and from where and which size (5.9) |
 | `--playing-art`, `--playing-seek`, `--playing-seek-handle`, `--playing-title`, `--playing-artist`, `--playing-play`, `--playing-previous`, `--playing-next` | What moves from the player to its place on Now playing, and back: the art, the seek bar and its handle, the titles and the buttons. Set one to `none` to have it fade instead; give no other values (5.15) |
 | `--playing-motion`, `--playing-easing` | How long that takes and its easing, if not `--motion` and `--slide-easing` (5.15) |
-| `--playing-player-out`, `--playing-player-in` | How the player itself leaves and comes back: `player-down` and `player-up`, or `fade-out` and `fade-in` (5.15) |
+| `--playing-player-out`, `--playing-player-in` | How the player itself leaves and comes back: `player-down` and `player-up`, or `fade-out` and `fade-in`. With small art it grows into the panel there instead (5.15) |
 | `--drop-border`, `--drop-radius`, `--drop-tint` | The card that shows when files are dragged over the window: its line, its corners and a colour over its background (5.9) |
 | `--icon-size` | How large a skin's own icons are in the room for them, such as `80%`; `contain` fills it (5.9) |
 | `--icon-menu`, `--icon-back`, `--icon-forward`, … | An icon of the system instead of the app's: `url("data:image/svg+xml,...")`, any SVG, drawn in the colour of the text. The names are below (5.9) |
