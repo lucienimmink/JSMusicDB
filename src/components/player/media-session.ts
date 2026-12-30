@@ -1,4 +1,5 @@
 import { localArtUrl } from '../../utils/drop/art';
+import { fullArt } from '../album-art/server-art';
 import type { Track } from '../musicdb';
 
 export interface MediaSessionActions {
@@ -20,10 +21,11 @@ export const handleMediaSession = (actions: MediaSessionActions) => {
 
 /**
  * What the system shows of the playing track, art or not. The art is the
- * image the Cloudinary URL fetches: full size, not the player's thumbnail.
+ * image the Cloudinary URL fetches, or the server's own: full size, not the player's thumbnail.
  * Art that came with a dropped file is its own object URL.
  */
-export const mediaMetadata = (track: Track, art: string) => {
+export const mediaMetadata = (track: Track, shown: string) => {
+  const art = fullArt(shown);
   const original = art.lastIndexOf('https://');
   const local = localArtUrl(track);
   return new MediaMetadata({

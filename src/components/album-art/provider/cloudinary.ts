@@ -35,6 +35,10 @@ const pixels = (dimension: number) => {
   return SIZES.find(size => size >= wanted) ?? SIZES[SIZES.length - 1];
 };
 
+/** Whether art of this size on the page shows at the base size. */
+export const isBaseSize = (dimension: number) =>
+  pixels(dimension) === BASE_SIZE;
+
 /** lfill: fills the square, but never enlarges a small cover. */
 const sizedUrl = (
   imageUrl: string,

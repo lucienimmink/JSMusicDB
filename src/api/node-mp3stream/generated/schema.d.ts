@@ -3557,6 +3557,11 @@ export interface operations {
                     "application/json": {
                         /** Format: uri-reference */
                         url: string;
+                        /**
+                         * Format: uri-reference
+                         * @description The same artwork as a square WebP image of at most 400 by 400 pixels. Absent when the server has none, or only one of artwork that was replaced since.
+                         */
+                        thumbnail?: string;
                     };
                 };
             };

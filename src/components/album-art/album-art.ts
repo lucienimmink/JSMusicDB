@@ -19,6 +19,7 @@ import {
   artistPlaceholder,
   defaultPixel,
 } from './defaultart';
+import { serverArtFailed, serverArtUrl } from './server-art';
 import sharedCache from './shared-cache';
 import {
   CLOUDINARY,
@@ -317,7 +318,7 @@ export class AlbumArt extends LitElement {
       shows &&
       (this.noLazy || this.sourceOf === this.artKey(request))
     );
-    const known = await this.getCachedUrl();
+    const known = await this.getCachedUrl(true);
     if (!this._isCurrentArtRequest(request)) return;
     if (known) await this._show(known, request);
     else await this.updateArt(request);
@@ -356,6 +357,23 @@ export class AlbumArt extends LitElement {
       loadImage(url, how).catch((): Loaded => 'failed');
     let source = art;
     let loads = await load(source);
+    if (loads !== 'loaded' && !art.startsWith(this.ARTBASE)) {
+      // the server's own, which it no longer has or can't give now
+      if (!this._isCurrentArtRequest(request)) return;
+      const name = this.artKey(request);
+      await serverArtFailed(name, loads === 'refused');
+      art = cloudinaryImageUrl(
+        sharedCache[name],
+        this.ARTBASE,
+        request.dimension,
+        !!request.album,
+      );
+      source = art;
+      loads = await load(source);
+      if (!this._isCurrentArtRequest(request)) return;
+      this.art = art;
+      this.dispatch();
+    }
     if (loads === 'failed' && !this.retried) {
       // Cloudinary can fail to get art that is there, and then keeps to that
       // for a while: from where it was found, for now
@@ -417,8 +435,12 @@ export class AlbumArt extends LitElement {
       request.dimension === this.dimension
     );
   }
-  /** The art as it is kept, at the size it is shown; none when unknown. */
-  async getCachedUrl() {
+  /**
+   * The art as it is kept, at the size it is shown; none when unknown. The
+   * server's own goes before Cloudinary's; `mayAsk` when it is not known
+   * whether the server has it at this size.
+   */
+  async getCachedUrl(mayAsk = false) {
     const artist = this.artist;
     if (!artist) return;
     const { album, albumKey, dimension } = this;
@@ -432,7 +454,10 @@ export class AlbumArt extends LitElement {
       return;
     }
     sharedCache[cacheKey] = kept;
-    return cloudinaryImageUrl(kept, this.ARTBASE, dimension, !!album);
+    return (
+      (await serverArtUrl(cacheKey, dimension, mayAsk)) ||
+      cloudinaryImageUrl(kept, this.ARTBASE, dimension, !!album)
+    );
   }
   isEmptyArt(art: string) {
     return (
@@ -490,6 +515,7 @@ export class AlbumArt extends LitElement {
       } catch (error) {
         console.error('Unable to cache artwork:', error);
       }
+      art = (await serverArtUrl(cacheKey, dimension, true)) || art;
     }
     if (!this._isCurrentArtRequest(request)) return;
     // the same art that just failed: the placeholder stays

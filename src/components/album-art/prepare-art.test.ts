@@ -21,6 +21,8 @@ const store = vi.hoisted(() => ({
   findArtistArtUrl: vi.fn(),
 }));
 vi.mock('./art-store', () => store);
+const own = vi.hoisted(() => ({ findServerArt: vi.fn() }));
+vi.mock('./server-art', () => own);
 
 const { prepareArt } = await import('./prepare-art');
 const { forgetWaits } = await import('./art-requests');
@@ -59,6 +61,16 @@ describe('preparing all art', () => {
     );
     expect(fetched.mock.calls[0][1].method).toBe('HEAD');
     expect(progress.mock.lastCall![0]).toMatchObject({ done: 7, total: 7 });
+  });
+
+  it('leaves art that the server has ready to the server', async () => {
+    own.findServerArt.mockImplementation(async name => name === 'Ayreon-One');
+    const { found } = await prepareArt(new AbortController().signal, () => {});
+    own.findServerArt.mockReset();
+    expect(found).toBe(6);
+    const urls = fetched.mock.calls.map(([url]) => url);
+    expect(urls).toHaveLength(5);
+    expect(urls.join()).not.toContain('One.jpg');
   });
 
   it('goes on after art that fails', async () => {

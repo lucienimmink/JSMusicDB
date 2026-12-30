@@ -1,10 +1,12 @@
 import type { ArtOutcome, ArtProgress } from '../../services/art-service';
 import { artistName } from '../../utils/album-info';
+import { artName } from '../../utils/editions';
 import musicdb from '../musicdb';
 import { artFetch, mayAsk, type ArtRequestOptions } from './art-requests';
 import { findAlbumArtUrl, findArtistArtUrl } from './art-store';
 import { isRefused } from './load-image';
 import { CLOUDINARY, baseImageUrl } from './provider/cloudinary';
+import { findServerArt } from './server-art';
 
 /**
  * At most this many at once: fewer than MAX_IMAGES, so there is always room
@@ -25,6 +27,8 @@ const TRIES = 3;
 
 interface Item {
   name: string;
+  /** What its art is kept by. */
+  artKey: string;
   isAlbum: boolean;
   find: (options: ArtRequestOptions) => Promise<string>;
 }
@@ -44,6 +48,7 @@ const listItems = async (): Promise<Item[]> => {
       const { name, mbid, key } = album;
       return {
         name: `${artist} - ${name}`,
+        artKey: artName(artist, name, key),
         isAlbum: true,
         find: how => findAlbumArtUrl({ artist, album: name, mbid, key }, how),
       };
@@ -52,6 +57,7 @@ const listItems = async (): Promise<Item[]> => {
       const name = artistName(artist);
       return {
         name,
+        artKey: name,
         isAlbum: false,
         find: how => findArtistArtUrl(name, artist.mbid, how),
       };
@@ -74,7 +80,7 @@ const pause = (ms: number, signal: AbortSignal) =>
 
 /**
  * Looks up the art of every album and artist, and has Cloudinary get it and
- * make it to the size of the grids. Getting it is what takes Cloudinary
+ * make it to the size of the grids, unless the server has it at that size. Getting it is what takes Cloudinary
  * seconds; from then on another size takes it far less. Only the headers come
  * here, not the images. What is done already takes hardly any time, so it can
  * be stopped and started again.
@@ -95,11 +101,18 @@ export const prepareArt = async (
   const awake = AbortSignal.any([signal, over.signal]);
 
   /** Whether it is done with: false for art to ask for another time. */
-  const prepare = async ({ isAlbum, find }: Item): Promise<boolean> => {
+  const prepare = async ({ artKey, isAlbum, find }: Item): Promise<boolean> => {
     // art nobody has, or that can't be looked up now
     const url = await find({ signal }).catch(() => '');
     signal.throwIfAborted();
     if (!url) return true;
+    // ready on the user's own server: Cloudinary has nothing to make
+    if (await findServerArt(artKey, true)) {
+      signal.throwIfAborted();
+      found++;
+      return true;
+    }
+    signal.throwIfAborted();
     const image = baseImageUrl(url, isAlbum);
     try {
       const response = await artFetch(

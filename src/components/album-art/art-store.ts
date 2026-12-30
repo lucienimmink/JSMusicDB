@@ -3,6 +3,7 @@ import { artName } from '../../utils/editions';
 import { forgetWaits, type ArtRequestOptions } from './art-requests';
 import { fetchArtForAlbum, fetchArtForArtist } from './fetchArt';
 import { forgetLoaded } from './load-image';
+import { forgetServerArt } from './server-art';
 import sharedCache from './shared-cache';
 
 /** The art URLs found, shared by every album-art: one database connection. */
@@ -129,6 +130,7 @@ export const clearArt = async () => {
   for (const key of Object.keys(sharedCache)) delete sharedCache[key];
   forgetWaits();
   forgetLoaded();
+  forgetServerArt();
   await Promise.all(
     ['images', 'XHR'].map(name =>
       globalThis.caches?.delete(name).catch(() => false),
