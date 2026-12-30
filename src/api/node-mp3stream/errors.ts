@@ -2,18 +2,22 @@ export class NodeMp3StreamApiError extends Error {
   readonly status: number;
   readonly code?: string;
   readonly details?: unknown;
+  /** How many seconds to wait before trying again, when the server says so. */
+  readonly retryAfter?: number;
 
   constructor(
     message: string,
     status: number,
     code?: string,
     details?: unknown,
+    retryAfter?: number,
   ) {
     super(message);
     this.name = 'NodeMp3StreamApiError';
     this.status = status;
     this.code = code;
     this.details = details;
+    this.retryAfter = retryAfter;
   }
 }
 
@@ -52,5 +56,6 @@ export const normalizeApiError = async (
     response.status,
     typeof code === 'string' ? code : undefined,
     details,
+    Number(response.headers.get('Retry-After')) || undefined,
   );
 };

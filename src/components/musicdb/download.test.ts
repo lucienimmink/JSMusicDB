@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fetchWithTimeout } from '../../utils/fetch';
 import { PROGRESS_AFTER, readJson } from './download';
 
-const url = 'https://music.example/data/node-music.v2.json';
+const ask: Parameters<typeof readJson>[1] = options =>
+  fetchWithTimeout('https://music.example/data/node-music.v2.json', options);
 const json = JSON.stringify({ title: 'Blackwater Park' });
 const half = Math.floor(json.length / 2);
 
@@ -41,7 +43,7 @@ describe('readJson', () => {
     const fetch = size(json.length);
     const report = vi.fn();
 
-    expect(await readJson(new Response(json), url, report)).toEqual(
+    expect(await readJson(new Response(json), ask, report)).toEqual(
       JSON.parse(json),
     );
     await vi.advanceTimersByTimeAsync(PROGRESS_AFTER);
@@ -53,7 +55,7 @@ describe('readJson', () => {
     const fetch = size(json.length);
     const report = vi.fn();
     const { response, send, end } = slow();
-    const read = readJson(response, url, report);
+    const read = readJson(response, ask, report);
 
     send(json.slice(0, half));
     await vi.advanceTimersByTimeAsync(PROGRESS_AFTER);
@@ -73,7 +75,7 @@ describe('readJson', () => {
     size(half);
     const report = vi.fn();
     const { response, send, end } = slow();
-    const read = readJson(response, url, report);
+    const read = readJson(response, ask, report);
 
     send(json.slice(0, half));
     await vi.advanceTimersByTimeAsync(PROGRESS_AFTER);
@@ -87,7 +89,7 @@ describe('readJson', () => {
     size(undefined);
     const report = vi.fn();
     const { response, send, end } = slow();
-    const read = readJson(response, url, report);
+    const read = readJson(response, ask, report);
 
     await vi.advanceTimersByTimeAsync(PROGRESS_AFTER);
     send(json);

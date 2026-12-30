@@ -10,6 +10,14 @@ the last one of that day.
 
 ## [Unreleased]
 
+### Changed
+
+- The app signs in for the collection file too, so that a server can keep it to
+  its own accounts.
+- After too many failed sign-ins, the sign-in page says so, and how long to wait.
+  Before, it asked to check your username and password. That takes node-mp3stream
+  8.12.0.
+
 ## [5.14.0] - 2026-12-30
 
 ### Changed

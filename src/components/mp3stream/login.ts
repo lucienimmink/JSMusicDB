@@ -7,6 +7,7 @@ import {
   getServer,
   setAuthenticationTokens,
   setServer,
+  TooManySignInsError,
 } from '../../utils/node-mp3stream';
 import {
   LoginError,
@@ -38,6 +39,13 @@ const nonEmptyString = (value: unknown): value is string =>
 const VERSION_ERROR =
   'This node-mp3stream version is incompatible or does not support token refresh. Please update the server.';
 
+/** Says how long to wait, in whole minutes, when the server told. */
+const tooManySignIns = ({ retryAfter }: TooManySignInsError) => {
+  if (!retryAfter) return 'Too many failed sign-ins. Try again later.';
+  const minutes = Math.ceil(retryAfter / 60);
+  return `Too many failed sign-ins. Try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`;
+};
+
 @customElement('mp3stream-login')
 export class Mp3streamLogin extends LoginStep {
   @state()
@@ -62,7 +70,11 @@ export class Mp3streamLogin extends LoginStep {
     const authentication: unknown = await authenticate(
       server,
       await encrypt({ name, password }, key),
-    );
+    ).catch((error: unknown) => {
+      throw error instanceof TooManySignInsError
+        ? new LoginError(tooManySignIns(error))
+        : error;
+    });
     if (
       !authentication ||
       typeof authentication !== 'object' ||

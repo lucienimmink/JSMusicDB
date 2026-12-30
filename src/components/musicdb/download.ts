@@ -1,4 +1,10 @@
-import { fetchWithTimeout } from '../../utils/fetch';
+/** Asks for the same file, in another way. */
+type Ask = (options: {
+  method: string;
+  headers: Record<string, string>;
+  cache: RequestCache;
+  timeout: number;
+}) => Promise<Response>;
 
 /** How long the download takes at least before its progress shows, in ms. */
 export const PROGRESS_AFTER = 500;
@@ -8,9 +14,9 @@ export const PROGRESS_AFTER = 500;
  * compressed and only says how large that is. A range is of the file as it
  * is, so asking about one gives its own size. Undefined when unknown.
  */
-const unpackedSize = async (url: string) => {
+const unpackedSize = async (ask: Ask) => {
   try {
-    const response = await fetchWithTimeout(url, {
+    const response = await ask({
       method: 'HEAD',
       headers: { Range: 'bytes=0-' },
       cache: 'no-store',
@@ -30,7 +36,7 @@ const unpackedSize = async (url: string) => {
  */
 export const readJson = async <T>(
   response: Response,
-  url: string,
+  ask: Ask,
   report: (done: number | undefined) => void,
 ): Promise<T> => {
   if (!response.body) return response.json();
@@ -42,7 +48,7 @@ export const readJson = async <T>(
   };
   let finished = false;
   const timer = setTimeout(async () => {
-    const found = await unpackedSize(url);
+    const found = await unpackedSize(ask);
     if (finished) return;
     size = found;
     update();

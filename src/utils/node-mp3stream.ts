@@ -19,6 +19,7 @@ import {
   onSessionExpired,
 } from '../api/node-mp3stream';
 import type { LookupService } from '../api/node-mp3stream';
+import { NodeMp3StreamApiError } from '../api/node-mp3stream/errors';
 import { sessionService } from '../services/session-service';
 
 export const MINIMALSTREAMVERSION = '7.0.0';
@@ -62,10 +63,22 @@ export const useCorsProxy = async (
   return proxyImage(server, remote, signal);
 };
 
+/** The server takes no more sign-ins for now: too many failed. */
+export class TooManySignInsError extends Error {
+  /** `retryAfter` in seconds; undefined when the server did not say. */
+  constructor(readonly retryAfter?: number) {
+    super('Too many failed sign-ins');
+    this.name = 'TooManySignInsError';
+  }
+}
+
 export const authenticate = async (server: string, payload: ArrayBuffer) => {
   try {
     return await apiAuthenticate(server, _arrayBufferToBase64(payload));
   } catch (e) {
+    if (e instanceof NodeMp3StreamApiError && e.status === 429) {
+      throw new TooManySignInsError(e.retryAfter);
+    }
     console.error(e);
     return false;
   }

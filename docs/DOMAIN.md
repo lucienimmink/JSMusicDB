@@ -14,7 +14,8 @@ are a reference, grouped by area.
 All the music on one node-mp3stream server, as JSMusicDB knows it. The server
 scans its music folder and publishes the result as one JSON file,
 `/data/node-music.v2.json` (format 2, written by scanner.py 3; node-mp3stream
-7.0.0 or later). The app downloads that file after sign-in and builds the
+7.0.0 or later). The app downloads that file after sign-in, with its access
+token, and builds the
 collection from it in memory. A server too old to have it gets a page asking
 to update node-mp3stream. It is never edited from the app: to change
 it, change the files on the server and run a **rescan**.

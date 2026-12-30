@@ -10,7 +10,7 @@ import type CoreLetter from '@addasoft/musicdbcore/models/Letter';
 import type CoreTrack from '@addasoft/musicdbcore/models/Track';
 import type CoreYear from '@addasoft/musicdbcore/models/Year';
 import { noteEditions } from '../../utils/editions';
-import { fetchWithTimeout } from '../../utils/fetch';
+import { fetchData } from '../../api/node-mp3stream/collection';
 import { whenIdle } from '../../utils/idle-preload';
 import { showLoadingProgress } from '../../utils/loading-progress';
 import {
@@ -114,7 +114,9 @@ export class CollectionError extends Error {
 const COLLECTION_TIMEOUT = 60_000;
 /** The name of the collection file in format 2, as scanner.py 3 writes it. */
 export const COLLECTION_FILE = 'node-music.v2.json';
-const COLLECTION = (server: string) => `${server}/data/${COLLECTION_FILE}`;
+
+const requestCollection = (server: string) =>
+  fetchData(server, COLLECTION_FILE, { timeout: COLLECTION_TIMEOUT });
 
 const mdb = new MusicDBCore() as unknown as MusicDB;
 
@@ -155,15 +157,21 @@ const fetchCollection = async (server: string) => {
   let data: SourceCollection | null;
   showLoadingProgress(undefined);
   try {
-    response = await fetchWithTimeout(COLLECTION(server), {
-      timeout: COLLECTION_TIMEOUT,
-    });
+    response = await requestCollection(server);
   } catch {
     throw new CollectionError('not-found', 'music data file not found');
   }
   if (response.status === 404) throw await notFound(server);
+  // signed out, or the server failed: what it sent is not the collection
+  if (!response.ok) {
+    throw new CollectionError('not-found', 'music data file not found');
+  }
   try {
-    data = await readJson(response, COLLECTION(server), showLoadingProgress);
+    data = await readJson(
+      response,
+      options => fetchData(server, COLLECTION_FILE, options),
+      showLoadingProgress,
+    );
   } catch {
     throw new CollectionError('not-found', 'music data file not found');
   }
@@ -213,25 +221,18 @@ export const loadCollection = async () => {
 
 export const refresh = async () => {
   const server = await getServer();
-  if (server) {
-    await fetchWithTimeout(COLLECTION(server), {
-      timeout: COLLECTION_TIMEOUT,
-    });
-  }
+  if (server) await requestCollection(server);
 };
 
 export const updateAndRefresh = async () => {
   const server = await getServer();
   if (server) {
-    await fetchWithTimeout(COLLECTION(server), {
-      timeout: COLLECTION_TIMEOUT,
-    })
-      .then((response: Response) => response.json())
-      .then((data: SourceCollection | null) => {
-        if (!data) return;
-        parse(data);
-        resolveMusicDB(mdb);
-      });
+    const response = await requestCollection(server);
+    if (!response.ok) return;
+    const data = (await response.json()) as SourceCollection | null;
+    if (!data) return;
+    parse(data);
+    resolveMusicDB(mdb);
   }
 };
 

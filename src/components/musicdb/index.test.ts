@@ -12,6 +12,11 @@ vi.mock('../../utils/node-mp3stream', () => ({
     a.localeCompare(b, undefined, { numeric: true }) >= 0,
   MINIMALSTREAMVERSION: '7.0.0',
 }));
+vi.mock('../../api/node-mp3stream/auth', () => ({
+  getJwt: async () => 'access-token',
+  getRefreshToken: async () => undefined,
+  resetServer: async () => {},
+}));
 vi.mock('../../utils/settings', () => ({ setLastParsed: async () => {} }));
 vi.mock('../../utils/loading-progress', () => ({
   showLoadingProgress: () => {},
@@ -31,8 +36,8 @@ const format2 = {
 };
 
 const serve = (response: () => Response) => {
-  const fetch = vi.fn(async (input: RequestInfo | URL) => {
-    void input;
+  const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    void [input, init];
     return response();
   });
   vi.stubGlobal('fetch', fetch);
@@ -58,6 +63,9 @@ describe('loading the collection', () => {
     await loadCollection();
     const mdb = await musicdb;
     expect(fetch.mock.calls[0]![0]).toBe(`${server}/data/node-music.v2.json`);
+    expect(fetch.mock.calls[0]![1]?.headers).toEqual({
+      Authorization: 'Bearer access-token',
+    });
     expect(mdb.getTrackById('0123456789abcdef')?.title).toBe('Bleak');
     expect(mdb.getTrackById('0123456789abcdef')?.source?.url).toBe(
       'Opeth/Blackwater Park/02.flac',
@@ -94,6 +102,16 @@ describe('loading the collection', () => {
       code: 'not-found',
       message: 'music data file not found',
     });
+  });
+
+  it('does not take a refusal for the collection of an old server', async () => {
+    serve(() =>
+      Response.json({ error: { code: 'UNAUTHORIZED' } }, { status: 401 }),
+    );
+    const { loadCollection, updateAndRefresh } = await load();
+
+    await expect(loadCollection()).rejects.toMatchObject({ code: 'not-found' });
+    await expect(updateAndRefresh()).resolves.toBeUndefined();
   });
 
   it('asks for a newer server for a collection in format 1', async () => {
