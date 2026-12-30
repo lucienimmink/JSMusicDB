@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cloudinaryImageUrl, isEmptyCloudinaryUrl } from './cloudinary';
+import {
+  baseImageUrl,
+  cloudinaryImageUrl,
+  isEmptyCloudinaryUrl,
+} from './cloudinary';
 
 describe('Cloudinary artwork URLs', () => {
   const base =
@@ -8,11 +12,11 @@ describe('Cloudinary artwork URLs', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it.each([
-    [1, 120],
-    [1.5, 180],
-    [2, 240],
-    [3, 240],
-    [0.5, 120],
+    [1, 200],
+    [1.5, 200],
+    [2, 400],
+    [3, 400],
+    [0.5, 200],
   ])('asks for sharper art at %s pixels per point', (density, size) => {
     vi.stubGlobal('devicePixelRatio', density);
     const url = 'https://images.example/w_9/h_9.jpg';
@@ -25,6 +29,32 @@ describe('Cloudinary artwork URLs', () => {
     );
   });
 
+  it('asks for few sizes, whatever the list, the window or the screen', () => {
+    const sizes = (density: number, dimensions: number[]) => {
+      vi.stubGlobal('devicePixelRatio', density);
+      return dimensions.map(dimension => {
+        const url = cloudinaryImageUrl(
+          'https://images.example/a.jpg',
+          base,
+          dimension,
+          true,
+        );
+        return Number(/w_(\d+)/.exec(url)?.[1]);
+      });
+    };
+    const lists = [40, 48, 50, 70, 74, 75, 96];
+    expect(new Set(sizes(1, lists))).toEqual(new Set([100]));
+    expect(new Set(sizes(2, lists))).toEqual(new Set([100, 200]));
+    // the grids of a computer and a phone share one, which is made ready
+    expect(sizes(1, [235, 270])).toEqual([400, 400]);
+    expect(sizes(2.6, [160, 190])).toEqual([400, 400]);
+    expect(baseImageUrl('https://images.example/a.jpg', true)).toBe(
+      `${base},w_400,h_400,c_lfill/https://images.example/a.jpg`,
+    );
+    // no larger than the largest
+    expect(sizes(2, [250, 420, 1300])).toEqual([600, 1200, 1600]);
+  });
+
   it('optimizes cached artist images through Cloudinary', () => {
     expect(
       cloudinaryImageUrl(
@@ -34,7 +64,7 @@ describe('Cloudinary artwork URLs', () => {
         false,
       ),
     ).toBe(
-      `${base},w_180,h_180,c_thumb,g_faces/https://www.arielext.org/data/cache/artist.jpg`,
+      `${base},w_200,h_200,c_thumb,g_faces/https://www.arielext.org/data/cache/artist.jpg`,
     );
   });
 
@@ -47,7 +77,7 @@ describe('Cloudinary artwork URLs', () => {
         true,
       ),
     ).toBe(
-      `${base},w_300,h_300,c_lfill/https://www.arielext.org/data/cache/album.jpg`,
+      `${base},w_400,h_400,c_lfill/https://www.arielext.org/data/cache/album.jpg`,
     );
   });
 
@@ -94,6 +124,6 @@ describe('Cloudinary artwork URLs', () => {
         120,
         true,
       ),
-    ).toBe(`${base},w_120,h_120,c_lfill/https://images.example/album.jpg`);
+    ).toBe(`${base},w_200,h_200,c_lfill/https://images.example/album.jpg`);
   });
 });

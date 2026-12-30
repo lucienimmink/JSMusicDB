@@ -10,6 +10,13 @@ the last one of that day.
 
 ## [Unreleased]
 
+### Changed
+
+- Album art comes in seven sizes, instead of one for every list, window and
+  screen. The grids of a phone and a computer now share theirs, which is also the
+  one _Prepare album art_ makes ready, so art prepared on one device is mostly
+  ready for the others too.
+
 ## [5.13.2] - 2026-12-29
 
 ### Fixed

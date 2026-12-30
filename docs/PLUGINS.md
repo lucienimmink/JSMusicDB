@@ -724,7 +724,9 @@ html`<album-art
   an artist's picture.
 - `mbid`: the album's MusicBrainz id, when known; it finds the art sooner.
 - `dimension`: the size, in pixels, to ask for. `static` keeps it at that
-  size; without it, the element follows its width on the page.
+  size; without it, the element follows its width on the page. The image that
+  comes is of the nearest size up that the app uses, so sizes that differ a
+  little share one.
 - Give it a size with CSS. At the start of a `.row`, `host.styles.layout`
   makes it 48 pixels and rounded, as in the home page's _Recently played_.
 

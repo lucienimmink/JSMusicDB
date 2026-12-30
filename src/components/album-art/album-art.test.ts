@@ -65,7 +65,7 @@ describe('album-art caching', () => {
 
     expect(fetchArt.fetchArtForArtist).toHaveBeenCalledOnce();
     expect(element.art).toBe(
-      `${ARTBASE},w_236,h_236,c_thumb,g_faces/https://images.example/artist.jpg`,
+      `${ARTBASE},w_400,h_400,c_thumb,g_faces/https://images.example/artist.jpg`,
     );
     expect(store.get('Empty Cache')).toBe(element.art);
   });
@@ -184,11 +184,11 @@ describe('album-art caching', () => {
     document.body.append(large);
     const src = () => large.shadowRoot.querySelector('img').src;
     await large.updateComplete;
-    expect(src()).toContain('w_236');
-    await vi.waitFor(() => expect(large.art).toContain('w_500'));
+    expect(src()).toContain('w_400');
+    await vi.waitFor(() => expect(large.art).toContain('w_600'));
     expect(spinner(large)).toBeNull();
     own.resolve('loaded');
-    await vi.waitFor(() => expect(src()).toContain('w_500'));
+    await vi.waitFor(() => expect(src()).toContain('w_600'));
   });
 
   it('stops asking when it leaves the view, and asks anew when back', async () => {
