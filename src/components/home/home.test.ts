@@ -89,8 +89,10 @@ const releaseLinks = (home: InstanceType<typeof HomeNav>) =>
   );
 
 describe('<home-nav> release feed', () => {
+  let feeds = 0;
   beforeEach(() => {
-    state.feed = 'https://feed.example/rss';
+    // one of its own: a feed that was read is kept for an hour
+    state.feed = `https://feed.example/rss/${++feeds}`;
     state.responses = [];
   });
   afterEach(() => {
@@ -132,6 +134,7 @@ describe('<home-nav> release feed', () => {
 
   it('ignores a slower, older response', async () => {
     const home = await mount();
+    state.feed = 'https://feed.example/another';
     const update = home._updateFeed({ setting: 'feed' } as never);
     await flush();
     state.responses[1].resolve(rss('Sirenia - Newer'));

@@ -4,8 +4,12 @@ import { LitElement, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import alert from '../../styles/alert';
-import { getJwt, getRSSFeed, getServer } from '../../utils/node-mp3stream';
-import { parseReleaseFeed, type Release } from '../../utils/release-feed';
+import { getJwt, getServer } from '../../utils/node-mp3stream';
+import {
+  parseReleaseFeed,
+  readReleaseFeed,
+  type Release,
+} from '../../utils/release-feed';
 import { getSettingByName } from '../../utils/settings';
 import musicdb from '../musicdb';
 
@@ -31,7 +35,7 @@ export default class ReleaseAlert extends LitElement {
     const [jwt, server] = await Promise.all([getJwt(), getServer()]);
     if (!jwt || !server) return this.releases.value ?? [];
     const [feed, mdb] = await Promise.all([
-      getRSSFeed(server, jwt, feedURL),
+      readReleaseFeed(server, jwt, feedURL),
       musicdb,
     ]);
     return parseReleaseFeed(feed, mdb).filter(

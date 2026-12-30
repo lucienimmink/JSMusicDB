@@ -655,9 +655,9 @@ export class PreferencesDialog extends AppDialog {
       'releases',
       'Upcoming releases',
       html`<div class="boxed-list">
-        ${this._entryRow('feed', 'RSS feed URL', 'url')}
+        ${this._entryRow('feed', 'Feed URL', 'url')}
       </div>`,
-      'Show upcoming releases from an RSS feed. Leave empty to turn this off.',
+      'Show new releases by artists in your collection, from an RSS or Atom feed such as listenbrainz.org/syndication-feed/user/your-name/fresh-releases. Leave empty to turn this off.',
     );
   }
   /** How far the preparation of all art is, or what it is for. */

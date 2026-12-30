@@ -17,8 +17,12 @@ import type { PlayerTrackUpdate } from '../../services/player-service';
 import { ServiceConsumer } from '../../services/service-consumer';
 import type { SettingChange } from '../../services/settings-service';
 import type { RecentTrack } from '../../utils/recently-played';
-import { getJwt, getRSSFeed, getServer } from '../../utils/node-mp3stream';
-import { parseReleaseFeed, type Release } from '../../utils/release-feed';
+import { getJwt, getServer } from '../../utils/node-mp3stream';
+import {
+  parseReleaseFeed,
+  readReleaseFeed,
+  type Release,
+} from '../../utils/release-feed';
 import { getSettingByName } from '../../utils/settings';
 import { albumPlaceholder } from '../album-art/defaultart';
 import { lovedHeartIcon } from '../icons/heart';
@@ -138,7 +142,7 @@ export class HomeNav extends LitElement {
     const [jwt, server] = await Promise.all([getJwt(), getServer()]);
     if (!jwt || !server) return [];
     const [feed, mdb] = await Promise.all([
-      getRSSFeed(server, jwt, feedURL),
+      readReleaseFeed(server, jwt, feedURL),
       musicdb,
     ]);
     return parseReleaseFeed(feed, mdb);

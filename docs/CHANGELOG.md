@@ -10,6 +10,18 @@ the last one of that day.
 
 ## [Unreleased]
 
+### Added
+
+- _New releases_ on the home page also reads Atom feeds, such as your _Fresh
+  Releases_ from ListenBrainz: set
+  `https://listenbrainz.org/syndication-feed/user/your-name/fresh-releases` as
+  the feed in Preferences › Library.
+
+### Changed
+
+- The feed of new releases is read once an hour. Before, every artist page read
+  it again.
+
 ### Fixed
 
 - The app keeps following a DAC player or another device it plays on when the

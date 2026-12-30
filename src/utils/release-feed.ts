@@ -1,4 +1,5 @@
 import type { MusicDB } from '../components/musicdb';
+import { getRSSFeed } from './node-mp3stream';
 
 export interface Release {
   /** Artist name as written in the feed. */
@@ -16,6 +17,12 @@ type ArtistLookup = Pick<MusicDB, 'getArtistByName'>;
 const LOSSLESS = /\s*\(Lossless\)/i;
 // A dash between artist and album: hyphen, en dash or em dash.
 const SEPARATOR = /\s*[-–—]\s*/g;
+/** Between album and artist, as ListenBrainz writes it. */
+const BY = /\s+by\s+/gi;
+/** A compilation's: in many collections, but nobody to follow. */
+const VARIOUS = /^various artists$/i;
+/** How long a feed is used before it is read again. */
+const FRESH_MS = 60 * 60 * 1000;
 
 /** Returns the URL when it is an http(s) link, so a feed cannot inject e.g. javascript: URLs. */
 export const safeLink = (raw?: string | null) => {
@@ -49,31 +56,80 @@ const splitTitle = (title: string, mdb: ArtistLookup) => {
   return undefined;
 };
 
+/**
+ * Splits "Album by Artist". Both can hold a "by" (Stand by Me), so each is
+ * tried, the last one first, and the first whose artist is in the library wins.
+ */
+const splitByTitle = (title: string, mdb: ArtistLookup) => {
+  for (const by of [...title.matchAll(BY)].reverse()) {
+    const album = title.slice(0, by.index).trim();
+    const artist = title.slice(by.index + by[0].length).trim();
+    if (!artist || !album || VARIOUS.test(artist)) continue;
+    const libraryArtist = mdb.getArtistByName(artist);
+    if (libraryArtist) return { artist, album, libraryArtist };
+  }
+  return undefined;
+};
+
+/** The page of an item: the text of RSS's <link>, the address in Atom's. */
+const linkOf = (item: Element) => {
+  const links = [...item.querySelectorAll('link')];
+  const page =
+    links.find(
+      link => (link.getAttribute('rel') ?? 'alternate') === 'alternate',
+    ) ?? links[0];
+  return page?.getAttribute('href') ?? page?.textContent;
+};
+
 export const parseReleaseItem = (
   item: Element,
   mdb: ArtistLookup,
 ): Release | undefined => {
   const title = item.querySelector('title')?.textContent?.trim();
   if (!title) return undefined;
-  const split = splitTitle(title, mdb);
+  const split =
+    item.localName === 'entry'
+      ? (splitByTitle(title, mdb) ?? splitTitle(title, mdb))
+      : splitTitle(title, mdb);
   if (!split) return undefined;
   return {
     artist: split.artist,
     artistKey: split.libraryArtist.escapedName,
     album: split.album.replace(LOSSLESS, '').trim(),
-    link: safeLink(item.querySelector('link')?.textContent),
+    link: safeLink(linkOf(item)),
     isHires: LOSSLESS.test(title),
   };
 };
 
-/** Parses an RSS feed into releases by artists that are in the library. */
+/** Parses an RSS or Atom feed into releases by artists that are in the library. */
 export const parseReleaseFeed = (xml: string, mdb: ArtistLookup) => {
   const doc = new DOMParser().parseFromString(xml, 'application/xml');
   if (doc.querySelector('parsererror')) {
     throw new Error('The release feed is not valid XML');
   }
-  return [...doc.querySelectorAll('item')].flatMap(item => {
+  const seen = new Set<string>();
+  return [...doc.querySelectorAll('item, entry')].flatMap(item => {
     const release = parseReleaseItem(item, mdb);
-    return release ? [release] : [];
+    if (!release) return [];
+    // another edition of it
+    const key = `${release.artistKey}\n${release.album.toLowerCase()}\n${release.isHires}`;
+    if (seen.has(key)) return [];
+    seen.add(key);
+    return [release];
   });
+};
+
+let latest: { url: string; at: number; feed: Promise<string> } | undefined;
+
+/** The feed's text, for the home page and every artist page: read once an hour. */
+export const readReleaseFeed = (server: string, jwt: string, url: string) => {
+  const now = Date.now();
+  if (latest?.url === url && now - latest.at < FRESH_MS) return latest.feed;
+  const feed = getRSSFeed(server, jwt, url);
+  const reading = { url, at: now, feed };
+  latest = reading;
+  feed.catch(() => {
+    if (latest === reading) latest = undefined;
+  });
+  return feed;
 };
