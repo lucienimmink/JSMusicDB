@@ -5,7 +5,7 @@
  * this page shows the album art, the track and the next one.
  *
  * Built with the site (`pnpm site:build`) into site/cast/. node-mp3stream
- * launches it with CAST_APP_ID; its README has the settings.
+ * launches it with CAST_APP_ID; its docs/REMOTE-PLAYBACK.md has the settings.
  */
 import { getDominantColorByURL } from '../../src/utils/colour';
 

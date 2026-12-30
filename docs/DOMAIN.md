@@ -321,7 +321,7 @@ details.
 | **Service consumer**           | The helper components use to listen to a service, cleaning up when the component goes away.                                                                                                                                              |
 | **Setting**                    | A user preference, stored in the browser (IndexedDB) and listed with its default in [`src/utils/settings.ts`](../src/utils/settings.ts).                                                                                                 |
 | **Update** / **release alert** | The prompt that a new version of the app is ready. The app updates itself without stopping the song.                                                                                                                                     |
-| **Screenshot profile**         | The browser profile `pnpm screenshots` uses to take the README and manifest screenshots.                                                                                                                                                 |
+| **Screenshot profile**         | The browser profile `pnpm screenshots` uses to take the screenshots of the docs and manifest.                                                                                                                                            |
 | **Plugin**                     | A way to add pages and features, uploaded to node-mp3stream as a zip. See [PLUGINS.md](PLUGINS.md).                                                                                                                                      |
 
 ## Words to avoid

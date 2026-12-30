@@ -524,7 +524,7 @@ plugin that is turned off.
   chosen tab, toasts and tooltips on their own background (4.5:1), the
   chosen row, a menu's item under the pointer and a field (4.5:1), and a
   switch of your own (3:1). `pnpm check-skin skin.css` in
-  the [plugins repository](https://github.com/lucienimmink/jsmusicdb-plugins#checking-a-skin)
+  the [plugins repository](https://github.com/lucienimmink/jsmusicdb-plugins/blob/main/docs/SKINS.md#checking-a-skin)
   measures it; every skin there has to pass. The app does not check a skin
   itself.
 - **Fonts and images** by a relative address don't load. Name fonts people
