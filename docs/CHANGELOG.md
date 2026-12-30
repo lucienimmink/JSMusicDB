@@ -10,6 +10,8 @@ the last one of that day.
 
 ## [Unreleased]
 
+## [5.15.1] - 2026-12-31
+
 ### Added
 
 - The seek bar shows what has loaded for music on a DAC player too. It needs
@@ -2145,7 +2147,8 @@ releases too, and links to the full list of changes.
 
 - The now-playing layering, header overflow and text position.
 
-[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.15.0...HEAD
+[Unreleased]: https://github.com/lucienimmink/JSMusicDB/compare/v5.15.1...HEAD
+[5.15.1]: https://github.com/lucienimmink/JSMusicDB/compare/v5.15.0...v5.15.1
 [5.15.0]: https://github.com/lucienimmink/JSMusicDB/compare/v5.14.2...v5.15.0
 [5.14.2]: https://github.com/lucienimmink/JSMusicDB/compare/v5.14.1...v5.14.2
 [5.14.1]: https://github.com/lucienimmink/JSMusicDB/compare/v5.14.0...v5.14.1
