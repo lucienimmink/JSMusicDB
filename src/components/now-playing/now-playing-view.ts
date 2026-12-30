@@ -196,13 +196,15 @@ const titlesOf =
     followingName,
     onStopFollowing,
   }: NowPlayingViewModel) =>
-  (track: Track) =>
-    html`<h4>
+  (track: Track, leaves: boolean) =>
+    html`<h4 part=${leaves ? nothing : 'np-title'}>
         ${track.title} ${renderDroppedChip(track)} ${renderPlayingOn(playingOn)}
         ${renderControlledFrom(controlledBy, onTakeOver)}
         ${renderFollowing(followingName, onStopFollowing)}
       </h4>
-      <h5>${renderTrackLinks(track)}</h5>`;
+      <h5 part=${leaves ? nothing : 'np-artist'}>
+        ${renderTrackLinks(track)}
+      </h5>`;
 
 const renderFloatingText = (player: NowPlayingViewModel, track: Track) => html`
   <div
@@ -218,7 +220,7 @@ const renderTimeControls = (player: PlayingViewModel) => html`
     <span class="time start"
       >${formatClock(player.track.position ?? 0, player.track.duration)}</span
     >
-    ${renderSeekBar({ track: player.track, onSeek: player.onSeek })}
+    ${renderSeekBar({ track: player.track, onSeek: player.onSeek, place: 'np' })}
     <span class="time stop">${formatClock(player.track.duration)}</span>
   </div>
 `;
@@ -233,6 +235,7 @@ const renderMainControls = (player: PlayingViewModel) => html`
   <div class="controls">
     <button
       class="btn step"
+      part="np-previous"
       @click=${player.onPrevious}
       aria-label="Previous track"
       title="Previous track"
@@ -241,6 +244,7 @@ const renderMainControls = (player: PlayingViewModel) => html`
     </button>
     <button
       class="btn play"
+      part="np-play"
       @click=${player.onTogglePlayPause}
       aria-label=${player.track.isPlaying ? 'Pause' : 'Play'}
       title=${player.track.isPlaying ? 'Pause' : 'Play'}
@@ -249,6 +253,7 @@ const renderMainControls = (player: PlayingViewModel) => html`
     </button>
     <button
       class="btn step"
+      part="np-next"
       @click=${player.onNext}
       aria-label="Next track"
       title="Next track"

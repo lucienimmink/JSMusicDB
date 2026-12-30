@@ -44,4 +44,17 @@ describe('renderSeekBar', () => {
     expect(bar()).not.toBe(first);
     expect(bar().hasAttribute('data-jump')).toBe(false);
   });
+
+  it('names what moves to Now playing only where it is told its place', () => {
+    const root = document.createElement('div');
+    const parts = (place?: 'player' | 'np') => {
+      render(renderSeekBar({ track: null, onSeek: () => {}, place }), root);
+      return [...root.querySelectorAll('[part]')].map(e =>
+        e.getAttribute('part'),
+      );
+    };
+    expect(parts()).toEqual([]);
+    expect(parts('player')).toEqual(['player-seek', 'player-seek-handle']);
+    expect(parts('np')).toEqual(['np-seek', 'np-seek-handle']);
+  });
 });

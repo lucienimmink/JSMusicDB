@@ -70,6 +70,7 @@ const renderControls = (player: PlayerBarModel) => html`
   <div class="controls">
     <button
       class="btn lg-up"
+      part="player-previous"
       @click=${player.onPrevious}
       aria-label="Previous track"
       title="Previous track"
@@ -78,6 +79,7 @@ const renderControls = (player: PlayerBarModel) => html`
     </button>
     <button
       class="btn play"
+      part="player-play"
       @click=${player.onTogglePlayPause}
       aria-label=${player.isPlaying ? 'Pause' : 'Play'}
       title=${player.isPlaying ? 'Pause' : 'Play'}
@@ -86,6 +88,7 @@ const renderControls = (player: PlayerBarModel) => html`
     </button>
     <button
       class="btn lg-up"
+      part="player-next"
       @click=${player.onNext}
       aria-label="Next track"
       title="Next track"
@@ -229,12 +232,14 @@ const renderDetails = ({ change, where }: PlayerBarModel, track: Track) => html`
     ${renderTitles(
       change,
       track,
-      track =>
-        html`<h4>
+      (track, leaves) =>
+        html`<h4 part=${leaves ? nothing : 'player-title'}>
             <span>${track.title}</span>
             ${renderDroppedChip(track)} ${where}
           </h4>
-          <h5>${renderTrackLinks(track, renderDisc(track))}</h5>`,
+          <h5 part=${leaves ? nothing : 'player-artist'}>
+            ${renderTrackLinks(track, renderDisc(track))}
+          </h5>`,
     )}
   </div>
 `;
@@ -272,7 +277,7 @@ const renderArt = (player: PlayerBarModel, track: Track) => html`
 `;
 
 const renderProgressBar = (player: PlayerBarModel, track: Track) =>
-  renderSeekBar({ track, onSeek: player.onSeek });
+  renderSeekBar({ track, onSeek: player.onSeek, place: 'player' });
 
 /**
  * Two audio elements: one plays, and the other loads the next track, to

@@ -1076,6 +1076,9 @@ Plugins follow the app's look with CSS, never with script:
 | `--heading-line`, `--heading-side-line`, `--heading-stuck-line` | The colour of a line below such a heading, of one next to its text, and of one below it while it stays in sight; `transparent` for none (5.13) |
 | `--row-motion`, `--row-easing`, `--row-shift`, `--row-scale` | How a row comes into a list or leaves it, as in Recently listened on the home page: how long it takes to open to its height or close, its easing, and from where and which size (5.11.6) |
 | `--popover-motion`, `--popover-shift`, `--popover-scale` | How long menus and popovers take to open, `0s` for at once, and from where and which size (5.9) |
+| `--playing-art`, `--playing-seek`, `--playing-seek-handle`, `--playing-title`, `--playing-artist`, `--playing-play`, `--playing-previous`, `--playing-next` | What moves from the player to its place on Now playing, and back: the art, the seek bar and its handle, the titles and the buttons. Set one to `none` to have it fade instead; give no other values (5.15) |
+| `--playing-motion`, `--playing-easing` | How long that takes and its easing, if not `--motion` and `--slide-easing` (5.15) |
+| `--playing-player-out`, `--playing-player-in` | How the player itself leaves and comes back: `player-down` and `player-up`, or `fade-out` and `fade-in` (5.15) |
 | `--drop-border`, `--drop-radius`, `--drop-tint` | The card that shows when files are dragged over the window: its line, its corners and a colour over its background (5.9) |
 | `--icon-size` | How large a skin's own icons are in the room for them, such as `80%`; `contain` fills it (5.9) |
 | `--icon-menu`, `--icon-back`, `--icon-forward`, … | An icon of the system instead of the app's: `url("data:image/svg+xml,...")`, any SVG, drawn in the colour of the text. The names are below (5.9) |

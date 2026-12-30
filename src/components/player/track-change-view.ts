@@ -31,7 +31,7 @@ const inTurns = (
 export const renderTitles = (
   { key, direction, left }: TrackChange,
   track: Track,
-  render: (track: Track) => TemplateResult,
+  render: (track: Track, leaves: boolean) => TemplateResult,
 ) =>
   inTurns(
     key,
@@ -45,7 +45,7 @@ export const renderTitles = (
         ?inert=${leaves}
         aria-hidden=${leaves ? 'true' : nothing}
       >
-        ${render(track)}
+        ${render(track, leaves)}
       </div>`,
   );
 

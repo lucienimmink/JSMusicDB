@@ -21,6 +21,9 @@ the last one of that day.
 
 - The feed of new releases is read once an hour. Before, every artist page read
   it again.
+- To Now playing and back, the seek bar, the titles and the play, previous and
+  next buttons move to their new places along with the album art. A skin can
+  choose what moves, and how, with `--playing-*`.
 - With a skin that has the seek bar as a slider, the player bar has it too, as on
   Now playing.
 - Where the seek bar is a slider, what has loaded shows more clearly, and a skin

@@ -584,25 +584,25 @@ in the app. As a page to read rather than an app to use, it differs in:
 
 What moves, and how:
 
-| What                        | How                                                                                                      |
-| --------------------------- | -------------------------------------------------------------------------------------------------------- |
-| Pages                       | Crossfade, whichever way they are opened. They never slide. The bars and the player stay as they are     |
-| Album art, opening a page   | A cover grows into the large art on the page it opens                                                    |
-| Change of track             | Art, titles and backdrop move at once: the old ones make way as the new ones come in                     |
-| Player                      | Rises from the bottom when the music starts; slides down and fades when it closes                        |
-| To Now playing, and back    | The player's art grows into the large art, and the player slides away at the bottom                      |
-| The same, with small art    | The whole player grows into the glass panel, its art along with it                                       |
-| Dialogs                     | Fade in and grow a little; on a phone they slide up as a bottom sheet                                    |
-| Tabs in Preferences         | The chosen page fades in                                                                                 |
-| Behind a dialog             | The frosted glass fades in                                                                               |
-| Toasts                      | Fade in and slide up a little                                                                            |
-| Tooltips                    | Fade                                                                                                     |
-| Menus                       | Open at once                                                                                             |
-| Expander rows               | Open to their height, while the chevron turns                                                            |
-| Rows of Recently listened   | A new one opens to its height as it fades in, and closes as it leaves; the others move along             |
-| Search bar, offline banner  | Slide down                                                                                               |
-| The playlist on Now playing | The panel grows out of its button, and shrinks back into it; the sheet slides up, and follows the finger |
-| A plugin on Now playing     | Its panel keeps its size while it loads, and changes only once there is an answer                        |
+| What                        | How                                                                                                                                            |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pages                       | Crossfade, whichever way they are opened. They never slide. The bars and the player stay as they are                                           |
+| Album art, opening a page   | A cover grows into the large art on the page it opens                                                                                          |
+| Change of track             | Art, titles and backdrop move at once: the old ones make way as the new ones come in                                                           |
+| Player                      | Rises from the bottom when the music starts; slides down and fades when it closes                                                              |
+| To Now playing, and back    | The player's art, seek bar, titles and buttons grow into those there; the player slides away at the bottom. A skin chooses what moves, and how |
+| The same, with small art    | The whole player grows into the glass panel, its art along with it                                                                             |
+| Dialogs                     | Fade in and grow a little; on a phone they slide up as a bottom sheet                                                                          |
+| Tabs in Preferences         | The chosen page fades in                                                                                                                       |
+| Behind a dialog             | The frosted glass fades in                                                                                                                     |
+| Toasts                      | Fade in and slide up a little                                                                                                                  |
+| Tooltips                    | Fade                                                                                                                                           |
+| Menus                       | Open at once                                                                                                                                   |
+| Expander rows               | Open to their height, while the chevron turns                                                                                                  |
+| Rows of Recently listened   | A new one opens to its height as it fades in, and closes as it leaves; the others move along                                                   |
+| Search bar, offline banner  | Slide down                                                                                                                                     |
+| The playlist on Now playing | The panel grows out of its button, and shrinks back into it; the sheet slides up, and follows the finger                                       |
+| A plugin on Now playing     | Its panel keeps its size while it loads, and changes only once there is an answer                                                              |
 
 - **Page changes and the player** are view transitions
   ([`view-transitions.css`](../src/styles/view-transitions.css)). Name what

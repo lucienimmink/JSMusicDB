@@ -935,7 +935,7 @@ export class LitMusicdb extends LitElement {
                     ? html`
                         <lit-follow-player
                           part="player"
-                          exportparts="player-art"
+                          exportparts="player-art, player-seek, player-seek-handle, player-title, player-artist, player-play, player-previous, player-next"
                         ></lit-follow-player>
                       `
                     : nothing
@@ -945,7 +945,7 @@ export class LitMusicdb extends LitElement {
                     ? html`
                         <lit-player
                           part="player"
-                          exportparts="player-art"
+                          exportparts="player-art, player-seek, player-seek-handle, player-title, player-artist, player-play, player-previous, player-next"
                           route="${this.route}"
                         ></lit-player>
                       `

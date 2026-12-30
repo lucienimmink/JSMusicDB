@@ -177,7 +177,7 @@ export default (controller: LitMusicdb) => {
       () => import('./components/now-playing/now-playing.js'),
       () =>
         html`<now-playing
-          exportparts="np-art, np-panel, np-controls"
+          exportparts="np-art, np-panel, np-controls, np-seek, np-seek-handle, np-title, np-artist, np-play, np-previous, np-next"
         ></now-playing>`,
     ),
   ]);

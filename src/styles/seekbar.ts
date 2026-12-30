@@ -141,8 +141,7 @@ export default css`
         &[data-jump] {
           transition: transform var(--motion-fast) ease-out;
         }
-        &::before {
-          content: '';
+        > span {
           position: absolute;
           top: 50%;
           left: 0;

@@ -582,6 +582,23 @@
   --dialog-tab-line-size: 16px 3px;
   --dialog-tab-line-position: bottom;
   --slide-easing: cubic-bezier(0.2, 0, 0, 1);
+  /* from the player to Now playing, and back (view-transitions.css): what
+     moves to its new place. These are names, to leave as they are, or none:
+     then it goes away with the player and fades in on the page. */
+  --playing-art: album-art;
+  --playing-seek: np-seek;
+  --playing-seek-handle: np-seek-handle;
+  --playing-title: np-title;
+  --playing-artist: np-artist;
+  --playing-play: np-play;
+  --playing-previous: np-previous;
+  --playing-next: np-next;
+  /* how long that takes, its easing, and how the player itself goes and comes
+     back: player-down and player-up, fade-out and fade-in, or none */
+  --playing-motion: var(--motion);
+  --playing-easing: var(--slide-easing);
+  --playing-player-out: player-down;
+  --playing-player-in: player-up;
 
   --primary-seethrough: rgb(from var(--primary) r g b / 90%);
   --primary-subtle: color-mix(in srgb, var(--primary) 10%, var(--background2));

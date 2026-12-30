@@ -39,6 +39,8 @@
  * - page: the pages crossfade.
  * - playing: the player's art grows into Now playing's. The player itself grows
  *   into the panel of the small art, or slides away at the bottom without one.
+ *   The seek bar, the titles and the buttons both have move to their new
+ *   places. What moves, and how, is up to the skin: see --playing-* in base.css.
  *   The rest of the window crossfades. And back.
  * - player-closes: the player slides away at the bottom as it fades.
  */
@@ -181,8 +183,9 @@ html:active-view-transition-type(playing) lit-musicdb::part(album-art) {
   view-transition-name: none;
 }
 html:active-view-transition-type(playing)
-  lit-musicdb:not([playing])::part(player-art) {
-  view-transition-name: album-art;
+  lit-musicdb:not([playing])::part(player-art),
+html:active-view-transition-type(playing) lit-musicdb::part(np-art) {
+  view-transition-name: var(--playing-art);
 }
 /* The player too is only named on the other page: under Now playing it is still
    there, out of sight. So it is in one of the two pictures; its art is on its own way, above it. */
@@ -201,10 +204,71 @@ html:active-view-transition-type(playing) {
   lit-musicdb::part(np-controls) {
     view-transition-name: np-controls;
   }
+  lit-musicdb:not([playing])::part(player-seek),
+  lit-musicdb::part(np-seek) {
+    view-transition-name: var(--playing-seek);
+  }
+  lit-musicdb:not([playing])::part(player-title),
+  lit-musicdb::part(np-title) {
+    view-transition-name: var(--playing-title);
+  }
+  lit-musicdb:not([playing])::part(player-artist),
+  lit-musicdb::part(np-artist) {
+    view-transition-name: var(--playing-artist);
+  }
+  lit-musicdb:not([playing])::part(player-play),
+  lit-musicdb::part(np-play) {
+    view-transition-name: var(--playing-play);
+  }
+  lit-musicdb:not([playing])::part(player-previous),
+  lit-musicdb::part(np-previous) {
+    view-transition-name: var(--playing-previous);
+  }
+  lit-musicdb:not([playing])::part(player-next),
+  lit-musicdb::part(np-next) {
+    view-transition-name: var(--playing-next);
+  }
+  /* apart from the bar: that stretches, and the handle keeps its shape */
+  lit-musicdb:not([playing])::part(player-seek-handle),
+  lit-musicdb::part(np-seek-handle) {
+    view-transition-name: var(--playing-seek-handle);
+  }
+  /* as wide as the text, which grows then instead of the room around it */
+  lit-musicdb::part(player-title),
+  lit-musicdb::part(player-artist),
+  lit-musicdb::part(np-title),
+  lit-musicdb::part(np-artist) {
+    width: fit-content;
+    max-width: 100%;
+  }
+  &::view-transition-group(*) {
+    animation-duration: var(--playing-motion);
+    animation-timing-function: var(--playing-easing);
+  }
   &::view-transition-group(player) {
     z-index: 1;
-    animation-duration: var(--motion);
-    animation-timing-function: var(--slide-easing);
+  }
+  &::view-transition-group(np-seek),
+  &::view-transition-group(np-seek-handle),
+  &::view-transition-group(np-title),
+  &::view-transition-group(np-artist),
+  &::view-transition-group(np-play),
+  &::view-transition-group(np-previous),
+  &::view-transition-group(np-next) {
+    z-index: 3;
+  }
+  /* the bar fills the box that goes from the one size to the other; text gets
+     its height, and keeps its shape */
+  &::view-transition-old(np-seek),
+  &::view-transition-new(np-seek) {
+    height: 100%;
+  }
+  &::view-transition-old(np-title),
+  &::view-transition-new(np-title),
+  &::view-transition-old(np-artist),
+  &::view-transition-new(np-artist) {
+    width: auto;
+    height: 100%;
   }
   &::view-transition-old(player),
   &::view-transition-new(player) {
@@ -215,11 +279,11 @@ html:active-view-transition-type(playing) {
     overflow: clip;
     border-radius: var(--radius-large);
     box-shadow: var(--dialog-shadow);
-    animation-duration: var(--motion);
+    animation-duration: var(--playing-motion);
   }
   /* its small titles and buttons are gone before the large ones are there */
   &::view-transition-old(player) {
-    animation-duration: calc(var(--motion) * 0.4);
+    animation-duration: calc(var(--playing-motion) * 0.4);
   }
   /* without that panel the player slides away, and takes its glass along: the
      group stays where it is */
@@ -231,10 +295,12 @@ html:active-view-transition-type(playing) {
     backdrop-filter: var(--panel-info-filter);
   }
   &::view-transition-old(player):only-child {
-    animation: player-down var(--motion) var(--slide-easing) both;
+    animation: var(--playing-player-out) var(--playing-motion)
+      var(--playing-easing) both;
   }
   &::view-transition-new(player):only-child {
-    animation: player-up var(--motion) var(--slide-easing) both;
+    animation: var(--playing-player-in) var(--playing-motion)
+      var(--playing-easing) both;
   }
   &::view-transition-group(np-controls),
   &::view-transition-group(view-switcher) {
@@ -252,10 +318,10 @@ html:active-view-transition-type(playing) {
   /* on phones Now playing has no bar: it slides away, and back */
   &::view-transition-old(view-switcher):only-child {
     display: block;
-    animation: player-down var(--motion) var(--slide-easing) both;
+    animation: player-down var(--playing-motion) var(--playing-easing) both;
   }
   &::view-transition-new(view-switcher):only-child {
-    animation: player-up var(--motion) var(--slide-easing) both;
+    animation: player-up var(--playing-motion) var(--playing-easing) both;
   }
 }
 html:active-view-transition-type(player-closes) {

@@ -73,6 +73,11 @@ export interface SeekBarModel {
   track: SeekTrack | null | undefined;
   /** Goes to a position, in seconds. */
   onSeek: (seconds: number) => void;
+  /**
+   * Where it is, before the names of its parts: they move from the player to
+   * Now playing and back (view-transitions.css).
+   */
+  place?: 'player' | 'np';
 }
 
 /** Arrows step 5 seconds, Page Up and Page Down 30, as in GNOME's players. */
@@ -90,7 +95,7 @@ const STEPS: Record<string, number> = {
  * takes the pointer and the keyboard, and tells assistive technology where
  * the track is. It seeks when the input changes: on letting go, or a key.
  */
-export const renderSeekBar = ({ track, onSeek }: SeekBarModel) => {
+export const renderSeekBar = ({ track, onSeek, place }: SeekBarModel) => {
   const duration = track?.duration || 0;
   const position = track?.position ?? 0;
   const max = duration / 1000;
@@ -134,7 +139,7 @@ export const renderSeekBar = ({ track, onSeek }: SeekBarModel) => {
          gliding back from where the last one ended -->
     ${keyed(
       track?.id,
-      html`<div class="track">
+      html`<div class="track" part=${place ? `${place}-seek` : nothing}>
           <div
             class="progress-bar progress-buffered-bar"
             style=${styleMap({
@@ -152,7 +157,9 @@ export const renderSeekBar = ({ track, onSeek }: SeekBarModel) => {
           <div
             style=${styleMap({ '--progress-perc': percent(position) })}
             ${jump(position)}
-          ></div>
+          >
+            <span part=${place ? `${place}-seek-handle` : nothing}></span>
+          </div>
         </div>`,
     )}
   </div>`;
