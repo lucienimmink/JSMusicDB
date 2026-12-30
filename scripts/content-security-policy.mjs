@@ -13,10 +13,16 @@ const LOCAL = 'http://localhost:* http://127.0.0.1:*';
  * their hash.
  */
 export const contentSecurityPolicy = html => {
-  const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(
-    ([, script]) =>
-      `'sha256-${createHash('sha256').update(script).digest('base64')}'`,
+  // as a browser reads the tags: in any case, with attributes or spaces in them
+  const scripts = html.matchAll(
+    /<script\b([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi,
   );
+  const hashes = [...scripts]
+    .filter(([, attributes]) => !/\ssrc\s*=/i.test(attributes))
+    .map(
+      ([, , script]) =>
+        `'sha256-${createHash('sha256').update(script).digest('base64')}'`,
+    );
   return Object.entries({
     'default-src': "'self'",
     'script-src': `'self' https: ${LOCAL} ${hashes.join(' ')}`.trim(),
