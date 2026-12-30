@@ -10,6 +10,8 @@ the last one of that day.
 
 ## [Unreleased]
 
+## [5.14.1] - 2026-12-30
+
 ### Changed
 
 - The app signs in for the collection file too, so that a server can keep it to
