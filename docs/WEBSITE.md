@@ -45,6 +45,8 @@ For a new guide, add its folder to `GUIDES` in `scripts/site-pages.mjs`, which a
 
 The banner on the home page names the newest feature, which has the first section of `site-src/whats-new/index.html`. The section `#new` on the home page shows the one that most visitors care about, which may be an older one: it is about skins now.
 
+_What's new_ in the app's About is something else: the 25 newest versions of the [changelog](CHANGELOG.md), which the build takes from it.
+
 ## One address for both
 
 [www.jsmusicdb.com](https://www.jsmusicdb.com/) has the website at the root, the app at `/app/` and the Cast receiver at `/cast/`. `pnpm build:deploy` (`scripts/build-deploy.mjs`) builds all of it into `deploy/` (ignored by git), and each release puts that on Netlify. A change to only the website needs no release: `pnpm site:deploy` publishes just that, and keeps the app that is live as it is, so nobody gets an update of it. It needs `NETLIFY_SITE_ID` and `NETLIFY_AUTH_TOKEN` in `.env`. Commit the website too, or the next release puts the old one back.

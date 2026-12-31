@@ -433,7 +433,9 @@ positioning: below it and lined up with its end, flipped to its start or
 above it where there is no room. Items are buttons or links with
 `role="menuitem"`, 34px high; a hairline (`role="separator"`) parts the
 sections. Arrow keys, Home and End move between items, Escape or a click
-outside closes it. Items are verbs or places in sentence case: "Love
+outside closes it. A menu for a row also opens with a right-click, at the
+pointer, a long press or the Menu key; Shift with a right-click gives the
+browser's own. Items are verbs or places in sentence case: "Love
 track", "Go to artist", "Properties".
 
 - **The track menu** (view-more-symbolic, "Track menu"), at the end of every
@@ -629,6 +631,9 @@ What moves, and how:
   keep to the same rules, with copies of the values.
 - A focus ring or selection that moves between items doesn't animate: it is
   already in its final colour, so it never fades in from the text colour.
+- Never take someone away from what they are doing: the column browser follows
+  the playing track only while it shows the playing album, and not while someone
+  types in a filter.
 - When the playing track changes and the app follows it, scroll it to the
   middle of its list, so what comes next shows below it. That scroll is
   smooth: the list glides to the next track. Opening a page puts it there

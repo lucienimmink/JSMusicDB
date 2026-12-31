@@ -60,6 +60,9 @@ the last one of that day.
 
 ### Fixed
 
+- Browse stays where you are when the next track plays. It no longer jumps to the
+  playing album while you look at another artist or type in a filter; back at the
+  playing album, it follows again.
 - A plugin's text setting shows its subtitle, below the field.
 - Preferences › Plugins no longer asks the server for the icon of a plugin that is
   off, which it does not give.

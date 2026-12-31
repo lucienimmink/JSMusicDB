@@ -11,11 +11,47 @@ import { DEFAULT_SETTINGS } from '../../utils/settings';
 import musicdb, { type Track } from '../musicdb';
 import type { Selection } from './pending-focus';
 
+const same = (a: Selection | undefined, b: Selection) =>
+  !!a && a.artist === b.artist && a.album === b.album;
+
+/**
+ * Whether the browser may go to what plays: only from the album that played
+ * before it. Someone who went to another artist or album is looking for
+ * something, and stays there until they are back at what plays.
+ */
+export class PlayingPlace {
+  private playing?: Selection;
+  /** Where the browser was when what plays changed: it is still to go. */
+  private from?: Selection;
+
+  /** Whether it may go to `target`, which plays now, from what it shows. */
+  leadsTo(target: Selection, shown: Selection) {
+    const isHome =
+      !this.playing || same(this.playing, shown) || same(this.from, shown);
+    if (!same(this.playing, target)) {
+      this.playing = target;
+      this.from = isHome ? shown : undefined;
+    }
+    return isHome;
+  }
+
+  /** The page was opened by a link: that is not where the music is. */
+  stayAway(target: Selection) {
+    this.playing = target;
+    this.from = undefined;
+  }
+
+  /** Another artist or album was selected: it has gone, or went elsewhere. */
+  selectionChanged() {
+    this.from = undefined;
+  }
+}
+
 export interface FollowTrackOptions {
   /** The selection the host shows. */
   selection: () => Selection;
-  /** Whether a link opened the page at its selection, which then stays. */
-  linked: () => boolean;
+  /** Whether the page may go from its selection to the album that plays. */
+  mayGo: (target: Selection, opening: boolean) => boolean;
   /** Selects an album, without a history entry of its own. */
   select: (selection: Selection) => void;
   /**
@@ -78,7 +114,7 @@ export class FollowTrack {
     const shown = this.options.selection();
     const isShown =
       shown.artist === target.artist && shown.album === target.album;
-    if (!isShown && opening && this.options.linked()) return;
+    if (!this.options.mayGo(target, opening) && !isShown) return;
     this.pending = { ...target, id: track.id, smooth };
     if (isShown) {
       this.host.requestUpdate();

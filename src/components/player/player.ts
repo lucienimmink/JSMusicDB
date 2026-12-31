@@ -1,4 +1,5 @@
 import { getFollowing, isFollowed } from '../../utils/following';
+import { isBrowse } from '../../utils/views';
 import { LitElement } from 'lit';
 import { SettingWatch } from '../../services/setting-watch';
 import { volumeService } from '../../services/volume-service';
@@ -1234,7 +1235,9 @@ export class Album extends LitElement {
     if (
       this.doNavigateToAlbum &&
       this.playlist?.type !== 'album' &&
-      this.route !== '/playing'
+      this.route !== '/playing' &&
+      // that page follows by itself, unless someone is browsing
+      !isBrowse(this.route)
     ) {
       this.navigation.value?.showTrackAlbum(track);
     }

@@ -66,7 +66,7 @@ import {
   type FilterColumn,
   type TrackItem,
 } from './browse-model';
-import { FollowTrack } from './follow-track';
+import { FollowTrack, PlayingPlace } from './follow-track';
 import { PaneSplit } from './pane-split';
 import {
   PendingFocus,
@@ -94,7 +94,7 @@ export class BrowseView extends LitElement {
   @property()
   album = '';
   /** A link to the selected artist or album opened the page: that stays
-   * selected, whatever plays, until something else starts playing. */
+   * selected, whatever plays. */
   @property({ type: Boolean })
   linked = false;
   /** The keyboard position in each column, as an item index. */
@@ -129,9 +129,10 @@ export class BrowseView extends LitElement {
   private readonly artistReveal = new VirtualizerReveal();
   private readonly pendingFocus = new PendingFocus(this);
   private readonly split = new PaneSplit(this, () => this.columns);
+  private readonly place = new PlayingPlace();
   protected readonly follow = new FollowTrack(this, {
     selection: () => this.selection,
-    linked: () => this.linked,
+    mayGo: (target, opening) => this._mayGo(target, opening),
     select: ({ artist, album }) => this._go(browseUrl(artist, album), true),
     reveal: (trackId, behavior) => this._revealTrack(trackId, behavior),
   });
@@ -187,7 +188,10 @@ export class BrowseView extends LitElement {
     if (artistChanged && changed.get('artist') !== undefined) {
       this.filter = { ...this.filter, albums: '' };
     }
-    if (artistChanged || changed.has('album')) this._clearHidingFilters();
+    if (artistChanged || changed.has('album')) {
+      this.place.selectionChanged();
+      this._clearHidingFilters();
+    }
     this._filterArtists();
     this.albums = (this.selectedArtist?.albums ?? []).filter(album =>
       matchesFilter(album.name, this.filter.albums),
@@ -305,14 +309,37 @@ export class BrowseView extends LitElement {
   }
 
   /**
+   * Whether the page may select the album that plays now. Not while someone
+   * looks for something: they went to another artist or album, or a link did,
+   * or they are typing in a filter.
+   */
+  private _mayGo(target: Selection, opening: boolean) {
+    if (opening && this.linked) {
+      this.place.stayAway(target);
+      return false;
+    }
+    const isHome = this.place.leadsTo(target, this.selection);
+    return isHome && !this._isFiltering;
+  }
+
+  /** The focus is in a filter with text in it. */
+  private get _isFiltering() {
+    const { activeElement } = this.renderRoot as ShadowRoot;
+    return FILTER_COLUMNS.some(
+      column =>
+        !!this.filter[column] && activeElement === this._filterInput(column),
+    );
+  }
+
+  /**
    * While an album plays, the browser selects it: when the page opens and
-   * whenever the playing album changes. Browsing elsewhere in between is
-   * left alone, and so is what a link opened the page at.
+   * whenever the playing album changes, unless someone is browsing.
    */
   private _selectPlayingAlbum({ album, opening }: PlayingAlbumEvent) {
-    if (opening && this.linked) return;
     const artist = album.artist?.escapedName;
     if (!artist) return;
+    const target = { artist, album: album.escapedName };
+    if (!this._mayGo(target, opening)) return;
     if (artist === this.artist && album.escapedName === this.album) return;
     this._go(browseUrl(artist, album.escapedName), true);
   }

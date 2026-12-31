@@ -730,12 +730,11 @@ describe('<browse-view>', () => {
       expect(fake.urls).toEqual([]);
     });
 
-    it('follows what plays after that', async () => {
+    it('stays there when another album plays', async () => {
       await open(true);
       player.publishTrackChange({ track: { ...voulezVous.tracks[0] } });
-      await vi.waitFor(() =>
-        expect(fake.urls).toEqual(['/browse/ABBA/VOULEZ-VOUS']),
-      );
+      await new Promise(resolve => setTimeout(resolve));
+      expect(fake.urls).toEqual([]);
     });
 
     it('goes to the playing album when its tab opened it', async () => {
@@ -776,6 +775,50 @@ describe('<browse-view>', () => {
     } finally {
       scrolled.mockRestore();
     }
+  });
+
+  describe('while someone browses', () => {
+    const play = async (track: any) => {
+      player.publishTrackChange({ track: { ...track } });
+      await new Promise(resolve => setTimeout(resolve));
+    };
+    const select = async (view: any, artist: string, album: string) => {
+      view.artist = artist;
+      view.album = album;
+      await view.updateComplete;
+    };
+
+    it('stays at the artist they went to, until they are back', async () => {
+      const view = await mount('ABBA', 'ARRIVAL');
+      await play(arrival.tracks[0]);
+      await select(view, 'VARIOUS%20ARTISTS', '');
+      await play(voulezVous.tracks[0]);
+      expect(fake.urls).toEqual([]);
+
+      // back at what plays: it follows again
+      await select(view, 'ABBA', 'VOULEZ-VOUS');
+      await play(hits.tracks[1]);
+      expect(fake.urls).toEqual(['/browse/VARIOUS%20ARTISTS/HITS']);
+    });
+
+    it('leaves a filter alone that they are typing in', async () => {
+      const view = await mount('ABBA', 'ARRIVAL');
+      await play(arrival.tracks[0]);
+      const input =
+        view.shadowRoot!.querySelector<HTMLInputElement>('#artists-filter')!;
+      input.focus();
+      input.value = 'var';
+      input.dispatchEvent(new Event('input'));
+      await view.updateComplete;
+      await play(voulezVous.tracks[0]);
+      expect(fake.urls).toEqual([]);
+      expect(input.value).toBe('var');
+
+      // done typing, without going anywhere: the next one is followed
+      input.blur();
+      await play(hits.tracks[1]);
+      expect(fake.urls).toEqual(['/browse/VARIOUS%20ARTISTS/HITS']);
+    });
   });
 
   it('shows the artist of the address it opens on', async () => {
