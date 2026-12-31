@@ -509,6 +509,15 @@ export class PluginService extends TypedEventTarget<PluginServiceEvents> {
   pageActions<P extends PageActionPoint>(point: P) {
     return this.contributions.pageActions(point);
   }
+  artSources() {
+    return this.contributions.artSources();
+  }
+  releaseSources() {
+    return this.contributions.releaseSources();
+  }
+  queueProviders() {
+    return this.contributions.queueProviders();
+  }
   settingHidden(id: string, key: string) {
     return this.contributions.settingHidden(id, key);
   }

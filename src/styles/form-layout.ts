@@ -124,6 +124,10 @@ const labelOutside = css`
       font-size: 1rem;
       opacity: 1;
     }
+    .entry-hint[id] {
+      flex: 1 0 100%;
+      padding: 0;
+    }
     /* the button that saves it comes after the field, not over it */
     input[type][id][name] {
       padding: var(--field-padding);

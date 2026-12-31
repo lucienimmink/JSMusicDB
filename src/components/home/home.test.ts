@@ -127,7 +127,7 @@ describe('<home-nav> release feed', () => {
     await home.updateComplete;
     expect(releaseLinks(home)).toHaveLength(0);
     expect(error).toHaveBeenCalledWith(
-      'Unable to load the release feed:',
+      'Unable to load new releases:',
       expect.any(Error),
     );
   });

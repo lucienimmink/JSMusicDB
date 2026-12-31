@@ -4,19 +4,23 @@ import type {
   PluginAction,
   PluginAlbum,
   PluginArtist,
+  PluginArtSource,
   PluginPage,
   PluginPageAction,
+  PluginQueueProvider,
+  PluginReleaseSource,
   PluginSettingsPage,
   PluginSkin,
   PluginSkinReference,
+  PluginTrack,
   PlaylistSourceRenderer,
   VisualizerRenderer,
 } from '../../plugins/api.js';
 import { matchPage, pageAddress, parsePluginRoute } from './routes';
 import { type Contribution, type PluginEntry } from './types';
 
-/** The extension points on the artist and album pages. */
-export type PageActionPoint = 'artistActions' | 'albumActions';
+/** The extension points on the artist and album pages, and in a track's menu. */
+export type PageActionPoint = 'artistActions' | 'albumActions' | 'trackActions';
 
 /** A home panel, as the plugin defined it. */
 export interface HomePanel {
@@ -42,6 +46,10 @@ export interface Registry {
   playlistSources: Map<string, PlaylistSourceRenderer>;
   artistActions: Map<string, PluginPageAction<PluginArtist>>;
   albumActions: Map<string, PluginPageAction<PluginAlbum>>;
+  trackActions: Map<string, PluginPageAction<PluginTrack>>;
+  artSources: Map<string, PluginArtSource>;
+  releaseSources: Map<string, PluginReleaseSource>;
+  queueProviders: Map<string, PluginQueueProvider>;
   settingsPages: Map<string, PluginSettingsPage>;
   /** The text under a settings page's row. */
   subtitles: Map<string, string>;
@@ -63,6 +71,10 @@ export const emptyRegistry = (): Registry => ({
   playlistSources: new Map(),
   artistActions: new Map(),
   albumActions: new Map(),
+  trackActions: new Map(),
+  artSources: new Map(),
+  releaseSources: new Map(),
+  queueProviders: new Map(),
   settingsPages: new Map(),
   subtitles: new Map(),
   hidden: new Set(),
@@ -279,6 +291,54 @@ export class PluginContributions {
       entry,
       item: { ...item, action: value },
     }));
+  }
+
+  /** The places running plugins find art, in the server's order. */
+  artSources() {
+    return this.defined(registry => registry.artSources).map(
+      ({ entry, key, value }) => ({
+        entry,
+        item: { key, title: value.title, source: value },
+      }),
+    );
+  }
+
+  /** The new releases of running plugins. */
+  releaseSources() {
+    return this.defined(registry => registry.releaseSources).map(
+      ({ entry, key, value }) => ({
+        entry,
+        item: { key, title: value.title, source: value },
+      }),
+    );
+  }
+
+  /** What running plugins can have follow a playlist. */
+  queueProviders() {
+    return this.defined(registry => registry.queueProviders).map(
+      ({ entry, key, value }) => ({
+        entry,
+        item: { key, title: value.title, provider: value },
+      }),
+    );
+  }
+
+  /** What active plugins registered that is not in a manifest, with a key. */
+  private defined<T>(registered: (registry: Registry) => Map<string, T>) {
+    return this.source
+      .list()
+      .filter(entry => entry.status === 'active')
+      .flatMap(entry => {
+        const { id } = entry.plugin.manifest;
+        const registry = this.source.registryOf(id);
+        return registry
+          ? [...registered(registry)].map(([item, value]) => ({
+              entry,
+              key: `${id}/${item}`,
+              value,
+            }))
+          : [];
+      });
   }
 
   /** Whether a running plugin hid one of its settings rows. */

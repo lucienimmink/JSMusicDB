@@ -24,6 +24,8 @@ export interface Settings {
   playlistPane: boolean;
   playliststate: boolean;
   continues: boolean;
+  /** What picks the next playlist, as `{plugin}/{id}`; the app when empty. */
+  continuesWith: string;
   replaygain: boolean;
   followTrack: boolean;
   browseColumns: boolean;
@@ -65,6 +67,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   playlistPane: false,
   playliststate: true,
   continues: true,
+  continuesWith: '',
   replaygain: true,
   followTrack: true,
   browseColumns: false,

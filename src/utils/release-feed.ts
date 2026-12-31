@@ -117,15 +117,21 @@ export const parseReleaseFeed = (xml: string, mdb: ArtistLookup) => {
   if (doc.querySelector('parsererror')) {
     throw new Error('The release feed is not valid XML');
   }
+  return distinctReleases(
+    [...doc.querySelectorAll('item, entry')].flatMap(
+      item => parseReleaseItem(item, mdb) ?? [],
+    ),
+  );
+};
+
+/** Each release once: another edition of it is left out. */
+export const distinctReleases = (releases: Release[]) => {
   const seen = new Set<string>();
-  return [...doc.querySelectorAll('item, entry')].flatMap(item => {
-    const release = parseReleaseItem(item, mdb);
-    if (!release) return [];
-    // another edition of it
+  return releases.filter(release => {
     const key = `${release.artistKey}\n${release.album.toLowerCase()}\n${release.isHires}`;
-    if (seen.has(key)) return [];
+    if (seen.has(key)) return false;
     seen.add(key);
-    return [release];
+    return true;
   });
 };
 

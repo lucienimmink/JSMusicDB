@@ -89,7 +89,9 @@ does the same for any plugin folder, into `dist-plugins/`. Allowed files are `.j
   (see [Playback](#playback-hostplayer)) but kept the rest of the API.
 - `entry`: the module the app imports.
 - `permissions`: what the plugin uses, shown in Preferences. Except for the
-  equalizer's and `accounts:read`, they are **not enforced** yet; see [Trust](#trust).
+  equalizer's, `accounts:read`, `art:provide`, `releases:provide` and
+  `queue:provide`, they are **not enforced** yet; see [Trust](#trust). They also
+  pick the group in Preferences › Plugins, with `contributes`.
 - `contributes`: what the plugin adds. The app shows menu entries and
   settings from it before the plugin's code has loaded. A plugin can only
   define what is listed here.
@@ -162,6 +164,9 @@ Events, with `host.player.on(…)`:
 
 Commands: `play()`, `pause()`, `togglePlayPause()`, `previous()`, `next()`,
 `seek(seconds)`, `playTracks(ids, { start, name })`, `queueTracks(ids)`.
+Since API 5.17, `playTracks` also takes `continueWith`, the id of one of the
+plugin's own [queue providers](#what-follows-a-playlist-hostqueueproviders),
+which then picks what follows, whatever the user chose.
 State: `state`, `currentTrack()`, `currentTime()`, `target`.
 
 Since API 5.2, the music can play on a device on the network, such as a TV or
@@ -214,7 +219,8 @@ that one in its place.
 
 Read-only, all async: `search(query)` (artists, albums and tracks),
 `artists()`, `artist(name)`, `albums(artist?)`, `album(artist, name)`,
-`tracks(artist, album)`, `track(id)`. Artists and albums carry their `path`
+`tracks(artist, album)`, `track(id)`. Since API 5.17, `tracks()` without
+arguments gives every track. Artists and albums carry their `path`
 in the app, to link to.
 
 `match(queries)` finds many at once by name, such as a list from Last.fm.
@@ -679,6 +685,94 @@ host.artistActions.setHidden('bio', true); // on every artist page
   on, so a slow answer never shows a button for the wrong artist.
 - The icon is drawn in the text colour, as for Now playing buttons.
 
+### Track menu: `host.trackActions`
+
+Since API 5.17. Items in the menu of a track, in every list, for tracks that are
+in the collection:
+
+```json
+"contributes": {
+  "trackActions": [{ "id": "start", "title": "Start radio from this track" }]
+}
+```
+
+```js
+host.trackActions.define('start', { run(track) {} });
+```
+
+It works as the buttons on the artist and album page: `available(track, signal)`
+is asked each time the menu opens, and `setHidden` hides the item everywhere.
+There is no icon.
+
+### What follows a playlist: `host.queueProviders`
+
+Since API 5.17. With _Continuous playback_ on, the app goes on by itself when a
+playlist ends. A queue provider picks other music for that; the user chooses it
+in Preferences › Playback › _Continue with_. It needs `queue:provide` in
+`permissions`, and is not in `contributes`.
+
+```js
+host.queueProviders.define('decade', {
+  title: 'The same decade',
+  async next({ name, tracks, max, signal }) {
+    return { name: 'Music from the 1990s', tracks: await pick(tracks, max) };
+  },
+});
+```
+
+- `next` is called while the last track plays, with the playlist that ends and
+  how many tracks the user wants in a generated one. It has a minute.
+- It gives track ids, in order. Without any that are in the collection, or when
+  it fails, the app goes on with more of the same.
+- Dropped files, and what plays on another device, are never followed.
+
+### New releases: `host.releaseSources`
+
+Since API 5.17. Releases for the home page and the artist pages, next to those of
+the feed in Preferences. It needs `releases:provide` in `permissions`, and is not
+in `contributes`.
+
+```js
+host.releaseSources.define('fresh', {
+  title: 'My source',
+  read: async () => [
+    { artist: 'Radiohead', album: 'New one', link: 'https://…', isHires: true },
+  ],
+});
+```
+
+Give all there are, newest first: the app shows those by artists in the
+collection, each once. It asks at most once an hour. Define the source again to
+be asked anew, such as after a setting changed.
+
+### Finding album art: `host.artSources`
+
+Since API 5.17. A place to find album art and artist photos, asked before the app
+looks itself. It needs `art:provide` in `permissions`, and is not in
+`contributes`.
+
+```js
+host.artSources.define('own', {
+  title: 'My art',
+  async find({ artist, album, mbid, signal }) {
+    if (!album) return undefined; // an artist's photo
+    return {
+      url: `https://art.example/${mbid}/{size}.jpg`,
+      direct: true,
+    };
+  },
+});
+```
+
+- Give the `https` address of an image that is there, or nothing. It has 10
+  seconds. With more plugins, the first that has art is used.
+- An address as a string goes by way of Cloudinary, which makes it to size. With
+  `direct: true` the image shows from its own address: that server must send
+  `Access-Control-Allow-Origin`, and `{size}` in the address becomes the pixels
+  wanted, one of 400, 600, 800, 1200 and 1600.
+- Art that is found is kept on the device. To look all of it up again, the user
+  clears the album art in Preferences.
+
 ### Dialogs: `host.dialog`
 
 Since API 4.7. The app's own dialog, so it looks and closes like
@@ -764,8 +858,8 @@ const artist = await host.musicbrainz.get(`/artist/${mbid}`, {
   for a new answer with `host.lastfm.get(method, params, { fresh: true })`.
   Since API 4.11.
 - `host.listenbrainz.get(path, params)` reads the public statistics of a user,
-  such as `/stats/user/{name}/artists` with `{ range: 'month' }`, and nothing
-  else. It never sends the user's token. `undefined` means ListenBrainz has not
+  such as `/stats/user/{name}/artists` with `{ range: 'month' }`, and since API
+  5.17 a user's listens, `/user/{name}/listens`, and nothing else. It never sends the user's token. `undefined` means ListenBrainz has not
   worked them out yet. Put a name in the path with `encodeURIComponent`. Since
   API 4.11.
 - Calls to Last.fm and ListenBrainz are spread out: at most three at a time,

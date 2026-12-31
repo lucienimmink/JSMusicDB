@@ -4,6 +4,7 @@ import { artName } from '../../utils/editions';
 import musicdb from '../musicdb';
 import { artFetch, mayAsk, type ArtRequestOptions } from './art-requests';
 import { findAlbumArtUrl, findArtistArtUrl } from './art-store';
+import { isDirectArt } from './direct-art';
 import { isRefused } from './load-image';
 import { CLOUDINARY, baseImageUrl } from './provider/cloudinary';
 import { findServerArt } from './server-art';
@@ -106,6 +107,11 @@ export const prepareArt = async (
     const url = await find({ signal }).catch(() => '');
     signal.throwIfAborted();
     if (!url) return true;
+    // shows from its own address
+    if (isDirectArt(url)) {
+      found++;
+      return true;
+    }
     // ready on the user's own server: Cloudinary has nothing to make
     if (await findServerArt(artKey, true)) {
       signal.throwIfAborted();

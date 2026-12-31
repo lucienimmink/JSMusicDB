@@ -454,6 +454,22 @@ export class PreferencesDialog extends AppDialog {
       </div>`,
     );
   }
+  /** What picks the next playlist, once a plugin can. */
+  private _renderContinuesWith() {
+    const providers = this.plugins.value?.queueProviders() ?? [];
+    if (!providers.length) return nothing;
+    const choices = { '': 'More of the same', ...namesByKey(providers) };
+    const { continuesWith } = this.settings;
+    return choiceRow<string>({
+      name: 'continuesWith',
+      title: 'Continue with',
+      subtitle: 'What follows when a playlist ends',
+      value: Object.hasOwn(choices, continuesWith) ? continuesWith : '',
+      choices,
+      disabled: !this.settings.continues,
+      onChange: key => void this._save('continuesWith', key),
+    });
+  }
   private _renderPlayback() {
     return group(
       'playback',
@@ -464,6 +480,7 @@ export class PreferencesDialog extends AppDialog {
           'Continuous playback',
           'Start a new playlist when the current one ends',
         )}
+        ${this._renderContinuesWith()}
         ${this._switchRow(
           'replaygain',
           'ReplayGain',

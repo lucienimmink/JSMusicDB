@@ -188,6 +188,14 @@ export default css`
     &:has(input:user-invalid) {
       outline-color: var(--error-color);
     }
+    /* what to fill in, under the field; its label stays in the field */
+    .entry-hint {
+      display: block;
+      padding: 0 0.875rem 0.625rem;
+    }
+    &:has(> .entry-hint) > label {
+      top: 1.8125rem;
+    }
     @media (prefers-reduced-motion: reduce) {
       label {
         transition: var(--colour-transition);

@@ -11,19 +11,15 @@ import smallMuted from '../../styles/small-muted';
 import {
   libraryContext,
   playerContext,
+  pluginContext,
   sessionContext,
 } from '../../services/contexts';
 import type { PlayerTrackUpdate } from '../../services/player-service';
 import { ServiceConsumer } from '../../services/service-consumer';
 import type { SettingChange } from '../../services/settings-service';
 import type { RecentTrack } from '../../utils/recently-played';
-import { getJwt, getServer } from '../../utils/node-mp3stream';
-import {
-  parseReleaseFeed,
-  readReleaseFeed,
-  type Release,
-} from '../../utils/release-feed';
-import { getSettingByName } from '../../utils/settings';
+import type { Release } from '../../utils/release-feed';
+import { loadReleases, watchReleaseSources } from '../../utils/releases';
 import { albumPlaceholder } from '../album-art/defaultart';
 import { lovedHeartIcon } from '../icons/heart';
 import { hqIcon } from '../icons/hq';
@@ -86,6 +82,12 @@ export class HomeNav extends LitElement {
     () => void this._updateFeed(),
     { read: false },
   );
+  protected readonly plugins = new ServiceConsumer(
+    this,
+    pluginContext,
+    (plugins, signal) =>
+      watchReleaseSources(plugins, signal, () => void this._updateFeed()),
+  );
   protected readonly playback = new ServiceConsumer(
     this,
     playerContext,
@@ -130,22 +132,11 @@ export class HomeNav extends LitElement {
     const request = ++this.feedRequest;
     let releases: Release[] = [];
     try {
-      releases = await this._loadReleases();
+      releases = await loadReleases(this.plugins.value);
     } catch (error) {
       console.error('Unable to load the release feed:', error);
     }
     if (request === this.feedRequest) this.newReleases = releases;
-  }
-  private async _loadReleases(): Promise<Release[]> {
-    const feedURL = await getSettingByName('feed');
-    if (!feedURL) return [];
-    const [jwt, server] = await Promise.all([getJwt(), getServer()]);
-    if (!jwt || !server) return [];
-    const [feed, mdb] = await Promise.all([
-      readReleaseFeed(server, jwt, feedURL),
-      musicdb,
-    ]);
-    return parseReleaseFeed(feed, mdb);
   }
   /** When a track played; '0' is now, playing or paused. */
   _formatDate(dateString: string, playing = true) {

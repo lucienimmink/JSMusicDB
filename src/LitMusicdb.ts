@@ -1,3 +1,4 @@
+import { connectPluginArt } from './components/album-art/plugin-art';
 import './services/catch-errors';
 import { LitElement, html, nothing, type PropertyValues } from 'lit';
 import { customElement, query, state } from 'lit/decorators.js';
@@ -837,6 +838,7 @@ export class LitMusicdb extends LitElement {
   private _loadPlugins() {
     this.pluginsLoading ??= import('./services/plugin-service').then(
       ({ pluginService }) => {
+        connectPluginArt(pluginService);
         const syncPluginPages = () =>
           (this.pluginPages = pluginService.pages().length > 0);
         syncPluginPages();

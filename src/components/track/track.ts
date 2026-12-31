@@ -4,7 +4,7 @@ import { customElement, property, state } from 'lit/decorators.js';
 import popoverMenu from '../../styles/popover-menu';
 import tag from '../../styles/tag';
 import trackNav from '../../styles/track-nav';
-import { playerContext } from '../../services/contexts';
+import { playerContext, pluginContext } from '../../services/contexts';
 import { artistPath, trackAlbumPath } from '../../services/navigation-service';
 import type { PlayerTrackUpdate } from '../../services/player-service';
 import { ServiceConsumer } from '../../services/service-consumer';
@@ -14,6 +14,7 @@ import { viewMoreIcon } from '../icons/view-more';
 import { PopoverMenu } from '../main-menu/popover-menu';
 import { ToastEvent } from '../toast/toast-event';
 import { OpenTrackInfoEvent } from './track-info-event';
+import type { PluginTrackAction } from './plugin-track-actions';
 import type { Track } from '../musicdb';
 import { hasCollectionAlbum, isLocalTrack } from '../musicdb/local';
 import '../drop/dropped-label';
@@ -54,8 +55,13 @@ export class TrackInList extends PopoverMenu {
   /** Whether the menu offers to calculate ReplayGain, looked up when it opens. */
   @state()
   private replayGain = false;
+  /** What plugins offer for the track, looked up when the menu opens. */
+  @state()
+  private pluginActions: PluginTrackAction[] = [];
+  private asking?: AbortController;
 
   static styles = [trackNav, tag, popoverMenu];
+  private readonly plugins = new ServiceConsumer(this, pluginContext);
   protected readonly playback = new ServiceConsumer(
     this,
     playerContext,
@@ -97,6 +103,7 @@ export class TrackInList extends PopoverMenu {
   protected willUpdate(changed: PropertyValues<this>): void {
     if (changed.has('track') && changed.get('track')?.id !== this.track?.id) {
       this.loved = undefined;
+      this.pluginActions = [];
     }
     if (changed.has('track')) {
       this.isActive = !!(this.track?.isPlaying || this.track?.isPaused);
@@ -199,7 +206,21 @@ export class TrackInList extends PopoverMenu {
         if (this.track?.id === track.id) this.loved = loved;
       });
     void this._lookUpReplayGain(track);
+    void this._lookUpPluginActions(track);
   };
+  private async _lookUpPluginActions(track: Track) {
+    this.asking?.abort();
+    const { signal } = (this.asking = new AbortController());
+    const actions = this.plugins.value?.pageActions('trackActions') ?? [];
+    if (!actions.length || !hasCollectionAlbum(track)) {
+      this.pluginActions = [];
+      return;
+    }
+    const { offered } = await import('./plugin-track-actions');
+    await offered(actions, track, signal, found => {
+      this.pluginActions = found;
+    });
+  }
   /** Offered while ReplayGain is on, for a track without a gain that the
    *  server can tag, and no upload runs. */
   private async _lookUpReplayGain(track: Track) {
@@ -355,6 +376,17 @@ export class TrackInList extends PopoverMenu {
                   : nothing
               }
               ${link('Go to artist', artistPath(artist))}
+              <div role="separator"></div>`
+          : nothing
+      }
+      ${
+        this.pluginActions.length
+          ? html`${this.pluginActions.map(({ title, run }) =>
+                item(title, () => {
+                  this._close();
+                  void run(this);
+                }),
+              )}
               <div role="separator"></div>`
           : nothing
       }

@@ -65,6 +65,8 @@ export interface Playlist {
   playcounts?: Record<string, number>;
   album?: Album;
   dropped?: DroppedPlaylist;
+  /** The plugin's queue provider that picks what follows it, by its key. */
+  provider?: string;
 }
 
 export type PlaylistRequest = Partial<

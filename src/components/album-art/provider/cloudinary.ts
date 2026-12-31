@@ -1,3 +1,5 @@
+import { directArtUrl, isDirectArt } from '../direct-art';
+
 /** Where the art shows from: Cloudinary gets it, and makes it to size. */
 export const CLOUDINARY =
   'https://res.cloudinary.com/jsmusicdb-com/image/fetch/f_auto,q_auto';
@@ -65,6 +67,8 @@ export const cloudinaryImageUrl = (
     return '';
   }
   const size = pixels(dimension);
+  // a plugin's, that shows from its own address
+  if (isDirectArt(imageUrl)) return directArtUrl(imageUrl, size);
   if (imageUrl.startsWith(`${cloudinaryBase},`)) {
     // the first match of each is the transformation, not the image's own URL
     return imageUrl

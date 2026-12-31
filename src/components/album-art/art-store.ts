@@ -2,7 +2,9 @@ import { clear, createStore, get, set } from 'idb-keyval';
 import { artName } from '../../utils/editions';
 import { forgetWaits, type ArtRequestOptions } from './art-requests';
 import { fetchArtForAlbum, fetchArtForArtist } from './fetchArt';
+import { directArtUrl, isDirectArt } from './direct-art';
 import { forgetLoaded } from './load-image';
+import { findPluginArt } from './plugin-art';
 import { forgetServerArt } from './server-art';
 import sharedCache from './shared-cache';
 
@@ -22,6 +24,13 @@ const isPublic = (url: unknown): url is string => {
   }
 };
 
+/** The size of art for a device, for a plugin's art that comes in sizes. */
+const DEVICE_SIZE = 800;
+
+/** Art as it is kept, as an address: a plugin's own has a mark. */
+const addressOf = (kept: unknown) =>
+  isDirectArt(kept) ? directArtUrl(kept as string, DEVICE_SIZE) : kept;
+
 /**
  * The public address of the art the app shows for an album, for a device
  * to show: the art as the app found it, else as it shows it. None when the
@@ -35,10 +44,12 @@ export const shownArtUrl = async (
 ): Promise<string | undefined> => {
   const key = artName(artist, album, albumKey);
   try {
-    const [shown, found] = await Promise.all([
-      get<unknown>(key, artStore),
-      get<unknown>(`remoteURL-${key}`, artStore),
-    ]);
+    const [shown, found] = (
+      await Promise.all([
+        get<unknown>(key, artStore),
+        get<unknown>(`remoteURL-${key}`, artStore),
+      ])
+    ).map(addressOf);
     if (!isPublic(shown)) return undefined;
     return isPublic(found) ? found : shown;
   } catch {
@@ -166,7 +177,9 @@ export const findAlbumArtUrl = (
   findArtUrl(
     artName(artist, album, key),
     [mbid, key],
-    how => fetchArtForAlbum({ artist, album, id: mbid, key }, how),
+    async how =>
+      (await findPluginArt({ artist, album, mbid: mbid || undefined }, how)) ||
+      fetchArtForAlbum({ artist, album, id: mbid, key }, how),
     options,
   );
 
@@ -179,7 +192,9 @@ export const findArtistArtUrl = (
   findArtUrl(
     artist,
     [mbid],
-    how => fetchArtForArtist(artist, mbid, how),
+    async how =>
+      (await findPluginArt({ artist, mbid: mbid || undefined }, how)) ||
+      fetchArtForArtist(artist, mbid, how),
     options,
   );
 
@@ -200,10 +215,12 @@ export const artUrlForDevice = async (
     if (await get<unknown>(shown, artStore)) {
       return await shownArtUrl(query.artist, query.album, query.key);
     }
-    const found = await Promise.race([
-      findAlbumArtUrl(query),
-      new Promise<undefined>(resolve => setTimeout(resolve, FIND_WAIT)),
-    ]);
+    const found = addressOf(
+      await Promise.race([
+        findAlbumArtUrl(query),
+        new Promise<undefined>(resolve => setTimeout(resolve, FIND_WAIT)),
+      ]),
+    );
     return isPublic(found) ? found : undefined;
   } catch {
     return undefined;

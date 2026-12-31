@@ -18,6 +18,10 @@ the last one of that day.
   playlist, and Enter plays one. Browse could do so already.
 - The header bar of the installed app fades while you use another window, as the
   title bars of your system do.
+- Plugins can do more, so new things need a new version of the app less often:
+  add items to the menu of a track, pick what follows when a playlist ends
+  (Preferences › Playback › _Continue with_), and find new releases and album art.
+  See [Writing plugins](PLUGINS.md).
 - A skin can set how the header bar looks then (`--headerbar-inactive-…`), how
   wide scrollbars are (`--scrollbar-width`), more of a tooltip (`--tooltip-…`),
   whether the page stretches or bounces at its ends (`--overscroll`), and whether
@@ -26,7 +30,9 @@ the last one of that day.
 ### Changed
 
 - The groups in Preferences › Plugins are closed at first, each with its number of
-  plugins, and tell when one of them failed to load.
+  plugins, and tell when one of them failed to load. There are more groups, such
+  as _Now playing and sound_ and _Playlists and queue_, so little is left under
+  _Other_.
 - To Now playing, the player's glass is the first thing to go. On the way back
   it is there before the art, the titles and the buttons land on it. A skin
   sets how long it takes with `--playing-player-motion`.
@@ -36,6 +42,7 @@ the last one of that day.
 
 ### Fixed
 
+- A plugin's text setting shows its subtitle, below the field.
 - The player's frosted glass blurs what is behind it from the start as it slides
   in or away, instead of only once it is in its place.
 - A scrobble that Last.fm or ListenBrainz does not take, because the service or

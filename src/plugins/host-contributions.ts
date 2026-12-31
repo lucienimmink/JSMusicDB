@@ -8,6 +8,7 @@ import type {
   PluginHost,
   PluginManifest,
   PluginPageActions,
+  PluginTrack,
 } from './api.js';
 
 type Registry = NonNullable<ReturnType<PluginService['registry']>>;
@@ -62,6 +63,31 @@ export const contributionsApi = (
     },
   });
 
+  /** What the manifest names in its permissions, not in `contributes`. */
+  const defined = <T extends { title: string }>(
+    point: 'artSources' | 'releaseSources' | 'queueProviders',
+    permission: string,
+    method: string,
+  ) => ({
+    define(item: string, value: T) {
+      if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(item)) {
+        throw new Error('An id is lowercase letters, digits and dashes');
+      }
+      if (!manifest.permissions?.includes(permission)) {
+        throw new Error(
+          `${permission} is not in the permissions of plugin.json`,
+        );
+      }
+      const call = (value as Record<string, unknown> | undefined)?.[method];
+      if (!value?.title || typeof call !== 'function') {
+        throw new Error(`${point}.define() takes { title, ${method}() }`);
+      }
+      register(registry =>
+        (registry[point] as Map<string, unknown>).set(item, value),
+      );
+    },
+  });
+
   const api: Pick<
     PluginHost,
     | 'pages'
@@ -73,6 +99,10 @@ export const contributionsApi = (
     | 'playlistSources'
     | 'artistActions'
     | 'albumActions'
+    | 'trackActions'
+    | 'artSources'
+    | 'releaseSources'
+    | 'queueProviders'
     | 'settingsPages'
   > = {
     pages: {
@@ -191,6 +221,10 @@ export const contributionsApi = (
     },
     artistActions: pageActions<PluginArtist>('artistActions'),
     albumActions: pageActions<PluginAlbum>('albumActions'),
+    trackActions: pageActions<PluginTrack>('trackActions'),
+    artSources: defined('artSources', 'art:provide', 'find'),
+    releaseSources: defined('releaseSources', 'releases:provide', 'read'),
+    queueProviders: defined('queueProviders', 'queue:provide', 'next'),
     settingsPages: {
       define(page, value) {
         declared('settingsPages', page);

@@ -108,6 +108,8 @@ export const libraryApi = (): PluginHost['library'] => ({
   },
   async tracks(artistName, albumName) {
     const mdb = await musicdb;
+    if (artistName === undefined || albumName === undefined)
+      return Object.values(mdb.tracks).map(toPluginTrack);
     const artist = mdb.getArtistByName(artistName);
     const album = artist && mdb.getAlbumByArtistAndName(artist, albumName);
     return (album?.tracks ?? []).map(toPluginTrack);

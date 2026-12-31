@@ -114,7 +114,16 @@ export async function createHost(
       previous: () => playerService.previous(),
       next: () => playerService.next(),
       seek: seconds => playerService.setPosition(seconds),
-      async playTracks(ids, { start = 0, name = manifest.name } = {}) {
+      async playTracks(
+        ids,
+        { start = 0, name = manifest.name, continueWith } = {},
+      ) {
+        if (
+          continueWith !== undefined &&
+          !service.registry(id, signal)?.queueProviders.has(continueWith)
+        ) {
+          throw new Error(`${continueWith} is not one of its queueProviders`);
+        }
         const tracks = await tracksById(ids);
         if (!tracks.length || signal.aborted) return;
         await setCurrentPlaylist({
@@ -122,6 +131,7 @@ export async function createHost(
           tracks,
           index: Math.min(Math.max(start, 0), tracks.length - 1),
           type: 'playlist',
+          ...(continueWith && { provider: `${id}/${continueWith}` }),
         });
         await setCurrentTime(0);
         playerService.startCurrentPlaylist();

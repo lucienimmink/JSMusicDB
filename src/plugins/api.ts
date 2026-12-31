@@ -21,7 +21,8 @@ export type { PluginManifest, PluginSetting };
  * is checked against it; a plugin whose range does not include it is not
  * loaded.
  */
-export const PLUGIN_API_VERSION: string = version;
+export const PLUGIN_API_VERSION: string =
+  (import.meta.env.PACKAGE_VERSION as string | undefined) || version;
 
 export interface PluginTrack {
   /**
@@ -154,10 +155,15 @@ export interface PluginPlayer {
   next(): void;
   /** Moves to `seconds` in the playing track. */
   seek(seconds: number): void;
-  /** Plays these tracks, by id, from `start`. Unknown ids are left out. */
+  /**
+   * Plays these tracks, by id, from `start`. Unknown ids are left out.
+   * `continueWith` is the id of one of the plugin's own queue providers: that
+   * one picks what follows, whatever the user chose in Preferences. Since API
+   * 5.17.
+   */
   playTracks(
     ids: string[],
-    options?: { start?: number; name?: string },
+    options?: { start?: number; name?: string; continueWith?: string },
   ): Promise<void>;
   /** Adds these tracks, by id, to the end of the playlist. */
   queueTracks(ids: string[]): Promise<void>;
@@ -173,7 +179,8 @@ export interface PluginLibrary {
   artist(name: string): Promise<PluginArtist | undefined>;
   albums(artist?: string): Promise<PluginAlbum[]>;
   album(artist: string, name: string): Promise<PluginAlbum | undefined>;
-  tracks(artist: string, album: string): Promise<PluginTrack[]>;
+  /** The tracks of an album; without arguments, since API 5.17, all of them. */
+  tracks(artist?: string, album?: string): Promise<PluginTrack[]>;
   track(id: string): Promise<PluginTrack | undefined>;
   /**
    * Finds many at once, by name as the collection matches names. Each answer
@@ -208,6 +215,84 @@ export type PanelRenderer = (
   container: HTMLElement,
   signal: AbortSignal,
 ) => void | Promise<void>;
+
+/** What a plugin's art source is asked for: an album, or an artist. */
+export interface PluginArtQuery {
+  artist: string;
+  /** Left out for an artist's photo. */
+  album?: string;
+  /** The MusicBrainz id of the album's release, or of the artist. */
+  mbid?: string;
+  /** Aborts when nobody waits for it any more, or it takes too long. */
+  signal: AbortSignal;
+}
+
+/** A place to find art, asked before the app looks itself. */
+export interface PluginArtSource {
+  /** Its name, for messages. */
+  title: string;
+  /**
+   * The https address of the art, or nothing when it has none. Cloudinary
+   * gets it and makes it to size. With `direct`, it shows from its own
+   * address: the server must allow that (CORS), and `{size}` in the address
+   * becomes the pixels wanted.
+   */
+  find(
+    query: PluginArtQuery,
+  ): PluginArt | string | undefined | Promise<PluginArt | string | undefined>;
+}
+
+export interface PluginArt {
+  url: string;
+  direct?: boolean;
+}
+
+/** A new release, by the names its source has. */
+export interface PluginRelease {
+  artist: string;
+  album: string;
+  /** An http(s) page about it. */
+  link?: string;
+  isHires?: boolean;
+}
+
+/** New releases for the home page and the artist pages. */
+export interface PluginReleaseSource {
+  /** Its name, for messages. */
+  title: string;
+  /**
+   * Newest first. Give all there are: the app shows those by artists in the
+   * collection, each once. It asks at most once an hour; define the source
+   * again to be asked anew, such as after a setting changed.
+   */
+  read(): PluginRelease[] | Promise<PluginRelease[]>;
+}
+
+/** The playlist that ends, for a queue provider to follow. */
+export interface PluginQueue {
+  name: string;
+  /** All its tracks, in order. */
+  tracks: PluginTrack[];
+  /** How many tracks the user wants in a generated playlist. */
+  max: number;
+  /** Aborts when it takes too long. */
+  signal: AbortSignal;
+}
+
+/** Picks the music that follows once a playlist ends. */
+export interface PluginQueueProvider {
+  /** Its name in Preferences › Playback. */
+  title: string;
+  /**
+   * Called while the last track plays. Track ids, in order; unknown ones are
+   * left out. Without any, or when it fails, the app goes on by itself.
+   */
+  next(
+    queue: PluginQueue,
+  ):
+    | { name?: string; tracks: readonly string[] }
+    | Promise<{ name?: string; tracks: readonly string[] }>;
+}
 
 /** How to look at the audio (PluginVisualizer.analyser). */
 export interface PluginAnalyserOptions {
@@ -677,6 +762,30 @@ export interface PluginHost {
   /** Buttons on the album page. Only ids in the manifest. */
   albumActions: PluginPageActions<PluginAlbum>;
   /**
+   * Items in the menu of a track, in every list, for tracks in the
+   * collection. `available` is asked each time the menu opens. Only ids in the
+   * manifest. Since API 5.17.
+   */
+  trackActions: PluginPageActions<PluginTrack>;
+  /**
+   * Places to find album art and artist photos, asked in turn before the app
+   * looks itself. Art that is found is kept: _Clear album art_ in Preferences
+   * has it looked up again. Needs `art:provide` in
+   * `permissions`. Since API 5.17.
+   */
+  artSources: { define(id: string, source: PluginArtSource): void };
+  /**
+   * New releases, next to those of the feed in Preferences. Needs `releases:provide` in
+   * `permissions`. Since API 5.17.
+   */
+  releaseSources: { define(id: string, source: PluginReleaseSource): void };
+  /**
+   * What can follow once a playlist ends, for the user to choose from in
+   * Preferences › Playback. Needs `queue:provide` in
+   * `permissions`. Since API 5.17.
+   */
+  queueProviders: { define(id: string, provider: PluginQueueProvider): void };
+  /**
    * The app's own dialog, with a header bar and a close button. It closes
    * on Escape, a click outside, going to another page, and when the plugin
    * stops. One at a time: opening another closes the first.
@@ -714,8 +823,8 @@ export interface PluginHost {
   /** ListenBrainz, with the user's token, which plugins never see. */
   listenbrainz: {
     /**
-     * Reads public statistics, such as `/stats/user/{name}/artists`, without
-     * the token. Undefined when ListenBrainz has none for the user yet.
+     * Reads public statistics, such as `/stats/user/{name}/artists`, and since
+     * API 5.17 a user's listens (`/user/{name}/listens`), without the token. Undefined when ListenBrainz has none for the user yet.
      * Spread out as Last.fm's calls are.
      */
     get(

@@ -44,25 +44,58 @@ const STATUS: Record<PluginStatus, string> = {
 const TYPES = [
   ['skins', 'Skins'],
   ['visualizers', 'Visualizers'],
+  ['now-playing', 'Now playing and sound'],
+  ['playlists', 'Playlists and queue'],
+  ['listening', 'Listening history'],
+  ['collection', 'Collection and album art'],
   ['other', 'Other'],
 ] as const;
 
 /**
- * What type of plugin it is. A skin is not in the manifest: a plugin adds it
- * when it runs. One that does not run goes by its description, so that it
- * keeps its place when it is turned on.
+ * What type of plugin it is: by where it shows, and what it may do. A skin is
+ * not in the manifest: a plugin adds it when it runs. One that does not run
+ * goes by its description, so that it keeps its place when it is turned on.
+ * Their repository has the same types (scripts/plugins.mjs).
  */
 const typeOf = (
   entry: PluginEntry,
   skins: Set<PluginEntry>,
 ): (typeof TYPES)[number][0] => {
-  const { contributes, description } = entry.plugin.manifest;
-  if (contributes?.nowPlayingVisualizers?.length) return 'visualizers';
+  const {
+    contributes = {},
+    description = '',
+    permissions = [],
+  } = entry.plugin.manifest;
+  if (contributes.nowPlayingVisualizers?.length) return 'visualizers';
   const isSkin =
     entry.status === 'active'
       ? skins.has(entry)
-      : /\bskins?\b/i.test(description ?? '');
-  return isSkin ? 'skins' : 'other';
+      : /\bskins?\b/i.test(description);
+  if (isSkin) return 'skins';
+  const adds = (...points: (keyof typeof contributes)[]) =>
+    points.some(point => contributes[point]?.length);
+  const may = (...names: string[]) =>
+    names.some(name => permissions.includes(name));
+  // an example that shows everywhere has no place of its own
+  const places = Object.keys(contributes).filter(
+    point => point !== 'settings' && point !== 'settingsPages',
+  );
+  if (places.length > 3) return 'other';
+  if (may('queue:provide') || adds('playlistSources', 'trackActions'))
+    return 'playlists';
+  if (
+    may('accounts:read', 'lastfm:scrobble', 'listenbrainz:submit') ||
+    /\bscrobbl/i.test(description)
+  )
+    return 'listening';
+  if (may('equalizer:write') || adds('nowPlayingActions', 'nowPlayingOverlays'))
+    return 'now-playing';
+  if (
+    may('art:provide', 'releases:provide', 'library:read') ||
+    adds('artistActions', 'albumActions')
+  )
+    return 'collection';
+  return 'other';
 };
 
 /** One plugin by its name, more by their number. */
@@ -400,6 +433,12 @@ export class PluginsPreferences extends LitElement {
           maxLength: setting.maxLength ?? 1000,
           value: String(value ?? ''),
           onChange: change,
+          ...(setting.subtitle && {
+            describedby: `${name}-hint`,
+            suffix: html`<span class="row-subtitle entry-hint" id="${name}-hint"
+              >${setting.subtitle}</span
+            >`,
+          }),
         });
     }
   }

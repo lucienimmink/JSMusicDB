@@ -94,6 +94,7 @@ const starter = (enabled = true) => ({
           key: 'greeting',
           type: 'text' as const,
           title: 'Greeting',
+          subtitle: 'With {name} in it',
           default: 'Hi',
         },
       ],
@@ -331,6 +332,49 @@ describe('Preferences › Plugins', () => {
     expect(open()).toEqual([true, false]);
   });
 
+  it('groups plugins by where they show and what they may do', async () => {
+    const plugin = (id: string, manifest: object) => {
+      const base = starter();
+      return { ...base, manifest: { ...base.manifest, id, ...manifest } };
+    };
+    const at = (point: string) => ({
+      contributes: { [point]: [{ id: 'x', title: 'X' }] },
+    });
+    const { page } = await render({
+      canManage: true,
+      plugins: [
+        plugin('timer', at('nowPlayingActions')),
+        plugin('radio', {
+          ...at('trackActions'),
+          permissions: ['queue:provide'],
+        }),
+        plugin('history', {
+          ...at('pages'),
+          permissions: ['accounts:read', 'library:read'],
+        }),
+        plugin('hook', { description: 'Sends every scrobble' }),
+        plugin('cover', { permissions: ['art:provide'] }),
+        plugin('check', { ...at('pages'), permissions: ['library:read'] }),
+        plugin('misc', {}),
+      ],
+    });
+    const groups = [...page.shadowRoot!.querySelectorAll('details')].map(
+      group => [
+        group.querySelector('h3')!.textContent!.trim(),
+        ...[...group.querySelectorAll('[data-plugin]')].map(row =>
+          row.getAttribute('data-plugin'),
+        ),
+      ],
+    );
+    expect(groups).toEqual([
+      ['Now playing and sound (1)', 'timer'],
+      ['Playlists and queue (1)', 'radio'],
+      ['Listening history (2)', 'history', 'hook'],
+      ['Collection and album art (2)', 'cover', 'check'],
+      ['Other (1)', 'misc'],
+    ]);
+  });
+
   it("opens a plugin's page as a sub-page, and goes back", async () => {
     const { page } = await render({ canManage: true, plugins: [starter()] });
     const root = page.shadowRoot!;
@@ -345,6 +389,10 @@ describe('Preferences › Plugins', () => {
     expect(subpages[0]).toMatchObject({ title: 'Starter', depth: 1 });
     expect(page.hasAttribute('subpage')).toBe(true);
     expect(root.querySelector('input[name="starter-greeting"]')).not.toBeNull();
+    // with what to fill in below it
+    expect(root.querySelector('#starter-greeting-hint')?.textContent).toBe(
+      'With {name} in it',
+    );
     expect(root.querySelectorAll('input[role=switch]')).toHaveLength(2);
     expect(root.textContent).toContain('Remove');
     expect(root.querySelector('[data-plugin]')).toBeNull();

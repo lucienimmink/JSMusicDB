@@ -309,8 +309,9 @@ async function getJSON<T>(
   return (await response.json()) as T;
 }
 
-/** The public statistics of a user: /stats/user/{name}/{statistic}. */
-const PUBLIC_STATS = /^\/1\/stats\/user\/[^/]+\/[a-z-]+$/;
+/** What anyone can read of a user: the statistics, and the listens. */
+const PUBLIC_STATS =
+  /^\/1\/(stats\/user\/[^/]+\/[a-z-]+|user\/[^/]+\/listens)$/;
 
 /**
  * Reads public statistics, such as `/stats/user/{name}/artists`, without the

@@ -4,14 +4,10 @@ import { LitElement, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import alert from '../../styles/alert';
-import { getJwt, getServer } from '../../utils/node-mp3stream';
-import {
-  parseReleaseFeed,
-  readReleaseFeed,
-  type Release,
-} from '../../utils/release-feed';
-import { getSettingByName } from '../../utils/settings';
-import musicdb from '../musicdb';
+import type { Release } from '../../utils/release-feed';
+import { loadReleases, watchReleaseSources } from '../../utils/releases';
+import { pluginContext } from '../../services/contexts';
+import { ServiceConsumer } from '../../services/service-consumer';
 
 @customElement('release-alert')
 export default class ReleaseAlert extends LitElement {
@@ -23,6 +19,12 @@ export default class ReleaseAlert extends LitElement {
     onError: error => console.error('Unable to load the release feed:', error),
   });
   static styles = [alert];
+  protected readonly plugins = new ServiceConsumer(
+    this,
+    pluginContext,
+    (plugins, signal) =>
+      watchReleaseSources(plugins, signal, () => void this.releases.run()),
+  );
   protected readonly feedSetting = new SettingWatch(
     this,
     'feed',
@@ -30,15 +32,7 @@ export default class ReleaseAlert extends LitElement {
     { read: false },
   );
   private async _fetchReleases(artistName?: string): Promise<Release[]> {
-    const feedURL = await getSettingByName('feed');
-    if (!feedURL) return [];
-    const [jwt, server] = await Promise.all([getJwt(), getServer()]);
-    if (!jwt || !server) return this.releases.value ?? [];
-    const [feed, mdb] = await Promise.all([
-      readReleaseFeed(server, jwt, feedURL),
-      musicdb,
-    ]);
-    return parseReleaseFeed(feed, mdb).filter(
+    return (await loadReleases(this.plugins.value)).filter(
       ({ artistKey }) => artistKey === artistName,
     );
   }

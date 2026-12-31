@@ -1,3 +1,4 @@
+import { getFollowing, isFollowed } from '../../utils/following';
 import { LitElement } from 'lit';
 import { SettingWatch } from '../../services/setting-watch';
 import { volumeService } from '../../services/volume-service';
@@ -48,7 +49,6 @@ import {
   getCurrentPlaylist,
   getCurrentTime,
   getIsShuffled,
-  getNextPlaylist,
   setCurrentPlaylist,
   setCurrentTime,
   setIsShuffled,
@@ -105,15 +105,6 @@ const endOf = ({ type, index = 0, tracks }: Playlist) => {
 const NEXT_PLAYLIST_TOAST_DELAY = 300;
 const NO_NEXT_PLAYLIST = 'Unable to get the next playlist';
 /** Playlists that another follows when they end (Preferences › Playback). */
-const CONTINUES = new Set([
-  'album',
-  'random',
-  'radio-pref',
-  'radio',
-  'loved',
-  'top',
-  'weekly-jams',
-]);
 
 /** A key for a track that stays the same once a dropped track matched. */
 const keyOf = (track: Track) =>
@@ -1302,14 +1293,15 @@ export class Album extends LitElement {
   private _prepareFollowing() {
     const { playlist } = this;
     // played from another device: what follows is up to that one
-    if (!playlist || this._isRemote || !CONTINUES.has(playlist.type)) return;
+    if (!playlist || this._isRemote) return;
     // on its way already
     if (this.continuing === playlist) return;
     const after = endOf(playlist);
     if (!after || this.prepared?.after === after) return;
     const make = async () => {
-      if (!(await getSettingByName('continues'))) return undefined;
-      const next = await getNextPlaylist(playlist);
+      const plugins = this.plugins.value;
+      if (!(await isFollowed(playlist, plugins))) return undefined;
+      const next = await getFollowing(playlist, plugins);
       return next.tracks.length ? next : undefined;
     };
     const prepared: NonNullable<typeof this.prepared> = {
@@ -1331,7 +1323,7 @@ export class Album extends LitElement {
       prepared && prepared.after === endOf(playlist)
         ? await prepared.made
         : undefined;
-    return ready ?? getNextPlaylist(playlist);
+    return ready ?? getFollowing(playlist, this.plugins.value);
   }
   /** Near the end of a track, the next one loads, to follow without a pause. */
   private _prepareNext(track: Track, time: number, duration: number) {
@@ -1510,9 +1502,7 @@ export class Album extends LitElement {
       current.isPaused = false;
     }
     if (index >= playlist.tracks.length - 1) {
-      const continuesPlay =
-        CONTINUES.has(playlist.type) && (await getSettingByName('continues'));
-      if (continuesPlay) {
+      if (await isFollowed(playlist, this.plugins.value)) {
         await this._continueAfter(playlist);
         return;
       }

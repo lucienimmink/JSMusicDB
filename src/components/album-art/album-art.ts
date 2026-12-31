@@ -19,6 +19,7 @@ import {
   artistPlaceholder,
   defaultPixel,
 } from './defaultart';
+import { isDirectArt, isDirectUrl } from './direct-art';
 import { serverArtFailed, serverArtUrl } from './server-art';
 import sharedCache from './shared-cache';
 import {
@@ -357,7 +358,8 @@ export class AlbumArt extends LitElement {
       loadImage(url, how).catch((): Loaded => 'failed');
     let source = art;
     let loads = await load(source);
-    if (loads !== 'loaded' && !art.startsWith(this.ARTBASE)) {
+    const isServers = !art.startsWith(this.ARTBASE) && !isDirectUrl(art);
+    if (loads !== 'loaded' && isServers) {
       // the server's own, which it no longer has or can't give now
       if (!this._isCurrentArtRequest(request)) return;
       const name = this.artKey(request);
@@ -378,7 +380,7 @@ export class AlbumArt extends LitElement {
       // Cloudinary can fail to get art that is there, and then keeps to that
       // for a while: from where it was found, for now
       const found = await foundArtUrl(this.artKey(request)).catch(() => '');
-      if (found && (await load(found)) === 'loaded') {
+      if (found && !isDirectArt(found) && (await load(found)) === 'loaded') {
         source = found;
         loads = 'loaded';
       }
@@ -495,12 +497,14 @@ export class AlbumArt extends LitElement {
     const { fresh = false, keep = true } = options;
     const how = { ...options, signal, first: this.noLazy };
     let art = '';
+    let kept = '';
     try {
       const found = album
         ? await findAlbumArtUrl({ artist, album, mbid, key: albumKey }, how)
         : await findArtistArtUrl(artist, mbid, how);
       if (found) {
         art = cloudinaryImageUrl(found, this.ARTBASE, dimension, !!album);
+        kept = isDirectArt(found) ? found : art;
       }
       if (this.isEmptyArt(art)) art = '';
     } catch (error) {
@@ -510,9 +514,9 @@ export class AlbumArt extends LitElement {
     }
     if (art && keep) {
       const cacheKey = this.artKey(request);
-      sharedCache[cacheKey] = art;
+      sharedCache[cacheKey] = kept;
       try {
-        await set(cacheKey, art, this.customStore);
+        await set(cacheKey, kept, this.customStore);
       } catch (error) {
         console.error('Unable to cache artwork:', error);
       }

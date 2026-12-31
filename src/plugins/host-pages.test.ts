@@ -260,3 +260,43 @@ describe('host.language and host.sanitize', () => {
     );
   });
 });
+
+describe('sources and queue providers', () => {
+  it('need their permission, and are listed with a key', async () => {
+    const source = { title: 'Own art', find: () => undefined };
+    const { host } = await load(() => {});
+    expect(() => host.artSources.define('own', source)).toThrow(
+      'art:provide is not in the permissions',
+    );
+
+    manifest.permissions = ['art:provide', 'releases:provide', 'queue:provide'];
+    try {
+      const provider = { title: 'Similar', next: () => ({ tracks: [] }) };
+      const { service, host: allowed } = await load(h => {
+        h.artSources.define('own', source);
+        h.releaseSources.define('fresh', { title: 'Fresh', read: () => [] });
+        h.queueProviders.define('similar', provider);
+      });
+      expect(service.artSources()[0].item).toEqual({
+        key: 'about/own',
+        title: 'Own art',
+        source,
+      });
+      expect(service.releaseSources()[0].item.key).toBe('about/fresh');
+      expect(service.queueProviders()[0].item.key).toBe('about/similar');
+      expect(() => allowed.queueProviders.define('No', provider)).toThrow(
+        'lowercase',
+      );
+      expect(() =>
+        allowed.queueProviders.define('no', { title: 'No' } as never),
+      ).toThrow('takes { title, next() }');
+      await expect(
+        allowed.player.playTracks(['a'], { continueWith: 'nope' }),
+      ).rejects.toThrow('not one of its queueProviders');
+      await service.deactivate('about');
+      expect(service.artSources()).toEqual([]);
+    } finally {
+      delete manifest.permissions;
+    }
+  });
+});
