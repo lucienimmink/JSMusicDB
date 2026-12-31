@@ -1,21 +1,11 @@
 import { get, set } from 'idb-keyval';
-import musicdb, {
-  type Album,
-  type Artist,
-  type MusicDB,
-  type Track,
-} from '../components/musicdb';
+import musicdb, { type Album, type Track } from '../components/musicdb';
 import { playerService } from '../services/player-service';
-import {
-  getArtistTopTracks,
-  getSimilairArtists,
-  getTopArtists,
-} from './lastfm';
 import { revokeLocalArt } from './drop/art';
 import { currentDroppedPlaylist, setDroppedPlaylist } from './drop/current';
 import { holdsDroppedFiles, savedPlaylist } from './drop/persist';
 import { followedMusic } from './followed-music';
-import { albumArtistName, artistName } from './album-info';
+import { albumArtistName } from './album-info';
 import { needsUpgrade, upgradePlaylist } from './playlist-upgrade';
 
 export {
@@ -31,8 +21,6 @@ const IS_SHUFFLED = 'is-shuffled';
 export type PlaylistType =
   | 'album'
   | 'random'
-  | 'radio-pref'
-  | 'radio'
   | 'playlist'
   | 'dropped'
   /** Played here from another device: not remembered. */
@@ -53,8 +41,6 @@ export interface Playlist {
   index?: number;
   shuffledIndices?: number[];
   max?: number;
-  username?: string;
-  artist?: string;
   /** How often the user played them, by track id: shown with each. */
   playcounts?: Record<string, number>;
   album?: Album;
@@ -63,9 +49,7 @@ export interface Playlist {
   provider?: string;
 }
 
-export type PlaylistRequest = Partial<
-  Pick<Playlist, 'max' | 'username' | 'artist' | 'album'>
->;
+export type PlaylistRequest = Partial<Pick<Playlist, 'max' | 'album'>>;
 
 export { currentDroppedPlaylist };
 
@@ -148,22 +132,16 @@ const QUEUED = {
 } as const;
 
 export const getNextPlaylist = (playlist: Playlist): Promise<Playlist> => {
-  const type =
-    (playlist.type as string) === 'random-pref' ? 'radio-pref' : playlist.type;
-  switch (type) {
+  switch (playlist.type) {
     case 'album':
       return _getNewPlaylistForAlbum(playlist);
     case 'random':
       return getNewPlaylistForRandom(playlist);
-    case 'radio-pref':
-      return getNewPlaylistForRadioPref(playlist);
-    case 'radio':
-      return getNewPlaylistForRadio(playlist);
     case 'dropped':
       throw new Error('A dropped playlist has nothing to follow it');
     default:
       throw new Error(
-        `No implementation to generate a new playlist for type ${type}`,
+        `No implementation to generate a new playlist for type ${playlist.type}`,
       );
   }
 };
@@ -205,249 +183,23 @@ export const setIsShuffled = (state: boolean) => {
 export const getIsShuffled = () => {
   return get<boolean | undefined>(IS_SHUFFLED);
 };
-/* The generators below stop, and reject, once their `signal` is aborted. */
+/** Rejects once `signal` is aborted. */
 export const getNewPlaylistForRandom = async (
   playlist: PlaylistRequest,
   signal?: AbortSignal,
 ): Promise<Playlist> => {
   const mdb = await musicdb;
   signal?.throwIfAborted();
-  playerService.setPlaylistLength(0);
   const tracks = _shuffle(Object.keys(mdb.tracks))
     .slice(0, playlist.max)
     .map(id => mdb.tracks[id]);
 
-  tracks.forEach((_, index) => playerService.setPlaylistLength(index + 1));
   return {
     name: `${playlist.max} random tracks`,
     tracks,
     type: 'random',
     max: playlist.max,
   };
-};
-export type Rotation = 'high' | 'medium' | 'low';
-
-export const rotationForPosition = (position: number): Rotation =>
-  (position - 1) % 3 === 0
-    ? 'high'
-    : (position - 1) % 5 === 0
-      ? 'medium'
-      : 'low';
-
-const MINUTE = 1000 * 60;
-const RADIO_ROTATIONS: Record<
-  Rotation,
-  { maxDuration: number; fallbacks: Rotation[] }
-> = {
-  high: { maxDuration: 15 * MINUTE, fallbacks: ['high', 'medium', 'low'] },
-  medium: { maxDuration: 6 * MINUTE, fallbacks: ['medium', 'low'] },
-  low: { maxDuration: 6 * MINUTE, fallbacks: ['low'] },
-};
-const HIGH_ROTATION_ARTISTS = 10;
-const MEDIUM_ROTATION_ARTISTS = 25;
-
-export const getNewPlaylistForRadioPref = async (
-  playlist: PlaylistRequest,
-  signal?: AbortSignal,
-): Promise<Playlist> => {
-  const mdb = await musicdb;
-  signal?.throwIfAborted();
-  playerService.setPlaylistLength(0);
-  const { topartists } = await getTopArtists(
-    playlist.username ?? '',
-    '3month',
-    signal,
-  );
-  signal?.throwIfAborted();
-  const topArtists = [
-    ...new Set(
-      (topartists?.artist ?? [])
-        .map(({ name }: { name: string }) => mdb.getArtistByName(name))
-        .filter(Boolean) as Artist[],
-    ),
-  ].slice(0, MEDIUM_ROTATION_ARTISTS);
-  const inRotation = new Set(topArtists);
-  const artists: Record<Rotation, Artist[]> = {
-    high: topArtists.slice(0, HIGH_ROTATION_ARTISTS),
-    medium: topArtists.slice(HIGH_ROTATION_ARTISTS),
-    low: mdb.artistsList().filter(artist => !inRotation.has(artist)),
-  };
-  const newPlaylist: Playlist = {
-    name: `Radio based on ${playlist.username} recently listened tracks`,
-    tracks: [],
-    type: 'radio-pref',
-    max: playlist.max,
-    username: playlist.username,
-  };
-
-  const getPopular = _popularTracksLookup(mdb, signal);
-  for (let position = 1; position <= (playlist.max ?? 0); position++) {
-    const track = await _getRadioTrack(
-      rotationForPosition(position),
-      artists,
-      newPlaylist,
-      getPopular,
-    );
-    if (!track) break;
-    newPlaylist.tracks.push(track);
-    playerService.setPlaylistLength(newPlaylist.tracks.length);
-  }
-
-  return newPlaylist;
-};
-const POPULAR_TRACKS_PER_ARTIST = 50;
-const MAX_ARTISTS_PER_SLOT = 10;
-
-/** The popular tracks of an artist that are in the collection. Rejects once
- * `signal` is aborted, which ends the playlist that asks for them. */
-const _popularTracksLookup = (mdb: MusicDB, signal?: AbortSignal) => {
-  const cache = new Map<Artist, Promise<Track[] | null>>();
-  return async (artist: Artist) => {
-    signal?.throwIfAborted();
-    if (!cache.has(artist)) {
-      // the artist as the library files it, not a track's credit
-      const name = artistName(artist);
-      cache.set(
-        artist,
-        getArtistTopTracks(name, POPULAR_TRACKS_PER_ARTIST, signal).then(
-          ({ toptracks }) =>
-            toptracks
-              ? (toptracks.track ?? [])
-                  .map(({ name: title }: { name: string }) =>
-                    mdb.getTrackByArtistAndName(name, title),
-                  )
-                  .filter((track?: Track) => !!track?.id)
-              : null,
-        ),
-      );
-    }
-    const popular = await cache.get(artist)!;
-    signal?.throwIfAborted();
-    return popular;
-  };
-};
-type PopularTracksLookup = ReturnType<typeof _popularTracksLookup>;
-
-const _getRadioTrack = async (
-  rotation: Rotation,
-  artists: Record<Rotation, Artist[]>,
-  playlist: Playlist,
-  getPopular: PopularTracksLookup,
-): Promise<Track | undefined> => {
-  for (const fallback of RADIO_ROTATIONS[rotation].fallbacks) {
-    const track = await _getPopularTrack(
-      artists[fallback],
-      playlist,
-      RADIO_ROTATIONS[fallback].maxDuration,
-      getPopular,
-    );
-    if (track) return track;
-  }
-  return undefined;
-};
-const _getPopularTrack = async (
-  artists: Artist[],
-  playlist: Playlist,
-  maxDuration: number,
-  getPopular: PopularTracksLookup,
-): Promise<Track | undefined> => {
-  for (const artist of _shuffle(artists).slice(0, MAX_ARTISTS_PER_SLOT)) {
-    const popular =
-      (await getPopular(artist)) ??
-      artist.albums.flatMap((album: Album) => album.tracks);
-    const eligible = popular.filter((track: Track) =>
-      _isEligibleTrack(track, playlist, maxDuration),
-    );
-    if (eligible.length) return _sample(eligible);
-  }
-  return undefined;
-};
-export const getNewPlaylistForRadio = async (
-  playlist: PlaylistRequest,
-  signal?: AbortSignal,
-): Promise<Playlist> => {
-  const mdb = await musicdb;
-  signal?.throwIfAborted();
-  const startArtist = mdb.artists[playlist.artist ?? ''];
-  if (!startArtist) {
-    throw new Error(`Artist not found: ${playlist.artist}`);
-  }
-
-  playerService.setPlaylistLength(0);
-  const newPlaylist: Playlist = {
-    name: `Artist radio for ${startArtist.name}`,
-    tracks: [],
-    type: 'radio',
-    max: playlist.max,
-    artist: playlist.artist,
-  };
-  const getPopular = _popularTracksLookup(mdb, signal);
-  const firstTrack =
-    (await _getPopularTrack(
-      [startArtist],
-      newPlaylist,
-      RADIO_ROTATIONS.high.maxDuration,
-      getPopular,
-    )) ??
-    _sample(
-      startArtist.albums
-        .flatMap((album: Album) => album.tracks)
-        .filter((track: Track) =>
-          _isEligibleTrack(
-            track,
-            newPlaylist,
-            RADIO_ROTATIONS.high.maxDuration,
-          ),
-        ),
-    );
-  if (!firstTrack) {
-    throw new Error('No eligible tracks found for playlist.');
-  }
-  newPlaylist.tracks.push(firstTrack);
-  playerService.setPlaylistLength(1);
-
-  const similarCache = new Map<Artist, Promise<Artist[]>>();
-  const getSimilar = (artist: Artist) => {
-    if (!similarCache.has(artist)) {
-      similarCache.set(artist, _getNextSimilarArtist(artist, mdb, signal));
-    }
-    return similarCache.get(artist)!;
-  };
-
-  let artist = startArtist;
-  while (newPlaylist.tracks.length < (playlist.max ?? 0)) {
-    const track = await _getSimilarRadioTrack(
-      await getSimilar(artist),
-      newPlaylist,
-      getPopular,
-    );
-    if (!track) break;
-    newPlaylist.tracks.push(track);
-    playerService.setPlaylistLength(newPlaylist.tracks.length);
-    artist = track.album.artist;
-  }
-  return newPlaylist;
-};
-const RECENT_ARTISTS = 5;
-const _getSimilarRadioTrack = async (
-  similar: Artist[],
-  playlist: Playlist,
-  getPopular: PopularTracksLookup,
-): Promise<Track | undefined> => {
-  const recent = new Set(
-    playlist.tracks.slice(-RECENT_ARTISTS).map(track => track.album?.artist),
-  );
-  const fresh = similar.filter(artist => !recent.has(artist));
-  for (const artists of [fresh, similar]) {
-    const track = await _getPopularTrack(
-      artists,
-      playlist,
-      RADIO_ROTATIONS.low.maxDuration,
-      getPopular,
-    );
-    if (track) return track;
-  }
-  return undefined;
 };
 const _getNewPlaylistForAlbum = async (
   playlist: PlaylistRequest,
@@ -464,14 +216,6 @@ const _getNewPlaylistForAlbum = async (
     album: nextAlbum,
   };
 };
-const _isEligibleTrack = (
-  track: Track | undefined,
-  playlist: Playlist | null,
-  maxDuration: number,
-): track is Track =>
-  !!track && track.duration <= maxDuration && !playlist?.tracks.includes(track);
-const _sample = <T>(items: T[]): T | undefined =>
-  items[Math.floor(Math.random() * items.length)];
 const _shuffle = <T>(list: T[]): T[] => {
   const shuffled = [...list];
   for (let i = shuffled.length - 1; i > 0; i--) {
@@ -483,19 +227,3 @@ const _shuffle = <T>(list: T[]): T[] => {
   return shuffled;
 };
 export const shuffle = _shuffle;
-const _getNextSimilarArtist = async (
-  artist: Artist,
-  mdb: MusicDB,
-  signal?: AbortSignal,
-): Promise<Artist[]> => {
-  const { similarartists } = await getSimilairArtists(
-    artistName(artist),
-    signal,
-  );
-  signal?.throwIfAborted();
-  const foundSimilar = (similarartists?.artist || [])
-    .map(({ name }: { name: string }) => mdb.getArtistByName(name))
-    .filter(Boolean);
-
-  return foundSimilar;
-};

@@ -134,14 +134,14 @@ describe('signed Last.fm calls', () => {
 
 describe('Last.fm reads', () => {
   it('asks with the API key, as JSON', async () => {
-    await lastfm.getTopArtists('me', '7day');
+    await lastfm.getRecentlyListened('me', '50');
     const url = new URL(sent().url);
     expect(Object.fromEntries(url.searchParams)).toEqual({
       api_key: KEY,
       format: 'json',
       limit: '50',
-      method: 'user.gettopartists',
-      period: '7day',
+      extended: 'true',
+      method: 'user.getrecenttracks',
       user: 'me',
     });
   });

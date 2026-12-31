@@ -5,11 +5,10 @@ import { playlistsIcon } from '../icons/playlists';
 import { redoIcon } from '../icons/redo';
 import { numbersTracks, renderTrackInList } from '../track/track-in-list-view';
 import '../drop/upload-action';
-import type { Album, Artist, Track } from '../musicdb';
+import type { Album, Track } from '../musicdb';
 import { renderAlbumHeader, renderAlbumTracks } from './album-playlist';
 import type { Playlist } from '../../utils/player';
 import type { PlaylistSourceItem } from '../plugins/plugin-playlist-source';
-import { artistName } from '../../utils/album-info';
 
 type PlaylistOption = {
   id: string;
@@ -21,7 +20,6 @@ interface PlaylistsViewModel {
   /* until then: neither a list of playlists nor a chosen one to show */
   ready: boolean;
   current: Playlist | null;
-  lastFMUserName: string;
   max: number;
   playlistId: string;
   currentPlaylistId: string;
@@ -32,7 +30,6 @@ interface PlaylistsViewModel {
   album: Album | undefined;
   /** With ReplayGain on: the gain of the album changed. */
   onReplayGain: (() => void) | undefined;
-  showStartArtistSelection: boolean;
   /** The playlist sources of plugins, after the app's own playlists. */
   sources: PlaylistSourceItem[];
   /** The source the user chose, once its plugin runs. */
@@ -41,13 +38,10 @@ interface PlaylistsViewModel {
   choseSource: boolean;
   /** Its plugin is still to load. */
   sourcePending: boolean;
-  artists: Artist[];
   loading: boolean;
-  newPlaylistLength: number;
   onSwitchPlaylist: (event: Event) => void;
   onReloadPlaylist: (id: string) => void;
   onSetPlaylist: (track: Track) => void;
-  onGenerateArtistRadio: (event: Event) => void;
   onShowSourcePlaylist: (playlist: Playlist | null) => void;
 }
 
@@ -63,15 +57,6 @@ const getPlaylistOptions = (view: PlaylistsViewModel): PlaylistOption[] => {
     refreshable: true,
   });
 
-  if (view.lastFMUserName) {
-    options.push({
-      id: 'pref-radio',
-      label: 'Radio by preference',
-      refreshable: true,
-    });
-  }
-
-  options.push({ id: 'radio', label: 'Artist radio' });
   for (const { key, title } of view.sources) {
     options.push({ id: key, label: title });
   }
@@ -151,29 +136,6 @@ const renderGroup = (title: string, body: unknown) => html`
   </section>
 `;
 
-const renderArtistSelector = (view: PlaylistsViewModel) =>
-  renderGroup(
-    'Create artist radio',
-    html`<div class="boxed-list">
-      <label class="row">
-        ${rowText('Start with this artist', 'Plays this artist and similar ones')}
-        <select
-          id="selectArtist"
-          name="artist"
-          @change=${view.onGenerateArtistRadio}
-        >
-          <option disabled selected>Choose an artist</option>
-          ${view.artists.map(
-            (artist: Artist) =>
-              html`<option value="${artist.escapedName}">
-                ${artistName(artist)}
-              </option>`,
-          )}
-        </select>
-      </label>
-    </div>`,
-  );
-
 /* A plugin's playlist source, under its title; what it shows comes after */
 const renderSource = ({ source, onShowSourcePlaylist }: PlaylistsViewModel) =>
   source
@@ -245,30 +207,23 @@ const renderPlaylist = (
 `;
 
 /* An AdwStatusPage: an icon, a title and a line of description, centred in
-   the page. While a playlist loads its icon is a spinner, or a progress bar
-   below the title once the progress is known. */
+   the page. While a playlist loads its icon is a spinner. */
 const renderStatusPage = (
   icon: unknown,
   title: string,
   description: unknown,
-  extra: unknown = nothing,
   className = '',
 ) =>
   html`<div class="status-page ${className}">
     ${icon === nothing ? nothing : html`<div class="status-icon">${icon}</div>`}
     <h3 class="status-title">${title}</h3>
     <p class="status-description">${description}</p>
-    ${extra}
   </div>`;
 
 /* Shows only when it takes a while (`.slow`): most playlists are there at
    once, and a spinner that comes and goes is a flicker. */
-const renderLoading = (
-  icon: unknown,
-  title: string,
-  description: string,
-  extra?: unknown,
-) => renderStatusPage(icon, title, description, extra, 'slow');
+const renderLoading = (icon: unknown, title: string, description: string) =>
+  renderStatusPage(icon, title, description, 'slow');
 
 const renderStatus = (view: PlaylistsViewModel) => {
   if (!view.ready) {
@@ -279,27 +234,13 @@ const renderStatus = (view: PlaylistsViewModel) => {
     );
   }
   if (view.loading) {
-    const percentage = view.newPlaylistLength
-      ? Math.min(100, Math.round((view.newPlaylistLength / view.max) * 100))
-      : 0;
-    if (!percentage) {
-      return renderLoading(
-        html`<loading-indicator label="Loading playlist"></loading-indicator>`,
-        'Loading playlist',
-        'Gathering its tracks',
-      );
-    }
     return renderLoading(
-      nothing,
+      html`<loading-indicator label="Loading playlist"></loading-indicator>`,
       'Loading playlist',
-      `${view.newPlaylistLength} of ${view.max} tracks`,
-      html`<progress-line
-        label="Loading playlist"
-        value=${percentage}
-      ></progress-line>`,
+      'Gathering its tracks',
     );
   }
-  if (view.playlist || view.showStartArtistSelection || view.source) {
+  if (view.playlist || view.source) {
     return nothing;
   }
   if (view.choseSource && view.sourcePending) {
@@ -339,7 +280,6 @@ export const renderPlaylists = (view: PlaylistsViewModel): TemplateResult => {
                 ${renderAlbumTracks(view.playlist, view.onSetPlaylist)}`
               : renderPlaylist(view, view.playlist, option)
         }
-        ${view.showStartArtistSelection ? renderArtistSelector(view) : nothing}
         ${renderStatus(view)}
       </section>
     </div>

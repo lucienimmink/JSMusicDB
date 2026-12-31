@@ -1,3 +1,5 @@
+// @vitest-environment happy-dom
+import { render, type TemplateResult } from 'lit';
 import { expect, it, vi } from 'vitest';
 import type { Track } from '../musicdb';
 
@@ -8,8 +10,12 @@ vi.mock('../../services/telemetry', () => ({ telemetry: { plugin: vi.fn() } }));
 const { offered } = await import('./plugin-track-actions');
 
 type Actions = Parameters<typeof offered>[0];
+const entry = {
+  plugin: { manifest: { icon: 'icon.svg' } },
+  base: 'https://server/plugins/radio/1.1.0/',
+};
 const actions = (...items: object[]) =>
-  items.map(item => ({ entry: {}, item })) as unknown as Actions;
+  items.map(item => ({ entry, item })) as unknown as Actions;
 const track = { id: 'a' } as Track;
 
 it('offers what plugins have for the track, in their order', async () => {
@@ -18,7 +24,11 @@ it('offers what plugins have for the track, in their order', async () => {
   const show = vi.fn();
   await offered(
     actions(
-      { title: 'Radio', action: { available: async () => true, run } },
+      {
+        title: 'Radio',
+        icon: 'artist.svg',
+        action: { available: async () => true, run },
+      },
       { title: 'Not this', action: { available: () => false, run } },
       {
         title: 'Broken',
@@ -40,8 +50,17 @@ it('offers what plugins have for the track, in their order', async () => {
     'Radio',
     'Always',
   ]);
+  // its own icon, or else the plugin's
+  const icons = found.map(({ icon }: { icon: TemplateResult }) => {
+    const container = document.createElement('div');
+    render(icon, container);
+    return container.querySelector('.plugin-icon')?.getAttribute('style');
+  });
+  expect(icons[0]).toContain('/radio/1.1.0/artist.svg');
+  expect(icons[1]).toContain('/radio/1.1.0/icon.svg');
   const source = new EventTarget();
-  const dispatched = vi.spyOn(source, 'dispatchEvent');
+  const dispatched = vi.fn();
+  source.addEventListener('show-toast', dispatched);
   await found[0].run(source);
   expect(run).toHaveBeenCalledWith({ id: 'a' });
   expect(dispatched).not.toHaveBeenCalled();

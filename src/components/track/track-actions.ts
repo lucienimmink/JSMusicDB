@@ -1,13 +1,11 @@
 import type { PlayerService } from '../../services/player-service';
 import { getLastFMUserName, getSK, getTrackInfo } from '../../utils/lastfm';
-import { getNewPlaylistForRadio, setCurrentPlaylist } from '../../utils/player';
-import { getPlaylistSize, getSettingByName } from '../../utils/settings';
+import { getSettingByName } from '../../utils/settings';
 import { sendHeart } from '../../utils/unsent';
 import type { Track } from '../musicdb';
 
 /* What a track's menu does beyond links. A row loads this module once its
-   menu needs it, so a list of rows does not carry Last.fm and the playlist
-   generators. */
+   menu needs it, so a list of rows does not carry Last.fm. */
 
 /** Whether the track is loved on Last.fm; undefined without Last.fm, or
  *  when Last.fm does not answer, and then the menu leaves the item out. */
@@ -40,20 +38,4 @@ export const setLoved = async (
   if (!(await sendHeart(track, loved, token)))
     throw new Error('No service took the heart');
   track.isLoved = loved;
-};
-
-/** Replaces the playlist with a radio of the track's album artist, and
- *  plays it. */
-export const startArtistRadio = async (
-  track: Track,
-  playback: PlayerService | undefined,
-) => {
-  const artist = track.album?.artist?.escapedName;
-  if (!artist) return;
-  const playlist = await getNewPlaylistForRadio({
-    artist,
-    max: await getPlaylistSize(),
-  });
-  await setCurrentPlaylist(playlist);
-  playback?.startCurrentPlaylist();
 };

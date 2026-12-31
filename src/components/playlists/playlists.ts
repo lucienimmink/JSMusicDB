@@ -19,29 +19,24 @@ import {
   navigationContext,
   playerContext,
   pluginContext,
-  sessionContext,
 } from '../../services/contexts';
 import type { PlayerTrackUpdate } from '../../services/player-service';
 import { ServiceConsumer } from '../../services/service-consumer';
-import { getLastFMUserName } from '../../utils/lastfm';
 import { getPlaylistSize, PLAYLIST_SIZE } from '../../utils/settings';
 import {
   getCurrentPlaylist,
-  getNewPlaylistForRadio,
-  getNewPlaylistForRadioPref,
   getNewPlaylistForRandom,
   setCurrentPlaylist,
 } from '../../utils/player';
 import musicdb from '../musicdb';
 import '../loading-indicator/loading-indicator';
-import '../progress-line/progress-line';
 import './../track/track.js';
 import forms from '../../styles/forms';
 import '../plugins/plugin-playlist-source';
 import type { PlaylistSourceItem } from '../plugins/plugin-playlist-source';
 import { albumOf } from './album-playlist';
 import { renderPlaylists } from './playlists-view';
-import type { Album, Artist, Track } from '../musicdb';
+import type { Album, Track } from '../musicdb';
 import type { Playlist } from '../../utils/player';
 
 @customElement('playlists-nav')
@@ -53,11 +48,7 @@ export class LetterNav extends LitElement {
   @property()
   current: Playlist | null = null;
   @property()
-  lastFMUserName = '';
-  @property()
   playlistId = '';
-  @state()
-  showStartArtistSelection = false;
   @state()
   playlist: Playlist | null = null;
   /** The library's album, when the playlist is one. */
@@ -66,11 +57,7 @@ export class LetterNav extends LitElement {
   @state()
   private replayGain = false;
   @state()
-  artists: Artist[] = [];
-  @state()
   loading = false;
-  @state()
-  newPlaylistLength = 0;
   currentPlaylistId = '';
   @state()
   playing = false;
@@ -104,11 +91,6 @@ export class LetterNav extends LitElement {
       playback.on('playlist-extended', () => void this._extendedPlaylist(), {
         signal,
       });
-      playback.on(
-        'playlist-length-change',
-        ({ length }) => (this.newPlaylistLength = length),
-        { signal },
-      );
     },
   );
   private readonly navigation = new ServiceConsumer(this, navigationContext);
@@ -121,19 +103,6 @@ export class LetterNav extends LitElement {
       };
       sync();
       plugins.on('change', sync, { signal });
-    },
-  );
-  protected readonly session = new ServiceConsumer(
-    this,
-    sessionContext,
-    (session, signal) => {
-      session.on(
-        'account-change',
-        ({ account }) => {
-          if (account === 'lastfm') void this._loadLastFMUserName();
-        },
-        { signal },
-      );
     },
   );
   // clamped to what a playlist may hold
@@ -191,20 +160,14 @@ export class LetterNav extends LitElement {
   }
   /** Reads all the page needs first, and then shows it in one go. */
   private async _choose(id: string) {
-    const [current, username, max] = await Promise.all([
+    const [current, max] = await Promise.all([
       musicdb.then(() => getCurrentPlaylist()),
-      getLastFMUserName(),
       getPlaylistSize(),
     ]);
     // another one was chosen meanwhile
     if (id !== this.playlistId) return;
     if (current) this.current = current;
-    this._setLastFMUserName(username);
     this.max = max;
-    if (id === 'radio') {
-      this.artists = [];
-      this._populateArtists();
-    }
     this._doSwitchPlaylist(decodeURIComponent(id));
     this.ready = true;
   }
@@ -216,13 +179,6 @@ export class LetterNav extends LitElement {
     await this.updateComplete;
     await this.finding;
     await this.updateComplete;
-  }
-  private _setLastFMUserName(username: string | undefined) {
-    this.lastFMUserName =
-      username && username !== 'mdb-skipped' ? username : '';
-  }
-  private async _loadLastFMUserName() {
-    this._setLastFMUserName(await getLastFMUserName());
   }
   setPlaylist = async (track: Track) => {
     const playlist = this.playlist;
@@ -236,8 +192,6 @@ export class LetterNav extends LitElement {
     this.playback.value?.startCurrentPlaylist();
   };
   _setActivePlaylist = (name = 'current') => {
-    this.showStartArtistSelection = false;
-
     if (name === 'current') {
       this.playlist = this.current;
     }
@@ -258,7 +212,6 @@ export class LetterNav extends LitElement {
     this.generation = generation;
     this.loading = true;
     this.playlist = null;
-    this.showStartArtistSelection = false;
     try {
       const playlist = await createPlaylist(signal);
       signal.throwIfAborted();
@@ -275,38 +228,11 @@ export class LetterNav extends LitElement {
     this._generatePlaylist(signal =>
       getNewPlaylistForRandom({ max: this.max }, signal),
     );
-  _generateRadioByPreference = () =>
-    this._generatePlaylist(signal =>
-      getNewPlaylistForRadioPref(
-        {
-          max: this.max,
-          username: this.lastFMUserName,
-        },
-        signal,
-      ),
-    );
   _updatePlaylist = (playlist: Playlist) => {
     this.playlist = playlist;
     this.loading = false;
   };
 
-  _startArtistRadio = () => {
-    this.showStartArtistSelection = true;
-    this.playlist = null;
-  };
-
-  _populateArtists = () => {
-    musicdb.then(mdb => {
-      this.artists.push(...mdb.sortedLetters.flatMap(({ artists }) => artists));
-      this.requestUpdate();
-    });
-  };
-  _generateArtistRadio = (e: Event) => {
-    const artist = (e.currentTarget as HTMLSelectElement).value;
-    return this._generatePlaylist(signal =>
-      getNewPlaylistForRadio({ max: this.max, artist }, signal),
-    );
-  };
   _update({ track: current }: PlayerTrackUpdate) {
     this.playing = !!current?.isPlaying;
     const syncedState = `${current?.id}|${current?.isPlaying}|${current?.isPaused}`;
@@ -345,7 +271,6 @@ export class LetterNav extends LitElement {
   _doSwitchPlaylist(switchTo: string) {
     this._cancelGeneration();
     this.currentPlaylistId = switchTo;
-    this.showStartArtistSelection = false;
     this.source = '';
     // a plugin's: `{plugin}.{source}`
     if (switchTo.includes('.')) {
@@ -361,16 +286,8 @@ export class LetterNav extends LitElement {
       case 'random':
         this._generateRandom();
         break;
-      case 'pref-radio':
-        this._generateRadioByPreference();
-        break;
-      case 'radio':
-        this.showStartArtistSelection = true;
-        this._startArtistRadio();
-        break;
       default:
         console.warn(`Unknown playlist: ${switchTo}`);
-        this.showStartArtistSelection = false;
         this.playlist = null;
     }
   }
@@ -419,7 +336,6 @@ export class LetterNav extends LitElement {
     return renderPlaylists({
       ready: this.ready,
       current: this.current,
-      lastFMUserName: this.lastFMUserName,
       max: this.max,
       playlistId: this.playlistId,
       currentPlaylistId: this.currentPlaylistId,
@@ -427,7 +343,6 @@ export class LetterNav extends LitElement {
       playlist: this.playlist,
       album: this.album,
       onReplayGain: this.replayGain ? () => this.requestUpdate() : undefined,
-      showStartArtistSelection: this.showStartArtistSelection,
       sources: this.sources,
       source: this.sources.find(({ key }) => key === this.source),
       choseSource: !!this.source,
@@ -436,13 +351,10 @@ export class LetterNav extends LitElement {
         if (playlist) this._updatePlaylist(playlist);
         else this.playlist = null;
       },
-      artists: this.artists,
       loading: this.loading,
-      newPlaylistLength: this.newPlaylistLength,
       onSwitchPlaylist: event => this._switchPlaylist(event),
       onReloadPlaylist: id => this._reloadPlaylist(id),
       onSetPlaylist: track => this.setPlaylist(track),
-      onGenerateArtistRadio: event => this._generateArtistRadio(event),
     });
   }
 }

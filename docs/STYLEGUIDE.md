@@ -220,8 +220,7 @@ and, on phones, the view switcher bar.
 | xxl  | 1400px | Wide desktop.                                                |
 
 Use these breakpoints, written as `min-width` queries, and the helpers in
-[`responsive.ts`](../src/styles/responsive.ts) (`md-up`, `xl-up`, `lg-down`
-and so on). Design for the phone first, then add.
+[`responsive.ts`](../src/styles/responsive.ts) (`sm-only`, `md-up`, `lg-up`). Design for the phone first, then add.
 
 ### Spacing
 
@@ -434,13 +433,15 @@ positioning: below it and lined up with its end, flipped to its start or
 above it where there is no room. Items are buttons or links with
 `role="menuitem"`, 34px high; a hairline (`role="separator"`) parts the
 sections. Arrow keys, Home and End move between items, Escape or a click
-outside closes it. Items are verbs or places in sentence case: "Start artist
-radio", "Go to artist", "Properties".
+outside closes it. Items are verbs or places in sentence case: "Love
+track", "Go to artist", "Properties".
 
 - **The track menu** (view-more-symbolic, "Track menu"), at the end of every
-  track row: Start artist radio and Love track or Unlove track; then Go to
-  album (left out where the list is that album) and Go to artist; then
-  Properties. Love and Unlove show once Last.fm says which applies, and not
+  track row: Love track or Unlove track; then Go to album (left out where the
+  list is that album) and Go to artist; then what plugins add, such as Start
+  artist radio; then Properties. A section without items has no line.
+  Each item has an icon before it; a skin can leave those out, with
+  `--menu-icons`. Love and Unlove show once Last.fm says which applies, and not
   at all without Last.fm.
 
 - **The Now playing menu** (view-more-symbolic, "Now playing menu"), on Now

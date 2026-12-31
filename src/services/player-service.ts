@@ -39,7 +39,6 @@ export interface PlayerEvents {
   'visualizing-change': { visualizing: boolean };
   'playlist-loading': Record<string, never>;
   'playlist-loaded': Record<string, never>;
-  'playlist-length-change': { length: number };
   /** Tracks were added to the current playlist, which plays on. */
   'playlist-extended': Record<string, never>;
 }
@@ -243,9 +242,6 @@ export class PlayerService extends TypedEventTarget<PlayerEvents> {
   async playlistExtended() {
     await this.controller?.playlistExtended?.();
     this.emit('playlist-extended', {});
-  }
-  setPlaylistLength(length: number) {
-    this.emit('playlist-length-change', { length });
   }
 
   private _setActive(active: boolean) {

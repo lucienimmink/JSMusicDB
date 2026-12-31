@@ -22,6 +22,8 @@ the last one of that day.
   add items to the menu of a track, pick what follows when a playlist ends
   (Preferences › Playback › _Continue with_), and find new releases and album art.
   See [Writing plugins](PLUGINS.md).
+- Icons in the menu of a track, also for what plugins add to it. A skin says whether
+  menus have icons, as they do in its system (`--menu-icons`).
 - A skin can set how the header bar looks then (`--headerbar-inactive-…`), how
   wide scrollbars are (`--scrollbar-width`), more of a tooltip (`--tooltip-…`),
   whether the page stretches or bounces at its ends (`--overscroll`), and whether
@@ -42,6 +44,9 @@ the last one of that day.
 
 ### Removed
 
+- Artist radio and Radio by preference, also in the menu of a track. The
+  [Radio plugin](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/radio)
+  has them now. Install it to keep them on the Playlists page and in the menu.
 - The playlists with your loved and most played tracks and your Weekly Jams. They
   are plugins now: [Last.fm playlists](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/lastfm-playlists)
   and [ListenBrainz playlists](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/listenbrainz-playlists).

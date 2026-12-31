@@ -64,7 +64,7 @@ sorting and letters always use the album artists.
 ### Playlist and current playlist
 
 A **playlist** is an ordered list of tracks with a name and a **type**, such
-as `album`, `random` or `radio` (see [Playlists](#playlists)). The **current
+as `album`, `random` or `playlist` (see [Playlists](#playlists)). The **current
 playlist** is the one the player is working through. It is saved, with the
 position in it, so the app can resume it after a restart.
 
@@ -95,7 +95,7 @@ JSMusicDB has three accounts, which the user sets up in this order during
 
 1. **node-mp3stream** (required): the server with the music.
 2. **Last.fm** (optional): scrobbling, loving tracks,
-   recently listened tracks and preference radio.
+   recently listened tracks, and plugins such as Radio.
 3. **ListenBrainz** (optional): scrobbling, loving tracks and
    recently listened tracks.
 
@@ -181,7 +181,7 @@ art, year, tracks, length, type and album gain. The code is in
 | **Loved**                       | A track marked as a favourite on Last.fm, with the heart on the now playing page.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | **ReplayGain**                  | Evening out loudness between tracks. For an album playlist the player uses the **album gain**, so the album keeps its own dynamics; otherwise each track's **track gain**. Untagged files are turned down by 11 dB.                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | **Album gain** / **track gain** | The loudness correction, in dB, stored in the file tags for the whole album or one track.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| **Continuous playback**         | When the current playlist ends, starting a new one of the same type: the next album, more random tracks, more radio. Called `continues` in the settings.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| **Continuous playback**         | When the current playlist ends, starting a new one of the same type: the next album, more random tracks, or what a plugin picks, such as more radio. Called `continues` in the settings.                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | **Remember playlist**           | Saving the current playlist and position to resume after a restart. Called `playliststate` in the settings.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | **Follow the playing track**    | When the track changes to another album, showing that album. On the browse page this selects it and scrolls the artist, album and track to the middle of their columns; elsewhere it opens the album page. Called `followTrack`.                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | **Visualiser**                  | The moving graphic on the now playing page, drawn by a plugin, such as a **spectrum analyser**, classic **LEDs**, a **spectrogram** or **VU meters**. Called **visualizer** in the code, the plugin API and Preferences. The `visualizer` setting has the chosen one as `<plugin>/<id>`.                                                                                                                                                                                                                                                                                                                                                               |
@@ -206,14 +206,12 @@ art, year, tracks, length, type and album gain. The code is in
 A playlist's **type** says where its tracks come from, and what **continuous
 playback** plays next.
 
-| Type         | Name in the app            | Tracks                                                                                         | What comes next                                     |
-| ------------ | -------------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| `album`      | the album's name           | An album, from the chosen track.                                                               | The next album of the artist, then the next artist. |
-| `random`     | _100_ random tracks        | Tracks picked at random from the collection.                                                   | More random tracks.                                 |
-| `radio-pref` | Radio by preference        | Tracks by the user's Last.fm top artists of the last three months, and artists like them.      | A new preference radio.                             |
-| `radio`      | Artist radio               | A popular track by the chosen artist, then tracks by similar artists, one leading to the next. | More artist radio.                                  |
-| `playlist`   | the name given             | What a plugin made, such as your loved tracks or Weekly Jams, or albums that were queued.      | What the plugin picks, or nothing.                  |
-| `dropped`    | the album, folder or title | Audio files dropped on the window, opened from the menu, or opened with the installed app.     | None: there is nothing to continue with.            |
+| Type       | Name in the app            | Tracks                                                                                             | What comes next                                     |
+| ---------- | -------------------------- | -------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `album`    | the album's name           | An album, from the chosen track.                                                                   | The next album of the artist, then the next artist. |
+| `random`   | _100_ random tracks        | Tracks picked at random from the collection.                                                       | More random tracks.                                 |
+| `playlist` | the name given             | What a plugin made, such as a radio, your loved tracks or Weekly Jams, or albums that were queued. | What the plugin picks, or nothing.                  |
+| `dropped`  | the album, folder or title | Audio files dropped on the window, opened from the menu, or opened with the installed app.         | None: there is nothing to continue with.            |
 
 **Playlist size** (`playlistSize`) is how many tracks generated playlists
 get, between 10 and 250.

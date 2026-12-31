@@ -122,8 +122,8 @@ const SHOTS = [
   },
   // the Properties dialog of the playing track
   { name: 'properties', route: 'album', openTrackInfo: true, sizes: BOTH },
-  // the ⋯ menu of the playing track's row: artist radio, love, go to the
-  // artist and Properties (on its own album there is no "Go to album")
+  // the ⋯ menu of the playing track's row: love, go to the artist
+  // and Properties (on its own album there is no "Go to album")
   { name: 'track-menu', route: 'album', openTrackMenu: true, sizes: BOTH },
   { name: 'artists', route: '/artists', sizes: BOTH },
   { name: 'letter', route: '/letter/D', sizes: BOTH },

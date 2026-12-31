@@ -205,7 +205,7 @@ describe('lit-player at the end of a playlist', () => {
     vi.useFakeTimers();
     const { player } = playing();
     const keyval = await import('idb-keyval');
-    const playlist = { type: 'radio', index: 0, tracks: [{ id: 'a' }] };
+    const playlist = { type: 'random', index: 0, tracks: [{ id: 'a' }] };
     vi.spyOn(keyval, 'get').mockImplementation(async (key: unknown) =>
       key === 'current-playlist'
         ? playlist
@@ -231,7 +231,7 @@ describe('lit-player at the end of a playlist', () => {
     await vi.advanceTimersByTimeAsync(0);
     return { player, next, make, play, toasts, loaded, done };
   };
-  const radio = { type: 'radio', name: 'Radio', tracks: [{ id: 'b' }] };
+  const radio = { type: 'random', name: 'Radio', tracks: [{ id: 'b' }] };
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();

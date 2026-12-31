@@ -26,21 +26,14 @@ type LastFmTrack = Pick<Track, 'title' | 'credit'> & {
  * the error, whose `message` callers may show, and whose missing fields they
  * treat as no data.
  */
-const read = (
-  method: string,
-  query: Record<string, string>,
-  { signal, timeout }: { signal?: AbortSignal; timeout?: number } = {},
-) => {
+const read = (method: string, query: Record<string, string>) => {
   const params = new URLSearchParams({
     api_key: LASTFMAPIKEY,
     format: 'json',
     method,
     ...query,
   });
-  return fetchWithTimeout(`${API}?${params}`, {
-    signal,
-    ...(timeout && { timeout }),
-  })
+  return fetchWithTimeout(`${API}?${params}`)
     .then(response => response.json().catch(error => error))
     .catch(error => error);
 };
@@ -104,24 +97,6 @@ const trackCall = (
 /** Seconds since the epoch, as Last.fm counts a play's time. */
 const seconds = (at: Date) => String(Math.floor(at.getTime() / 1000));
 
-export const getSimilairArtists = (artist: string, signal?: AbortSignal) =>
-  read(
-    'artist.getSimilar',
-    { limit: '20', autocorrect: '1', artist },
-    { signal },
-  );
-
-export const getArtistTopTracks = (
-  artist: string,
-  limit = 50,
-  signal?: AbortSignal,
-) =>
-  read(
-    'artist.getTopTracks',
-    { limit: String(limit), autocorrect: '1', artist },
-    { signal },
-  );
-
 export const getTrackInfo = (track: LastFmTrack, user: string) =>
   read('track.getInfo', {
     artist: artistName(track.album.artist),
@@ -129,12 +104,6 @@ export const getTrackInfo = (track: LastFmTrack, user: string) =>
     track: track.title,
     user,
   });
-
-export const getTopArtists = (
-  user: string,
-  period: string,
-  signal?: AbortSignal,
-) => read('user.gettopartists', { limit: '50', period, user }, { signal });
 
 export const getRecentlyListened = (user: string, limit = '6') =>
   read('user.getrecenttracks', { limit, extended: 'true', user });

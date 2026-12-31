@@ -98,6 +98,10 @@ export default css`
       height: 16px;
     }
   }
+  /* only where the system has them; the devices of Play on keep theirs */
+  :is([role='menuitem'], [role='menuitemcheckbox']) > .icon {
+    display: var(--menu-icons);
+  }
   /* a choice with icons: a tick after the chosen one */
   [role^='menuitem'] > .tick {
     display: flex;

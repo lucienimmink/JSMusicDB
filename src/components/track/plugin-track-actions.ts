@@ -1,13 +1,17 @@
+import type { TemplateResult } from 'lit';
 import { toPluginTrack } from '../../plugins/convert.js';
 import type { PluginPageAction, PluginTrack } from '../../plugins/api.js';
 import type { Contribution } from '../../services/plugin-service';
 import { telemetry } from '../../services/telemetry';
 import type { Track } from '../musicdb';
+import { renderPluginIcon } from '../plugins/plugin-icon';
 import { ToastEvent } from '../toast/toast-event';
 
 /** An item of a plugin in a track's menu (`trackActions`). */
 export interface PluginTrackAction {
   title: string;
+  /** Its own icon, else the plugin's. */
+  icon: TemplateResult;
   /** Runs it; a toast from `source` says it when that fails. */
   run(source: EventTarget): Promise<void>;
 }
@@ -15,6 +19,7 @@ export interface PluginTrackAction {
 type Action = Contribution<{
   id: string;
   title: string;
+  icon?: string;
   action: PluginPageAction<PluginTrack>;
 }>;
 
@@ -40,8 +45,9 @@ export const offered = async (
     show(
       actions
         .filter(action => available.has(action))
-        .map(({ item: { title, action } }) => ({
+        .map(({ entry, item: { title, icon, action } }) => ({
           title,
+          icon: renderPluginIcon(entry, icon),
           async run(source) {
             try {
               await action.run(structuredClone(subject));

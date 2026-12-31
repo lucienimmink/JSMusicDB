@@ -56,10 +56,6 @@ export class PwaReloadScheduler {
     player.on('active-change', () => this.tryReload(), { signal });
   }
 
-  get isPending() {
-    return this.pending;
-  }
-
   /** Called once a new service worker is waiting (or already took over). */
   requestReload() {
     this.pending = true;

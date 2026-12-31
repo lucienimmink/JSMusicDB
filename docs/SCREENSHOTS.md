@@ -149,7 +149,7 @@ These are taken with the screenshot script described in [Taking the screenshots]
 
 ## Track menu
 
-Every track row ends in a ⋯ button. Its menu starts an artist radio, loves or unloves the track on Last.fm, goes to the track's album or artist, and opens its Properties.
+Every track row ends in a ⋯ button. Its menu loves or unloves the track on Last.fm, goes to the track's album or artist, and opens its Properties. Plugins can add to it, such as Start artist radio of the [Radio plugin](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/radio).
 
 <table>
   <tr>

@@ -260,6 +260,8 @@
   --menu-hover-bg: var(--hover-bg);
   --menu-active-bg: var(--active-bg);
   --menu-hover-color: currentColor;
+  /* the icons before the items of a menu: flex or none */
+  --menu-icons: flex;
   /* A row of buttons to choose one of: a trough, with the chosen one raised in
      it. Without its background and padding they are buttons of their own,
      linked with a gap of 0 or 1px and no inner radius. */

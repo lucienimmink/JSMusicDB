@@ -2,7 +2,7 @@ import { css } from 'lit';
 
 /* The playlists page as an AdwNavigationSplitView: a sidebar listing the
    playlists next to the chosen one, a page with a title and its tracks in a
-   boxed list. Artist radio and pasting a playlist are preferences groups.
+   boxed list. What a plugin makes a playlist with is a preferences group.
    Phones get a combo row instead of the sidebar, above the page. */
 export default css`
   :host {
@@ -103,7 +103,7 @@ export default css`
     margin-inline: 0;
   }
 
-  /* artist radio and pasting a playlist */
+  /* a plugin's playlist source */
   .preferences-group {
     display: grid;
     gap: 0.75rem;
@@ -118,11 +118,6 @@ export default css`
     max-width: 50%;
   }
 
-  /* AdwProgressBar, once the progress is known */
-  progress-line {
-    width: min(20rem, 100%);
-    margin-top: 0.75rem;
-  }
   /* a loading page: only once it takes longer than 0.6s */
   .status-page.slow {
     animation: appear var(--motion) linear 0.6s both;

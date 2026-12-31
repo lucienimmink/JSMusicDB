@@ -3,6 +3,7 @@ import { defineConfig } from 'vite';
 import version from 'vite-plugin-package-version';
 import { VitePWA } from 'vite-plugin-pwa';
 import { minifyCssTemplates } from './scripts/minify-css-templates.mjs';
+import { unusedAudioFormats } from './scripts/unused-audio-formats.mjs';
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
@@ -26,6 +27,9 @@ export default defineConfig(({ mode }) => {
       // Emit .map files referenced by a sourceMappingURL comment. Browsers only
       // download them when DevTools is open, so regular visitors never do.
       sourcemap: true,
+    },
+    worker: {
+      plugins: () => [unusedAudioFormats()],
     },
     plugins: [
       {

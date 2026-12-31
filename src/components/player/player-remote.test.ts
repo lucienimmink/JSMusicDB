@@ -266,7 +266,7 @@ describe('lit-player, followed by another device', () => {
     player.controlledBy = undefined;
     player.playlist = {
       name: 'Mix',
-      type: 'radio',
+      type: 'random',
       tracks: ['t1', 't2', 't3'].map(id => tracks.get(id)),
       index: 0,
     };
@@ -329,7 +329,7 @@ describe('lit-player, followed by another device', () => {
     await jump;
     expect(player.playlist.index).toBe(2);
     // its own still: radio goes on, and it scrobbles
-    expect(player.playlist.type).toBe('radio');
+    expect(player.playlist.type).toBe('random');
     expect(receiver.takeOver).not.toHaveBeenCalled();
   });
 

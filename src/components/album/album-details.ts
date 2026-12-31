@@ -69,8 +69,6 @@ export class AlbumDetails extends LitElement {
   @state()
   private heroArt: string | null = null;
 
-  static readonly SCROLLOFFSET = 160;
-
   /** The album as plugins' buttons get it, made once per album. */
   private subjectOf?: unknown;
   private subject?: PluginAlbum;

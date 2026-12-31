@@ -8,7 +8,7 @@ import { getPlaylistSize, getSettingByName } from './settings';
 type Plugins = Pick<PluginService, 'queueProviders'> | undefined;
 
 /** The playlists the app itself has more of. */
-const CONTINUES = new Set<string>(['album', 'random', 'radio-pref', 'radio']);
+const CONTINUES = new Set<string>(['album', 'random']);
 /** Dropped files, and what another device plays, end where they end. */
 const ENDS = new Set<string>(['dropped', 'remote']);
 /** How long a plugin may think about what follows. */

@@ -19,8 +19,6 @@ export type Upload = components['schemas']['Upload'];
 export type UploadFileStatus = components['schemas']['UploadFileStatus'];
 export type UploadCommit = components['schemas']['UploadCommit'];
 export type UploadCommitFile = components['schemas']['UploadCommitFile'];
-export type UploadProgressEvent =
-  components['schemas']['UploadProgressEventData'];
 export type LookupService = components['schemas']['LookupService'];
 export type LookupServiceChoices =
   components['schemas']['LookupServiceChoices'];

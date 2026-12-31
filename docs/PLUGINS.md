@@ -697,7 +697,9 @@ in the collection:
 
 ```json
 "contributes": {
-  "trackActions": [{ "id": "start", "title": "Start radio from this track" }]
+  "trackActions": [
+    { "id": "start", "title": "Start radio from this track", "icon": "icon.svg" }
+  ]
 }
 ```
 
@@ -707,7 +709,8 @@ host.trackActions.define('start', { run(track) {} });
 
 It works as the buttons on the artist and album page: `available(track, signal)`
 is asked each time the menu opens, and `setHidden` hides the item everywhere.
-There is no icon.
+Its `icon` stands before the title, drawn in the text colour; without one, that of
+the plugin does. A skin can leave the icons of menus out.
 
 ### What follows a playlist: `host.queueProviders`
 
@@ -1172,6 +1175,7 @@ Plugins follow the app's look with CSS, never with script:
 | `--progress-split`, `--progress-gap`, `--progress-stop` | With `1` the track starts after the filled part, with this gap, and with a dot of this size at its end (5.9) |
 | `--progress-pulse`, `--progress-pulse-size`, `--progress-pulse-fill` | How a bar moves while the progress is not known: `progress-bounce`, `progress-run` or `progress-stripes` (a pattern of 28px) with a time and an easing, how long the moving part is, and its colour (5.9) |
 | `--ring-width`, `--ring-cap`, `--ring-track-opacity`, `--ring-gap` | The ring of a scan or an upload in the header bar, in a box of 16, and the gap between its two parts (5.9) |
+| `--menu-icons` | The icons before the items of the menus of a track and of what plays: `flex`, or `none` for a system whose menus have none (after 5.15.1) |
 | `--popover-shadow`, `--popover-padding`, `--popover-arrow` | The shadow and edge of menus and popovers, the room in those without a menu, and with `1` an arrow on that of a scan (5.9) |
 | `--text-line-height` | How far the lines of a text to read are apart, such as in What's New: 1.4 (5.14.2) |
 | `--font-mono`, `--code-bg`, `--code-radius` | Code in a text, such as in What's New: its font, background and corners (5.14.2) |

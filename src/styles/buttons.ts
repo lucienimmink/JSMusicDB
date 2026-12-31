@@ -23,9 +23,6 @@ export default css`
       pointer-events: none;
     }
   }
-  .btn-min-width {
-    min-width: 10rem;
-  }
   .btn-small {
     padding: 0.25rem 0.5rem;
     font-size: 0.875rem;
@@ -89,27 +86,6 @@ export default css`
       border-color: GrayText;
       color: GrayText;
     }
-  }
-  .btn-transparent,
-  .btn-link {
-    color: var(--primary);
-    padding: 0;
-    border: 0;
-    background-color: transparent;
-  }
-  .btn-transparent:hover {
-    border: 0;
-    color: var(--primary-hover);
-  }
-  .btn-link {
-    text-decoration: none;
-    &:hover,
-    &:focus {
-      text-decoration: underline;
-    }
-  }
-  .btn-icon {
-    width: 1.5rem;
   }
   .btn .icon {
     display: inline-block;

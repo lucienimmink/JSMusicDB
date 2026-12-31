@@ -1,6 +1,7 @@
 import { toAddress } from '../../utils/base-path';
 import { html, nothing, PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import pluginIcon from '../../styles/plugin-icon';
 import popoverMenu from '../../styles/popover-menu';
 import tag from '../../styles/tag';
 import trackNav from '../../styles/track-nav';
@@ -8,11 +9,15 @@ import { playerContext, pluginContext } from '../../services/contexts';
 import { artistPath, trackAlbumPath } from '../../services/navigation-service';
 import type { PlayerTrackUpdate } from '../../services/player-service';
 import { ServiceConsumer } from '../../services/service-consumer';
+import { artistsIcon } from '../icons/artists';
+import { speakerIcon } from '../icons/speaker';
+import { cdIcon } from '../icons/cd';
+import { heartIcon, lovedHeartIcon } from '../icons/heart';
+import { infoIcon } from '../icons/info';
 import { pauseIcon } from '../icons/pause';
 import { playIcon } from '../icons/play';
 import { viewMoreIcon } from '../icons/view-more';
 import { PopoverMenu } from '../main-menu/popover-menu';
-import { ToastEvent } from '../toast/toast-event';
 import { OpenTrackInfoEvent } from './track-info-event';
 import type { PluginTrackAction } from './plugin-track-actions';
 import type { Track } from '../musicdb';
@@ -60,7 +65,7 @@ export class TrackInList extends PopoverMenu {
   private pluginActions: PluginTrackAction[] = [];
   private asking?: AbortController;
 
-  static styles = [trackNav, tag, popoverMenu];
+  static styles = [trackNav, tag, popoverMenu, pluginIcon];
   private readonly plugins = new ServiceConsumer(this, pluginContext);
   protected readonly playback = new ServiceConsumer(
     this,
@@ -253,24 +258,6 @@ export class TrackInList extends PopoverMenu {
       if (this.track?.id === track.id) this.loved = !loved;
     }
   }
-  /** Builds the radio, which takes a while: a toast says so, and then
-   *  that it plays, or that it could not be made. */
-  private _startArtistRadio() {
-    const track = this.track;
-    const name = track?.album?.artist?.name;
-    if (!track || !name) return;
-    this._close();
-    const playback = this.playback.value;
-    const pending = import('./track-actions')
-      .then(actions => actions.startArtistRadio(track, playback))
-      .then(() => `Playing artist radio for ${name}`);
-    this.dispatchEvent(
-      new ToastEvent(`Creating artist radio for ${name}…`, {
-        pending,
-        failure: `Could not create an artist radio for ${name}`,
-      }),
-    );
-  }
   /**
    * The menu at the pointer: by the right mouse button, or by holding the row
    * on a touch screen. The Menu key and Shift+F10 open it at its button. With
@@ -338,65 +325,66 @@ export class TrackInList extends PopoverMenu {
     this.menu?.hidePopover?.();
   }
   /**
-   * The menu, in sections as a GtkPopoverMenu: what to play and Last.fm,
-   * where to go, and the properties. Going to the album is left out where
+   * The menu, in sections as a GtkPopoverMenu: Last.fm, where to go, what
+   * plugins add, such as a radio, and the properties. Going to the album is left out where
    * the list is that album.
    */
   private _renderMenu() {
     const track = this.track;
     // a dropped track that is not in the collection has no pages to go to
     const artist = hasCollectionAlbum(track) ? track?.album?.artist : undefined;
-    const item = (label: string, action: () => void) =>
+    // a skin says whether the icons show (--menu-icons)
+    const content = (icon: unknown, label: string) =>
+      html`<span class="icon" aria-hidden="true">${icon}</span>
+        <span>${label}</span>`;
+    const item = (icon: unknown, label: string, action: () => void) =>
       html`<button role="menuitem" tabindex="-1" @click=${action}>
-        ${label}
+        ${content(icon, label)}
       </button>`;
-    const link = (label: string, href: string) =>
+    const link = (icon: unknown, label: string, href: string) =>
       html`<a
         role="menuitem"
         tabindex="-1"
         href=${toAddress(href)}
         @click=${this._followLink}
-        >${label}</a
+        >${content(icon, label)}</a
       >`;
-    return html`
-      ${artist ? item('Start artist radio', () => this._startArtistRadio()) : nothing}
-      ${
-        this.loved === undefined
-          ? nothing
-          : item(this.loved ? 'Unlove track' : 'Love track', () =>
-              this._toggleLoved(),
-            )
-      }
-      ${
-        artist
-          ? html`<div role="separator"></div>
-              ${
-                this.type !== 'album'
-                  ? link('Go to album', trackAlbumPath({ ...track, artist }))
-                  : nothing
-              }
-              ${link('Go to artist', artistPath(artist))}
-              <div role="separator"></div>`
-          : nothing
-      }
-      ${
-        this.pluginActions.length
-          ? html`${this.pluginActions.map(({ title, run }) =>
-                item(title, () => {
-                  this._close();
-                  void run(this);
-                }),
-              )}
-              <div role="separator"></div>`
-          : nothing
-      }
-      ${
+    // a section without items has no line either
+    const sections = [
+      this.loved !== undefined && [
+        item(
+          this.loved ? lovedHeartIcon : heartIcon,
+          this.loved ? 'Unlove track' : 'Love track',
+          () => this._toggleLoved(),
+        ),
+      ],
+      artist && [
+        this.type !== 'album'
+          ? link(cdIcon, 'Go to album', trackAlbumPath({ ...track, artist }))
+          : nothing,
+        link(artistsIcon, 'Go to artist', artistPath(artist)),
+      ],
+      this.pluginActions.length > 0 &&
+        this.pluginActions.map(({ icon, title, run }) =>
+          item(icon, title, () => {
+            this._close();
+            void run(this);
+          }),
+        ),
+      [
         this.replayGain
-          ? item('Calculate ReplayGain', () => void this._calculateReplayGain())
-          : nothing
-      }
-      ${item('Properties', () => this._showInfo())}
-    `;
+          ? item(
+              speakerIcon,
+              'Calculate ReplayGain',
+              () => void this._calculateReplayGain(),
+            )
+          : nothing,
+        item(infoIcon, 'Properties', () => this._showInfo()),
+      ],
+    ].filter(section => !!section);
+    return sections.map((section, i) =>
+      i ? [html`<div role="separator"></div>`, section] : section,
+    );
   }
   /** The menu lives in the row: its clicks do not play the track, and its
    *  keys do not move a listbox around it or run the app's shortcuts. */

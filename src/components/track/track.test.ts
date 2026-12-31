@@ -12,7 +12,6 @@ import { renderTrackInList } from './track-in-list-view';
 const actions = vi.hoisted(() => ({
   lovedState: vi.fn(async (): Promise<boolean | undefined> => undefined),
   setLoved: vi.fn(async () => {}),
-  startArtistRadio: vi.fn(async () => {}),
 }));
 vi.mock('./track-actions', () => actions);
 
@@ -203,11 +202,10 @@ describe('track-in-list menu items', () => {
     await row.updateComplete;
   };
 
-  it('offers radio, the album, the artist and the properties', async () => {
+  it('offers the album, the artist and the properties', async () => {
     const { rows } = await mountRows(1);
     await withAlbum(rows[0]);
     expect(items(rows[0])).toEqual([
-      ['Start artist radio', null],
       [
         'Go to album',
         '/letter/M/artist/Metallica/album/Death%20Magnetic?id=t0',
@@ -229,14 +227,43 @@ describe('track-in-list menu items', () => {
     await withAlbum(row);
     actions.lovedState.mockResolvedValueOnce(true);
     await open(row);
-    const unlove = [...row.shadowRoot!.querySelectorAll('[role=menuitem]')][1];
+    const unlove = [...row.shadowRoot!.querySelectorAll('[role=menuitem]')][0];
     expect(unlove.textContent.trim()).toBe('Unlove track');
 
     unlove.click();
     await new Promise(resolve => setTimeout(resolve));
     await row.updateComplete;
     expect(actions.setLoved).toHaveBeenCalledWith(row.track, false, player);
-    expect(items(row)[1][0]).toBe('Love track');
+    expect(items(row)[0][0]).toBe('Love track');
+  });
+
+  it('has a line only between sections with items', async () => {
+    const { rows } = await mountRows(1);
+    const [row] = rows as any[];
+    const kinds = () =>
+      [
+        ...row.shadowRoot!.querySelectorAll(
+          '[role=menuitem], [role=separator]',
+        ),
+      ].map(item =>
+        item.getAttribute('role') === 'separator'
+          ? '-'
+          : item.textContent.trim(),
+      );
+    expect(kinds()).toEqual(['Properties']);
+
+    // without Last.fm: no heart, so the pages come first
+    await withAlbum(row);
+    row.pluginActions = [{ title: 'Start artist radio', run: async () => {} }];
+    await row.updateComplete;
+    expect(kinds()).toEqual([
+      'Go to album',
+      'Go to artist',
+      '-',
+      'Start artist radio',
+      '-',
+      'Properties',
+    ]);
   });
 
   it('offers to calculate ReplayGain for a track without it, while ReplayGain is on', async () => {
@@ -281,24 +308,6 @@ describe('track-in-list menu items', () => {
     );
     settings.replaygain = false;
     uploadService.setCapabilities(null);
-  });
-
-  it('starts the artist radio, with a toast while it is made', async () => {
-    const { player, rows } = await mountRows(1);
-    await withAlbum(rows[0]);
-    const toast = vi.fn();
-    rows[0].addEventListener('show-toast', toast);
-    rows[0].shadowRoot!.querySelector('[role=menuitem]')!.click();
-    await new Promise(resolve => setTimeout(resolve));
-    expect(actions.startArtistRadio).toHaveBeenCalledWith(
-      rows[0].track,
-      player,
-    );
-    const [[event]] = toast.mock.calls;
-    expect(event.title).toBe('Creating artist radio for Metallica…');
-    await expect(event.pending).resolves.toBe(
-      'Playing artist radio for Metallica',
-    );
   });
 });
 
