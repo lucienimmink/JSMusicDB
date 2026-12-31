@@ -15,6 +15,7 @@ import type {
 import { ServiceConsumer } from '../../services/service-consumer';
 import boxedList from '../../styles/boxed-list';
 import buttons from '../../styles/buttons';
+import expander from '../../styles/expander';
 import forms from '../../styles/forms';
 import settings from '../../styles/settings';
 import statusPage from '../../styles/status-page';
@@ -108,6 +109,9 @@ export class PluginsPreferences extends LitElement {
   private pageError = '';
   @query('.plugin-settings-page')
   private pageOutlet?: HTMLElement;
+  /** The groups of the overview that are open: none at first. They stay so
+   *  behind a plugin's page. */
+  private readonly openGroups = new Set<string>();
   /** The sub-page last announced to the dialog. */
   private announced: string | undefined;
 
@@ -115,6 +119,7 @@ export class PluginsPreferences extends LitElement {
     buttons,
     forms,
     boxedList,
+    expander,
     settings,
     statusPage,
     css`
@@ -155,6 +160,20 @@ export class PluginsPreferences extends LitElement {
       }
       .error-text {
         color: var(--error-color);
+      }
+      /* a group of the overview, as an AdwExpanderRow */
+      .group-row h3 {
+        flex: 1 1 auto;
+        margin: 0;
+        font-size: inherit;
+        font-weight: var(--strong-weight);
+      }
+      details > .row:not(summary) {
+        border-top: 1px solid var(--border-colour);
+      }
+      .group-count {
+        font-weight: 400;
+        opacity: var(--dim-opacity);
       }
       /* a plugin's icon in the overview, in the text colour */
       .plugin-icon,
@@ -431,26 +450,60 @@ export class PluginsPreferences extends LitElement {
     </button>`;
   }
 
-  /** The plugins by type, as their repository has them. */
+  /** The plugins by type, as their repository has them: each type closed, with
+   *  its number of plugins, unless there is only one. */
   private _renderOverview(plugins: PluginService, list: PluginEntry[]) {
     const skins = new Set(plugins.skins().map(({ entry }) => entry));
     const groups = Map.groupBy(list, entry => typeOf(entry, skins));
-    return TYPES.filter(([type]) => groups.has(type)).map(
-      ([type, title]) =>
-        html`<section
-          class="preferences-group"
-          aria-labelledby="plugins-${type}-title"
-        >
-          <header class="group-header">
-            <h3 class="group-title" id="plugins-${type}-title">
-              ${groups.size > 1 ? title : 'Installed'}
-            </h3>
-          </header>
-          <div class="boxed-list">
-            ${groups.get(type)?.map(entry => this._renderRow(entry))}
-          </div>
-        </section>`,
-    );
+    const heading = (title: string, entries: PluginEntry[]) =>
+      html`${title} <span class="group-count">(${entries.length})</span>`;
+    if (groups.size === 1)
+      return html`<section
+        class="preferences-group"
+        aria-labelledby="plugins-installed-title"
+      >
+        <header class="group-header">
+          <h3 class="group-title" id="plugins-installed-title">
+            ${heading('Installed', list)}
+          </h3>
+        </header>
+        <div class="boxed-list">
+          ${list.map(entry => this._renderRow(entry))}
+        </div>
+      </section>`;
+    return TYPES.filter(([type]) => groups.has(type)).map(([type, title]) => {
+      const entries = groups.get(type)!;
+      const failed = entries.filter(({ status }) => status === 'failed').length;
+      return html`<section
+        class="preferences-group"
+        aria-labelledby="plugins-${type}-title"
+      >
+        <div class="boxed-list">
+          <details
+            class="expander"
+            ?open=${this.openGroups.has(type)}
+            @toggle=${({ currentTarget }: Event) => {
+              if ((currentTarget as HTMLDetailsElement).open)
+                this.openGroups.add(type);
+              else this.openGroups.delete(type);
+            }}
+          >
+            <summary class="row group-row">
+              <h3 id="plugins-${type}-title">${heading(title, entries)}</h3>
+              ${
+                failed
+                  ? html`<span class="error-text">${failed} failed</span>`
+                  : nothing
+              }
+              <span class="chevron" aria-hidden="true"
+                >${chevronRightIcon}</span
+              >
+            </summary>
+            ${entries.map(entry => this._renderRow(entry))}
+          </details>
+        </div>
+      </section>`;
+    });
   }
   /** A plugin's page: what it is, where it is on, its settings. */
   private _renderDetail(plugins: PluginService, entry: PluginEntry) {

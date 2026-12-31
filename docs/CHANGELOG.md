@@ -25,6 +25,8 @@ the last one of that day.
 
 ### Changed
 
+- The groups in Preferences › Plugins are closed at first, each with its number of
+  plugins, and tell when one of them failed to load.
 - To Now playing, the player's glass is the first thing to go. On the way back
   it is there before the art, the titles and the buttons land on it. A skin
   sets how long it takes with `--playing-player-motion`.

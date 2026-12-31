@@ -297,9 +297,9 @@ describe('Preferences › Plugins', () => {
         },
       );
     expect(groups()).toEqual([
-      ['Skins', 'dusk'],
-      ['Visualizers', 'waves'],
-      ['Other', 'lyrics'],
+      ['Skins (1)', 'dusk'],
+      ['Visualizers (1)', 'waves'],
+      ['Other (1)', 'lyrics'],
     ]);
 
     // once it runs, what it adds counts
@@ -310,7 +310,25 @@ describe('Preferences › Plugins', () => {
     ] as unknown as ReturnType<typeof service.skins>);
     (page as unknown as { requestUpdate(): void }).requestUpdate();
     await settled(page);
-    expect(groups()[0]).toEqual(['Skins', 'dusk', 'lyrics']);
+    expect(groups()[0]).toEqual(['Skins (2)', 'dusk', 'lyrics']);
+
+    // closed at first; one that is opened stays so behind a plugin's page
+    const open = () =>
+      [...page.shadowRoot!.querySelectorAll('details')].map(({ open }) => open);
+    expect(open()).toEqual([false, false]);
+    const [skins] = page.shadowRoot!.querySelectorAll('details');
+    skins.open = true;
+    skins.dispatchEvent(new Event('toggle'));
+    let back = () => {};
+    page.addEventListener(SubpageEvent.eventName, event => {
+      if (event.subpage) back = event.subpage.back;
+    });
+    skins.querySelector<HTMLButtonElement>('[data-plugin="dusk"]')!.click();
+    await settled(page);
+    expect(open()).toEqual([]);
+    back();
+    await settled(page);
+    expect(open()).toEqual([true, false]);
   });
 
   it("opens a plugin's page as a sub-page, and goes back", async () => {
