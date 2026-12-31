@@ -1205,7 +1205,7 @@ Plugins follow the app's look with CSS, never with script:
 | `--background-album-art`, `--default-art-color` | A placeholder for album art |
 | `--app-top`, `--app-bottom` | The room the app's bars take above and below a page |
 
-The icons a skin can replace, each on its own, are `--icon-` with: `menu`, `back`, `forward`, `close`, `search`, `more`, `home`, `artists`, `albums`, `playlists`, `browse`, `plugin`, `library`, `people`, `appearance`, `play`, `pause`, `next`, `previous`, `shuffle`, `heart`, `loved`, `cd`, `speaker`, `cast`, `computer`, `dac`, `phone`, `upload`, `disconnect`, `external-link`, `check`, `info`, `redo`, `trash`, `sun`, `moon`, `hq`. One it leaves out stays the app's.
+The icons a skin can replace, each on its own, are `--icon-` with: `menu`, `back`, `forward`, `close`, `search`, `more`, `home`, `artists`, `albums`, `playlists`, `browse`, `plugin`, `library`, `people`, `appearance`, `play`, `pause`, `next`, `previous`, `shuffle`, `heart`, `loved`, `cd`, `speaker`, `cast`, `computer`, `dac`, `phone`, `upload`, `disconnect`, `external-link`, `check`, `info`, `picture` (5.17), `redo`, `trash`, `sun`, `moon`, `hq`. One it leaves out stays the app's.
 
 ## Developing
 

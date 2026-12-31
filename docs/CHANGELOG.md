@@ -15,8 +15,9 @@ the last one of that day.
 - Right-click a track to open its menu at the pointer, or hold it on a touch
   screen. The Menu key opens it too. With Shift you get the browser's own menu.
 - In Browse, a right-click on an artist or album opens a menu too: play or queue the
-  album, and what plugins add to the page of an artist or album, such as
-  _Biography_. An artist for whom there is nothing gets the browser's own menu.
+  album, show its art or the artist's photo large, and what plugins add to the page
+  of an artist or album, such as _Biography_. Where there is nothing, as with
+  Various Artists, you get the browser's own menu.
 - The up and down arrow keys go along the tracks of a list, such as an album or a
   playlist, and Enter plays one. Browse could do so already.
 - The header bar of the installed app fades while you use another window, as the

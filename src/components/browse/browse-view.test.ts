@@ -878,13 +878,17 @@ describe('<browse-view>', () => {
       };
     };
 
+    /** Various Artists has no photo. */
+    const pressVarious = (view: BrowseView) =>
+      press(view, 'artists', {}, options(view, 'artists')[1]);
+
     it('is the browser’s own for an artist without anything', async () => {
       const view = await mount('ABBA', 'ARRIVAL', true, { plugins: plugins() });
-      expect((await press(view, 'artists')).own).toBe(false);
+      expect((await pressVarious(view)).own).toBe(false);
       const no = await mount('ABBA', 'ARRIVAL', true, {
         plugins: plugins(() => false),
       });
-      expect((await press(no, 'artists')).own).toBe(false);
+      expect((await pressVarious(no)).own).toBe(false);
     });
 
     it('has what plugins offer, for the artist of the row', async () => {
@@ -894,8 +898,10 @@ describe('<browse-view>', () => {
       });
       const { own, items, menu } = await press(view, 'artists');
       expect(own).toBe(true);
-      expect(items()).toEqual(['artistActions']);
-      menu.shadowRoot!.querySelector<HTMLElement>('[role=menuitem]')!.click();
+      expect(items()).toEqual(['Show artist photo', 'artistActions']);
+      menu
+        .shadowRoot!.querySelectorAll<HTMLElement>('[role=menuitem]')[1]
+        .click();
       expect(run).toHaveBeenCalledWith(
         expect.objectContaining({ name: 'ABBA' }),
       );
@@ -908,10 +914,35 @@ describe('<browse-view>', () => {
       const view = await mount('', '', true, {
         plugins: plugins(async () => false),
       });
-      const first = await press(view, 'artists');
+      const first = await pressVarious(view);
       expect(first.own).toBe(true);
       expect(first.items()).toEqual(['Nothing for this artist']);
-      expect((await press(view, 'artists')).own).toBe(false);
+      expect((await pressVarious(view)).own).toBe(false);
+    });
+
+    it('shows the photo of an artist and the art of an album large', async () => {
+      const view = await mount('ABBA', 'ARRIVAL', true, { plugins: plugins() });
+      const open = vi
+        .spyOn(
+          customElements.get('album-art-overlay')!.prototype as any,
+          'open',
+        )
+        .mockImplementation(() => {});
+      const show = async (column: string, label: string) => {
+        const { items, menu } = await press(view, column);
+        const buttons =
+          menu.shadowRoot!.querySelectorAll<HTMLElement>('[role=menuitem]');
+        buttons[items().indexOf(label)].click();
+        await new Promise(resolve => setTimeout(resolve));
+        const overlay = menu.shadowRoot!.querySelector('album-art-overlay')!;
+        return ['artist', 'album'].map(name => overlay.getAttribute(name));
+      };
+      expect(await show('artists', 'Show artist photo')).toEqual(['ABBA', '']);
+      const [artist, album] = await show('albums', 'Show album art');
+      expect(artist).toBe('ABBA');
+      expect(album).toBeTruthy();
+      expect(open).toHaveBeenCalledTimes(2);
+      open.mockRestore();
     });
 
     it('plays and queues an album, also with the Menu key', async () => {
@@ -924,7 +955,7 @@ describe('<browse-view>', () => {
         { button: 0 },
         view.shadowRoot!.querySelector('#albums')!,
       );
-      expect(items()).toEqual(['Play album', 'Queue album']);
+      expect(items()).toEqual(['Play album', 'Queue album', 'Show album art']);
       const [play, queue] =
         menu.shadowRoot!.querySelectorAll<HTMLElement>('[role=menuitem]');
       play.click();

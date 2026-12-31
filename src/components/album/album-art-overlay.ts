@@ -27,7 +27,7 @@ import '../album-art/album-art';
 import { renderSeekBar } from '../player/seek-bar';
 
 /**
- * An album's art, large, in a modal dialog: with "Show what's playing in the
+ * An album's art, or without an album the artist's photo, large, in a modal dialog: with "Show what's playing in the
  * album art" on, the playing track sits below it with play/pause, the time
  * and a seek bar. Open it with `open()`, for instance from a thumbnail of the
  * same album; while it is open the host has an `open` attribute, so the
@@ -192,7 +192,7 @@ export class AlbumArtOverlay extends LitElement {
       @close=${this.close}
       @cancel=${this._cancel}
       class="album-art-modal"
-      aria-label="Album art of ${this.album}"
+      aria-label=${this.album ? `Album art of ${this.album}` : `Photo of ${this.artist}`}
     >
       <div class="wrapper">
         <album-art

@@ -1,15 +1,19 @@
 import { css, html, nothing } from 'lit';
-import { customElement, state } from 'lit/decorators.js';
+import { customElement, query, state } from 'lit/decorators.js';
 import type { PluginAlbum, PluginArtist } from '../../plugins/api.js';
 import { pluginContext } from '../../services/contexts';
 import { ServiceConsumer } from '../../services/service-consumer';
 import pluginIcon from '../../styles/plugin-icon';
 import popoverMenu from '../../styles/popover-menu';
+import { albumArtistName } from '../../utils/album-info';
 import type { BrowseArtist } from '../../utils/browse-index';
 import { playAlbum, queueAlbum } from '../../utils/player';
+import { pictureIcon } from '../icons/picture';
 import { playIcon } from '../icons/play';
 import { playlistsIcon } from '../icons/playlists';
 import { isByPointer, openOnRelease } from '../main-menu/context-menu';
+import '../album/album-art-overlay';
+import type { AlbumArtOverlay } from '../album/album-art-overlay';
 import { PopoverMenu } from '../main-menu/popover-menu';
 import type { Album } from '../musicdb';
 import {
@@ -22,10 +26,26 @@ import { albumSubject, artistSubject } from './plugin-subjects';
 
 type Item = { artist: BrowseArtist } | { album: Album };
 
+/** What the large art is of: an album's, or a photo of the artist. */
+interface LargeArt {
+  artist: string;
+  album?: string;
+  mbid?: string;
+  key?: string;
+}
+
+/** The artist to show a photo of: there is none of Various Artists. */
+const photoOf = (artist: BrowseArtist) => {
+  const subject = artistSubject(artist);
+  return subject && !/^various artists$/i.test(subject.name)
+    ? subject
+    : undefined;
+};
+
 /**
  * The menu of an artist or album in the column browser: the right mouse
- * button, holding a row, or the Menu key. The app has items for an album; the
- * rest is what plugins add to the page of an artist or album. With nothing to
+ * button, holding a row, or the Menu key. The app plays and queues an album,
+ * and shows its art or the artist's photo large; the rest is what plugins add to the page of an artist or album. With nothing to
  * show, or with Shift, it is the browser's own menu.
  */
 @customElement('browse-menu')
@@ -35,6 +55,11 @@ export class BrowseMenu extends PopoverMenu {
   /** What plugins offer for it; undefined while they look. */
   @state()
   private offered?: OfferedAction[];
+  /** What was last shown large. */
+  @state()
+  private art?: LargeArt;
+  @query('album-art-overlay')
+  private overlay?: AlbumArtOverlay;
   private asking?: AbortController;
   /** The row it is for, marked while it is open. */
   private row?: HTMLElement;
@@ -108,7 +133,8 @@ export class BrowseMenu extends PopoverMenu {
     this.asking?.abort();
     const { signal } = (this.asking = new AbortController());
     const found = this._ask(item, signal);
-    if ('artist' in item && Array.isArray(found) && !found.length) return;
+    const bare = 'artist' in item && !photoOf(item.artist);
+    if (bare && Array.isArray(found) && !found.length) return;
     e.preventDefault();
     this.item = item;
     this.offered = Array.isArray(found) ? found : undefined;
@@ -116,7 +142,7 @@ export class BrowseMenu extends PopoverMenu {
       void found.then(offered => {
         if (signal.aborted) return;
         this.offered = offered;
-        if ('artist' in item && !offered.length) this.nothingFor.add(key);
+        if (bare && !offered.length) this.nothingFor.add(key);
       });
     }
 
@@ -155,6 +181,15 @@ export class BrowseMenu extends PopoverMenu {
     this.dispatchEvent(new Event('playlist-change'));
   }
 
+  private async _showArt(art: LargeArt) {
+    this._close();
+    this.art = art;
+    // no art in the page grows into it: the view takes the zoom away
+    this.dispatchEvent(new Event('show-art'));
+    await this.updateComplete;
+    this.overlay?.open();
+  }
+
   private _renderItem(icon: unknown, label: string, action: () => unknown) {
     return html`<button
       role="menuitem"
@@ -176,6 +211,14 @@ export class BrowseMenu extends PopoverMenu {
       }),
     );
     if ('artist' in item) {
+      const photo = photoOf(item.artist);
+      if (photo) {
+        const { name: artist, mbid } = photo;
+        return html`${this._renderItem(pictureIcon, 'Show artist photo', () =>
+          this._showArt({ artist, mbid }),
+        )}
+        ${this._renderAdded(added)}`;
+      }
       if (added?.length) return added;
       return html`<p class="none">
         ${offered ? 'Nothing for this artist' : 'Looking…'}
@@ -186,12 +229,23 @@ export class BrowseMenu extends PopoverMenu {
       this._play(album),
     )}
     ${this._renderItem(playlistsIcon, 'Queue album', () => this._queue(album))}
-    ${
-      added?.length
-        ? html`<div role="separator"></div>
-            ${added}`
-        : nothing
-    }`;
+    ${this._renderItem(pictureIcon, 'Show album art', () =>
+      this._showArt({
+        artist: albumArtistName(album),
+        album: album.name,
+        mbid: album.mbid,
+        key: album.key,
+      }),
+    )}
+    ${this._renderAdded(added)}`;
+  }
+
+  /** What plugins add, under a line. */
+  private _renderAdded(added: unknown[] | undefined) {
+    return added?.length
+      ? html`<div role="separator"></div>
+          ${added}`
+      : nothing;
   }
 
   render() {
@@ -205,7 +259,17 @@ export class BrowseMenu extends PopoverMenu {
         @keydown=${this._onKeydown}
       >
         ${this._renderItems()}
-      </div>`;
+      </div>
+      ${
+        this.art
+          ? html`<album-art-overlay
+              artist=${this.art.artist}
+              album=${this.art.album ?? ''}
+              mbid=${this.art.mbid ?? ''}
+              album-key=${this.art.key ?? ''}
+            ></album-art-overlay>`
+          : nothing
+      }`;
   }
 }
 

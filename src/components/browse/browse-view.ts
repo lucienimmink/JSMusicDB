@@ -631,11 +631,12 @@ export class BrowseView extends LitElement {
   /**
    * The art that grows into the album art overlay needs the album-art view
    * transition name, and only one art on the page may have it: the
-   * playlist's, or the tracks header's while that is the one opened. Set
+   * playlist's, or the tracks header's while that is the one opened. Neither
+   * for art opened from a menu. Set
    * straight on the DOM, so it is in place before the overlay's transition
    * starts, without waiting for a render.
    */
-  private _zoomFrom = (source: 'header' | 'playlist') => {
+  private _zoomFrom = (source: 'header' | 'playlist' | 'none') => {
     this.playlist?.setAttribute(
       'exportparts',
       source === 'playlist' ? 'album-art' : '',
@@ -947,6 +948,7 @@ export class BrowseView extends LitElement {
       </div>
       <browse-menu
         @playlist-change=${() => this.playlist?.refresh()}
+        @show-art=${() => this._zoomFrom('none')}
       ></browse-menu>
       <p class="too-narrow">
         Browsing with columns needs a wider window.
