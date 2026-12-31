@@ -66,6 +66,9 @@ the last one of that day.
 
 ### Fixed
 
+- After an upload, _Not in collection_ goes from a dropped track once your collection
+  has it, also when another scan ran at the time or the server gave the file another
+  name.
 - A file you drop while a DAC, TV or speaker plays, plays on this device, and a
   message says so. Before, nothing played.
 - Browse stays where you are when the next track plays. It no longer jumps to the

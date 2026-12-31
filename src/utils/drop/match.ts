@@ -136,19 +136,36 @@ export const applyMatch = (track: LocalTrack, match: Track) => {
   }
 };
 
+/** The collection's tracks of uploaded files, by the path they were saved as. */
+const savedTracks = (mdb: MusicDB, tracks: LocalTrack[]) => {
+  const paths = new Set(
+    tracks.flatMap(({ local }) => (local.savedAs ? [local.savedAs] : [])),
+  );
+  const saved = new Map<string | undefined, Track>();
+  if (!paths.size) return saved;
+  for (const track of Object.values(mdb.tracks)) {
+    const path = track.source?.url;
+    if (path && paths.has(path)) saved.set(path, track);
+  }
+  return saved;
+};
+
 /**
- * Matches the dropped tracks. Once most tracks of a folder are on one
+ * Matches the dropped tracks: an uploaded one by where it was saved, the
+ * rest by name. Once most tracks of a folder are on one
  * collection album, that album is tried first for the rest of the folder,
  * which finds tracks whose tags differ a little.
  */
 export const matchTracks = (mdb: MusicDB, tracks: LocalTrack[]) => {
   const matched: LocalTrack[] = [];
+  const saved = savedTracks(mdb, tracks);
   const candidates = tracks.filter(
     track => !track.local.hidden && !track.local.match,
   );
   const missed: LocalTrack[] = [];
   for (const track of candidates) {
-    const match = findInCollection(mdb, queryOf(track));
+    const match =
+      saved.get(track.local.savedAs) ?? findInCollection(mdb, queryOf(track));
     if (match) {
       applyMatch(track, match);
       matched.push(track);

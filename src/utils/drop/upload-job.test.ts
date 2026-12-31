@@ -4,13 +4,21 @@ import type { UploadCommit, UploadFileRequest } from '../../api/node-mp3stream';
 import type { UploadItem } from './upload';
 import type { UploadDeps } from './upload-job';
 
+const library = vi.hoisted(() => ({ mdb: {} as unknown }));
+vi.mock('../../components/musicdb', () => ({
+  get default() {
+    return Promise.resolve(library.mdb);
+  },
+}));
 vi.mock('idb-keyval', () => ({
   get: async () => undefined,
   set: async () => undefined,
 }));
 
 const { uploadService } = await import('../../services/upload-service');
-const { dropped } = await import('./test-helpers');
+const { libraryService } = await import('../../services/library-service');
+const { setDroppedPlaylist } = await import('./current');
+const { collection, dropped } = await import('./test-helpers');
 const { PART_SIZE, UploadJob } = await import('./upload-job');
 
 const item = (name: string, bytes: number): UploadItem => {
@@ -263,5 +271,70 @@ describe('UploadJob', () => {
     await job.cancel();
     expect(job.phase).toBe('cancelled');
     expect(deps.cancel).toHaveBeenCalledWith('https://music.test', 'u1');
+  });
+
+  describe('matching what was uploaded', () => {
+    const empty = collection([]);
+    // the server saved it under other names than the file has
+    const scanned = collection([
+      {
+        artist: 'Opeth',
+        name: 'Damnation',
+        tracks: [{ title: 'Windowpane', number: 1, seconds: 464 }],
+      },
+    ]);
+    const upload = async (duringSave?: () => void) => {
+      library.mdb = empty;
+      const { deps } = fakeServer();
+      deps.commit = vi.fn(async (_server, _upload, dryRun) => {
+        if (!dryRun) duringSave?.();
+        return {
+          dryRun,
+          files: [
+            {
+              fileId: 'f1',
+              relativePath: 'a.flac',
+              path: 'Opeth/Damnation/1.mp3',
+              tagsAdded: [],
+              warnings: [],
+            },
+          ],
+        };
+      });
+      const file = item('a.flac', 3);
+      const [track] = file.tracks;
+      setDroppedPlaylist({
+        type: 'dropped',
+        name: 'Dropped',
+        index: 0,
+        tracks: [track],
+      } as never);
+      const job = new UploadJob([file], deps);
+      await job.prepare();
+      await job.save();
+      return { job, track };
+    };
+
+    it('goes on until the collection has it', async () => {
+      const { job, track } = await upload();
+      // the end of another scan
+      libraryService.refreshed();
+      await vi.waitFor(() => expect(job.phase).toBe('done'));
+      expect(track.local.match).toBeUndefined();
+      library.mdb = scanned;
+      libraryService.refreshed();
+      await vi.waitFor(() =>
+        expect(track.local.match?.title).toBe('Windowpane'),
+      );
+    });
+
+    it('matches when the scan was done before the server answered', async () => {
+      const { job, track } = await upload(() => {
+        library.mdb = scanned;
+        libraryService.refreshed();
+      });
+      await vi.waitFor(() => expect(job.phase).toBe('done'));
+      expect(track.local.match?.title).toBe('Windowpane');
+    });
   });
 });

@@ -271,30 +271,42 @@ export class UploadJob extends EventTarget {
       }
       this.phase = 'saving';
       this.changed();
-      this.result = await this.deps.commit(
-        this.server,
-        upload.uploadId,
-        false,
-        this.overwrite,
+      // the scan can be done before the server answers
+      let refreshed = false;
+      const stopWaiting = libraryService.on(
+        'refresh',
+        () => (refreshed = true),
       );
-      for (const file of this.files) {
-        for (const track of file.item.tracks) track.local.uploaded = true;
-      }
+      this.result = await this.deps
+        .commit(this.server, upload.uploadId, false, this.overwrite)
+        .finally(stopWaiting);
+      this.markUploaded(this.result);
       this.phase = 'scanning';
       this.changed();
       // the server rescans; once the collection is loaded again, match
-      libraryService.on(
-        'refresh',
-        () => {
-          void rematchDropped().finally(() => {
-            this.phase = 'done';
-            this.changed();
-          });
-        },
-        { once: true },
-      );
+      const match = () =>
+        void matchUploads().finally(() => {
+          if (this.phase === 'done') return;
+          this.phase = 'done';
+          this.changed();
+        });
+      if (refreshed) match();
+      else libraryService.on('refresh', match, { once: true });
     } catch (error) {
       this.fail(error);
+    }
+  }
+
+  /** Notes on the tracks that they are uploaded, and where their file is. */
+  private markUploaded({ files }: UploadCommit) {
+    const paths = new Map(files.map(({ fileId, path }) => [fileId, path]));
+    for (const { item, fileId } of this.files) {
+      for (const track of item.tracks) {
+        track.local.uploaded = true;
+        // the tracks of a cue sheet share a file: those go by name
+        if (item.tracks.length === 1 && !track.segment && fileId)
+          track.local.savedAs = paths.get(fileId);
+      }
     }
   }
 
@@ -346,24 +358,46 @@ export class UploadJob extends EventTarget {
   }
 }
 
+let stopMatching: (() => void) | undefined;
+
+/**
+ * Matches what was uploaded, now and each time the collection loads again,
+ * until all of it is there: the first time can be another scan's.
+ */
+const matchUploads = async () => {
+  stopMatching ??= libraryService.on('refresh', () => void matchUploads());
+  if (await rematchDropped()) return;
+  stopMatching?.();
+  stopMatching = undefined;
+};
+
 /**
  * Matches the dropped playlist to the collection again, after uploads: the
  * uploaded tracks become collection tracks and lose their label. What
- * plays keeps playing its dropped file.
+ * plays keeps playing its dropped file. Gives whether uploaded tracks are
+ * still missing.
  */
 export const rematchDropped = async () => {
   const playlist = currentDroppedPlaylist() ?? (await getCurrentPlaylist());
-  if (!playlist || playlist.type !== 'dropped') return;
+  if (!playlist || playlist.type !== 'dropped') return false;
   const mdb = await musicdb.catch(() => undefined);
-  if (!mdb) return;
+  if (!mdb) return true;
   const local = playlist.tracks.filter(isLocalTrack);
   // a replaced file is a new collection track: match it afresh
+  const before = new Map(local.map(track => [track, track.local.match]));
   for (const track of local) {
     if (track.local.uploaded) track.local.match = undefined;
   }
   const matched: LocalTrack[] = matchTracks(mdb, local);
-  if (!matched.length) return;
-  await setCurrentPlaylist(playlist);
-  playerService.playlistLoaded();
-  playerService.trackDetailsChanged();
+  const missing = local.some(
+    ({ local: { uploaded, hidden, match } }) => uploaded && !hidden && !match,
+  );
+  // not there yet: what it matched before still holds
+  for (const [track, match] of before) track.local.match ??= match;
+  if (matched.length) {
+    await setCurrentPlaylist(playlist);
+    playerService.playlistLoaded();
+    playerService.trackDetailsChanged();
+  }
+  return missing;
 };

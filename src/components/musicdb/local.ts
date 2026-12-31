@@ -82,6 +82,8 @@ export interface LocalSource {
   trackTotal?: number;
   /** Uploaded to the collection: the copies are the same now. */
   uploaded?: boolean;
+  /** Where the server saved it: the path of the collection's file. */
+  savedAs?: string;
 }
 
 /**
