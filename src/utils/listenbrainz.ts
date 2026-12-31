@@ -1,5 +1,6 @@
 import packageJson from '../../package.json';
 import { limitedFetch } from './limit';
+import { RefusedError } from './refused-error';
 
 const LISTENBRAINZ_API_URL = 'https://api.listenbrainz.org/1/submit-listens';
 const USER_AGENT = `JSMusicDB/${packageJson.version} ( https://github.com/lucienimmink/JSMusicDB )`;
@@ -51,6 +52,10 @@ interface ListenBrainzLookupResponse {
 
 type ListenBrainzFeedback = -1 | 0 | 1;
 
+/** An error for an answer that is not OK; 400 is about what was sent. */
+const failure = (status: number, message: string) =>
+  status === 400 ? new RefusedError(message) : new Error(message);
+
 function createTrackMetadata(
   track: ListenBrainzTrack,
 ): ListenBrainzTrackMetadata {
@@ -100,7 +105,8 @@ async function submit(
   if (!response.ok) {
     const message = await response.text();
 
-    throw new Error(
+    throw failure(
+      response.status,
       `ListenBrainz request failed with status ${response.status}: ${message}`,
     );
   }
@@ -190,7 +196,8 @@ async function lookupTrackMbid(
   );
 
   if (!response.ok) {
-    throw new Error(
+    throw failure(
+      response.status,
       `ListenBrainz metadata lookup failed: ` +
         `${response.status} ${await response.text()}`,
     );
@@ -209,7 +216,7 @@ async function ensureTrackMbid(track: Track, token: string): Promise<string> {
   const trackMbid = await lookupTrackMbid(track, token);
 
   if (!trackMbid) {
-    throw new Error(
+    throw new RefusedError(
       `Could not resolve MusicBrainz recording for ` +
         `"${track.artist?.name} - ${track.title}"`,
     );
@@ -243,7 +250,8 @@ export async function setRecordingFeedback(
   );
 
   if (!response.ok) {
-    throw new Error(
+    throw failure(
+      response.status,
       `ListenBrainz feedback failed: ${response.status} ${await response.text()}`,
     );
   }

@@ -505,7 +505,8 @@ export class AlbumArt extends LitElement {
       if (this.isEmptyArt(art)) art = '';
     } catch (error) {
       if (signal.aborted) return;
-      console.error(error);
+      // nobody has art for it: the default shows, and that is no fault
+      if (!(error instanceof AggregateError)) console.error(error);
     }
     if (art && keep) {
       const cacheKey = this.artKey(request);

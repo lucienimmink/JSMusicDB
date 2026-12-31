@@ -20,6 +20,12 @@ the last one of that day.
 
 - The player's frosted glass blurs what is behind it from the start as it slides
   in or away, instead of only once it is in its place.
+- A scrobble that Last.fm or ListenBrainz does not take, because the service or
+  your network is away, is no longer lost. It waits on the device and is sent
+  later, with the time you played it. The same goes for a track you love or
+  unlove. Last.fm takes scrobbles of up to 14 days old.
+- Art that no service has is no longer reported as an error in the browser's
+  console.
 
 ## [5.15.1] - 2026-12-31
 

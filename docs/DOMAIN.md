@@ -82,7 +82,9 @@ playback controls. The small card floating above the page is the
 
 To report a played track to Last.fm or ListenBrainz, so it shows up in the
 user's listening history there. A track counts as played after half its
-length or four minutes, whichever comes first. **Manual scrobbling**, which
+length or four minutes, whichever comes first. A scrobble or a heart that a
+service does not take waits on the device, and is sent once the service answers
+again. **Manual scrobbling**, which
 saved Last.fm scrobbles to send later, is now a
 [plugin](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/manual-scrobbling).
 

@@ -26,8 +26,8 @@ import smallMuted from '../../styles/small-muted';
 import type { SlideDirection } from '../../utils/animations';
 import { clearAccentArt, playingAccentArt } from '../../utils/colour';
 import { CANT_QUEUE, setFollowedMusic } from '../../utils/followed-music';
-import { getTrackInfo, toggleLoved } from '../../utils/lastfm';
-import { setRecordingFeedback } from '../../utils/listenbrainz';
+import { getTrackInfo } from '../../utils/lastfm';
+import { sendHeart } from '../../utils/unsent';
 import {
   PAUSE_PLAYER,
   PLAY_PLAYER,
@@ -466,9 +466,12 @@ export class FollowPlayer extends LitElement {
     if (!track) return;
     const isLoved = !this.isLoved;
     this.isLoved = isLoved;
-    void toggleLoved(track, isLoved).then(() => (track.isLoved = isLoved));
-    if (this.listenbrainzToken)
-      void setRecordingFeedback(this.listenbrainzToken, track, isLoved ? 1 : 0);
+    track.isLoved = isLoved;
+    void sendHeart(track, isLoved, this.listenbrainzToken).then(taken => {
+      if (taken || track.isLoved !== isLoved) return;
+      track.isLoved = !isLoved;
+      if (this.track === track) this.isLoved = !isLoved;
+    });
   }
 
   private _setArt(event: CustomEvent<{ art: string }>) {

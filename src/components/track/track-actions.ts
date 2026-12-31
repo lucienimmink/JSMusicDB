@@ -1,13 +1,8 @@
 import type { PlayerService } from '../../services/player-service';
-import {
-  getLastFMUserName,
-  getSK,
-  getTrackInfo,
-  toggleLoved,
-} from '../../utils/lastfm';
-import { setRecordingFeedback } from '../../utils/listenbrainz';
+import { getLastFMUserName, getSK, getTrackInfo } from '../../utils/lastfm';
 import { getNewPlaylistForRadio, setCurrentPlaylist } from '../../utils/player';
 import { getPlaylistSize, getSettingByName } from '../../utils/settings';
+import { sendHeart } from '../../utils/unsent';
 import type { Track } from '../musicdb';
 
 /* What a track's menu does beyond links. A row loads this module once its
@@ -29,7 +24,8 @@ export const lovedState = async (track: Track) => {
 
 /**
  * Loves or unloves a track on Last.fm, and on ListenBrainz when it is
- * linked. The playing track goes through the player, so its heart follows.
+ * linked; one that does not answer gets it later. Rejects when they refuse
+ * it. The playing track goes through the player, so its heart follows.
  */
 export const setLoved = async (
   track: Track,
@@ -40,10 +36,10 @@ export const setLoved = async (
     playback.toggleLoved();
     return;
   }
-  await toggleLoved(track, loved);
+  const token = (await getSettingByName('listenbrainzToken')) || '';
+  if (!(await sendHeart(track, loved, token)))
+    throw new Error('No service took the heart');
   track.isLoved = loved;
-  const token = await getSettingByName('listenbrainzToken');
-  if (token) await setRecordingFeedback(token, track, loved ? 1 : 0);
 };
 
 /** Replaces the playlist with a radio of the track's album artist, and

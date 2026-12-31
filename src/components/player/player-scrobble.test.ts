@@ -12,6 +12,7 @@ vi.mock('../album-art/album-art', () => ({}));
 const sent = vi.hoisted(() => ({
   lastfm: vi.fn(),
   listenbrainz: vi.fn(),
+  announced: vi.fn(),
   linked: true,
 }));
 vi.mock('../../utils/lastfm', async importOriginal => ({
@@ -23,6 +24,7 @@ vi.mock('../../utils/lastfm', async importOriginal => ({
 vi.mock('../../utils/listenbrainz', async importOriginal => ({
   ...(await importOriginal<typeof import('../../utils/listenbrainz')>()),
   scrobbleListenBrainzTrack: sent.listenbrainz,
+  announceListenBrainzNowPlaying: sent.announced,
 }));
 vi.stubGlobal('MediaMetadata', class {});
 Object.defineProperty(navigator, 'mediaSession', {
@@ -124,5 +126,15 @@ describe('lit-player scrobbling', () => {
     await settle();
     expect(sent.lastfm).toHaveBeenCalledOnce();
     expect(sent.listenbrainz).toHaveBeenCalledOnce();
+  });
+
+  it('goes on when a service does not hear what plays now', async () => {
+    const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    sent.announced.mockRejectedValue(new TypeError('Failed to fetch'));
+    const { announcePlaying } = await import('./scrobbling');
+    await announcePlaying(track as never, 'token');
+    expect(sent.announced).toHaveBeenCalledOnce();
+    expect(warned).toHaveBeenCalledOnce();
+    warned.mockRestore();
   });
 });

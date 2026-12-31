@@ -95,8 +95,12 @@ describe('album-art caching', () => {
   it('shows the default art without requesting Cloudinary when nothing is found', async () => {
     fetchArt.fetchArtForArtist.mockRejectedValue(new AggregateError([]));
 
+    const reported = vi.spyOn(console, 'error').mockImplementation(() => {});
+
     const element = await mountArtist('Nobody');
 
+    expect(reported).not.toHaveBeenCalled();
+    reported.mockRestore();
     expect(element.isDefault).toBe(true);
     expect(element.art).not.toContain('res.cloudinary.com');
     expect(store.has('Nobody')).toBe(false);

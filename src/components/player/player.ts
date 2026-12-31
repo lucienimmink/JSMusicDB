@@ -38,16 +38,7 @@ import { ServiceConsumer } from '../../services/service-consumer';
 import type { SlideDirection } from '../../utils/animations';
 import { TrackChange } from '../../utils/track-change';
 import { clearAccentArt, playingAccentArt } from '../../utils/colour';
-import {
-  announceNowPlaying,
-  getLastFMUserName,
-  getTrackInfo,
-  toggleLoved,
-} from '../../utils/lastfm';
-import {
-  announceListenBrainzNowPlaying,
-  setRecordingFeedback,
-} from '../../utils/listenbrainz';
+import { getLastFMUserName, getTrackInfo } from '../../utils/lastfm';
 import {
   appendToCurrentPlaylist,
   PAUSE_PLAYER,
@@ -67,6 +58,7 @@ import {
 import type { Track } from '../musicdb';
 import { hasCollectionAlbum, isLocalTrack } from '../musicdb/local';
 import { getSettingByName } from '../../utils/settings';
+import { flushUnsent, sendHeart } from '../../utils/unsent';
 import {
   activePreset,
   sanitizeBalance,
@@ -90,7 +82,7 @@ import { handlePlaybackKeys } from './playback-keys';
 import { renderPlayer } from './player-view';
 import { PRELOAD_SECONDS } from './next-track';
 import { PositionStore } from './position-store';
-import { listenOf, sendScrobble, shouldScrobble } from './scrobbling';
+import { announcePlaying, sendScrobble, shouldScrobble } from './scrobbling';
 import { sameFile, trackLength } from './segment';
 
 /** Now playing shows a visualizer from this width (now-playing.ts in styles). */
@@ -498,6 +490,9 @@ export class Album extends LitElement {
     document.addEventListener('visibilitychange', this._flushPosition, {
       signal,
     });
+    // scrobbles and hearts a service missed: when it may answer again
+    void flushUnsent();
+    window.addEventListener('online', () => void flushUnsent(), { signal });
     // what plays along costs data: not while nobody sees it
     document.addEventListener('visibilitychange', this._syncShadow, { signal });
     SHOWS_VISUALIZER.addEventListener('change', this._syncShadow, { signal });
@@ -505,9 +500,10 @@ export class Album extends LitElement {
     document.addEventListener(
       'visibilitychange',
       () => {
+        if (document.visibilityState !== 'visible') return;
+        void flushUnsent();
         const { remote } = this;
-        if (document.visibilityState === 'visible' && remote)
-          void this._catchUp(remote);
+        if (remote) void this._catchUp(remote);
       },
       { signal },
     );
@@ -1409,10 +1405,7 @@ export class Album extends LitElement {
     this.receiver.value?.changed();
     // played from another device: that one says what plays
     if (!this._isRemote) {
-      announceNowPlaying(track);
-      if (this.listenbrainzToken) {
-        announceListenBrainzNowPlaying(this.listenbrainzToken, listenOf(track));
-      }
+      void announcePlaying(track, this.listenbrainzToken);
     }
 
     this.playback.value?.publishTrackUpdate({
@@ -1728,13 +1721,14 @@ export class Album extends LitElement {
   _toggleLoved() {
     const track = this.track;
     if (!track) return;
-    this.isLoved = !this.isLoved;
-    toggleLoved(track, this.isLoved).then(() => {
-      track.isLoved = this.isLoved;
+    const loved = !this.isLoved;
+    this.isLoved = loved;
+    track.isLoved = loved;
+    void sendHeart(track, loved, this.listenbrainzToken).then(taken => {
+      if (taken || track.isLoved !== loved) return;
+      track.isLoved = !loved;
+      if (this.track === track) this.isLoved = !loved;
     });
-    if (this.listenbrainzToken) {
-      setRecordingFeedback(this.listenbrainzToken, track, this.isLoved ? 1 : 0);
-    }
   }
   _toggleShuffled() {
     this.isShuffled = !this.isShuffled;

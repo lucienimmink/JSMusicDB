@@ -1,11 +1,12 @@
 import type { ScrobbleService } from '../../plugins/api.js';
 import { toPluginTrack } from '../../plugins/convert';
 import type { PluginService } from '../../services/plugin-service';
-import { isLastFmLinked, scrobbleTrack } from '../../utils/lastfm';
+import { announceNowPlaying, isLastFmLinked } from '../../utils/lastfm';
 import {
-  scrobbleListenBrainzTrack,
+  announceListenBrainzNowPlaying,
   type ListenBrainzTrack,
 } from '../../utils/listenbrainz';
+import { sendPlay } from '../../utils/unsent';
 import type { Track } from '../musicdb';
 import { isLocalTrack } from '../musicdb/local';
 
@@ -47,10 +48,29 @@ export const listenOf = (track: Track): ListenBrainzTrack => {
 };
 
 /**
+ * Tells the services what plays now. A service that does not answer misses
+ * it: by the time it does, something else may play.
+ */
+export const announcePlaying = async (
+  track: Track,
+  listenbrainzToken: string,
+) => {
+  const results = await Promise.allSettled([
+    announceNowPlaying(track),
+    listenbrainzToken &&
+      announceListenBrainzNowPlaying(listenbrainzToken, listenOf(track)),
+  ]);
+  for (const result of results) {
+    if (result.status === 'rejected')
+      console.warn('Unable to tell what plays now:', result.reason);
+  }
+};
+
+/**
  * Sends a play to Last.fm and ListenBrainz, except to the services a plugin
  * holds it back from (manual scrobbling). When the plugin cannot keep it,
- * it is sent after all, so a play is never lost. Resolves once it is sent,
- * without waiting for the plugin.
+ * it is sent after all, so a play is never lost. One a service does
+ * not take waits until it does. Resolves without waiting for either.
  */
 export const sendScrobble = async (
   track: Track,
@@ -60,13 +80,9 @@ export const sendScrobble = async (
   at = new Date(),
 ) => {
   const send = (services: readonly ScrobbleService[]) => {
-    if (services.includes('lastfm')) scrobbleTrack(track, at);
-    if (services.includes('listenbrainz') && listenbrainzToken) {
-      scrobbleListenBrainzTrack(
-        listenbrainzToken,
-        listenOf(track),
-        Math.floor(at.getTime()),
-      );
+    for (const service of services) {
+      if (service === 'listenbrainz' && !listenbrainzToken) continue;
+      void sendPlay(service, track, listenOf(track), at, listenbrainzToken);
     }
   };
   const scrobble = {

@@ -3,6 +3,7 @@ import { Encryption } from './encryption';
 import { fetchWithTimeout } from './fetch';
 import { SK } from './lastfm-session';
 import { artistName } from './album-info';
+import { RefusedError } from './refused-error';
 import type { Track } from '../components/musicdb';
 
 export const LASTFMAPIKEY = import.meta.env.VITE_LASTFM_APIKEY;
@@ -17,7 +18,7 @@ const API = 'https://ws.audioscrobbler.com/2.0/';
 
 /** What a Last.fm call needs of a track. */
 type LastFmTrack = Pick<Track, 'title' | 'credit'> & {
-  album: Pick<Track['album'], 'name' | 'artist'>;
+  album: { name: string; artist: { name: string } };
 };
 
 /**
@@ -52,6 +53,27 @@ const post = (url: string, form: URLSearchParams, timeout?: number) =>
     body: form,
     ...(timeout && { timeout }),
   });
+
+/** Last.fm's errors about the call itself, which stay when it is sent again:
+ *  invalid parameters, an invalid resource and an invalid signature. */
+const REFUSED = [6, 7, 13];
+
+/** Rejects when Last.fm did not take a call. It answers in XML, unless the
+ *  form asks for JSON. */
+const checked = async (method: string, response: Response) => {
+  const text = await response.text();
+  const code =
+    /<error code="(\d+)"/.exec(text)?.[1] ?? /"error":\s*(\d+)/.exec(text)?.[1];
+  if (response.ok && !code) return text;
+  const reason =
+    /<error[^>]*>([^<]*)</.exec(text)?.[1].trim() ||
+    /"message":\s*"([^"]*)"/.exec(text)?.[1] ||
+    response.status;
+  const message = `Last.fm ${method} failed: ${reason}`;
+  throw REFUSED.includes(Number(code))
+    ? new RefusedError(message)
+    : new Error(message);
+};
 
 /** The session key of a linked account; none for a skipped one. */
 const sessionKey = async () => {
@@ -145,19 +167,18 @@ export const removeLastFMLink = async () => {
   return true;
 };
 
-/** Loves or unloves a track, under its album's artist. */
+/** Loves or unloves a track, under its album's artist. Rejects when Last.fm
+ *  does not take it. */
 export const toggleLoved = async (track: LastFmTrack, isLoved = true) => {
   const sk = await sessionKey();
   if (!sk) return;
   const method = isLoved ? 'track.love' : 'track.unlove';
-  return post(
-    API,
-    trackCall(method, sk, {
-      artist: artistName(track.album.artist),
-      album: track.album.name,
-      track: track.title,
-    }),
-  );
+  const form = trackCall(method, sk, {
+    artist: artistName(track.album.artist),
+    album: track.album.name,
+    track: track.title,
+  });
+  await checked(method, await post(API, form, 10000));
 };
 
 export const authenticate = async ({
@@ -206,15 +227,11 @@ export const announceNowPlaying = async (track: LastFmTrack) => {
   return form && post(API, form);
 };
 
-/** Scrobbles a play that started `at`: now, unless it played earlier. */
+/** Scrobbles a play that started `at`: now, unless it played earlier.
+ *  Rejects when Last.fm does not take it. */
 export const scrobbleTrack = async (track: LastFmTrack, at = new Date()) => {
   const form = await play('track.scrobble', track, at);
-  return (
-    form &&
-    post(API, form, 10000).then(response =>
-      response.json().catch(error => error),
-    )
-  );
+  if (form) await checked('track.scrobble', await post(API, form, 10000));
 };
 
 /** Signs any Last.fm call: its parameters by name, then the secret. */
@@ -281,11 +298,12 @@ export const scrobbleBatch = async (scrobbles: BatchScrobble[]) => {
       timeout: 20000,
     },
   );
-  const body = await response.json().catch(() => ({}));
-  if (!response.ok || body.error) {
-    throw new Error(
-      `Last.fm track.scrobble failed: ${body.message ?? response.status}`,
-    );
+  const text = await checked('track.scrobble', response);
+  let body;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    body = {};
   }
   const counts = body.scrobbles?.['@attr'] ?? {};
   return {
