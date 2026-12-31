@@ -111,6 +111,23 @@ const settled = (page: Element) =>
 afterEach(() => document.body.replaceChildren());
 
 describe('Preferences › Plugins', () => {
+  it.each([
+    [true, true],
+    [false, false],
+  ])('asks for the icon of a plugin that is on: %s', async (enabled, asked) => {
+    const plugin = starter(enabled);
+    const { page } = await render({
+      canManage: true,
+      plugins: [
+        { ...plugin, manifest: { ...plugin.manifest, icon: 'icon.svg' } },
+      ],
+    });
+    const row = page.shadowRoot!.querySelector('[data-plugin="starter"]')!;
+    expect(row.innerHTML.includes('/plugins/starter/1.0.0/icon.svg')).toBe(
+      asked,
+    );
+  });
+
   it('lets a plugin manager install the first plugin', async () => {
     const { page, install } = await render({ canManage: true, plugins: [] });
     const root = page.shadowRoot!;

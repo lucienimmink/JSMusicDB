@@ -252,17 +252,17 @@ The code is in [`src/utils/drop/`](../src/utils/drop/).
 Except for scrobbles, recently listened and new releases, these are terms of
 the [Listening history plugin](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/history).
 
-| Term                  | Meaning                                                                                                                                                                                                                                    |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Scrobble**          | See [Scrobble](#scrobble).                                                                                                                                                                                                                 |
-| **Recently listened** | The last tracks the user played, from Last.fm or ListenBrainz, on the home page.                                                                                                                                                           |
-| **Listening history** | The plugin's page (`/plugins/history/<period>`) with what the user played over a **period**, from the scrobbles Last.fm or ListenBrainz keep: it keeps none of its own.                                                                    |
-| **Period**            | Week, month, year or all time. Last.fm counts back from today (the last 7, 30 or 365 days); ListenBrainz uses its own weekly, monthly and yearly statistics, which it works out once a day.                                                |
-| **Source**            | Where the listening history comes from: Last.fm or ListenBrainz. With both linked, the user picks one; the two are never added up, as they usually hold the same scrobbles.                                                                |
-| **Timeline**          | Scrobbles per day (a week or a month), per month (a year) or per year (all time), as bars.                                                                                                                                                 |
-| **Listening clock**   | Scrobbles per weekday and hour, in the user's time zone. From Last.fm only for a week or a month, to keep the calls few.                                                                                                                   |
-| **This week**         | The plugin's panel on the home page: this week's top artist and album and the number of scrobbles.                                                                                                                                         |
-| **New releases**      | Albums from an RSS or Atom **feed**, such as ListenBrainz's _Fresh Releases_, the user sets in Preferences › Library, on the home page. Releases by artists in the collection link to them; "(Lossless)" in the feed marks them as hi-res. |
+| Term                  | Meaning                                                                                                                                                                                     |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Scrobble**          | See [Scrobble](#scrobble).                                                                                                                                                                  |
+| **Recently listened** | The last tracks the user played, from Last.fm or ListenBrainz, on the home page.                                                                                                            |
+| **Listening history** | The plugin's page (`/plugins/history/<period>`) with what the user played over a **period**, from the scrobbles Last.fm or ListenBrainz keep: it keeps none of its own.                     |
+| **Period**            | Week, month, year or all time. Last.fm counts back from today (the last 7, 30 or 365 days); ListenBrainz uses its own weekly, monthly and yearly statistics, which it works out once a day. |
+| **Source**            | Where the listening history comes from: Last.fm or ListenBrainz. With both linked, the user picks one; the two are never added up, as they usually hold the same scrobbles.                 |
+| **Timeline**          | Scrobbles per day (a week or a month), per month (a year) or per year (all time), as bars.                                                                                                  |
+| **Listening clock**   | Scrobbles per weekday and hour, in the user's time zone. From Last.fm only for a week or a month, to keep the calls few.                                                                    |
+| **This week**         | The plugin's panel on the home page: this week's top artist and album and the number of scrobbles.                                                                                          |
+| **New releases**      | Albums that came out lately by artists in the collection, on the home page and the artist's page. They come from plugins, such as _New releases_, which asks ListenBrainz.                  |
 
 ## Accounts and sign-in
 

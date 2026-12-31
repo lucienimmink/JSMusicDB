@@ -16,10 +16,12 @@ import {
 } from '../../services/contexts';
 import type { PlayerTrackUpdate } from '../../services/player-service';
 import { ServiceConsumer } from '../../services/service-consumer';
-import type { SettingChange } from '../../services/settings-service';
 import type { RecentTrack } from '../../utils/recently-played';
-import type { Release } from '../../utils/release-feed';
-import { loadReleases, watchReleaseSources } from '../../utils/releases';
+import {
+  loadReleases,
+  type Release,
+  watchReleaseSources,
+} from '../../utils/releases';
 import { albumPlaceholder } from '../album-art/defaultart';
 import { lovedHeartIcon } from '../icons/heart';
 import { hqIcon } from '../icons/hq';
@@ -44,7 +46,7 @@ export class HomeNav extends LitElement {
   recentAdded: Album[] = [];
   @state()
   newReleases: Release[] = [];
-  private feedRequest = 0;
+  private releasesRequest = 0;
   @state()
   currentTrack: Track | null = null;
   private readonly recent = new RecentlyPlayedController(this);
@@ -76,17 +78,11 @@ export class HomeNav extends LitElement {
     limit => this.recent.setLimit(Number(limit)),
     { read: false },
   );
-  protected readonly feedSetting = new SettingWatch(
-    this,
-    'feed',
-    () => void this._updateFeed(),
-    { read: false },
-  );
   protected readonly plugins = new ServiceConsumer(
     this,
     pluginContext,
     (plugins, signal) =>
-      watchReleaseSources(plugins, signal, () => void this._updateFeed()),
+      watchReleaseSources(plugins, signal, () => void this._updateReleases()),
   );
   protected readonly playback = new ServiceConsumer(
     this,
@@ -119,24 +115,23 @@ export class HomeNav extends LitElement {
     const mdb = await musicdb;
     if (!this.isConnected) return;
     this.recentAdded = mdb.getLatestAdditions(this.LATEST_ADDITIONS);
-    await this._updateFeed();
+    await this._updateReleases();
   }
   _updatePlayer({ track }: PlayerTrackUpdate) {
     this.currentTrack = track;
     this.requestUpdate();
   }
-  async _updateFeed(setting?: SettingChange) {
-    if (setting?.setting && setting.setting !== 'feed') return;
+  async _updateReleases() {
     // Only the latest request may set the list, so a slow, older response
-    // cannot overwrite a newer one (or a feed that was cleared meanwhile).
-    const request = ++this.feedRequest;
+    // cannot overwrite a newer one (or a plugin that was turned off meanwhile).
+    const request = ++this.releasesRequest;
     let releases: Release[] = [];
     try {
       releases = await loadReleases(this.plugins.value);
     } catch (error) {
-      console.error('Unable to load the release feed:', error);
+      console.error('Unable to load new releases:', error);
     }
-    if (request === this.feedRequest) this.newReleases = releases;
+    if (request === this.releasesRequest) this.newReleases = releases;
   }
   /** When a track played; '0' is now, playing or paused. */
   _formatDate(dateString: string, playing = true) {

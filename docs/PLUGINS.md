@@ -728,8 +728,7 @@ host.queueProviders.define('decade', {
 
 ### New releases: `host.releaseSources`
 
-Since API 5.17. Releases for the home page and the artist pages, next to those of
-the feed in Preferences. It needs `releases:provide` in `permissions`, and is not
+Since API 5.17. Releases for the home page and the artist pages. It needs `releases:provide` in `permissions`, and is not
 in `contributes`.
 
 ```js

@@ -30,7 +30,7 @@ customElements.define('setting-watch-test', ThemeWatcher);
 class FeedWatcher extends LitElement {
   readonly feed = new SettingWatch(
     this,
-    'feed',
+    'deviceName',
     (value, initial) => seen.push([value, initial]),
     { read: false },
   );
@@ -71,7 +71,7 @@ describe('SettingWatch', () => {
     await flush();
     expect(seen).toEqual([['dark', true]]);
 
-    settings.notifyChange({ setting: 'feed', value: 'x' });
+    settings.notifyChange({ setting: 'deviceName', value: 'x' });
     settings.notifyChange({ setting: 'theme', value: 'light' });
     expect(seen).toEqual([
       ['dark', true],
@@ -108,7 +108,7 @@ describe('SettingWatch', () => {
     const { settings } = await mount('setting-watch-feed-test');
     await flush();
     expect(seen).toEqual([]);
-    settings.notifyChange({ setting: 'feed', value: 'https://example.org' });
-    expect(seen).toEqual([['https://example.org', false]]);
+    settings.notifyChange({ setting: 'deviceName', value: 'Desk' });
+    expect(seen).toEqual([['Desk', false]]);
   });
 });

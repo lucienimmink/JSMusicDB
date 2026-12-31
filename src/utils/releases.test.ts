@@ -7,8 +7,6 @@ vi.mock('../components/musicdb', () => ({
       name === 'Sirenia' ? { escapedName: 'sirenia' } : undefined,
   }),
 }));
-vi.mock('./settings', () => ({ getSettingByName: async () => '' }));
-vi.mock('./node-mp3stream', () => ({ getJwt: vi.fn(), getServer: vi.fn() }));
 
 const { loadReleases, watchReleaseSources } = await import('./releases');
 

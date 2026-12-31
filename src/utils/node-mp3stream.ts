@@ -40,19 +40,6 @@ export const getVersion = async (server: string) => {
   return serverVersion?.version;
 };
 
-export const getRSSFeed = async (
-  server: string,
-  jwt: string,
-  remote: string,
-) => {
-  void jwt;
-  const response = await proxyImage(server, remote);
-  if (!response.ok) {
-    throw new Error(`Unable to fetch RSS feed: HTTP ${response.status}`);
-  }
-  return response.text();
-};
-
 export const useCorsProxy = async (
   server: string,
   jwt: string,

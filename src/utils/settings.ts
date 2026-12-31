@@ -34,7 +34,6 @@ export interface Settings {
   /** Height of the column browser's panes, in percent of the viewport. */
   browseSplit: number;
   showNowPlayingInAlbumOverlay: boolean;
-  feed: string;
   recentlyListenedLimit: string;
   listenbrainzToken: string;
   playlistSize: number;
@@ -74,7 +73,6 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   letterBar: false,
   browseSplit: 33,
   showNowPlayingInAlbumOverlay: true,
-  feed: '',
   recentlyListenedLimit: '4',
   listenbrainzToken: '',
   playlistSize: 100,

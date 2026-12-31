@@ -1,13 +1,13 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Release } from '../../utils/releases';
 
 const state = vi.hoisted(() => ({
-  feed: 'https://feed.example/rss',
   listenbrainzToken: '',
   listens: 1,
   cache: new Map<string, unknown>(),
   responses: [] as Array<{
-    resolve: (xml: string) => void;
+    resolve: (releases: Release[]) => void;
     reject: (error: Error) => void;
   }>,
 }));
@@ -16,19 +16,16 @@ vi.mock('../../utils/settings', () => ({
   DEFAULT_SETTINGS: { recentlyListenedLimit: 7 },
   RECENTLY_LISTENED_LIMIT: { min: 1, max: 10 },
   getSettingByName: async (name: string) =>
-    name === 'feed'
-      ? state.feed
-      : name === 'recentlyListenedLimit'
-        ? '4'
-        : name === 'listenbrainzToken'
-          ? state.listenbrainzToken
-          : undefined,
+    name === 'recentlyListenedLimit'
+      ? '4'
+      : name === 'listenbrainzToken'
+        ? state.listenbrainzToken
+        : undefined,
 }));
-vi.mock('../../utils/node-mp3stream', () => ({
-  getJwt: async () => 'jwt',
-  getServer: async () => 'https://music.example',
-  getRSSFeed: () =>
-    new Promise<string>((resolve, reject) =>
+vi.mock('../../utils/releases', () => ({
+  watchReleaseSources: () => {},
+  loadReleases: () =>
+    new Promise<Release[]>((resolve, reject) =>
       state.responses.push({ resolve, reject }),
     ),
 }));
@@ -66,13 +63,12 @@ const { ContextProvider } = await import('@lit/context');
 const { settingsContext } = await import('../../services/contexts');
 const { SettingsService } = await import('../../services/settings-service');
 
-const rss = (...titles: string[]) =>
-  `<rss><channel>${titles
-    .map(
-      t =>
-        `<item><title>${t}</title><link>https://example.org/${t.length}</link></item>`,
-    )
-    .join('')}</channel></rss>`;
+const release = (album: string): Release => ({
+  artist: 'Sirenia',
+  artistKey: 'sirenia',
+  album,
+  isHires: false,
+});
 
 const flush = () => new Promise(resolve => setTimeout(resolve, 0));
 
@@ -88,11 +84,8 @@ const releaseLinks = (home: InstanceType<typeof HomeNav>) =>
     a.textContent?.trim(),
   );
 
-describe('<home-nav> release feed', () => {
-  let feeds = 0;
+describe('<home-nav> new releases', () => {
   beforeEach(() => {
-    // one of its own: a feed that was read is kept for an hour
-    state.feed = `https://feed.example/rss/${++feeds}`;
     state.responses = [];
   });
   afterEach(() => {
@@ -100,29 +93,30 @@ describe('<home-nav> release feed', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders the releases as soon as the feed has loaded', async () => {
+  it('renders the releases as soon as they have loaded', async () => {
     const home = await mount();
-    state.responses[0].resolve(rss('Sirenia - Riddles', 'Unknown - Album'));
+    state.responses[0].resolve([release('Riddles')]);
     await flush();
     await home.updateComplete;
     expect(releaseLinks(home)).toHaveLength(1);
     expect(releaseLinks(home)[0]).toContain('Riddles');
   });
 
-  it('removes the releases when the feed is cleared', async () => {
+  it('removes the releases when there are none any more', async () => {
     const home = await mount();
-    state.responses[0].resolve(rss('Sirenia - Riddles'));
+    state.responses[0].resolve([release('Riddles')]);
     await flush();
-    state.feed = '';
-    await home._updateFeed({ setting: 'feed' } as never);
+    const update = home._updateReleases();
+    state.responses[1].resolve([]);
+    await update;
     await home.updateComplete;
     expect(releaseLinks(home)).toHaveLength(0);
   });
 
-  it('logs a failing feed and shows no releases', async () => {
+  it('logs what fails and shows no releases', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const home = await mount();
-    state.responses[0].reject(new Error('HTTP 502'));
+    state.responses[0].reject(new Error('no collection'));
     await flush();
     await home.updateComplete;
     expect(releaseLinks(home)).toHaveLength(0);
@@ -134,12 +128,10 @@ describe('<home-nav> release feed', () => {
 
   it('ignores a slower, older response', async () => {
     const home = await mount();
-    state.feed = 'https://feed.example/another';
-    const update = home._updateFeed({ setting: 'feed' } as never);
-    await flush();
-    state.responses[1].resolve(rss('Sirenia - Newer'));
+    const update = home._updateReleases();
+    state.responses[1].resolve([release('Newer')]);
     await update;
-    state.responses[0].resolve(rss('Sirenia - Older'));
+    state.responses[0].resolve([release('Older')]);
     await flush();
     await home.updateComplete;
     expect(releaseLinks(home)).toHaveLength(1);
@@ -149,7 +141,6 @@ describe('<home-nav> release feed', () => {
 
 describe('<home-nav> recently listened', () => {
   beforeEach(() => {
-    state.feed = '';
     state.responses = [];
     state.cache.clear();
   });

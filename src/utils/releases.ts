@@ -2,15 +2,17 @@ import type { MusicDB } from '../components/musicdb';
 import musicdb from '../components/musicdb';
 import type { PluginReleaseSource } from '../plugins/api.js';
 import type { PluginService } from '../services/plugin-service';
-import { getJwt, getServer } from './node-mp3stream';
-import {
-  distinctReleases,
-  parseReleaseFeed,
-  readReleaseFeed,
-  safeLink,
-  type Release,
-} from './release-feed';
-import { getSettingByName } from './settings';
+
+export interface Release {
+  /** Artist name as its source writes it. */
+  artist: string;
+  /** The library artist's escapedName, to match it against routes. */
+  artistKey: string;
+  album: string;
+  /** Only http(s) links are kept; anything else is dropped. */
+  link?: string;
+  isHires: boolean;
+}
 
 type Plugins = Pick<PluginService, 'releaseSources' | 'on'>;
 
@@ -31,12 +33,28 @@ const readSource = (source: PluginReleaseSource) => {
   return releases;
 };
 
-const fromFeed = async (mdb: MusicDB): Promise<Release[]> => {
-  const url = await getSettingByName('feed');
-  if (!url) return [];
-  const [jwt, server] = await Promise.all([getJwt(), getServer()]);
-  if (!jwt || !server) return [];
-  return parseReleaseFeed(await readReleaseFeed(server, jwt, url), mdb);
+/** Returns the URL when it is an http(s) link, so a source cannot inject e.g. javascript: URLs. */
+const safeLink = (raw?: string | null) => {
+  if (!raw) return undefined;
+  try {
+    const url = new URL(String(raw).trim());
+    return url.protocol === 'http:' || url.protocol === 'https:'
+      ? url.href
+      : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+/** Each release once: another edition of it is left out. */
+const distinctReleases = (releases: Release[]) => {
+  const seen = new Set<string>();
+  return releases.filter(release => {
+    const key = `${release.artistKey}\n${release.album.toLowerCase()}\n${release.isHires}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 };
 
 /** The releases of a plugin, by artists that are in the collection. */
@@ -63,23 +81,16 @@ const fromSource = async (
 };
 
 /**
- * New releases by artists in the collection: of the feed in Preferences, and
- * of the plugins that have some. One that fails leaves the others.
+ * New releases by artists in the collection, of the plugins that have some.
+ * One that fails leaves the others.
  */
 export const loadReleases = async (
   plugins: Plugins | undefined,
 ): Promise<Release[]> => {
   const mdb = await musicdb;
   const lists = await Promise.all(
-    [
-      () => fromFeed(mdb),
-      ...(plugins?.releaseSources() ?? []).map(
-        ({ item }) =>
-          () =>
-            fromSource(item.source, mdb),
-      ),
-    ].map(read =>
-      read().catch((error): Release[] => {
+    (plugins?.releaseSources() ?? []).map(({ item }) =>
+      fromSource(item.source, mdb).catch((error): Release[] => {
         console.error('Unable to load new releases:', error);
         return [];
       }),

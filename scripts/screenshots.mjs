@@ -54,7 +54,6 @@ const LAYOUT_DEFAULTS = {
 };
 // Settings that decide what live data shows: the same for the whole run.
 const DATA_SETTINGS = {
-  feed: '',
   recentlyListenedLimit: '4',
 };
 // The DAC player of screenshots-mocks.mjs.

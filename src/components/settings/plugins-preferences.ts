@@ -456,8 +456,9 @@ export class PluginsPreferences extends LitElement {
 
   /** A plugin's row in the overview, which opens its page. */
   private _renderRow(entry: PluginEntry) {
-    const { manifest } = entry.plugin;
-    const icon = manifest.icon;
+    const { manifest, enabled } = entry.plugin;
+    // the server gives no files of a plugin that is off for everyone
+    const icon = enabled && manifest.icon;
     return html`<button
       type="button"
       class="row plugin-row"

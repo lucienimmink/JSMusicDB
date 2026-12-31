@@ -249,7 +249,7 @@ export class PreferencesDialog extends AppDialog {
     }
     await this._save(prop, checked);
   }
-  private _setText(prop: 'feed' | 'deviceName', e: Event) {
+  private _setText(prop: 'deviceName', e: Event) {
     const input = e.target as HTMLInputElement;
     if (!input.checkValidity()) return;
     return this._save(prop, input.value.trim());
@@ -375,7 +375,7 @@ export class PreferencesDialog extends AppDialog {
     });
   }
   private _entryRow(
-    setting: 'feed' | 'deviceName',
+    setting: 'deviceName',
     title: string,
     type: 'text' | 'url' | 'password',
     maxLength?: number,
@@ -671,16 +671,6 @@ export class PreferencesDialog extends AppDialog {
       </div>`,
     );
   }
-  private _renderUpcomingReleases() {
-    return group(
-      'releases',
-      'Upcoming releases',
-      html`<div class="boxed-list">
-        ${this._entryRow('feed', 'Feed URL', 'url')}
-      </div>`,
-      'Show new releases by artists in your collection, from an RSS or Atom feed such as listenbrainz.org/syndication-feed/user/your-name/fresh-releases. Leave empty to turn this off.',
-    );
-  }
   /** How far the preparation of all art is, or what it is for. */
   private _artSubtitle() {
     const { progress, pausedUntil } = artService;
@@ -727,7 +717,7 @@ export class PreferencesDialog extends AppDialog {
   private _renderPage(page: Page) {
     switch (page.id) {
       case 'accounts':
-        return html`${this._renderAccounts()} ${this._renderUpcomingReleases()}`;
+        return this._renderAccounts();
       case 'playback':
         return html`${this._renderPlayback()} ${this._renderPlayOn()}
           <equalizer-preferences></equalizer-preferences>`;

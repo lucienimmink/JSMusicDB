@@ -40,9 +40,18 @@ the last one of that day.
   one Cloudinary account, and that is at its limit. Art you come across still
   shows, and the button comes back by itself.
 
+### Removed
+
+- The feed of new releases in Preferences › Library. The
+  [New releases plugin](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/listenbrainz-releases)
+  takes its place: it asks ListenBrainz itself, without an account or a feed.
+  Install it to keep new releases on the home page.
+
 ### Fixed
 
 - A plugin's text setting shows its subtitle, below the field.
+- Preferences › Plugins no longer asks the server for the icon of a plugin that is
+  off, which it does not give.
 - The player's frosted glass blurs what is behind it from the start as it slides
   in or away, instead of only once it is in its place.
 - A scrobble that Last.fm or ListenBrainz does not take, because the service or

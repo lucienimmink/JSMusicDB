@@ -775,8 +775,8 @@ export interface PluginHost {
    */
   artSources: { define(id: string, source: PluginArtSource): void };
   /**
-   * New releases, next to those of the feed in Preferences. Needs `releases:provide` in
-   * `permissions`. Since API 5.17.
+   * New releases, for the home page and the artist pages. Needs
+   * `releases:provide` in `permissions`. Since API 5.17.
    */
   releaseSources: { define(id: string, source: PluginReleaseSource): void };
   /**
