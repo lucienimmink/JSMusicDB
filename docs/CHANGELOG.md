@@ -67,6 +67,8 @@ the last one of that day.
 
 ### Fixed
 
+- In Browse, a filter on the artists could leave rows that belonged to another artist:
+  a right-click then gave the browser's own menu.
 - After an upload, _Not in collection_ goes from a dropped track once your collection
   has it, also when another scan ran at the time or the server gave the file another
   name.

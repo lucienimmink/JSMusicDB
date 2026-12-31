@@ -191,7 +191,9 @@ const renderPlaylist = (
     <lit-virtualizer
       .scrollTarget=${window}
       .items=${playlist.tracks}
-      .renderItem=${(track: Track, index: number) =>
+      .renderItem=${(track: Track | undefined, index: number) =>
+        // a shorter playlist: it first asks for rows that are gone
+        track &&
         renderTrackInList(
           track,
           playlist.type ?? '',

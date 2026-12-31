@@ -754,8 +754,10 @@ export class BrowseView extends LitElement {
             .renderItem=${
               // a new function each render, so the rows show the keyboard
               // position and selection: the virtualizer only redraws for that
-              (item: ArtistItem, index: number) =>
-                this._renderArtist(item, index)
+              (item: ArtistItem | undefined, index: number) =>
+                // a filter made the list shorter: it first asks for rows that
+                // are gone, and would stop drawing on an error
+                item ? this._renderArtist(item, index) : nothing
             }
             @keydown=${(e: KeyboardEvent) => this._onKeydown('artists', e)}
             @contextmenu=${(e: MouseEvent) => this._contextMenu('artists', e)}

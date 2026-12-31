@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { ContextProvider } from '@lit/context';
+import { nothing } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('idb-keyval', () => ({
@@ -418,6 +419,12 @@ describe('<browse-view>', () => {
       await new Promise(resolve => setTimeout(resolve));
       return event;
     };
+
+    it('draws nothing for a row that the filter took away', async () => {
+      const view = await mount();
+      const list = view.shadowRoot!.querySelector<any>('#artists')!;
+      expect(list._renderItem(undefined, 3)).toBe(nothing);
+    });
 
     it('filters the artists on any part of the name, ignoring case and accents', async () => {
       const view = await mount();

@@ -137,8 +137,11 @@ export abstract class GroupedList<T extends object> extends LitElement {
                   <lit-virtualizer
                     .scrollTarget=${window}
                     .items=${items}
-                    .renderItem=${(item: GroupedItem<T>, index: number) =>
-                      this._renderItem(item, index)}
+                    .renderItem=${
+                      // a shorter list: it first asks for rows that are gone
+                      (item: GroupedItem<T> | undefined, index: number) =>
+                        item ? this._renderItem(item, index) : nothing
+                    }
                     @visibilityChanged=${this.stickyHeader.update}
                     @rangeChanged=${this.stickyHeader.update}
                   ></lit-virtualizer>`
