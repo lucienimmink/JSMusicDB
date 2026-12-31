@@ -89,9 +89,10 @@ const renderBlock = (block: Block): TemplateResult => {
 };
 
 /**
- * The changelog (docs/CHANGELOG.md), in the look of the app. It is part of the
- * build, so it is about the version you have, and there without a connection.
- * It is large: load this module when it is needed.
+ * The newest versions of the changelog (docs/CHANGELOG.md), in the look of the
+ * app; scripts/recent-changelog.mjs leaves out the others, which are on GitHub.
+ * It is part of the build, so it is about the version you have, and there
+ * without a connection. Load this module when it is needed.
  */
 @customElement('release-notes')
 export class ReleaseNotes extends LitElement {
@@ -110,7 +111,7 @@ export class ReleaseNotes extends LitElement {
         display: grid;
         gap: 1rem;
       }
-      /* years of versions: only those in view are laid out */
+      /* many versions: only those in view are laid out */
       section {
         content-visibility: auto;
         contain-intrinsic-size: auto 20rem;
@@ -208,6 +209,14 @@ export class ReleaseNotes extends LitElement {
             ${blocks.map(renderBlock)}
           </section>`,
       )}
+      <p class="older">
+        <a
+          href=${new URL('CHANGELOG.md', DOCS).href}
+          target="_blank"
+          rel="noopener"
+          >Older versions on GitHub</a
+        >
+      </p>
     </div>`;
   }
 }

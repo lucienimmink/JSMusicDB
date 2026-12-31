@@ -38,6 +38,8 @@ the last one of that day.
 - To Now playing, the player's glass is the first thing to go. On the way back
   it is there before the art, the titles and the buttons land on it. A skin
   sets how long it takes with `--playing-player-motion`.
+- _What's new_ in About has the 25 newest versions, with a link to the older ones,
+  so an update takes less to download.
 - _Prepare album art_ can't be used until 29 January 2027. Every JSMusicDB shares
   one Cloudinary account, and that is at its limit. Art you come across still
   shows, and the button comes back by itself.

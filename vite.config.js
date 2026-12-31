@@ -3,6 +3,7 @@ import { defineConfig } from 'vite';
 import version from 'vite-plugin-package-version';
 import { VitePWA } from 'vite-plugin-pwa';
 import { minifyCssTemplates } from './scripts/minify-css-templates.mjs';
+import { recentChangelog } from './scripts/recent-changelog.mjs';
 import { unusedAudioFormats } from './scripts/unused-audio-formats.mjs';
 
 // https://vitejs.dev/config/
@@ -46,6 +47,7 @@ export default defineConfig(({ mode }) => {
         },
       },
       minifyCssTemplates(),
+      recentChangelog(),
       version(),
       VitePWA({
         devOptions: {
