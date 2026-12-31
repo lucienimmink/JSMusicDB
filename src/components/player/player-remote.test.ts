@@ -490,6 +490,31 @@ describe('lit-player, playing on another JSMusicDB app', () => {
     expect(player.hasErrorWhilePlaying).toBe(false);
   });
 
+  it('plays a dropped file on this device, and says so', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { player, remote, select, toasts } = onDesktop();
+    remote.stop = vi.fn();
+    remote.detach = vi.fn();
+    remote.load = vi.fn();
+    const local = vi
+      .spyOn(player.localOutput, 'load')
+      .mockResolvedValue('playing');
+    const dropped = { ...tracks.get('t1'), local: { key: 'x' } };
+    await player._play(0, dropped);
+    expect(local).toHaveBeenCalledWith(dropped, 0, { paused: false });
+    expect(remote.load).not.toHaveBeenCalled();
+    expect(remote.stop).toHaveBeenCalledOnce();
+    expect(remote.detach).toHaveBeenCalledOnce();
+    expect(select).toHaveBeenCalledWith(undefined);
+    expect(toasts).toEqual([
+      "Desktop can't play a dropped file: it plays on this device",
+    ]);
+    // it is dealt with: nothing for the log
+    expect(error).not.toHaveBeenCalled();
+    await player._play(0, dropped);
+    expect(toasts).toHaveLength(1);
+  });
+
   it('goes back to the device it played on when the one chosen fails to play', async () => {
     const { player, select, toasts } = onDesktop();
     player.switching = {

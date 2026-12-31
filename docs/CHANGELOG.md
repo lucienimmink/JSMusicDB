@@ -66,6 +66,8 @@ the last one of that day.
 
 ### Fixed
 
+- A file you drop while a DAC, TV or speaker plays, plays on this device, and a
+  message says so. Before, nothing played.
 - Browse stays where you are when the next track plays. It no longer jumps to the
   playing album while you look at another artist or type in a filter; back at the
   playing album, it follows again.

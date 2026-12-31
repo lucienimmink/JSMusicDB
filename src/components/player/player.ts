@@ -609,6 +609,19 @@ export class Album extends LitElement {
     );
     await this.targets.value?.select(from?.id);
   }
+  /** A device can't play a dropped file: from now on it plays here. */
+  private _playHere(remote: RemoteOutput) {
+    this._useOutput(undefined);
+    // after the switch: what it tells now is not heard
+    remote.stop();
+    remote.detach();
+    this.dispatchEvent(
+      new ToastEvent(
+        `${remote.target.name} can't play a dropped file: it plays on this device`,
+      ),
+    );
+    void this.targets.value?.select(undefined);
+  }
   private _useOutput(target: PlaybackTarget | undefined) {
     const targets = this.targets.value;
     if (target && targets && RemoteOutputClass) {
@@ -1140,6 +1153,7 @@ export class Album extends LitElement {
       this.output.cancel();
       return;
     }
+    if (this.remote && isLocalTrack(current)) this._playHere(this.remote);
     const result = await this.output.load(current, startPosition, { paused });
     if (result === 'waiting') {
       // a click on Play asks for it
