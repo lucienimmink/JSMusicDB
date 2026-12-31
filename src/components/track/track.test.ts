@@ -381,3 +381,91 @@ describe('renderTrackInList', () => {
     ).toEqual([false, true, false, true]);
   });
 });
+
+describe('a row with the mouse and the keyboard', () => {
+  afterEach(() => {
+    document.body.replaceChildren();
+    vi.useRealTimers();
+  });
+  const rowWithMenu = async () => {
+    const { rows } = await mountRows(1);
+    const [row] = rows;
+    const menu = row.shadowRoot.querySelector('[popover]');
+    menu.showPopover = vi.fn();
+    const matches = menu.matches.bind(menu);
+    menu.matches = (selector: string) =>
+      selector !== ':popover-open' && matches(selector);
+    const press = (init: MouseEventInit) => {
+      const event = new MouseEvent('contextmenu', {
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+        ...init,
+      });
+      row.shadowRoot.querySelector('.title').dispatchEvent(event);
+      return event;
+    };
+    return { row, menu, press };
+  };
+
+  it('opens its menu at the pointer once the right button is let go', async () => {
+    vi.useFakeTimers();
+    const { row, menu, press } = await rowWithMenu();
+    const event = press({ button: 2, buttons: 2, clientX: 40, clientY: 8 });
+    expect(event.defaultPrevented).toBe(true);
+    expect(menu.showPopover).not.toHaveBeenCalled();
+    window.dispatchEvent(new Event('pointerup'));
+    vi.runAllTimers();
+    expect(menu.showPopover).toHaveBeenCalledOnce();
+    expect(menu.classList.contains('at-pointer')).toBe(true);
+    const { style } = row.shadowRoot.querySelector('.track');
+    expect(style.getPropertyValue('--at-x')).toBe('40px');
+  });
+
+  it('opens it at once where the button is up already, as on Windows', async () => {
+    const { menu, press } = await rowWithMenu();
+    press({ button: 2, buttons: 0 });
+    expect(menu.showPopover).toHaveBeenCalledOnce();
+  });
+
+  it('opens it at its button with the Menu key', async () => {
+    const { menu, press } = await rowWithMenu();
+    press({ button: 0 });
+    expect(menu.showPopover).toHaveBeenCalledOnce();
+    expect(menu.classList.contains('at-pointer')).toBe(false);
+  });
+
+  it('leaves the menu of the browser with Shift', async () => {
+    const { menu, press } = await rowWithMenu();
+    const event = press({ button: 2, shiftKey: true });
+    expect(event.defaultPrevented).toBe(false);
+    expect(menu.showPopover).not.toHaveBeenCalled();
+  });
+
+  it('goes along the rows with the arrow keys, up to the ends', async () => {
+    const { rows } = await mountRows(3);
+    const button = (index: number) =>
+      rows[index].shadowRoot.querySelector('.activate');
+    const key = (index: number, name: string, init = {}) => {
+      const event = new KeyboardEvent('keydown', {
+        key: name,
+        bubbles: true,
+        cancelable: true,
+        ...init,
+      });
+      button(index).dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    let at = 0;
+    rows.forEach((_row, index) => {
+      button(index).focus = () => (at = index);
+    });
+    const focused = () => at;
+    expect(key(0, 'ArrowDown')).toBe(true);
+    expect(focused()).toBe(1);
+    expect(key(1, 'ArrowDown', { ctrlKey: true })).toBe(false);
+    key(1, 'ArrowUp');
+    expect(focused()).toBe(0);
+    expect(key(0, 'ArrowUp')).toBe(false);
+  });
+});

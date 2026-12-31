@@ -250,6 +250,68 @@ export class TrackInList extends PopoverMenu {
       }),
     );
   }
+  /**
+   * The menu at the pointer: by the right mouse button, or by holding the row
+   * on a touch screen. The Menu key and Shift+F10 open it at its button. With
+   * Shift it is the browser's own menu.
+   */
+  private _contextMenu(e: MouseEvent) {
+    const { menu } = this;
+    if (e.shiftKey || !menu || e.composedPath().includes(menu)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const isTouch = (e as PointerEvent).pointerType === 'touch';
+    this.byPointer = isTouch || e.button === 2;
+    if (!this.byPointer) {
+      this._showMenu();
+      return;
+    }
+    const row = e.currentTarget as HTMLElement;
+    const { left, top } = row.getBoundingClientRect();
+    row.style.setProperty('--at-x', `${e.clientX - left}px`);
+    row.style.setProperty('--at-y', `${e.clientY - top}px`);
+    // Letting go would close a menu that opened before it. On Windows this
+    // event comes after that.
+    if (!e.buttons && !isTouch) {
+      this._showMenu(true);
+      return;
+    }
+    const released = new AbortController();
+    const { signal } = released;
+    const open = (event: Event) => {
+      released.abort();
+      if (event.type === 'pointerup' || isTouch)
+        setTimeout(() => this._showMenu(true));
+    };
+    window.addEventListener('pointerup', open, { signal, capture: true });
+    window.addEventListener('pointercancel', open, { signal, capture: true });
+  }
+  private _showMenu(atPointer = false) {
+    const { menu } = this;
+    if (!menu || !this.isConnected) return;
+    menu.classList.toggle('at-pointer', atPointer);
+    if (!menu.matches(':popover-open')) menu.showPopover?.();
+  }
+  /** Up and down go along the rows of the page, as in a list of the system. */
+  private _rowKeydown(e: KeyboardEvent) {
+    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (!step || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+    const rows = [
+      ...(this.getRootNode() as ParentNode).querySelectorAll<TrackInList>(
+        'track-in-list',
+      ),
+    ];
+    const next = rows[rows.indexOf(this) + step];
+    if (!next) return;
+    e.preventDefault();
+    next.focusRow();
+  }
+  /** Gives the row the focus, clear of the bars over the page. */
+  focusRow() {
+    const row = this.shadowRoot?.querySelector<HTMLElement>('.activate');
+    row?.focus({ preventScroll: true });
+    this.scrollIntoView({ block: 'nearest' });
+  }
   /** A link in the menu navigates; the menu closes behind it. */
   private _followLink() {
     this.menu?.hidePopover?.();
@@ -329,6 +391,7 @@ export class TrackInList extends PopoverMenu {
         class="track ${this.isActive ? 'active' : ''} ${
           this.inListbox ? 'in-listbox' : ''
         }"
+        @contextmenu=${this._contextMenu}
       >
         ${
           numbered
@@ -342,7 +405,11 @@ export class TrackInList extends PopoverMenu {
             >${this.isActive ? this._renderState(numbered) : nothing}${
               this.inListbox
                 ? html`<span class="label">${title}</span>`
-                : html`<button type="button" class="label activate">
+                : html`<button
+                    type="button"
+                    class="label activate"
+                    @keydown=${this._rowKeydown}
+                  >
                     ${title}
                   </button>`
             }</span
@@ -358,15 +425,20 @@ export class TrackInList extends PopoverMenu {
           aria-label="Track menu"
           title="Track menu"
           tabindex=${this.inListbox ? -1 : nothing}
-          @pointerdown=${() => (this.byPointer = true)}
+          @pointerdown=${() => {
+            this.byPointer = true;
+            this.menu?.classList.remove('at-pointer');
+          }}
           @keydown=${(e: KeyboardEvent) => {
             this.byPointer = false;
+            this.menu?.classList.remove('at-pointer');
             this._contain(e);
           }}
           @click=${this._contain}
         >
           ${viewMoreIcon}
         </button>
+        <span class="at"></span>
         <div
           id="track-menu"
           popover

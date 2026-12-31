@@ -28,6 +28,7 @@ export default css`
       box-sizing: border-box;
       padding: 1.5rem 0.75rem 6rem;
       overflow-y: auto;
+      scrollbar-width: var(--scrollbar-width);
       scroll-timeline: --undershoot block;
       background: var(--secondary-sidebar-bg);
       border-inline-end: 1px solid var(--sidebar-shade);

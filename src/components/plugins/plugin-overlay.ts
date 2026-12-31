@@ -78,6 +78,7 @@ export class PluginOverlay extends LitElement {
       .plugin-overlay {
         height: 100%;
         overflow-y: auto;
+        scrollbar-width: var(--scrollbar-width);
         overscroll-behavior: contain;
         /* nothing drawn yet */
         &:empty {

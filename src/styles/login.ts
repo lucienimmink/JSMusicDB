@@ -9,6 +9,7 @@ export default css`
     inset: 0;
     z-index: 100;
     overflow-y: auto;
+    scrollbar-width: var(--scrollbar-width);
     display: grid;
     place-items: center;
     padding: 2rem 1rem;

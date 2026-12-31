@@ -83,6 +83,7 @@ export class BrowsePlaylist extends LitElement {
         display: block;
         min-height: 0;
         overflow-y: auto;
+        scrollbar-width: var(--scrollbar-width);
         overscroll-behavior: contain;
         /* following the playing track scrolls smoothly */
         --follow-scroll: smooth;

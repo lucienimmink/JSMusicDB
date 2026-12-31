@@ -2,7 +2,8 @@ import { css, html, LitElement } from 'lit';
 import { customElement, query, state } from 'lit/decorators.js';
 import { styleMap } from 'lit/directives/style-map.js';
 
-/** How long the pointer rests on something before its tooltip shows, in ms. */
+/** How long the pointer rests on something before its tooltip shows, in ms,
+ *  unless a skin has another --tooltip-delay. */
 export const TOOLTIP_DELAY = 500;
 /** The same when a tooltip just showed: on to the next button in a bar. */
 export const BROWSE_DELAY = 60;
@@ -77,14 +78,13 @@ export class AppTooltip extends LitElement {
       box-sizing: border-box;
       width: max-content;
       max-width: min(22rem, 100vw - 12px);
-      padding: 6px 10px;
+      padding: var(--tooltip-padding);
       border: 0;
-      border-radius: var(--radius-medium);
+      border-radius: var(--tooltip-radius);
       background: var(--tooltip-bg);
       color: var(--tooltip-color);
-      box-shadow: inset 0 0 0 1px
-        color-mix(in srgb, currentColor 10%, transparent);
-      font-size: 0.9375rem;
+      box-shadow: var(--tooltip-shadow);
+      font-size: var(--tooltip-size);
       font-weight: 400;
       line-height: 1.3;
       text-align: center;
@@ -112,7 +112,7 @@ export class AppTooltip extends LitElement {
       position: fixed;
       width: 1px;
       height: 24px;
-      visibility: hidden;
+      /* not hidden: the tooltip would be too */
       pointer-events: none;
     }
   `;
@@ -166,6 +166,15 @@ export class AppTooltip extends LitElement {
     this._enter(target, false);
   };
 
+  /** The skin's delay, in ms: a time in CSS is in s or ms. */
+  private get _delay() {
+    const [, value, unit] =
+      /^([\d.]+)(m?s)$/.exec(
+        getComputedStyle(this).getPropertyValue('--tooltip-delay').trim(),
+      ) ?? [];
+    if (!unit) return TOOLTIP_DELAY;
+    return Number(value) * (unit === 's' ? 1000 : 1);
+  }
   private _enter(target: HTMLElement, byPointer: boolean) {
     const title = titleOf(target);
     if (!title) return;
@@ -174,10 +183,11 @@ export class AppTooltip extends LitElement {
     this.taken = byPointer;
     if (byPointer) target.setAttribute('title', '');
     this.titles.observe(target, { attributeFilter: ['title'] });
+    const delay = this._delay;
     const browsing = Date.now() - this.hiddenAt < TOOLTIP_DELAY;
     this.timer = setTimeout(
       () => void this._show(),
-      browsing ? BROWSE_DELAY : TOOLTIP_DELAY,
+      browsing ? Math.min(BROWSE_DELAY, delay) : delay,
     );
   }
   private async _show() {

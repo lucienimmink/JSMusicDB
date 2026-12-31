@@ -191,6 +191,7 @@ export default css`
           gap: 2px;
           padding: 0.5rem 0.375rem;
           overflow-y: auto;
+          scrollbar-width: var(--scrollbar-width);
           border-block-end: 0;
           border-inline-end: 1px solid var(--sidebar-shade);
           background: var(--sidebar-bg);
@@ -356,6 +357,7 @@ export default css`
         gap: 0;
         padding: 0.5rem;
         overflow-y: auto;
+        scrollbar-width: var(--scrollbar-width);
         border: 0;
         background: none;
         color: inherit;

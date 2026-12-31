@@ -134,6 +134,7 @@ export class JumpList extends LitElement {
       margin: auto;
       padding: 0.75rem;
       overflow-y: auto;
+      scrollbar-width: var(--scrollbar-width);
       border: none;
       border-radius: var(--radius-large);
       background: var(--background3);

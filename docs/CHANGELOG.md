@@ -10,6 +10,19 @@ the last one of that day.
 
 ## [Unreleased]
 
+### Added
+
+- Right-click a track to open its menu at the pointer, or hold it on a touch
+  screen. The Menu key opens it too. With Shift you get the browser's own menu.
+- The up and down arrow keys go along the tracks of a list, such as an album or a
+  playlist, and Enter plays one. Browse could do so already.
+- The header bar of the installed app fades while you use another window, as the
+  title bars of your system do.
+- A skin can set how the header bar looks then (`--headerbar-inactive-…`), how
+  wide scrollbars are (`--scrollbar-width`), more of a tooltip (`--tooltip-…`),
+  whether the page stretches or bounces at its ends (`--overscroll`), and whether
+  you can feel a switch on a phone (`--haptics`).
+
 ### Changed
 
 - To Now playing, the player's glass is the first thing to go. On the way back
@@ -27,6 +40,7 @@ the last one of that day.
   your network is away, is no longer lost. It waits on the device and is sent
   later, with the time you played it. The same goes for a track you love or
   unlove. Last.fm takes scrobbles of up to 14 days old.
+- The tooltip of something tall, such as album art, shows again at the pointer.
 - Art that no service has is no longer reported as an error in the browser's
   console.
 

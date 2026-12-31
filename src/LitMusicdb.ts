@@ -40,6 +40,7 @@ import { layerTakesBack } from './utils/open-layers';
 import { startViewTransition } from './utils/view-transitions';
 import { readEditions } from './utils/editions';
 import { runsAsApp } from './utils/device';
+import { followSystemFeel } from './utils/system-feel';
 import { getSettingByName } from './utils/settings';
 import {
   BROWSE_FITS,
@@ -394,6 +395,7 @@ export class LitMusicdb extends LitElement {
       },
     );
     void this._startPlayOn(signal);
+    followSystemFeel(signal);
     this.library.on('scan-finished', () => void this._doRefresh(), {
       signal,
     });

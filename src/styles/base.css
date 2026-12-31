@@ -312,15 +312,32 @@
 
   --scrollbar-thumb: var(--progress);
   --scrollbar-track: var(--background);
+  /* auto, thin or none */
+  --scrollbar-width: thin;
+  /* what the page does at its ends: none, or contain for what the system does,
+     such as to stretch or bounce */
+  --overscroll: none;
+  /* 1: a switch can be felt on a phone that vibrates */
+  --haptics: 0;
 
   /* text and icons in the header bar */
   --headerbar-color: var(--text-color);
+  /* and the bar while another window is in use, in the installed app */
+  --headerbar-inactive-bg: var(--headerbar-bg);
+  --headerbar-inactive-opacity: 0.6;
 
   /* the on-screen-display colours: dark in both themes */
   --toast-bg: rgb(0 0 6 / 80%);
   --toast-color: #fff;
   --tooltip-bg: rgb(0 0 6 / 80%);
   --tooltip-color: #fff;
+  --tooltip-radius: var(--radius-medium);
+  --tooltip-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--tooltip-color) 10%, transparent);
+  --tooltip-padding: 6px 10px;
+  --tooltip-size: 0.9375rem;
+  /* how long the pointer rests before it shows */
+  --tooltip-delay: 0.5s;
 
   /* Adwaita's focus ring: the accent at half strength */
   --focus-ring: color-mix(in srgb, var(--primary) 50%, transparent);
@@ -728,6 +745,7 @@
     --switch-border: var(--border-colour) !important;
     --check-border: var(--text-color) !important;
     --headerbar-shade: var(--border-colour) !important;
+    --headerbar-inactive-opacity: 1 !important;
     --sidebar-shade: var(--border-colour) !important;
     --card-shadow: 0 0 0 1px var(--border-colour) !important;
     --toggle-group-shadow: inset 0 0 0 1px var(--border-colour) !important;
@@ -751,7 +769,7 @@ body {
   line-height: 1.3;
 
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
-  scrollbar-width: thin;
+  scrollbar-width: var(--scrollbar-width);
 }
 
 /* phones: a little smaller, so more of a long title fits */
@@ -762,10 +780,15 @@ body {
   }
 }
 
+/* the installed app's window while another one is in use (system-feel.ts) */
+:root[data-inactive] {
+  --window-inactive: 1;
+}
+
 html {
   overflow-x: hidden;
   overflow-y: scroll;
-  overscroll-behavior: none;
+  overscroll-behavior: var(--overscroll);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 

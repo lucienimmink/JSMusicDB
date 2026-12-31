@@ -164,6 +164,7 @@ export default css`
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
+    scrollbar-width: var(--scrollbar-width);
     overscroll-behavior: contain;
   }
   /* the dialog's buttons, below its content: they stay while it scrolls */

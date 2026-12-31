@@ -303,6 +303,27 @@ export default css`
   [popover] {
     font-weight: 400;
     text-align: start;
+    /* opened with the right mouse button: at the pointer */
+    &.at-pointer {
+      position-anchor: --track-pointer;
+      position-area: block-end span-inline-end;
+      margin: 0;
+    }
+  }
+  .at {
+    position: absolute;
+    left: var(--at-x, 0);
+    top: var(--at-y, 0);
+    width: 1px;
+    height: 1px;
+    /* not hidden: the menu would be too */
+    pointer-events: none;
+    anchor-name: --track-pointer;
+  }
+  /* the bars that cover the page, for a row that gets the focus */
+  :host {
+    scroll-margin-block: calc(var(--app-top, var(--headerbar-height)) + 3rem)
+      calc(var(--app-bottom, 0px) + 0.5rem);
   }
 
   .sr-only {

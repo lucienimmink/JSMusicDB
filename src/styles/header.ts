@@ -44,6 +44,15 @@ export default css`
       app-region: drag;
     }
   }
+  /* another window is in use */
+  @container style(--window-inactive: 1) {
+    .headerbar {
+      background: var(--headerbar-inactive-bg);
+      > * {
+        opacity: var(--headerbar-inactive-opacity);
+      }
+    }
+  }
   .start,
   .end {
     display: flex;

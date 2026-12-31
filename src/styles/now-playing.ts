@@ -161,6 +161,7 @@ export default css`
       min-height: 0;
       box-sizing: border-box;
       overflow-y: auto;
+      scrollbar-width: var(--scrollbar-width);
       overscroll-behavior: contain;
       scroll-timeline: --undershoot block;
       /* it scrolls, so it clips what sticks out of its content: the padding

@@ -138,6 +138,7 @@ export default css`
       :host([bar]) {
         padding: 0.5rem 0.375rem;
         overflow-y: auto;
+        scrollbar-width: var(--scrollbar-width);
         border-top: 0;
         border-inline-end: 1px solid var(--sidebar-shade);
         background: var(--sidebar-bg);

@@ -169,6 +169,7 @@ export default css`
     padding: var(--column-header-height) 0 0.375rem;
     scroll-padding-top: var(--column-header-height);
     overflow-y: auto;
+    scrollbar-width: var(--scrollbar-width);
     scroll-timeline: --undershoot block;
     list-style: none;
     outline: none;
