@@ -159,6 +159,17 @@ export const sortAlbumTracks = (tracks: Track[]) =>
  * Plays an album, from `track` or from its first track. The album page and the
  * column browser share this, so playing an album works the same everywhere.
  */
+/** Adds the album to what plays, and gives what to tell about it. */
+export const queueAlbum = async (album: Album): Promise<string> => {
+  try {
+    const name = await appendToCurrentPlaylist(
+      sortAlbumTracks([...album.tracks]),
+    );
+    return name ? `Added to the playlist of ${name}` : 'Added to the playlist';
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+};
 export const playAlbum = async (album: Album, track?: Track) => {
   sortAlbumTracks(album.tracks);
   const index = track?.id

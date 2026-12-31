@@ -124,15 +124,17 @@ const current = vi.hoisted(() => ({
   } as any,
 }));
 const playAlbum = vi.hoisted(() => vi.fn(async () => {}));
+const queueAlbum = vi.hoisted(() => vi.fn(async () => 'Added'));
 vi.mock('../../utils/player', async importOriginal => ({
   ...(await importOriginal<typeof import('../../utils/player')>()),
   playAlbum,
+  queueAlbum,
   getCurrentPlaylist: async () => current.playlist,
   setCurrentPlaylist: async () => {},
 }));
 
 const { stubNavigation } = await import('../../test/fake-navigation');
-const { navigationContext, playerContext } =
+const { navigationContext, playerContext, pluginContext } =
   await import('../../services/contexts');
 const { NavigationService } = await import('../../services/navigation-service');
 const { PlayerService } = await import('../../services/player-service');
@@ -150,7 +152,11 @@ const mount = async (
   artist = '',
   album = '',
   playing = true,
-  { linked = false, track }: { linked?: boolean; track?: any } = {},
+  {
+    linked = false,
+    track,
+    plugins,
+  }: { linked?: boolean; track?: any; plugins?: any } = {},
 ) => {
   const root = new TestRoot();
   fake = stubNavigation();
@@ -163,6 +169,12 @@ const mount = async (
   if (playing) player.startCurrentPlaylist();
   if (track) player.publishTrackChange({ track });
   new ContextProvider(root, { context: playerContext, initialValue: player });
+  if (plugins) {
+    new ContextProvider(root, {
+      context: pluginContext,
+      initialValue: plugins,
+    });
+  }
   document.body.append(root);
   const view = document.createElement('browse-view') as BrowseView;
   view.artist = artist;
@@ -818,6 +830,107 @@ describe('<browse-view>', () => {
       input.blur();
       await play(hits.tracks[1]);
       expect(fake.urls).toEqual(['/browse/VARIOUS%20ARTISTS/HITS']);
+    });
+  });
+
+  describe('the menu of an artist or album', () => {
+    const plugins = (available?: () => unknown, run = vi.fn()) => ({
+      on: () => {},
+      pageActions: (point: string) =>
+        available
+          ? [
+              {
+                entry: {
+                  base: 'https://x.example/',
+                  plugin: { manifest: { id: 'p' } },
+                },
+                item: { id: 'a', title: point, action: { available, run } },
+              },
+            ]
+          : [],
+    });
+    const press = async (
+      view: BrowseView,
+      column: string,
+      init: MouseEventInit = {},
+      target: Element = options(view, column)[0],
+    ) => {
+      const event = new MouseEvent('contextmenu', {
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+        button: 2,
+        ...init,
+      });
+      target.dispatchEvent(event);
+      const menu = view.shadowRoot!.querySelector('browse-menu')!;
+      await new Promise(resolve => setTimeout(resolve));
+      await menu.updateComplete;
+      return {
+        own: event.defaultPrevented,
+        items: () =>
+          [
+            ...menu.shadowRoot!.querySelectorAll<HTMLElement>(
+              '[role=menuitem], .none',
+            ),
+          ].map(item => item.textContent!.trim()),
+        menu,
+      };
+    };
+
+    it('is the browser’s own for an artist without anything', async () => {
+      const view = await mount('ABBA', 'ARRIVAL', true, { plugins: plugins() });
+      expect((await press(view, 'artists')).own).toBe(false);
+      const no = await mount('ABBA', 'ARRIVAL', true, {
+        plugins: plugins(() => false),
+      });
+      expect((await press(no, 'artists')).own).toBe(false);
+    });
+
+    it('has what plugins offer, for the artist of the row', async () => {
+      const run = vi.fn();
+      const view = await mount('', '', true, {
+        plugins: plugins(() => true, run),
+      });
+      const { own, items, menu } = await press(view, 'artists');
+      expect(own).toBe(true);
+      expect(items()).toEqual(['artistActions']);
+      menu.shadowRoot!.querySelector<HTMLElement>('[role=menuitem]')!.click();
+      expect(run).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'ABBA' }),
+      );
+      expect((await press(view, 'artists', { shiftKey: true })).own).toBe(
+        false,
+      );
+    });
+
+    it('leaves it to the browser once a plugin found nothing', async () => {
+      const view = await mount('', '', true, {
+        plugins: plugins(async () => false),
+      });
+      const first = await press(view, 'artists');
+      expect(first.own).toBe(true);
+      expect(first.items()).toEqual(['Nothing for this artist']);
+      expect((await press(view, 'artists')).own).toBe(false);
+    });
+
+    it('plays and queues an album, also with the Menu key', async () => {
+      const view = await mount('ABBA', 'VOULEZ-VOUS', true, {
+        plugins: plugins(),
+      });
+      const { items, menu } = await press(
+        view,
+        'albums',
+        { button: 0 },
+        view.shadowRoot!.querySelector('#albums')!,
+      );
+      expect(items()).toEqual(['Play album', 'Queue album']);
+      const [play, queue] =
+        menu.shadowRoot!.querySelectorAll<HTMLElement>('[role=menuitem]');
+      play.click();
+      expect(playAlbum).toHaveBeenCalledWith(voulezVous);
+      queue.click();
+      expect(queueAlbum).toHaveBeenCalledWith(voulezVous);
     });
   });
 

@@ -17,6 +17,7 @@ import { infoIcon } from '../icons/info';
 import { pauseIcon } from '../icons/pause';
 import { playIcon } from '../icons/play';
 import { viewMoreIcon } from '../icons/view-more';
+import { isByPointer, openOnRelease } from '../main-menu/context-menu';
 import { PopoverMenu } from '../main-menu/popover-menu';
 import { OpenTrackInfoEvent } from './track-info-event';
 import type { PluginTrackAction } from './plugin-track-actions';
@@ -268,8 +269,7 @@ export class TrackInList extends PopoverMenu {
     if (e.shiftKey || !menu || e.composedPath().includes(menu)) return;
     e.preventDefault();
     e.stopPropagation();
-    const isTouch = (e as PointerEvent).pointerType === 'touch';
-    this.byPointer = isTouch || e.button === 2;
+    this.byPointer = isByPointer(e);
     if (!this.byPointer) {
       this._showMenu();
       return;
@@ -278,21 +278,7 @@ export class TrackInList extends PopoverMenu {
     const { left, top } = row.getBoundingClientRect();
     row.style.setProperty('--at-x', `${e.clientX - left}px`);
     row.style.setProperty('--at-y', `${e.clientY - top}px`);
-    // Letting go would close a menu that opened before it. On Windows this
-    // event comes after that.
-    if (!e.buttons && !isTouch) {
-      this._showMenu(true);
-      return;
-    }
-    const released = new AbortController();
-    const { signal } = released;
-    const open = (event: Event) => {
-      released.abort();
-      if (event.type === 'pointerup' || isTouch)
-        setTimeout(() => this._showMenu(true));
-    };
-    window.addEventListener('pointerup', open, { signal, capture: true });
-    window.addEventListener('pointercancel', open, { signal, capture: true });
+    openOnRelease(e, () => this._showMenu(true));
   }
   private _showMenu(atPointer = false) {
     const { menu } = this;

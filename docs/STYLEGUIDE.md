@@ -446,6 +446,11 @@ track", "Go to artist", "Properties".
   `--menu-icons`. Love and Unlove show once Last.fm says which applies, and not
   at all without Last.fm.
 
+- **The menu of an artist or album in Browse** opens only at the pointer, or with
+  the Menu key at the row, which stays marked while it is open. An album has Play
+  album and Queue album, then what plugins add; an artist only what plugins add.
+  With nothing to show, it is the browser's own menu.
+
 - **The Now playing menu** (view-more-symbolic, "Now playing menu"), on Now
   playing and on the player bar, on every screen narrower than 768px. Beside
   it stay only play/pause and the playlist's button, or on the bar the close

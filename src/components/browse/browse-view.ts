@@ -46,9 +46,12 @@ import type { AlbumArtOverlay } from '../album/album-art-overlay';
 import '../app-link/app-link';
 import { searchIcon } from '../icons/search';
 import '../jump-list/jump-list';
+import { isByPointer } from '../main-menu/context-menu';
 import type { JumpEvent, JumpList } from '../jump-list/jump-list';
 import '../plugins/plugin-page-actions';
 import '../track/track';
+import './browse-menu';
+import type { BrowseMenu } from './browse-menu';
 import './browse-playlist';
 import type { BrowsePlaylist, PlayingAlbumEvent } from './browse-playlist';
 import {
@@ -113,6 +116,8 @@ export class BrowseView extends LitElement {
   private jumplist?: JumpList;
   @query('.columns')
   private columns?: HTMLElement;
+  @query('browse-menu')
+  private menu?: BrowseMenu;
   @query('browse-playlist')
   private playlist?: BrowsePlaylist;
 
@@ -381,6 +386,27 @@ export class BrowseView extends LitElement {
         return undefined;
       }
     }
+  }
+
+  /**
+   * The menu of the artist or album under the pointer, or with the Menu key
+   * that of the keyboard position.
+   */
+  private _contextMenu(column: FilterColumn, e: MouseEvent) {
+    const row = isByPointer(e)
+      ? (e.target as HTMLElement).closest<HTMLElement>('[role=option]')
+      : this.renderRoot.querySelector<HTMLElement>(
+          `#${column}-${this.active[column]}`,
+        );
+    if (!row) return;
+    const index = Number(row.id.slice(column.length + 1));
+    if (column === 'albums') {
+      const album = this.albums[index];
+      if (album) this.menu?.open(e, row, { album });
+      return;
+    }
+    const artist = this.artistItems[index];
+    if (artist && !isLetter(artist)) this.menu?.open(e, row, { artist });
   }
 
   // Keyboard -----------------------------------------------------------------
@@ -731,6 +757,7 @@ export class BrowseView extends LitElement {
                 this._renderArtist(item, index)
             }
             @keydown=${(e: KeyboardEvent) => this._onKeydown('artists', e)}
+            @contextmenu=${(e: MouseEvent) => this._contextMenu('artists', e)}
           ></lit-virtualizer>`;
     return this._renderColumn(
       'artists',
@@ -786,6 +813,7 @@ export class BrowseView extends LitElement {
       aria-labelledby="albums-title"
       aria-activedescendant=${ifDefined(this._activeDescendant('albums'))}
       @keydown=${(e: KeyboardEvent) => this._onKeydown('albums', e)}
+      @contextmenu=${(e: MouseEvent) => this._contextMenu('albums', e)}
       @art=${() => void this._pinAccent()}
     >
       ${this.albums.map((album, index) => this._renderAlbum(album, index))}
@@ -917,6 +945,9 @@ export class BrowseView extends LitElement {
           @playing-album=${this._selectPlayingAlbum}
         ></browse-playlist>
       </div>
+      <browse-menu
+        @playlist-change=${() => this.playlist?.refresh()}
+      ></browse-menu>
       <p class="too-narrow">
         Browsing with columns needs a wider window.
         <app-link href="/artists">Go to Artists</app-link>

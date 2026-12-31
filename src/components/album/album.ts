@@ -10,11 +10,7 @@ import { libraryContext, playerContext } from '../../services/contexts';
 import type { PlayerTrackUpdate } from '../../services/player-service';
 import { ServiceConsumer } from '../../services/service-consumer';
 import { ToastEvent } from '../toast/toast-event';
-import {
-  appendToCurrentPlaylist,
-  playAlbum,
-  sortAlbumTracks,
-} from '../../utils/player';
+import { playAlbum, queueAlbum } from '../../utils/player';
 import musicdb from '../musicdb';
 import '../track/track';
 import './album-details';
@@ -127,18 +123,7 @@ export class TracksInAlbum extends LitElement {
   async _appendPlaylist(e: Event) {
     e.preventDefault();
     if (!this.albumDetails) return;
-    let text: string;
-    try {
-      const name = await appendToCurrentPlaylist(
-        sortAlbumTracks([...this.albumDetails.tracks]),
-      );
-      text = name
-        ? `Added to the playlist of ${name}`
-        : 'Added to the playlist';
-    } catch (error) {
-      text = error instanceof Error ? error.message : String(error);
-    }
-    this.dispatchEvent(new ToastEvent(text));
+    this.dispatchEvent(new ToastEvent(await queueAlbum(this.albumDetails)));
   }
   private _renderTrack(track: Track, index: number) {
     return html`<track-in-list

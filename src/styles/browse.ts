@@ -190,7 +190,8 @@ export default css`
        fade it in from the text colour */
     outline-color: var(--focus-ring);
     transition: var(--colour-transition);
-    &:hover {
+    &:hover,
+    &[data-menu] {
       background-color: var(--hover-bg);
     }
     &:active {

@@ -657,7 +657,8 @@ the playlist menu.
 Since API 4.7. An icon button on the artist page, under its title, or on
 the album page, next to _Queue album_. In Browse, the same buttons sit next
 to the artist's name above the albums and next to the album's name above
-the tracks:
+the tracks. Since API 5.17 they are also in the menu that a right-click on an
+artist or album in Browse opens:
 
 ```json
 "contributes": {
@@ -687,7 +688,9 @@ host.artistActions.setHidden('bio', true); // on every artist page
 - `available` is optional. The app asks it each time a page or Browse
   shows another artist or album, and only shows the button once it answers
   `true`; the button then fades in. `signal` aborts when the page moves
-  on, so a slow answer never shows a button for the wrong artist.
+  on, so a slow answer never shows a button for the wrong artist. Answer at once
+  (`true`, not a promise) when nothing has to be looked up: then the menu in
+  Browse knows whether there is anything to open for.
 - The icon is drawn in the text colour, as for Now playing buttons.
 
 ### Track menu: `host.trackActions`
