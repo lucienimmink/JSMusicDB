@@ -258,33 +258,6 @@ export async function setRecordingFeedback(
 }
 
 const LISTENBRAINZ_API_ROOT = 'https://api.listenbrainz.org/1';
-const JSPF_PLAYLIST_EXTENSION = 'https://musicbrainz.org/doc/jspf#playlist';
-const WEEKLY_JAMS_PATCH = 'weekly-jams';
-
-export interface ListenBrainzPlaylistTrack {
-  title: string;
-  creator: string;
-  album?: string;
-}
-
-export interface ListenBrainzPlaylist {
-  title: string;
-  tracks: ListenBrainzPlaylistTrack[];
-}
-
-interface JSPFPlaylist {
-  title?: string;
-  identifier?: string;
-  date?: string;
-  track?: { title?: string; creator?: string; album?: string }[];
-  extension?: {
-    [JSPF_PLAYLIST_EXTENSION]?: {
-      additional_metadata?: {
-        algorithm_metadata?: { source_patch?: string };
-      };
-    };
-  };
-}
 
 async function getJSON<T>(
   path: string,
@@ -309,9 +282,10 @@ async function getJSON<T>(
   return (await response.json()) as T;
 }
 
-/** What anyone can read of a user: the statistics, and the listens. */
+/** What anyone can read: a user's statistics, listens and the playlists
+ * ListenBrainz made for them, and a public playlist. */
 const PUBLIC_STATS =
-  /^\/1\/(stats\/user\/[^/]+\/[a-z-]+|user\/[^/]+\/listens)$/;
+  /^\/1\/(stats\/user\/[^/]+\/[a-z-]+|user\/[^/]+\/(listens|playlists\/createdfor)|playlist\/[\da-f-]{36})$/;
 
 /**
  * Reads public statistics, such as `/stats/user/{name}/artists`, without the
@@ -357,47 +331,6 @@ export async function getListenBrainzUserName(token: string): Promise<string> {
   }
 
   return user_name;
-}
-
-const isWeeklyJams = (playlist: JSPFPlaylist) =>
-  playlist.extension?.[JSPF_PLAYLIST_EXTENSION]?.additional_metadata
-    ?.algorithm_metadata?.source_patch === WEEKLY_JAMS_PATCH ||
-  /weekly jams/i.test(playlist.title ?? '');
-
-export async function getWeeklyJams(
-  token: string,
-  signal?: AbortSignal,
-): Promise<ListenBrainzPlaylist> {
-  const user = await getListenBrainzUserName(token);
-  signal?.throwIfAborted();
-  const { playlists = [] } = await getJSON<{
-    playlists?: { playlist: JSPFPlaylist }[];
-  }>(`/user/${encodeURIComponent(user)}/playlists/createdfor`, token, signal);
-
-  const weeklyJams = playlists
-    .map(({ playlist }) => playlist)
-    .filter(isWeeklyJams)
-    .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))[0];
-  const mbid = weeklyJams?.identifier?.split('/').filter(Boolean).pop();
-
-  if (!mbid) {
-    throw new Error(`No Weekly Jams playlist found for ${user}`);
-  }
-
-  const { playlist } = await getJSON<{ playlist: JSPFPlaylist }>(
-    `/playlist/${mbid}`,
-    token,
-    signal,
-  );
-
-  return {
-    title: playlist.title ?? weeklyJams.title ?? 'Weekly Jams',
-    tracks: (playlist.track ?? []).map(({ title, creator, album }) => ({
-      title: title ?? '',
-      creator: creator ?? '',
-      album,
-    })),
-  };
 }
 
 export interface ListenBrainzListen {

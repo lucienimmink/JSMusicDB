@@ -42,6 +42,10 @@ the last one of that day.
 
 ### Removed
 
+- The playlists with your loved and most played tracks and your Weekly Jams. They
+  are plugins now: [Last.fm playlists](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/lastfm-playlists)
+  and [ListenBrainz playlists](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/listenbrainz-playlists).
+  Install them to keep these on the Playlists page.
 - The feed of new releases in Preferences › Library. The
   [New releases plugin](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/listenbrainz-releases)
   takes its place: it asks ListenBrainz itself, without an account or a feed.

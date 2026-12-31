@@ -122,13 +122,6 @@ export const getArtistTopTracks = (
     { signal },
   );
 
-export const getLovedTracks = (user: string, signal?: AbortSignal) =>
-  read(
-    'user.getlovedtracks',
-    { limit: '1000', user },
-    { signal, timeout: 10000 },
-  );
-
 export const getTrackInfo = (track: LastFmTrack, user: string) =>
   read('track.getInfo', {
     artist: artistName(track.album.artist),
@@ -145,14 +138,6 @@ export const getTopArtists = (
 
 export const getRecentlyListened = (user: string, limit = '6') =>
   read('user.getrecenttracks', { limit, extended: 'true', user });
-
-export const getTopTracks = (
-  user: string,
-  max = 100,
-  period = '3month',
-  signal?: AbortSignal,
-) =>
-  read('user.gettoptracks', { period, limit: String(max), user }, { signal });
 
 export const getLastFMUserName = () => {
   return get(USERNAME);

@@ -277,7 +277,7 @@ export class PreferencesDialog extends AppDialog {
       linked &&
       !(await confirmAction({
         heading: 'Unlink Last.fm?',
-        body: 'Tracks are no longer scrobbled to Last.fm, and your loved tracks no longer show.',
+        body: 'Tracks are no longer scrobbled to Last.fm, and you can no longer love them there.',
         action: 'Unlink',
       }))
     ) {
@@ -312,7 +312,7 @@ export class PreferencesDialog extends AppDialog {
       linked &&
       !(await confirmAction({
         heading: 'Unlink ListenBrainz?',
-        body: 'Tracks are no longer submitted to ListenBrainz, and your Weekly Jams no longer show.',
+        body: 'Tracks are no longer submitted to ListenBrainz.',
         action: 'Unlink',
       }))
     ) {

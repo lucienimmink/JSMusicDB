@@ -77,7 +77,7 @@ describe('<upload-action>', () => {
     uploadService.setCapabilities(caps(true));
     const action = await mount({
       ...droppedPlaylist(),
-      type: 'top',
+      type: 'random',
     } as Playlist);
     expect(button(action)).toBeNull();
   });

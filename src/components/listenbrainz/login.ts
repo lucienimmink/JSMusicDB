@@ -14,7 +14,7 @@ export class ListenBrainzLogin extends LoginStep {
   protected readonly account = 'listenbrainz';
   protected readonly heading = 'Connect to ListenBrainz';
   protected readonly description =
-    'Optional: add your ListenBrainz user token to keep track of what you listen to and get your Weekly Jams.';
+    'Optional: add your ListenBrainz user token to keep track of what you listen to.';
   protected readonly submitLabel = 'Connect';
   protected readonly previewText = 'Preview: ListenBrainz is already set up';
   protected async check(form: FormData) {
@@ -62,7 +62,6 @@ export class ListenBrainzLogin extends LoginStep {
         <li>send every track you play to your ListenBrainz profile</li>
         <li>show the track you are playing now</li>
         <li>add tracks you love as loved recordings</li>
-        <li>offer your Weekly Jams as a playlist</li>
         <li>
           show your recently played tracks on the home page when Last.fm is not
           linked

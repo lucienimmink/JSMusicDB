@@ -8,17 +8,13 @@ import musicdb, {
 import { playerService } from '../services/player-service';
 import {
   getArtistTopTracks,
-  getLovedTracks,
   getSimilairArtists,
   getTopArtists,
-  getTopTracks,
 } from './lastfm';
 import { revokeLocalArt } from './drop/art';
 import { currentDroppedPlaylist, setDroppedPlaylist } from './drop/current';
 import { holdsDroppedFiles, savedPlaylist } from './drop/persist';
 import { followedMusic } from './followed-music';
-import { getWeeklyJams } from './listenbrainz';
-import { getSettingByName } from './settings';
 import { albumArtistName, artistName } from './album-info';
 import { needsUpgrade, upgradePlaylist } from './playlist-upgrade';
 
@@ -37,9 +33,6 @@ export type PlaylistType =
   | 'random'
   | 'radio-pref'
   | 'radio'
-  | 'loved'
-  | 'top'
-  | 'weekly-jams'
   | 'playlist'
   | 'dropped'
   /** Played here from another device: not remembered. */
@@ -62,6 +55,7 @@ export interface Playlist {
   max?: number;
   username?: string;
   artist?: string;
+  /** How often the user played them, by track id: shown with each. */
   playcounts?: Record<string, number>;
   album?: Album;
   dropped?: DroppedPlaylist;
@@ -165,12 +159,6 @@ export const getNextPlaylist = (playlist: Playlist): Promise<Playlist> => {
       return getNewPlaylistForRadioPref(playlist);
     case 'radio':
       return getNewPlaylistForRadio(playlist);
-    case 'loved':
-      return getNewPlaylistForLovedTracks(playlist);
-    case 'top':
-      return getTopTracksForUser(playlist);
-    case 'weekly-jams':
-      return getNewPlaylistForWeeklyJams();
     case 'dropped':
       throw new Error('A dropped playlist has nothing to follow it');
     default:
@@ -460,99 +448,6 @@ const _getSimilarRadioTrack = async (
     if (track) return track;
   }
   return undefined;
-};
-const _addCollectionTracks = (
-  mdb: MusicDB,
-  namedTracks: { name?: string; artist?: { name?: string } }[] | undefined,
-) => {
-  const tracks: Track[] = [];
-  for (const track of namedTracks ?? []) {
-    const coretrack = mdb.matchTrack({
-      artist: track?.artist?.name ?? '',
-      title: track?.name ?? '',
-    });
-    // two names can be one track here, such as with and without "(Remastered)"
-    if (coretrack && !tracks.includes(coretrack)) {
-      tracks.push(coretrack);
-      playerService.setPlaylistLength(tracks.length);
-    }
-  }
-  return tracks;
-};
-export const getNewPlaylistForLovedTracks = async (
-  playlist: PlaylistRequest,
-  signal?: AbortSignal,
-): Promise<Playlist> => {
-  const mdb = await musicdb;
-  signal?.throwIfAborted();
-  playerService.setPlaylistLength(0);
-  const { lovedtracks } = await getLovedTracks(playlist.username ?? '', signal);
-  signal?.throwIfAborted();
-  return {
-    name: `${playlist.username} loved tracks on Last.FM`,
-    tracks: _addCollectionTracks(mdb, lovedtracks?.track),
-    type: 'loved',
-    username: playlist.username,
-  };
-};
-export const getTopTracksForUser = async (
-  playlist: PlaylistRequest,
-  signal?: AbortSignal,
-): Promise<Playlist> => {
-  const mdb = await musicdb;
-  signal?.throwIfAborted();
-  playerService.setPlaylistLength(0);
-  const { toptracks } = await getTopTracks(
-    playlist.username ?? '',
-    playlist.max,
-    undefined,
-    signal,
-  );
-  signal?.throwIfAborted();
-  const lastFmTracks: {
-    name?: string;
-    artist?: { name?: string };
-    playcount?: string;
-  }[] = toptracks?.track ?? [];
-  const playcounts: Record<string, number> = {};
-  for (const { name, artist, playcount } of lastFmTracks) {
-    const track = mdb.matchTrack({
-      artist: artist?.name ?? '',
-      title: name ?? '',
-    });
-    if (track && playcount) {
-      playcounts[track.id] = (playcounts[track.id] ?? 0) + Number(playcount);
-    }
-  }
-  return {
-    name: `Most played tracks by ${playlist.username} in the last 3 months`,
-    tracks: _addCollectionTracks(mdb, lastFmTracks),
-    type: 'top',
-    username: playlist.username,
-    playcounts,
-  };
-};
-export const getNewPlaylistForWeeklyJams = async (
-  signal?: AbortSignal,
-): Promise<Playlist> => {
-  const mdb = await musicdb;
-  signal?.throwIfAborted();
-  playerService.setPlaylistLength(0);
-  const token = await getSettingByName('listenbrainzToken');
-  if (!token) throw new Error('Weekly Jams need a ListenBrainz token');
-  const { title, tracks } = await getWeeklyJams(token, signal);
-  signal?.throwIfAborted();
-  return {
-    name: title,
-    tracks: _addCollectionTracks(
-      mdb,
-      tracks.map(({ title, creator }) => ({
-        name: title,
-        artist: { name: creator },
-      })),
-    ),
-    type: 'weekly-jams',
-  };
 };
 const _getNewPlaylistForAlbum = async (
   playlist: PlaylistRequest,

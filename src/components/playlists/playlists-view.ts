@@ -22,7 +22,6 @@ interface PlaylistsViewModel {
   ready: boolean;
   current: Playlist | null;
   lastFMUserName: string;
-  hasListenBrainzToken: boolean;
   max: number;
   playlistId: string;
   currentPlaylistId: string;
@@ -56,25 +55,6 @@ const getPlaylistOptions = (view: PlaylistsViewModel): PlaylistOption[] => {
   const options: PlaylistOption[] = [];
   if (view.current?.tracks?.length || view.current?.dropped?.unresumable) {
     options.push({ id: 'current', label: 'Current playlist' });
-  }
-
-  if (view.lastFMUserName) {
-    options.push(
-      { id: 'loved', label: 'Loved tracks on last.fm', refreshable: true },
-      {
-        id: 'top',
-        label: `Most played tracks by ${view.lastFMUserName}`,
-        refreshable: true,
-      },
-    );
-  }
-
-  if (view.hasListenBrainzToken) {
-    options.push({
-      id: 'weekly-jams',
-      label: 'Weekly jams on ListenBrainz',
-      refreshable: true,
-    });
   }
 
   options.push({
@@ -254,7 +234,7 @@ const renderPlaylist = (
           track,
           playlist.type ?? '',
           view.onSetPlaylist,
-          playlist.type === 'top' ? playlist.playcounts?.[track.id] : undefined,
+          playlist.playcounts?.[track.id],
           true,
           numbersTracks(playlist),
           index,

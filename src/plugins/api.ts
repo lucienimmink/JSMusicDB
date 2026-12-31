@@ -279,6 +279,14 @@ export interface PluginQueue {
   signal: AbortSignal;
 }
 
+/** What follows a playlist, of a queue provider. */
+export interface PluginQueueAnswer {
+  name?: string;
+  tracks: readonly string[];
+  /** How often the user played them, by track id: shown with each. */
+  plays?: Readonly<Record<string, number>>;
+}
+
 /** Picks the music that follows once a playlist ends. */
 export interface PluginQueueProvider {
   /** Its name in Preferences › Playback. */
@@ -287,11 +295,7 @@ export interface PluginQueueProvider {
    * Called while the last track plays. Track ids, in order; unknown ones are
    * left out. Without any, or when it fails, the app goes on by itself.
    */
-  next(
-    queue: PluginQueue,
-  ):
-    | { name?: string; tracks: readonly string[] }
-    | Promise<{ name?: string; tracks: readonly string[] }>;
+  next(queue: PluginQueue): PluginQueueAnswer | Promise<PluginQueueAnswer>;
 }
 
 /** How to look at the audio (PluginVisualizer.analyser). */
@@ -390,12 +394,21 @@ export interface PluginPlaylist {
   name: string;
   /** Track ids, in order. Unknown ids are left out. */
   tracks: readonly string[];
+  /** How often the user played them, by track id: shown with each. Since API 5.17. */
+  plays?: Readonly<Record<string, number>>;
+  /**
+   * The id of one of the plugin's own queue providers: that one picks what
+   * follows, whatever the user chose in Preferences. Since API 5.17.
+   */
+  continueWith?: string;
 }
 
 /** What a playlist source draws with, on the playlists page. */
 export interface PluginPlaylistSource {
   /** Aborts when the user goes to another playlist, or the plugin stops. */
   readonly signal: AbortSignal;
+  /** How many tracks the user wants in a generated playlist. Since API 5.17. */
+  readonly max: number;
   /**
    * Shows these tracks under what the source drew, as the page shows its
    * own playlists: a click on one plays the playlist from there. Without any
@@ -824,7 +837,10 @@ export interface PluginHost {
   listenbrainz: {
     /**
      * Reads public statistics, such as `/stats/user/{name}/artists`, and since
-     * API 5.17 a user's listens (`/user/{name}/listens`), without the token. Undefined when ListenBrainz has none for the user yet.
+     * API 5.17 a user's listens (`/user/{name}/listens`), the playlists
+     * made for them (`/user/{name}/playlists/createdfor`) and a public
+     * playlist (`/playlist/{mbid}`), without the token. Undefined when
+     * ListenBrainz has none for the user yet.
      * Spread out as Last.fm's calls are.
      */
     get(

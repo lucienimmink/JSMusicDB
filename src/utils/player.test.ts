@@ -30,12 +30,8 @@ const lastfm = vi.hoisted(() => ({
   getArtistTopTracks: vi.fn<(name: string, limit?: number) => Promise<any>>(
     async () => ({}),
   ),
-  getLovedTracks: vi.fn(),
-  getTopTracks: vi.fn(),
 }));
 vi.mock('./lastfm', () => lastfm);
-const listenbrainz = vi.hoisted(() => ({ getWeeklyJams: vi.fn() }));
-vi.mock('./listenbrainz', () => listenbrainz);
 const settings = vi.hoisted(() => ({
   getSettingByName: vi.fn(async (): Promise<string> => 'token'),
 }));
@@ -44,12 +40,9 @@ vi.mock('./settings', () => settings);
 import { set } from 'idb-keyval';
 import { playerService } from '../services/player-service';
 import {
-  getNewPlaylistForLovedTracks,
   getNewPlaylistForRadio,
   getNewPlaylistForRadioPref,
-  getNewPlaylistForWeeklyJams,
   getNextPlaylist,
-  getTopTracksForUser,
   playAlbum,
   rotationForPosition,
   sortAlbumTracks,
@@ -334,96 +327,6 @@ describe('artist radio', () => {
   });
 });
 
-describe('most played tracks', () => {
-  it('keeps the last.fm play count of each track', async () => {
-    mdb.artists = {};
-    const artist = addArtist('band', [3, 3]);
-    const [first, second] = artist.albums[0].tracks;
-    Object.assign(first, { artist, title: 'one' });
-    Object.assign(second, { artist, title: 'two' });
-    lastfm.getTopTracks.mockResolvedValueOnce({
-      toptracks: {
-        track: [
-          { name: 'two', artist: { name: 'band' }, playcount: '12' },
-          { name: 'one', artist: { name: 'band' }, playcount: '1' },
-          { name: 'missing', artist: { name: 'band' }, playcount: '9' },
-        ],
-      },
-    });
-
-    const playlist = await getTopTracksForUser({ username: 'listener' });
-
-    expect(playlist.tracks).toEqual([second, first]);
-    expect(playlist.playcounts).toEqual({
-      [second.id]: 12,
-      [first.id]: 1,
-    });
-  });
-
-  it('has a track once, with all its plays, when last.fm lists two names of it', async () => {
-    mdb.artists = {};
-    const artist = addArtist('band', [3]);
-    const [song] = artist.albums[0].tracks;
-    Object.assign(song, { artist, title: 'one' });
-    lastfm.getTopTracks.mockResolvedValueOnce({
-      toptracks: {
-        track: [
-          { name: 'one', artist: { name: 'band' }, playcount: '12' },
-          {
-            name: 'one (Remastered)',
-            artist: { name: 'band' },
-            playcount: '3',
-          },
-        ],
-      },
-    });
-
-    const playlist = await getTopTracksForUser({ username: 'listener' });
-
-    expect(playlist.tracks).toEqual([song]);
-    expect(playlist.playcounts).toEqual({ [song.id]: 15 });
-  });
-});
-
-describe('weekly jams', () => {
-  it('keeps only the tracks that are in the collection', async () => {
-    mdb.artists = {};
-    const artist = addArtist('band', [3, 3]);
-    const [first, second] = artist.albums[0].tracks;
-    Object.assign(first, { artist, title: 'one' });
-    Object.assign(second, { artist, title: 'two' });
-    listenbrainz.getWeeklyJams.mockResolvedValueOnce({
-      title: 'Weekly Jams for listener',
-      tracks: [
-        { title: 'two', creator: 'band' },
-        { title: 'missing', creator: 'band' },
-        { title: 'one', creator: 'unknown artist' },
-        { title: 'one', creator: 'band' },
-      ],
-    });
-
-    const playlist = await getNewPlaylistForWeeklyJams();
-
-    expect(listenbrainz.getWeeklyJams).toHaveBeenLastCalledWith(
-      'token',
-      undefined,
-    );
-    expect(playlist).toMatchObject({
-      name: 'Weekly Jams for listener',
-      type: 'weekly-jams',
-      tracks: [second, first],
-    });
-  });
-
-  it('rejects without a ListenBrainz token', async () => {
-    settings.getSettingByName.mockResolvedValueOnce('');
-
-    await expect(getNewPlaylistForWeeklyJams()).rejects.toThrow(
-      'ListenBrainz token',
-    );
-  });
-});
-
 describe('playlist generators', () => {
   it('continues a saved tracks-by-preference playlist as radio by preference', async () => {
     await expect(
@@ -460,14 +363,6 @@ describe('playlist generators', () => {
 
     expect(signals).toEqual([controller.signal]);
     expect(lastfm.getArtistTopTracks).toHaveBeenCalledOnce();
-  });
-
-  it('rejects instead of never settling when Last.fm fails', async () => {
-    lastfm.getLovedTracks.mockRejectedValueOnce(new Error('Last.fm is down'));
-
-    await expect(
-      getNewPlaylistForLovedTracks({ username: 'listener' }),
-    ).rejects.toThrow('Last.fm is down');
   });
 });
 

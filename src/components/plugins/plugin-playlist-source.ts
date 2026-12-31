@@ -11,6 +11,7 @@ import type {
 } from '../../plugins/api.js';
 import { telemetry } from '../../services/telemetry';
 import type { Playlist } from '../../utils/player';
+import { getPlaylistSize } from '../../utils/settings';
 import musicdb from '../musicdb';
 
 /** A playlist source, as the plugin service lists it. */
@@ -97,7 +98,12 @@ export class PluginPlaylistSource extends LitElement {
     const { signal } = controller;
     this.container = container;
     this.controller = controller;
-    const show = async ({ name, tracks }: PluginPlaylist) => {
+    const show = async ({
+      name,
+      tracks,
+      plays,
+      continueWith,
+    }: PluginPlaylist) => {
       if (!Array.isArray(tracks)) throw new Error('show() takes track ids');
       const found = await tracksByIds(tracks);
       if (!signal.aborted) {
@@ -107,6 +113,10 @@ export class PluginPlaylistSource extends LitElement {
                 name: String(name || source.title),
                 tracks: found,
                 type: 'playlist',
+                ...(plays && { playcounts: { ...plays } }),
+                ...(continueWith && {
+                  provider: `${source.key.split('.')[0]}/${continueWith}`,
+                }),
               }
             : null,
         );
@@ -115,7 +125,9 @@ export class PluginPlaylistSource extends LitElement {
     };
     void (async () => {
       try {
-        await source.render(container, { signal, show });
+        const max = await getPlaylistSize();
+        if (signal.aborted) return;
+        await source.render(container, { signal, max, show });
       } catch (error) {
         if (signal.aborted) return;
         console.error(`Playlist source ${source.key} failed:`, error);

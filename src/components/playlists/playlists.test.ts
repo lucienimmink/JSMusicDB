@@ -15,7 +15,7 @@ vi.mock('../musicdb', () => ({
 const player = vi.hoisted(() => ({
   getCurrentPlaylist: vi.fn(),
   getNewPlaylistForRandom: vi.fn(),
-  getTopTracksForUser: vi.fn(),
+  getNewPlaylistForRadioPref: vi.fn(),
 }));
 vi.mock('../../utils/player', async original => ({
   ...(await original<object>()),
@@ -46,11 +46,11 @@ describe('switching playlists while one is being made', () => {
   });
 
   it('cancels the first and keeps the one chosen after it', async () => {
-    const top = Promise.withResolvers<Playlist>();
-    player.getTopTracksForUser.mockReturnValue(top.promise);
+    const radio = Promise.withResolvers<Playlist>();
+    player.getNewPlaylistForRadioPref.mockReturnValue(radio.promise);
     expect(randomSignal().aborted).toBe(false);
 
-    nav._doSwitchPlaylist('top');
+    nav._doSwitchPlaylist('pref-radio');
     expect(randomSignal().aborted).toBe(true);
 
     // the cancelled one settles first: the page still waits for the other
@@ -60,8 +60,8 @@ describe('switching playlists while one is being made', () => {
     expect(nav.playlist).toBeNull();
     expect(nav.loading).toBe(true);
 
-    top.resolve(playlist('top'));
-    await vi.waitFor(() => expect(nav.playlist?.name).toBe('top'));
+    radio.resolve(playlist('radio'));
+    await vi.waitFor(() => expect(nav.playlist?.name).toBe('radio'));
     expect(nav.loading).toBe(false);
   });
 

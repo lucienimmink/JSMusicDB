@@ -88,6 +88,30 @@ const draw = async (service: Awaited<ReturnType<typeof start>>) => {
 };
 
 describe('playlistSources', () => {
+  it('shows play counts, and what follows is up to the plugin', async () => {
+    let max = 0;
+    const service = await start({
+      charts: host =>
+        host.playlistSources.define('paste', async (_, source) => {
+          ({ max } = source);
+          await source.show({
+            name: 'Top',
+            tracks: ['b', 'a'],
+            plays: { b: 12, a: 3 },
+            continueWith: 'top',
+          });
+        }),
+    });
+    const { shown } = await draw(service);
+    await vi.waitFor(() => expect(shown).toHaveLength(1));
+    expect(shown[0]).toMatchObject({
+      type: 'playlist',
+      playcounts: { b: 12, a: 3 },
+      provider: 'charts/top',
+    });
+    expect(max).toBeGreaterThan(0);
+  });
+
   afterEach(() => {
     document.body.replaceChildren();
     db.clear();

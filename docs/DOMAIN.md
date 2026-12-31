@@ -94,9 +94,9 @@ JSMusicDB has three accounts, which the user sets up in this order during
 **sign-in**:
 
 1. **node-mp3stream** (required): the server with the music.
-2. **Last.fm** (optional): scrobbling, loved tracks, top tracks
-   and preference radio.
-3. **ListenBrainz** (optional): scrobbling, Weekly Jams and
+2. **Last.fm** (optional): scrobbling, loving tracks,
+   recently listened tracks and preference radio.
+3. **ListenBrainz** (optional): scrobbling, loving tracks and
    recently listened tracks.
 
 The user can **skip** an optional account. **Linking** connects one,
@@ -145,8 +145,8 @@ art, year, tracks, length, type and album gain. The code is in
 | **Last parsed**               | When the app last loaded the collection file, shown in Preferences › Library.                                                                                                                                                                                                                                                              |
 | **SSE**                       | Server-sent events: the live connection over which node-mp3stream announces scan progress and playback events. See [SSE.md](SSE.md).                                                                                                                                                                                                       |
 | **JWT** / **token**           | The access token node-mp3stream gives after sign-in, sent with every request. It is renewed with a refresh token; when renewal fails, the session has **expired** and the user signs in again.                                                                                                                                             |
-| **Last.fm**                   | An online service for listening history. JSMusicDB uses it for scrobbling, loved tracks, top tracks and artists, similar artists and album art.                                                                                                                                                                                            |
-| **ListenBrainz**              | An open alternative to Last.fm. JSMusicDB uses it for scrobbling, Weekly Jams and recently listened tracks. It is linked with a user token.                                                                                                                                                                                                |
+| **Last.fm**                   | An online service for listening history. JSMusicDB uses it for scrobbling, loving tracks, top artists, similar artists and album art. Plugins make playlists of your loved and most played tracks.                                                                                                                                         |
+| **ListenBrainz**              | An open alternative to Last.fm. JSMusicDB uses it for scrobbling and recently listened tracks. A plugin plays your Weekly Jams. It is linked with a user token.                                                                                                                                                                            |
 | **MusicBrainz ID** / **mbid** | The ID of an artist or album in the MusicBrainz database, read from the file tags. It makes album art lookups exact. For an album it is the ID of the release: one edition of it.                                                                                                                                                          |
 
 ## The collection
@@ -206,17 +206,14 @@ art, year, tracks, length, type and album gain. The code is in
 A playlist's **type** says where its tracks come from, and what **continuous
 playback** plays next.
 
-| Type          | Name in the app              | Tracks                                                                                         | What comes next                                     |
-| ------------- | ---------------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| `album`       | the album's name             | An album, from the chosen track.                                                               | The next album of the artist, then the next artist. |
-| `random`      | _100_ random tracks          | Tracks picked at random from the collection.                                                   | More random tracks.                                 |
-| `radio-pref`  | Radio by preference          | Tracks by the user's Last.fm top artists of the last three months, and artists like them.      | A new preference radio.                             |
-| `radio`       | Artist radio                 | A popular track by the chosen artist, then tracks by similar artists, one leading to the next. | More artist radio.                                  |
-| `loved`       | Loved tracks on last.fm      | The user's loved tracks on Last.fm.                                                            | The loved tracks again.                             |
-| `top`         | Most played tracks by _user_ | The user's most played tracks on Last.fm.                                                      | The most played tracks again.                       |
-| `weekly-jams` | Weekly jams on ListenBrainz  | The ListenBrainz playlist made for the user each week.                                         | This week's Weekly Jams.                            |
-| `pasted`      | the name given               | A list of tracks pasted as JSON on the Playlists page.                                         | None: there is nothing to continue with.            |
-| `dropped`     | the album, folder or title   | Audio files dropped on the window, opened from the menu, or opened with the installed app.     | None: there is nothing to continue with.            |
+| Type         | Name in the app            | Tracks                                                                                         | What comes next                                     |
+| ------------ | -------------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `album`      | the album's name           | An album, from the chosen track.                                                               | The next album of the artist, then the next artist. |
+| `random`     | _100_ random tracks        | Tracks picked at random from the collection.                                                   | More random tracks.                                 |
+| `radio-pref` | Radio by preference        | Tracks by the user's Last.fm top artists of the last three months, and artists like them.      | A new preference radio.                             |
+| `radio`      | Artist radio               | A popular track by the chosen artist, then tracks by similar artists, one leading to the next. | More artist radio.                                  |
+| `playlist`   | the name given             | What a plugin made, such as your loved tracks or Weekly Jams, or albums that were queued.      | What the plugin picks, or nothing.                  |
+| `dropped`    | the album, folder or title | Audio files dropped on the window, opened from the menu, or opened with the installed app.     | None: there is nothing to continue with.            |
 
 **Playlist size** (`playlistSize`) is how many tracks generated playlists
 get, between 10 and 250.

@@ -24,19 +24,12 @@ import {
 import type { PlayerTrackUpdate } from '../../services/player-service';
 import { ServiceConsumer } from '../../services/service-consumer';
 import { getLastFMUserName } from '../../utils/lastfm';
-import {
-  getPlaylistSize,
-  getSettingByName,
-  PLAYLIST_SIZE,
-} from '../../utils/settings';
+import { getPlaylistSize, PLAYLIST_SIZE } from '../../utils/settings';
 import {
   getCurrentPlaylist,
-  getNewPlaylistForLovedTracks,
   getNewPlaylistForRadio,
   getNewPlaylistForRadioPref,
   getNewPlaylistForRandom,
-  getNewPlaylistForWeeklyJams,
-  getTopTracksForUser,
   setCurrentPlaylist,
 } from '../../utils/player';
 import musicdb from '../musicdb';
@@ -63,8 +56,6 @@ export class LetterNav extends LitElement {
   lastFMUserName = '';
   @property()
   playlistId = '';
-  @state()
-  hasListenBrainzToken = false;
   @state()
   showStartArtistSelection = false;
   @state()
@@ -151,12 +142,6 @@ export class LetterNav extends LitElement {
     'playlistSize',
     () => void this._loadPlaylistSize(),
   );
-  protected readonly listenBrainzSetting = new SettingWatch(
-    this,
-    'listenbrainzToken',
-    token => (this.hasListenBrainzToken = !!token),
-  );
-
   protected readonly replayGainSetting = new SettingWatch(
     this,
     'replaygain',
@@ -206,17 +191,15 @@ export class LetterNav extends LitElement {
   }
   /** Reads all the page needs first, and then shows it in one go. */
   private async _choose(id: string) {
-    const [current, username, token, max] = await Promise.all([
+    const [current, username, max] = await Promise.all([
       musicdb.then(() => getCurrentPlaylist()),
       getLastFMUserName(),
-      getSettingByName('listenbrainzToken'),
       getPlaylistSize(),
     ]);
     // another one was chosen meanwhile
     if (id !== this.playlistId) return;
     if (current) this.current = current;
     this._setLastFMUserName(username);
-    this.hasListenBrainzToken = !!token;
     this.max = max;
     if (id === 'radio') {
       this.artists = [];
@@ -288,10 +271,6 @@ export class LetterNav extends LitElement {
       if (this.generation === generation) this.generation = undefined;
     }
   }
-  _getLovedTracks = () =>
-    this._generatePlaylist(signal =>
-      getNewPlaylistForLovedTracks({ username: this.lastFMUserName }, signal),
-    );
   _generateRandom = () =>
     this._generatePlaylist(signal =>
       getNewPlaylistForRandom({ max: this.max }, signal),
@@ -306,18 +285,6 @@ export class LetterNav extends LitElement {
         signal,
       ),
     );
-  _getTopTracks = () =>
-    this._generatePlaylist(signal =>
-      getTopTracksForUser(
-        {
-          username: this.lastFMUserName,
-          max: this.max,
-        },
-        signal,
-      ),
-    );
-  _getWeeklyJams = () =>
-    this._generatePlaylist(signal => getNewPlaylistForWeeklyJams(signal));
   _updatePlaylist = (playlist: Playlist) => {
     this.playlist = playlist;
     this.loading = false;
@@ -391,20 +358,11 @@ export class LetterNav extends LitElement {
       case 'current':
         this._setActivePlaylist('current');
         break;
-      case 'loved':
-        this._getLovedTracks();
-        break;
       case 'random':
         this._generateRandom();
         break;
       case 'pref-radio':
         this._generateRadioByPreference();
-        break;
-      case 'top':
-        this._getTopTracks();
-        break;
-      case 'weekly-jams':
-        this._getWeeklyJams();
         break;
       case 'radio':
         this.showStartArtistSelection = true;
@@ -462,7 +420,6 @@ export class LetterNav extends LitElement {
       ready: this.ready,
       current: this.current,
       lastFMUserName: this.lastFMUserName,
-      hasListenBrainzToken: this.hasListenBrainzToken,
       max: this.max,
       playlistId: this.playlistId,
       currentPlaylistId: this.currentPlaylistId,

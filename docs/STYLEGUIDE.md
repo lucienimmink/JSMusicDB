@@ -493,7 +493,7 @@ and `--drop-tint`.
 track row it comes last in the subtitle, after a space rather than a "•".
 Never use the accent for it; the accent marks what plays. Use it for:
 
-- **Play counts:** _Played 12 times_ in the most played tracks playlist, and
+- **Play counts:** _Played 12 times_ in a plugin's playlist of most played tracks, and
   _12 plays_ on the page of the listening history plugin: at the end of a ranking's row,
   and below the names of the top artist, album and track.
 - **Dropped files** ([`dropped.ts`](../src/styles/dropped.ts)), to say where

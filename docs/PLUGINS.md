@@ -640,6 +640,11 @@ the playlist menu.
   playlist under the container, in place of the one shown before. Unknown ids
   are left out. It resolves with how many are in the collection; with none, no
   playlist shows. Find ids with `host.library`.
+- Since API 5.17, `show()` also takes `plays`, how often the user played each
+  track by its id, which shows with the track, and `continueWith`, the id of one
+  of the plugin's own `host.queueProviders`, which then picks what follows.
+- `source.max` is how many tracks the user wants in a generated playlist. Since
+  API 5.17.
 - The container has the app's buttons, forms and boxed lists, with room
   between its blocks: draw with their classes, as on a page.
 - The entry's address is `/playlists/{plugin}.{id}`, such as
@@ -858,8 +863,10 @@ const artist = await host.musicbrainz.get(`/artist/${mbid}`, {
   Since API 4.11.
 - `host.listenbrainz.get(path, params)` reads the public statistics of a user,
   such as `/stats/user/{name}/artists` with `{ range: 'month' }`, and since API
-  5.17 a user's listens, `/user/{name}/listens`, and nothing else. It never sends the user's token. `undefined` means ListenBrainz has not
-  worked them out yet. Put a name in the path with `encodeURIComponent`. Since
+  5.17 a user's listens (`/user/{name}/listens`), the playlists ListenBrainz made
+  for them (`/user/{name}/playlists/createdfor`) and a public playlist
+  (`/playlist/{mbid}`), and nothing else. It never sends the user's token.
+  `undefined` means ListenBrainz has not worked them out yet. Put a name in the path with `encodeURIComponent`. Since
   API 4.11.
 - Calls to Last.fm and ListenBrainz are spread out: at most three at a time,
   for every plugin together.
