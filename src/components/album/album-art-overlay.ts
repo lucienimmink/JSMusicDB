@@ -72,8 +72,18 @@ export class AlbumArtOverlay extends LitElement {
     this,
     playerContext,
     (playback, signal) => {
-      this.latestTrack = playback.currentTrack ?? null;
+      this.latestTrack = playback.active
+        ? (playback.currentTrack ?? null)
+        : null;
       playback.on('track-update', this._updatePlayer, { signal });
+      // the player is closed: nothing is playing or paused any more
+      playback.on(
+        'active-change',
+        ({ active }) => {
+          if (!active) this.latestTrack = this.track = null;
+        },
+        { signal },
+      );
     },
   );
   private readonly navigation = new ServiceConsumer(this, navigationContext);
@@ -90,7 +100,7 @@ export class AlbumArtOverlay extends LitElement {
    * the new one on the art it zooms to, and never on both at once.
    */
   open() {
-    if (this.latestTrack) this.track = { ...this.latestTrack };
+    this.track = this.latestTrack && { ...this.latestTrack };
     startViewTransition(async () => {
       this.isOpen = true;
       if (this.dialog) showModalDialog(this.dialog);
@@ -123,6 +133,8 @@ export class AlbumArtOverlay extends LitElement {
   }
 
   private _updatePlayer = ({ track, type, direction }: PlayerTrackUpdate) => {
+    // following another device ends with an update, after the player closed
+    if (!this.playback.value?.active) return;
     this.latestTrack = track;
     if (!this.showNowPlaying || !this.dialog?.open) return;
     if (type === PLAY_PLAYER_START) {

@@ -67,6 +67,8 @@ the last one of that day.
 
 ### Fixed
 
+- Once you close the player, large album art no longer says that a track is paused,
+  also when it played on a DAC, TV or speaker.
 - In Browse, a filter on the artists could leave rows that belonged to another artist:
   a right-click then gave the browser's own menu.
 - After an upload, _Not in collection_ goes from a dropped track once your collection
