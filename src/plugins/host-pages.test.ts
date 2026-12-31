@@ -269,12 +269,12 @@ describe('sources and queue providers', () => {
       'art:provide is not in the permissions',
     );
 
-    manifest.permissions = ['art:provide', 'releases:provide', 'queue:provide'];
+    manifest.permissions = ['art:provide', 'panels:provide', 'queue:provide'];
     try {
       const provider = { title: 'Similar', next: () => ({ tracks: [] }) };
       const { service, host: allowed } = await load(h => {
         h.artSources.define('own', source);
-        h.releaseSources.define('fresh', { title: 'Fresh', read: () => [] });
+        h.artistPanels.define('fresh', { title: 'Fresh', render: () => {} });
         h.queueProviders.define('similar', provider);
       });
       expect(service.artSources()[0].item).toEqual({
@@ -282,7 +282,7 @@ describe('sources and queue providers', () => {
         title: 'Own art',
         source,
       });
-      expect(service.releaseSources()[0].item.key).toBe('about/fresh');
+      expect(service.artistPanels()[0].item.key).toBe('about/fresh');
       expect(service.queueProviders()[0].item.key).toBe('about/similar');
       expect(() => allowed.queueProviders.define('No', provider)).toThrow(
         'lowercase',

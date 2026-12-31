@@ -512,8 +512,8 @@ export class PluginService extends TypedEventTarget<PluginServiceEvents> {
   artSources() {
     return this.contributions.artSources();
   }
-  releaseSources() {
-    return this.contributions.releaseSources();
+  artistPanels() {
+    return this.contributions.artistPanels();
   }
   queueProviders() {
     return this.contributions.queueProviders();

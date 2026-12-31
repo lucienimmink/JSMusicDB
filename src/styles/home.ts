@@ -9,13 +9,6 @@ export default css`
     margin: 0 0 20px;
     padding: 0;
     width: 100%;
-    > a {
-      text-decoration: none;
-      color: var(--text-color, #fff);
-      &:hover {
-        background: var(--hover-bg);
-      }
-    }
     .album-art,
     album-art {
       margin-right: 1rem;
@@ -61,7 +54,6 @@ export default css`
       right: -1px;
     }
   }
-  ol > a,
   li {
     display: flex;
     min-height: 75px;
@@ -235,12 +227,6 @@ export default css`
     @media (min-width: 2040px) {
       --columns: 6;
     }
-  }
-  .hq-icon {
-    width: 1em;
-    display: inline-block;
-    position: relative;
-    top: 0.1em;
   }
   /* two rows of --columns: keep these in step with .grid's breakpoints */
   album-in-grid {

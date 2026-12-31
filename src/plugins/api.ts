@@ -247,25 +247,19 @@ export interface PluginArt {
   direct?: boolean;
 }
 
-/** A new release, by the names its source has. */
-export interface PluginRelease {
-  artist: string;
-  album: string;
-  /** An http(s) page about it. */
-  link?: string;
-  isHires?: boolean;
-}
-
-/** New releases for the home page and the artist pages. */
-export interface PluginReleaseSource {
-  /** Its name, for messages. */
+/** A panel on the page of an artist, under the albums. */
+export interface PluginArtistPanel {
+  /** Its heading. */
   title: string;
   /**
-   * Newest first. Give all there are: the app shows those by artists in the
-   * collection, each once. It asks at most once an hour; define the source
-   * again to be asked anew, such as after a setting changed.
+   * Draws into `container`, once for each artist that is opened; `signal`
+   * aborts when the panel goes. One that stays empty takes no room.
    */
-  read(): PluginRelease[] | Promise<PluginRelease[]>;
+  render(
+    container: HTMLElement,
+    signal: AbortSignal,
+    artist: PluginArtist,
+  ): void | Promise<void>;
 }
 
 /** The playlist that ends, for a queue provider to follow. */
@@ -788,10 +782,10 @@ export interface PluginHost {
    */
   artSources: { define(id: string, source: PluginArtSource): void };
   /**
-   * New releases, for the home page and the artist pages. Needs
-   * `releases:provide` in `permissions`. Since API 5.17.
+   * Panels on the page of an artist, under the albums. Needs
+   * `panels:provide` in `permissions`. Since API 5.17.
    */
-  releaseSources: { define(id: string, source: PluginReleaseSource): void };
+  artistPanels: { define(id: string, panel: PluginArtistPanel): void };
   /**
    * What can follow once a playlist ends, for the user to choose from in
    * Preferences › Playback. Needs `queue:provide` in

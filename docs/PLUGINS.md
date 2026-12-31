@@ -89,7 +89,7 @@ does the same for any plugin folder, into `dist-plugins/`. Allowed files are `.j
   (see [Playback](#playback-hostplayer)) but kept the rest of the API.
 - `entry`: the module the app imports.
 - `permissions`: what the plugin uses, shown in Preferences. Except for the
-  equalizer's, `accounts:read`, `art:provide`, `releases:provide` and
+  equalizer's, `accounts:read`, `art:provide`, `panels:provide` and
   `queue:provide`, they are **not enforced** yet; see [Trust](#trust). They also
   pick the group in Preferences › Plugins, with `contributes`.
 - `contributes`: what the plugin adds. The app shows menu entries and
@@ -306,7 +306,7 @@ last time free until its function is done, so the page does not jump: wait
 for what you need there, or draw a placeholder as high as the real thing.
 
 `container` is in the home page's shadow root, which has `host.styles`
-`buttons`, `boxedList` and `smallMuted`: use their classes, as in a dialog,
+`buttons`, `boxedList`, `smallMuted` and, since API 5.17, `tag`: use their classes, as in a dialog,
 without adopting anything. It already lines up with the heading and the
 home page's own cards, so draw a `boxed-list` straight into it.
 
@@ -734,23 +734,28 @@ host.queueProviders.define('decade', {
   it fails, the app goes on with more of the same.
 - Dropped files, and what plays on another device, are never followed.
 
-### New releases: `host.releaseSources`
+### Panels on the page of an artist: `host.artistPanels`
 
-Since API 5.17. Releases for the home page and the artist pages. It needs `releases:provide` in `permissions`, and is not
-in `contributes`.
+Since API 5.17. A panel under the albums of an artist, such as new releases or
+concerts. It needs `panels:provide` in `permissions`, and is not in
+`contributes`.
 
 ```js
-host.releaseSources.define('fresh', {
-  title: 'My source',
-  read: async () => [
-    { artist: 'Radiohead', album: 'New one', link: 'https://…', isHires: true },
-  ],
+host.artistPanels.define('concerts', {
+  title: 'Concerts',
+  async render(container, signal, artist) {
+    const found = await readConcerts(artist.name, signal);
+    if (!signal.aborted && found.length) {
+      host.lit.render(rows(found), container);
+    }
+  },
 });
 ```
 
-Give all there are, newest first: the app shows those by artists in the
-collection, each once. It asks at most once an hour. Define the source again to
-be asked anew, such as after a setting changed.
+The app calls `render` once for each artist that is opened, with a
+`PluginArtist`; `signal` aborts when the panel goes. A panel that stays empty
+takes no room, heading and all. `container` has the same styles as that of a
+[home panel](#home-panels-hosthomepanels).
 
 ### Finding album art: `host.artSources`
 

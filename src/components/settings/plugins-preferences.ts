@@ -91,7 +91,7 @@ const typeOf = (
   if (may('equalizer:write') || adds('nowPlayingActions', 'nowPlayingOverlays'))
     return 'now-playing';
   if (
-    may('art:provide', 'releases:provide', 'library:read') ||
+    may('art:provide', 'library:read') ||
     adds('artistActions', 'albumActions')
   )
     return 'collection';

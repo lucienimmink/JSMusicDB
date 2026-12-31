@@ -8,6 +8,7 @@ import { libraryContext } from '../../services/contexts';
 import { ServiceConsumer } from '../../services/service-consumer';
 import { toPluginArtist } from '../../plugins/convert';
 import '../album/album-in-grid';
+import '../plugins/plugin-artist-panels';
 import '../plugins/plugin-page-actions';
 import type { Album } from '../musicdb';
 import { artistName } from '../../utils/album-info';
@@ -36,6 +37,10 @@ export class Artist extends LitElement {
     css`
       /* plugins' buttons, on a line of their own under the title: on
          phones the header bar has the title, and the page leaves it out */
+      plugin-artist-panels {
+        flex: 0 0 100%;
+        min-width: 0;
+      }
       .page-actions {
         display: flex;
         flex: 0 0 100%;
@@ -79,6 +84,7 @@ export class Artist extends LitElement {
           .subject=${subject}
         ></plugin-page-actions>
       </div>
-      ${albums.map((album: Album) => this._renderAlbum(album))}`;
+      ${albums.map((album: Album) => this._renderAlbum(album))}
+      <plugin-artist-panels .artist=${subject}></plugin-artist-panels>`;
   }
 }

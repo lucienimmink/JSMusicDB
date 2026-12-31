@@ -11,20 +11,13 @@ import smallMuted from '../../styles/small-muted';
 import {
   libraryContext,
   playerContext,
-  pluginContext,
   sessionContext,
 } from '../../services/contexts';
 import type { PlayerTrackUpdate } from '../../services/player-service';
 import { ServiceConsumer } from '../../services/service-consumer';
 import type { RecentTrack } from '../../utils/recently-played';
-import {
-  loadReleases,
-  type Release,
-  watchReleaseSources,
-} from '../../utils/releases';
 import { albumPlaceholder } from '../album-art/defaultart';
 import { lovedHeartIcon } from '../icons/heart';
-import { hqIcon } from '../icons/hq';
 import musicdb, { type Album, type Track } from '../musicdb';
 
 import '../album/album-in-grid';
@@ -44,9 +37,6 @@ const DATE_TIME_FORMATTER = new Intl.DateTimeFormat(LOCALE, {
 export class HomeNav extends LitElement {
   @state()
   recentAdded: Album[] = [];
-  @state()
-  newReleases: Release[] = [];
-  private releasesRequest = 0;
   @state()
   currentTrack: Track | null = null;
   private readonly recent = new RecentlyPlayedController(this);
@@ -77,12 +67,6 @@ export class HomeNav extends LitElement {
     'recentlyListenedLimit',
     limit => this.recent.setLimit(Number(limit)),
     { read: false },
-  );
-  protected readonly plugins = new ServiceConsumer(
-    this,
-    pluginContext,
-    (plugins, signal) =>
-      watchReleaseSources(plugins, signal, () => void this._updateReleases()),
   );
   protected readonly playback = new ServiceConsumer(
     this,
@@ -115,23 +99,10 @@ export class HomeNav extends LitElement {
     const mdb = await musicdb;
     if (!this.isConnected) return;
     this.recentAdded = mdb.getLatestAdditions(this.LATEST_ADDITIONS);
-    await this._updateReleases();
   }
   _updatePlayer({ track }: PlayerTrackUpdate) {
     this.currentTrack = track;
     this.requestUpdate();
-  }
-  async _updateReleases() {
-    // Only the latest request may set the list, so a slow, older response
-    // cannot overwrite a newer one (or a plugin that was turned off meanwhile).
-    const request = ++this.releasesRequest;
-    let releases: Release[] = [];
-    try {
-      releases = await loadReleases(this.plugins.value);
-    } catch (error) {
-      console.error('Unable to load new releases:', error);
-    }
-    if (request === this.releasesRequest) this.newReleases = releases;
   }
   /** When a track played; '0' is now, playing or paused. */
   _formatDate(dateString: string, playing = true) {
@@ -267,55 +238,10 @@ export class HomeNav extends LitElement {
         : nothing
     }`;
   }
-  private _renderNewReleases() {
-    return html`${
-      this.newReleases.length > 0
-        ? html` <div class="container">
-            <h2 class="header">
-              New releases
-              <span class="small muted">(${this.newReleases.length})</span>
-            </h2>
-            <ol>
-              ${this.newReleases.map(
-                release =>
-                  html` <a
-                    href=${ifDefined(release.link)}
-                    target="_blank"
-                    rel="noopener"
-                  >
-                    <div>
-                      <album-art
-                        artist="${release.artist}"
-                        album="${release.album}"
-                        dimension="70"
-                        static
-                      ></album-art>
-                    </div>
-                    <span class="details"
-                      ><span>
-                        ${release.artist} &bull; ${release.album}
-                        ${
-                          release.isHires
-                            ? html`<span class="small muted hq-icon"
-                                >${hqIcon}</span
-                              >`
-                            : nothing
-                        }
-                      </span>
-                    </span>
-                  </a>`,
-              )}
-            </ol>
-          </div>`
-        : nothing
-    }`;
-  }
-
   render() {
     // live listening first, and what plugins add last
     return html`
       ${this._renderRecentTracks()} ${this._renderRecentlyAdded()}
-      ${this._renderNewReleases()}
       <plugin-home-panels></plugin-home-panels>
     `;
   }

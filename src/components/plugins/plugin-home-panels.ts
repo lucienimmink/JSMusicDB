@@ -8,6 +8,7 @@ import container from '../../styles/container';
 import headers from '../../styles/headers';
 import headerLink from '../../styles/header-link';
 import smallMuted from '../../styles/small-muted';
+import tag from '../../styles/tag';
 import pluginLayout from '../../styles/plugin-layout';
 import { pluginContext } from '../../services/contexts';
 import type { HomePanelLink } from '../../plugins/api.js';
@@ -60,6 +61,7 @@ export class PluginHomePanels extends LitElement {
     buttons,
     boxedList,
     smallMuted,
+    tag,
     pluginLayout,
     css`
       :host {

@@ -1,15 +1,10 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Release } from '../../utils/releases';
 
 const state = vi.hoisted(() => ({
   listenbrainzToken: '',
   listens: 1,
   cache: new Map<string, unknown>(),
-  responses: [] as Array<{
-    resolve: (releases: Release[]) => void;
-    reject: (error: Error) => void;
-  }>,
 }));
 
 vi.mock('../../utils/settings', () => ({
@@ -21,13 +16,6 @@ vi.mock('../../utils/settings', () => ({
       : name === 'listenbrainzToken'
         ? state.listenbrainzToken
         : undefined,
-}));
-vi.mock('../../utils/releases', () => ({
-  watchReleaseSources: () => {},
-  loadReleases: () =>
-    new Promise<Release[]>((resolve, reject) =>
-      state.responses.push({ resolve, reject }),
-    ),
 }));
 vi.mock('../../utils/lastfm', () => ({
   getLastFMUserName: async () => 'mdb-skipped',
@@ -63,13 +51,6 @@ const { ContextProvider } = await import('@lit/context');
 const { settingsContext } = await import('../../services/contexts');
 const { SettingsService } = await import('../../services/settings-service');
 
-const release = (album: string): Release => ({
-  artist: 'Sirenia',
-  artistKey: 'sirenia',
-  album,
-  isHires: false,
-});
-
 const flush = () => new Promise(resolve => setTimeout(resolve, 0));
 
 const mount = async () => {
@@ -79,69 +60,8 @@ const mount = async () => {
   await flush();
   return home;
 };
-const releaseLinks = (home: InstanceType<typeof HomeNav>) =>
-  [...home.shadowRoot!.querySelectorAll('ol a')].map(a =>
-    a.textContent?.trim(),
-  );
-
-describe('<home-nav> new releases', () => {
-  beforeEach(() => {
-    state.responses = [];
-  });
-  afterEach(() => {
-    document.body.innerHTML = '';
-    vi.restoreAllMocks();
-  });
-
-  it('renders the releases as soon as they have loaded', async () => {
-    const home = await mount();
-    state.responses[0].resolve([release('Riddles')]);
-    await flush();
-    await home.updateComplete;
-    expect(releaseLinks(home)).toHaveLength(1);
-    expect(releaseLinks(home)[0]).toContain('Riddles');
-  });
-
-  it('removes the releases when there are none any more', async () => {
-    const home = await mount();
-    state.responses[0].resolve([release('Riddles')]);
-    await flush();
-    const update = home._updateReleases();
-    state.responses[1].resolve([]);
-    await update;
-    await home.updateComplete;
-    expect(releaseLinks(home)).toHaveLength(0);
-  });
-
-  it('logs what fails and shows no releases', async () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const home = await mount();
-    state.responses[0].reject(new Error('no collection'));
-    await flush();
-    await home.updateComplete;
-    expect(releaseLinks(home)).toHaveLength(0);
-    expect(error).toHaveBeenCalledWith(
-      'Unable to load new releases:',
-      expect.any(Error),
-    );
-  });
-
-  it('ignores a slower, older response', async () => {
-    const home = await mount();
-    const update = home._updateReleases();
-    state.responses[1].resolve([release('Newer')]);
-    await update;
-    state.responses[0].resolve([release('Older')]);
-    await flush();
-    await home.updateComplete;
-    expect(releaseLinks(home)).toHaveLength(1);
-    expect(releaseLinks(home)[0]).toContain('Newer');
-  });
-});
-
 describe('<home-nav> recently listened', () => {
   beforeEach(() => {
-    state.responses = [];
     state.cache.clear();
   });
   afterEach(() => {

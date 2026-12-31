@@ -20,7 +20,8 @@ the last one of that day.
   title bars of your system do.
 - Plugins can do more, so new things need a new version of the app less often:
   add items to the menu of a track, pick what follows when a playlist ends
-  (Preferences › Playback › _Continue with_), and find new releases and album art.
+  (Preferences › Playback › _Continue with_), find album art, and show a panel on
+  the page of an artist.
   See [Writing plugins](PLUGINS.md).
 - Icons in the menu of a track, also for what plugins add to it. A skin says whether
   menus have icons, as they do in its system (`--menu-icons`).
@@ -55,8 +56,10 @@ the last one of that day.
   Install them to keep these on the Playlists page.
 - The feed of new releases in Preferences › Library. The
   [New releases plugin](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/listenbrainz-releases)
-  takes its place: it asks ListenBrainz itself, without an account or a feed.
-  Install it to keep new releases on the home page.
+  takes its place: it asks ListenBrainz itself, without an account or a feed, and
+  says what each one is, such as _Album_ or _Single_. Install it to keep new
+  releases on the home page and the page of an artist, where they are under the
+  albums now.
 
 ### Fixed
 

@@ -65,7 +65,7 @@ export const contributionsApi = (
 
   /** What the manifest names in its permissions, not in `contributes`. */
   const defined = <T extends { title: string }>(
-    point: 'artSources' | 'releaseSources' | 'queueProviders',
+    point: 'artSources' | 'artistPanels' | 'queueProviders',
     permission: string,
     method: string,
   ) => ({
@@ -101,7 +101,7 @@ export const contributionsApi = (
     | 'albumActions'
     | 'trackActions'
     | 'artSources'
-    | 'releaseSources'
+    | 'artistPanels'
     | 'queueProviders'
     | 'settingsPages'
   > = {
@@ -223,7 +223,7 @@ export const contributionsApi = (
     albumActions: pageActions<PluginAlbum>('albumActions'),
     trackActions: pageActions<PluginTrack>('trackActions'),
     artSources: defined('artSources', 'art:provide', 'find'),
-    releaseSources: defined('releaseSources', 'releases:provide', 'read'),
+    artistPanels: defined('artistPanels', 'panels:provide', 'render'),
     queueProviders: defined('queueProviders', 'queue:provide', 'next'),
     settingsPages: {
       define(page, value) {

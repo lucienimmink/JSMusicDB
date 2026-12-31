@@ -4,11 +4,11 @@ import type {
   PluginAction,
   PluginAlbum,
   PluginArtist,
+  PluginArtistPanel,
   PluginArtSource,
   PluginPage,
   PluginPageAction,
   PluginQueueProvider,
-  PluginReleaseSource,
   PluginSettingsPage,
   PluginSkin,
   PluginSkinReference,
@@ -48,7 +48,7 @@ export interface Registry {
   albumActions: Map<string, PluginPageAction<PluginAlbum>>;
   trackActions: Map<string, PluginPageAction<PluginTrack>>;
   artSources: Map<string, PluginArtSource>;
-  releaseSources: Map<string, PluginReleaseSource>;
+  artistPanels: Map<string, PluginArtistPanel>;
   queueProviders: Map<string, PluginQueueProvider>;
   settingsPages: Map<string, PluginSettingsPage>;
   /** The text under a settings page's row. */
@@ -73,7 +73,7 @@ export const emptyRegistry = (): Registry => ({
   albumActions: new Map(),
   trackActions: new Map(),
   artSources: new Map(),
-  releaseSources: new Map(),
+  artistPanels: new Map(),
   queueProviders: new Map(),
   settingsPages: new Map(),
   subtitles: new Map(),
@@ -303,12 +303,12 @@ export class PluginContributions {
     );
   }
 
-  /** The new releases of running plugins. */
-  releaseSources() {
-    return this.defined(registry => registry.releaseSources).map(
+  /** The panels of running plugins on the page of an artist. */
+  artistPanels() {
+    return this.defined(registry => registry.artistPanels).map(
       ({ entry, key, value }) => ({
         entry,
-        item: { key, title: value.title, source: value },
+        item: { key, title: value.title, panel: value },
       }),
     );
   }

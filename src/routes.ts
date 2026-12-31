@@ -78,17 +78,12 @@ export default (controller: LitMusicdb) => {
     view(
       'artist',
       '/letter/:letter/artist/:artist',
-      () =>
-        Promise.all([
-          import('./components/artist/artist'),
-          import('./components/alerts/release-alert'),
-        ]),
+      () => import('./components/artist/artist'),
       ({ artist }) =>
-        html`<release-alert .artist=${artist ?? ''}></release-alert>
-          <albums-in-artist
-            exportparts="album-art"
-            .artist=${artist ?? ''}
-          ></albums-in-artist>`,
+        html`<albums-in-artist
+          exportparts="album-art"
+          .artist=${artist ?? ''}
+        ></albums-in-artist>`,
     ),
     view(
       'album',
