@@ -21,6 +21,13 @@ export interface ArtOutcome {
   ended?: 'busy' | 'offline';
 }
 
+/**
+ * Every JSMusicDB shares one Cloudinary account, and that is over its limit.
+ * It counts the last 30 days: from this day on there is room again. Until
+ * then no one can prepare all art; art that is shown is still made.
+ */
+const PAUSED_UNTIL = new Date(2027, 0, 29);
+
 const NUMBER = new Intl.NumberFormat(LOCALE);
 
 const message = ({ found, failed, total, ended }: ArtOutcome) => {
@@ -49,8 +56,13 @@ export class ArtService extends TypedEventTarget<{
     return this._progress;
   }
 
+  /** The day it can be asked for again; undefined when that is now. */
+  get pausedUntil(): Date | undefined {
+    return Date.now() < PAUSED_UNTIL.getTime() ? PAUSED_UNTIL : undefined;
+  }
+
   async prepare() {
-    if (this.running) return;
+    if (this.running || this.pausedUntil) return;
     const running = (this.running = new AbortController());
     this.show({ done: 0, total: 0, current: '' });
     let text: string;

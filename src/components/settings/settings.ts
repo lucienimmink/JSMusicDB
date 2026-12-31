@@ -118,6 +118,10 @@ const PAGES = [
 type Page = (typeof PAGES)[number];
 type PageId = Page['id'];
 const NUMBER = new Intl.NumberFormat(LOCALE);
+const PAUSE_DATE = new Intl.DateTimeFormat(LOCALE, {
+  day: 'numeric',
+  month: 'long',
+});
 const isPageId = (id: unknown): id is PageId =>
   PAGES.some(page => page.id === id);
 
@@ -662,7 +666,9 @@ export class PreferencesDialog extends AppDialog {
   }
   /** How far the preparation of all art is, or what it is for. */
   private _artSubtitle() {
-    const { progress } = artService;
+    const { progress, pausedUntil } = artService;
+    if (pausedUntil)
+      return `Not available until ${PAUSE_DATE.format(pausedUntil)}: the service that resizes the art is at its limit`;
     if (!progress)
       return 'Find and resize the art of all artists and albums beforehand, so it shows sooner';
     return progress.total
@@ -681,6 +687,7 @@ export class PreferencesDialog extends AppDialog {
           html`<button
             type="button"
             class="btn btn-secondary prepare-art"
+            ?disabled=${!!artService.pausedUntil}
             @click=${() =>
               preparing ? artService.stop() : void artService.prepare()}
           >

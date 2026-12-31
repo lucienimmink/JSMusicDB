@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const prepareArt = vi.hoisted(() => vi.fn());
 vi.mock('../components/album-art/prepare-art', () => ({ prepareArt }));
@@ -12,6 +12,19 @@ describe('ArtService', () => {
     toast.mockReset();
     prepareArt.mockReset();
     window.addEventListener('show-toast', toast);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2027, 0, 29));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('does not start before the day Cloudinary has room again', async () => {
+    const service = new ArtService();
+    vi.setSystemTime(new Date(2027, 0, 28, 23, 59));
+    expect(service.pausedUntil).toEqual(new Date(2027, 0, 29));
+    await service.prepare();
+    expect(prepareArt).not.toHaveBeenCalled();
+    vi.setSystemTime(new Date(2027, 0, 29));
+    expect(service.pausedUntil).toBeUndefined();
   });
 
   it('shows how far it is until it is done, and runs once', async () => {
