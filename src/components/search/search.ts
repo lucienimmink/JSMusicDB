@@ -6,6 +6,7 @@ import headers from '../../styles/headers';
 import itemInList from '../../styles/item-in-list';
 import pageTitle from '../../styles/page-title';
 import search from '../../styles/search';
+import searchMatch from '../../styles/search-match';
 import smallMuted from '../../styles/small-muted';
 import statusPage from '../../styles/status-page';
 import trackList from '../../styles/track-list';
@@ -17,6 +18,7 @@ import albumArtTransition from '../../styles/album-art-transition';
 import type { Album, Artist, Track } from '../musicdb';
 import { trackAlbumPath } from '../../services/navigation-service';
 import { albumArtistName, artistName, countOf } from '../../utils/album-info';
+import { SearchHighlight } from '../../utils/search-matches';
 import '../album-art/album-art';
 import { searchIcon } from '../icons/search';
 import '../track/track';
@@ -72,6 +74,7 @@ export class SearchNav extends LitElement {
     trackList,
     statusPage,
     search,
+    searchMatch,
     albumArtTransition,
     pageTitle,
   ];
@@ -96,6 +99,26 @@ export class SearchNav extends LitElement {
     if (this.results.value && this.navigation.value?.takeSearchFocus()) {
       this._focusFirstResult();
     }
+    void this._markMatches();
+  }
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.highlight.clear();
+  }
+  private readonly highlight = new SearchHighlight();
+  /** Marks what was searched for, in the names it was searched in. */
+  private async _markMatches() {
+    const { query } = this;
+    const tracks = [
+      ...this.renderRoot.querySelectorAll<LitElement>('track-in-list'),
+    ];
+    await Promise.all(tracks.map(track => track.updateComplete));
+    if (!this.isConnected || query !== this.query) return;
+    const names = this.renderRoot.querySelectorAll('.artists .artist, .album');
+    const titles = tracks.flatMap(
+      track => track.shadowRoot?.querySelector('.label') ?? [],
+    );
+    this.highlight.mark([...names, ...titles], query);
   }
   /** Puts the focus on the first result, as Enter in the search bar asks. */
   private async _focusFirstResult() {
@@ -136,7 +159,7 @@ export class SearchNav extends LitElement {
     `;
   }
   private _renderArtists = (artists: Artist[]) => html`
-    <ol class="track-list">
+    <ol class="track-list artists">
       ${artists.map(
         artist => html`
           <li>

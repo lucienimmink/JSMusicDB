@@ -3,6 +3,7 @@ import { html, nothing, PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import pluginIcon from '../../styles/plugin-icon';
 import popoverMenu from '../../styles/popover-menu';
+import searchMatch from '../../styles/search-match';
 import tag from '../../styles/tag';
 import trackNav from '../../styles/track-nav';
 import { playerContext, pluginContext } from '../../services/contexts';
@@ -66,7 +67,7 @@ export class TrackInList extends PopoverMenu {
   private pluginActions: PluginTrackAction[] = [];
   private asking?: AbortController;
 
-  static styles = [trackNav, tag, popoverMenu, pluginIcon];
+  static styles = [trackNav, tag, popoverMenu, pluginIcon, searchMatch];
   private readonly plugins = new ServiceConsumer(this, pluginContext);
   protected readonly playback = new ServiceConsumer(
     this,
