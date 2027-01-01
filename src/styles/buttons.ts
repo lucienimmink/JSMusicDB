@@ -4,7 +4,8 @@ import { focusRing } from './focus-ring';
 export default css`
   .btn {
     font-family: inherit;
-    padding: 0.375rem 0.75rem;
+    --btn-padding: 0.375rem;
+    padding: var(--btn-padding) 0.75rem;
     font-size: 1rem;
     font-weight: var(--control-weight);
     line-height: 1.5;
@@ -24,8 +25,25 @@ export default css`
     }
   }
   .btn-small {
-    padding: 0.25rem 0.5rem;
+    --btn-padding: 0.25rem;
+    padding-inline: 0.5rem;
     font-size: 0.875rem;
+  }
+  /* a label that opens a file chooser: as high as the buttons */
+  label.btn {
+    display: inline-block;
+  }
+  /* The capitals in the middle, whatever room the font leaves above and below
+     them; the height is that of the line, as without it. Not for a button that
+     is only an icon: that has no text to trim. */
+  :is(.btn-primary, .btn-secondary, .btn-destructive):not(
+    .icon-button,
+    :has(> svg)
+  ) {
+    box-sizing: border-box;
+    min-height: calc(1.5em + 2 * var(--btn-padding) + 2px);
+    align-content: center;
+    text-box: trim-both cap alphabetic;
   }
   .btn-primary {
     border: 1px solid transparent;
@@ -89,7 +107,8 @@ export default css`
   }
   .btn .icon {
     display: inline-block;
-    vertical-align: inherit;
+    /* its middle at that of the capitals next to it */
+    vertical-align: calc((1cap - 1rem) / 2);
     svg {
       display: block;
       height: 1rem;

@@ -142,6 +142,16 @@ export default css`
         transition: none;
       }
     }
+    /* As the listens come in, the placeholders clear up from the top down. The
+       last one is done after --motion too. */
+    &:not(.live) li {
+      --step: calc(var(--motion) / 10);
+      transition-duration: calc(var(--motion) * 0.6);
+      transition-delay: min(
+        (sibling-index() - 1) * var(--step),
+        var(--motion) * 0.4
+      );
+    }
     &.live li {
       @starting-style {
         block-size: 0;

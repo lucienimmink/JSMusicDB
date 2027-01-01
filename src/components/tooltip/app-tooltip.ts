@@ -33,7 +33,10 @@ const focused = () => {
  * The browser shows no tooltip for an empty title, so while the pointer is on
  * an element this one keeps its text, and gives it back afterwards. It is one
  * popover in the top layer, above dialogs and out of any clipped panel; where
- * it goes is up to the CSS.
+ * it goes is up to the CSS. As a hint it leaves an open menu open, and goes
+ * when a menu opens.
+ * The browser hides a hint for a menu, a click or Escape, but not for the
+ * wheel, typing or a pointer that moves away: those are up to this element.
  */
 @customElement('app-tooltip')
 export class AppTooltip extends LitElement {
@@ -226,7 +229,7 @@ export class AppTooltip extends LitElement {
         class="pointer"
         style=${styleMap({ left: `${x}px`, top: `${y}px` })}
       ></div>
-      <div class="tooltip" popover="manual" aria-hidden="true">
+      <div class="tooltip" popover="hint" aria-hidden="true">
         ${this.text}
       </div>`;
   }
