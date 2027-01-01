@@ -98,11 +98,11 @@ const labelOutside = css`
     box-sizing: border-box;
     min-height: var(--row-height);
     padding: 0.5rem 0.75rem 0.5rem 0.875rem;
-    &:has(input:focus-visible) {
+    &:has(:is(input, textarea):focus-visible) {
       outline: none;
       box-shadow: none;
     }
-    input[type][id] {
+    :is(input[type], textarea)[id] {
       flex: 1 1 10rem;
       width: auto;
       min-width: 0;
@@ -117,7 +117,7 @@ const labelOutside = css`
         ${focusRingInside}
       }
     }
-    input[type][id] + label[for] {
+    :is(input[type], textarea)[id] + label[for] {
       position: static;
       order: -1;
       translate: none;
@@ -129,21 +129,21 @@ const labelOutside = css`
       padding: 0;
     }
     /* the button that saves it comes after the field, not over it */
-    input[type][id][name] {
+    :is(input[type], textarea)[id][name] {
       padding: var(--field-padding);
     }
     .apply[class] {
       position: static;
       translate: none;
     }
-    input[type][id]:focus:not(:user-invalid) + label[for] {
+    :is(input[type], textarea)[id]:focus:not(:user-invalid) + label[for] {
       color: inherit;
     }
   }
 `;
 const labelAbove = css`
   ${labelOutside}
-  .entry-row input[type][id] + label[for] {
+  .entry-row :is(input[type], textarea)[id] + label[for] {
     flex: 1 0 100%;
     text-align: start;
   }

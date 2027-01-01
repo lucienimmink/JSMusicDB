@@ -14,6 +14,38 @@ const mount = (template: unknown) => {
 };
 
 describe('entryRow', () => {
+  it('can wrap long text, and is still one line', () => {
+    const onInput = vi.fn();
+    const onKeydown = vi.fn();
+    const { root } = mount(
+      entryRow({
+        id: 'pattern',
+        label: 'Pattern',
+        value: 'a',
+        wrap: true,
+        onInput,
+        onKeydown,
+      }),
+    );
+    const field = root.querySelector('textarea')!;
+    expect(field.value).toBe('a');
+    expect(root.querySelector('input')).toBeNull();
+
+    const enter = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      cancelable: true,
+    });
+    field.dispatchEvent(enter);
+    expect(enter.defaultPrevented).toBe(true);
+    expect(onKeydown).toHaveBeenCalledOnce();
+
+    // pasted
+    field.value = 'one/\r\ntwo\n';
+    field.dispatchEvent(new Event('input'));
+    expect(field.value).toBe('one/two');
+    expect(onInput).toHaveBeenCalledOnce();
+  });
+
   it('is a text field named after its id, its label tied to it, autocomplete off', () => {
     const { input, label } = mount(entryRow({ id: 'feed', label: 'Feed' }));
     expect(input.type).toBe('text');

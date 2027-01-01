@@ -141,10 +141,10 @@ export default css`
     &:hover {
       background-color: var(--hover-bg);
     }
-    &:has(input:focus-visible) {
+    &:has(:is(input, textarea):focus-visible) {
       ${focusRingInside}
     }
-    input[type] {
+    :is(input[type], textarea) {
       display: block;
       width: 100%;
       min-height: 3.625rem;
@@ -156,6 +156,14 @@ export default css`
       color: var(--text-color);
       font: inherit;
       outline: none;
+    }
+    /* as high as its text */
+    textarea {
+      padding-block: 1.625rem 0.5rem;
+      line-height: 1.5;
+      resize: none;
+      field-sizing: content;
+      overflow-wrap: anywhere;
     }
     label {
       position: absolute;
@@ -171,21 +179,21 @@ export default css`
         font-size var(--motion-fast) var(--state-easing),
         var(--colour-transition);
     }
-    input:focus + label,
-    input:not(:placeholder-shown) + label {
+    :is(input, textarea):focus + label,
+    :is(input, textarea):not(:placeholder-shown) + label {
       top: 0.5rem;
       translate: 0;
       font-size: 0.8125rem;
     }
-    input:focus + label {
+    :is(input, textarea):focus + label {
       color: var(--primary);
       opacity: 1;
     }
-    input:user-invalid + label {
+    :is(input, textarea):user-invalid + label {
       color: var(--error-color);
       opacity: 1;
     }
-    &:has(input:user-invalid) {
+    &:has(:is(input, textarea):user-invalid) {
       outline-color: var(--error-color);
     }
     /* what to fill in, under the field; its label stays in the field */

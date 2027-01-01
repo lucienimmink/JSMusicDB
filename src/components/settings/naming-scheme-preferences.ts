@@ -96,7 +96,7 @@ export class NamingSchemePreferences extends LitElement {
         color: var(--error-color);
       }
       /* AdwEntryRow's apply button: shows once the pattern changed */
-      .entry-row:has(.apply) input[type] {
+      .entry-row:has(.apply) textarea {
         padding-inline-end: 3.5rem;
       }
       .apply {
@@ -323,9 +323,10 @@ export class NamingSchemePreferences extends LitElement {
       value: this.draft?.[pattern] ?? '',
       describedby: `${pattern}-preview`,
       invalid: this.problems(pattern).length > 0,
+      wrap: true,
       onInput: event =>
         this.edit({
-          [pattern]: (event.target as HTMLInputElement).value,
+          [pattern]: (event.target as HTMLTextAreaElement).value,
         }),
       onKeydown: event => {
         if (event.key === 'Enter') this.apply(pattern);
