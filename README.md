@@ -84,6 +84,8 @@ Run `pnpm build` to build the project. The build artifacts will be stored in the
 
 To keep the download small, the build leaves out what the app does not use: the older versions of the [changelog](docs/CHANGELOG.md) (_What's new_ has the 25 newest) and the readers of audio formats the app does not take. See `scripts/recent-changelog.mjs` and `scripts/unused-audio-formats.mjs`.
 
+The build says how much code the app starts with, warns above 80 KB, alerts above 90 KB and fails above 100 KB (`scripts/start-size.mjs`).
+
 That makes an app for the root of a server. For a folder, set `APP_BASE`, with a slash at both ends: `APP_BASE=/music/ pnpm build`. The server has to answer addresses in that folder that are not files with its `index.html`. Building and publishing www.jsmusicdb.com is in [Website and releases](docs/WEBSITE.md).
 
 ## Checks
