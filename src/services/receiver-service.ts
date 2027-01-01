@@ -7,7 +7,7 @@ import type {
   PlaybackRemote,
 } from '../api/node-mp3stream/playback';
 import type { components } from '../api/node-mp3stream/generated/schema.js';
-import { defaultDeviceName, deviceKind, runsAsApp } from '../utils/device';
+import { deviceKind, listedDeviceName, runsAsApp } from '../utils/device';
 import { getSettingByName } from '../utils/settings';
 import { getServer } from '../utils/node-mp3stream';
 import { setClientName } from '../api/node-mp3stream/client-name';
@@ -246,8 +246,7 @@ export class ReceiverService extends TypedEventTarget<ReceiverEvents> {
       clientId: storedClientId,
       playHere: async () => (await getSettingByName('playHere')) !== false,
       deviceName: async () =>
-        ((await getSettingByName('deviceName')) || '').trim() ||
-        defaultDeviceName(),
+        listedDeviceName(await getSettingByName('deviceName')),
       setClientName,
       now: Date.now,
       heartbeatMs: HEARTBEAT_MS,
@@ -363,7 +362,7 @@ export class ReceiverService extends TypedEventTarget<ReceiverEvents> {
       if (await this.options.playHere()) {
         const formats = playableTypes();
         const registration = {
-          name: (await this.options.deviceName()).slice(0, 100),
+          name: await this.options.deviceName(),
           kind: deviceKind(),
           ...(formats && { formats }),
         };

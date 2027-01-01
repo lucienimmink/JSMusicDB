@@ -43,3 +43,19 @@ export const defaultDeviceName = (userAgent = navigator.userAgent): string => {
                 : '';
   return system ? `${browser} on ${system}` : browser;
 };
+
+const MAX_NAME = 100;
+
+/**
+ * The name other devices list this one by: the one chosen, or else the
+ * default. A development version (5.17.0-dev.…) has [dev] after it, to tell it
+ * from the released app on the same device.
+ */
+export const listedDeviceName = (
+  chosen?: string,
+  version: string = import.meta.env.PACKAGE_VERSION ?? '',
+): string => {
+  const suffix = /-dev\b/.test(version) ? ' [dev]' : '';
+  const name = (chosen || '').trim() || defaultDeviceName();
+  return name.slice(0, MAX_NAME - suffix.length) + suffix;
+};

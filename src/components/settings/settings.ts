@@ -31,7 +31,7 @@ import {
 } from '../../utils/listenbrainz-session';
 import { getServer, resetServer } from '../../utils/node-mp3stream';
 import { LOCALE } from '../../utils/date';
-import { defaultDeviceName, runsAsApp } from '../../utils/device';
+import { listedDeviceName, runsAsApp } from '../../utils/device';
 import type {
   PlaybackOutputMode,
   PlaybackTarget,
@@ -553,7 +553,7 @@ export class PreferencesDialog extends AppDialog {
         ${players.map(player => this._renderOutput(player))}
       </div>`,
       isApp
-        ? `Your other devices list this one by its name; without one, as ${defaultDeviceName()}.`
+        ? `Your other devices list this one by its name; without one, as ${listedDeviceName()}.`
         : undefined,
     );
   }

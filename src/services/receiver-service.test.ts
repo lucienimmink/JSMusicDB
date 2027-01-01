@@ -2,7 +2,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { PlaybackCommand } from '../api/node-mp3stream/playback';
 import type { NowPlayingSource } from './now-playing-publisher';
-import { defaultDeviceName, deviceKind } from '../utils/device';
+import {
+  defaultDeviceName,
+  deviceKind,
+  listedDeviceName,
+} from '../utils/device';
 import { setSetting } from '../utils/settings';
 import { ReceiverError } from './receiver-error';
 import {
@@ -769,6 +773,17 @@ describe('the device', () => {
 });
 
 describe('the name of this device', () => {
+  it('tells a development version from a release', () => {
+    const dev = '5.17.0-dev.c034b933.changed';
+    expect(listedDeviceName(' Laptop ', '5.17.0')).toBe('Laptop');
+    expect(listedDeviceName(' Laptop ', dev)).toBe('Laptop [dev]');
+    expect(listedDeviceName('', dev)).toBe(`${defaultDeviceName()} [dev]`);
+    // the server takes names of up to 100 characters
+    expect(listedDeviceName('x'.repeat(100), dev)).toBe(
+      `${'x'.repeat(94)} [dev]`,
+    );
+  });
+
   it.each([
     ['the one chosen', ' Laptop ', 'Laptop'],
     ['the default without one', '', defaultDeviceName()],
