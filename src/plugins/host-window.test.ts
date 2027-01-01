@@ -1,10 +1,16 @@
 // @vitest-environment happy-dom
 import { Window as PageWindow } from 'happy-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { settingsService } from '../services/settings-service';
 import { setDocumentStyles } from '../utils/document-styles';
 import { moveWithStyles } from '../utils/window-styles';
 import type { PluginManifest } from './api.js';
 import { windowApi } from './host-window';
+
+vi.mock('../utils/settings', async original => ({
+  ...(await original<typeof import('../utils/settings')>()),
+  getSettingByName: async () => true,
+}));
 
 const manifest = { id: 'demo', name: 'Demo' } as PluginManifest;
 
@@ -85,6 +91,20 @@ describe('host.floatingWindow', () => {
     const icon =
       windows[0].document.querySelector<HTMLLinkElement>('link[rel="icon"]');
     expect(icon?.href).toBe('https://music.example/icon.png');
+  });
+
+  it('says in its styles how large the user has the art', async () => {
+    const api = windowApi(manifest, plugin.signal);
+    await api.open({ title: 'Small', render() {} });
+    const size = () =>
+      windows[0].document.documentElement.style.getPropertyValue(
+        '--now-playing-art',
+      );
+    await vi.waitFor(() => expect(size()).toBe('small'));
+    settingsService.notifyChange({ setting: 'smallArt', value: false });
+    expect(size()).toBe('large');
+    settingsService.notifyChange({ setting: 'visual', value: true });
+    expect(size()).toBe('large');
   });
 
   it('closes with the plugin, for another one, and by the user', async () => {

@@ -1,9 +1,11 @@
 import { css } from 'lit';
+import { settingsService } from '../services/settings-service';
 import { telemetry } from '../services/telemetry';
 import buttons from '../styles/buttons';
 import controls from '../styles/controls';
 import forms from '../styles/forms';
 import smallMuted from '../styles/small-muted';
+import { getSettingByName } from '../utils/settings';
 import { copySheet, followLook } from '../utils/window-styles';
 import type { PluginHost, PluginManifest, PluginWindow } from './api.js';
 
@@ -23,6 +25,23 @@ const styles = [
     }
   `,
 ];
+
+/** Says in the styles whether the user has smaller album art on Now playing. */
+const followArtSize = async (page: Document, signal: AbortSignal) => {
+  const set = (small: unknown) =>
+    page.documentElement.style.setProperty(
+      '--now-playing-art',
+      small ? 'small' : 'large',
+    );
+  settingsService.on(
+    'change',
+    ({ setting, value }) => {
+      if (setting === 'smallArt') set(value);
+    },
+    { signal },
+  );
+  set(await getSettingByName('smallArt'));
+};
 
 /**
  * A plugin's window that floats over other apps (Document Picture-in-Picture).
@@ -93,6 +112,7 @@ export const windowApi = (
       root.append(container);
       page.body.append(host);
       followLook(view, controller.signal, () => {});
+      void followArtSize(page, controller.signal);
       try {
         await render(container, controller.signal);
       } catch (error) {

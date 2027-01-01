@@ -865,6 +865,8 @@ host.nowPlayingActions.setHidden('open', !host.floatingWindow.available);
 - `container` fills the window and is in a shadow root there, with `host.styles`
   `buttons`, `forms` and `smallMuted`, and `.controls`: a row of the player's round
   buttons (`.btn`), of which `.play` is the one that stands out.
+- `--now-playing-art` is `small` there when the user has _Smaller album art_ on, and
+  else `large`: `@container style(--now-playing-art: small)`.
 - It is another document. Use `container.ownerDocument` and its `defaultView`, as
   for `matchMedia`. Custom elements, `<album-art>` too, lose their styles in it: for
   the art there is `host.player.art`.
