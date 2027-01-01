@@ -74,6 +74,19 @@ describe('host.floatingWindow', () => {
     expect(text(view)).toContain('blue');
   });
 
+  it("has the app's icon, for the taskbar", async () => {
+    const link = document.createElement('link');
+    link.rel = 'icon';
+    link.href = 'https://music.example/icon.png';
+    document.head.append(link);
+    const api = windowApi(manifest, plugin.signal);
+    await api.open({ title: 'Small', render() {} });
+    link.remove();
+    const icon =
+      windows[0].document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    expect(icon?.href).toBe('https://music.example/icon.png');
+  });
+
   it('closes with the plugin, for another one, and by the user', async () => {
     const api = windowApi(manifest, plugin.signal);
     const first = await api.open({ title: 'One', render() {} });

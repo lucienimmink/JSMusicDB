@@ -68,6 +68,18 @@ export const windowApi = (
       const pageStyles = page.createElement('style');
       pageStyles.textContent = PAGE;
       page.head.append(pageStyles);
+      // the app's icon, for the window in the taskbar
+      for (const {
+        rel,
+        type,
+        href,
+        sizes,
+        media,
+      } of document.querySelectorAll<HTMLLinkElement>('link[rel="icon"]')) {
+        const icon = page.createElement('link');
+        Object.assign(icon, { rel, type, href, sizes: String(sizes), media });
+        page.head.append(icon);
+      }
       const host = page.createElement('div');
       host.id = 'content';
       const root = host.attachShadow({ mode: 'open' });

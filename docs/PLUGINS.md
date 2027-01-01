@@ -836,7 +836,7 @@ stops, and opening a second one closes the first.
 
 Since API 5.17. A window that stays on top of other apps, such as for a small
 player (Document Picture-in-Picture). It has the skin, theme and accent of the
-app, and follows them.
+app, and follows them. It has the app's icon too.
 
 ```js
 host.nowPlayingActions.define('open', {
