@@ -22,6 +22,7 @@ import player from '../../styles/player';
 import progress from '../../styles/progress-bar';
 import responsive from '../../styles/responsive';
 import seekbar from '../../styles/seekbar';
+import { announceTrack } from '../../utils/announce-track';
 import smallMuted from '../../styles/small-muted';
 import type { SlideDirection } from '../../utils/animations';
 import { clearAccentArt, playingAccentArt } from '../../utils/colour';
@@ -200,6 +201,7 @@ export class FollowPlayer extends LitElement {
     stop: () => void this._send({ type: 'pause' }),
     previous: () => void this._send({ type: 'previous' }),
     next: () => void this._send({ type: 'next' }),
+    seek: seconds => this._seek(seconds),
   };
 
   private _start() {
@@ -348,6 +350,7 @@ export class FollowPlayer extends LitElement {
       playback?.publishTrackChange(update);
     } else playback?.publishTrackUpdate({ track, type: PLAY_PLAYER });
     if (isNew) void this._findLoved(track);
+    if (isPlaying) announceTrack(track);
     this._tellSystem(track, isPlaying);
   }
 

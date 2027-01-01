@@ -9,6 +9,7 @@ import controls from '../../styles/controls';
 import player from '../../styles/player';
 import progress from '../../styles/progress-bar';
 import seekbar from '../../styles/seekbar';
+import { announceTrack } from '../../utils/announce-track';
 import responsive from '../../styles/responsive';
 import pausedArt from '../../styles/paused-art';
 import smallMuted from '../../styles/small-muted';
@@ -462,6 +463,9 @@ export class Album extends LitElement {
     stop: () => this._stop(),
     previous: () => void this._previous(),
     next: () => void this._next(),
+    // what is paused stays paused
+    seek: seconds =>
+      void this._play(seconds, null, { paused: !this.isPlaying }),
   };
   _shuffleCollection(playlist = this.playlist) {
     if (playlist && !playlist.shuffledIndices) {
@@ -1427,6 +1431,7 @@ export class Album extends LitElement {
       type: PLAY_PLAYER_START,
     });
     navigator.mediaSession.playbackState = 'playing';
+    announceTrack(track);
     this.navigation.value?.setNowPlayingTitle({
       title: track.title,
       artist: track.credit,

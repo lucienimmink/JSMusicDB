@@ -7,6 +7,14 @@ interface Navigator {
   readonly windowControlsOverlay?: WindowControlsOverlay;
 }
 
+/* Says something to a screen reader, without an element for it. */
+interface Document {
+  ariaNotify?(
+    announcement: string,
+    options?: { priority?: 'normal' | 'high' },
+  ): void;
+}
+
 interface LaunchParams {
   readonly targetURL?: string;
 }

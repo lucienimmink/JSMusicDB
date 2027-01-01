@@ -94,6 +94,27 @@ describe('lit-player seeking', () => {
   });
 });
 
+describe('lit-player and the controls of the system', () => {
+  it.each([
+    ['while it plays', true],
+    ['and stays paused', false],
+  ])('moves to a place in the track, %s', (_, isPlaying) => {
+    const handlers = new Map<string, (details: object) => void>();
+    vi.spyOn(navigator.mediaSession, 'setActionHandler').mockImplementation(
+      (action, handler) => void handlers.set(action, handler as never),
+    );
+    const { player } = playing();
+    player.isPlaying = isPlaying;
+    const play = vi.spyOn(player, '_play').mockResolvedValue(undefined);
+    handlers.get('seekto')!({ action: 'seekto', seekTime: 0 });
+    expect(play).toHaveBeenCalledExactlyOnceWith(0, null, {
+      paused: !isPlaying,
+    });
+    handlers.get('seekto')!({ action: 'seekto' });
+    expect(play).toHaveBeenCalledOnce();
+  });
+});
+
 describe('lit-player as the app starts', () => {
   it('resumes the track where it was', async () => {
     const player = document.createElement('lit-player') as any;

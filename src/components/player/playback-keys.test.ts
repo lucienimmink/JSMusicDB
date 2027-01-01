@@ -7,6 +7,7 @@ const actions = {
   stop: vi.fn(),
   previous: vi.fn(),
   next: vi.fn(),
+  seek: vi.fn(),
 };
 const calls = () =>
   Object.entries(actions).flatMap(([name, action]) =>

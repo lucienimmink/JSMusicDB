@@ -7,6 +7,8 @@ export interface MediaSessionActions {
   stop(): void;
   previous(): void;
   next(): void;
+  /** To a place in the track, in seconds. */
+  seek(seconds: number): void;
 }
 
 /** The system's media keys and controls act on the player. */
@@ -17,6 +19,10 @@ export const handleMediaSession = (actions: MediaSessionActions) => {
   mediaSession.setActionHandler('stop', () => actions.stop());
   mediaSession.setActionHandler('previoustrack', () => actions.previous());
   mediaSession.setActionHandler('nexttrack', () => actions.next());
+  // dragging the bar on a lock screen, or in the system's media controls
+  mediaSession.setActionHandler('seekto', ({ seekTime }) => {
+    if (seekTime !== undefined) actions.seek(seekTime);
+  });
 };
 
 /**
