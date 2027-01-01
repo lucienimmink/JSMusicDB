@@ -86,12 +86,13 @@ for (const folder of ['app/assets', 'css', 'icons', 'images', 'js']) {
     );
   }
 }
-// Report-Only: the browser says in its console what it would block, and blocks
-// nothing. Once that stays empty, also with plugins, the name can lose it.
+// What the browser blocks by this, it says in its console, and the app reports it
+// to the server's telemetry. To try a stricter policy first, add it next to this
+// one as Content-Security-Policy-Report-Only, which blocks nothing.
 const policy = contentSecurityPolicy(
   await readFile(resolve(app, 'index.html'), 'utf8'),
 );
-rules.push(`/app/*\n  Content-Security-Policy-Report-Only: ${policy}\n`);
+rules.push(`/app/*\n  Content-Security-Policy: ${policy}\n`);
 await writeFile(resolve(deploy, '_headers'), rules.sort().join(''));
 
 console.log(`\nThe website and the app are in ${deploy}.`);
