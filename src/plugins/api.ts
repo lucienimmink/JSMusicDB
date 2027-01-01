@@ -164,6 +164,12 @@ export interface PluginPlayer {
   /** Moves to `seconds` in the playing track. */
   seek(seconds: number): void;
   /**
+   * Shows the app's own seek bar in `element`, as the skin has it, with what
+   * has loaded. It glides along and seeks by itself, until the signal aborts
+   * or the plugin stops. Since API 5.17.
+   */
+  showSeekBar(element: HTMLElement, options?: { signal?: AbortSignal }): void;
+  /**
    * Plays these tracks, by id, from `start`. Unknown ids are left out.
    * `continueWith` is the id of one of the plugin's own queue providers: that
    * one picks what follows, whatever the user chose in Preferences. Since API

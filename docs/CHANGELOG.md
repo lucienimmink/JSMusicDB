@@ -26,7 +26,7 @@ the last one of that day.
   add items to the menu of a track, pick what follows when a playlist ends
   (Preferences › Playback › _Continue with_), find album art, and show a panel on
   the page of an artist. They can also open a small window that stays on top of other
-  apps, with the album art and the visualizer of another plugin in it, as the new
+  apps, with the album art, the app's seek bar and the visualizer of another plugin in it, as the new
   [Mini player](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/mini-player)
   does.
   See [Writing plugins](PLUGINS.md).

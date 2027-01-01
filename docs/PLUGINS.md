@@ -171,6 +171,9 @@ which then picks what follows, whatever the user chose.
 State: `state`, `currentTrack()`, `currentTime()`, `target` and, since API 5.17,
 `art`: the address of the art the player shows, small, or `undefined`. Just after
 another track started it is still that of the last one: listen for `art-change`.
+`showSeekBar(element, { signal })` shows the app's own seek bar in an element, as
+the skin has it: it glides along, shows what has loaded and seeks by itself. It can
+be in a [floating window](#floating-window-hostfloatingwindow) too.
 
 Since API 5.2, the music can play on a device on the network, such as a TV or
 a speaker, with **Play on**. `target` is that device, `{ id, name, type }`
