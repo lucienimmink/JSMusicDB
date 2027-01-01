@@ -6,6 +6,7 @@ import buttons from '../styles/buttons';
 import controls from '../styles/controls';
 import forms from '../styles/forms';
 import playTime from '../styles/play-time';
+import playerGlass from '../styles/player-glass';
 import smallMuted from '../styles/small-muted';
 import { getSettingByName } from '../utils/settings';
 import { showApp } from '../utils/show-app';
@@ -26,6 +27,7 @@ const styles = [
   controls,
   forms,
   playTime,
+  playerGlass,
   smallMuted,
   css`
     .plugin-content {

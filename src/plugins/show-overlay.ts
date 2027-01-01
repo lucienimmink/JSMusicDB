@@ -3,10 +3,14 @@ import type { PluginService } from '../services/plugin-service';
 import { telemetry } from '../services/telemetry';
 import boxedList from '../styles/boxed-list';
 import buttons from '../styles/buttons';
+import { floatingGlass } from '../styles/player-glass';
 import smallMuted from '../styles/small-muted';
 import type { PanelRenderer } from './api.js';
 
-/** As the panel on Now playing, without its frosted glass: see plugin-overlay. */
+/**
+ * As the panel on Now playing: see plugin-overlay. With a skin that has frosted
+ * glass it floats too, as far from the edges as there.
+ */
 const styles = [
   buttons,
   boxedList,
@@ -21,6 +25,15 @@ const styles = [
       overflow-y: auto;
       scrollbar-width: var(--scrollbar-width);
       overscroll-behavior: contain;
+    }
+    @container style(--frosted-glass: 1) {
+      :host {
+        box-sizing: border-box;
+        padding: 0.5rem;
+      }
+      .plugin-overlay:not(:empty, :has(> [data-message])) {
+        ${floatingGlass}
+      }
     }
     /* only a message: in the middle */
     .plugin-overlay:has(> [data-message]) {

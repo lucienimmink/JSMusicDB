@@ -170,6 +170,13 @@ export interface PluginPlayer {
    */
   showSeekBar(element: HTMLElement, options?: { signal?: AbortSignal }): void;
   /**
+   * Shows the playing art in `element`, blurred, as behind Now playing. Only
+   * with a skin that has frosted glass; it stays empty with others. It covers
+   * the closest positioned element, and follows the music until the signal
+   * aborts or the plugin stops. Since API 5.17.
+   */
+  showBackdrop(element: HTMLElement, options?: { signal?: AbortSignal }): void;
+  /**
    * Plays these tracks, by id, from `start`. Unknown ids are left out.
    * `continueWith` is the id of one of the plugin's own queue providers: that
    * one picks what follows, whatever the user chose in Preferences. Since API

@@ -176,6 +176,10 @@ the skin has it: it glides along, shows what has loaded and seeks by itself. It 
 be in a [floating window](#floating-window-hostfloatingwindow) too. There, give the
 times beside it the class `play-time`, and they look as the skin has them on Now
 playing.
+`showBackdrop(element, { signal })` shows the blurred art of Now playing in an
+element, with a skin that has frosted glass. It covers the closest element with a
+`position`. In a floating window the class `player-glass` makes what lies over it the
+glass of the player bar. With other skins both show nothing.
 
 Since API 5.2, the music can play on a device on the network, such as a TV or
 a speaker, with **Play on**. `target` is that device, `{ id, name, type }`

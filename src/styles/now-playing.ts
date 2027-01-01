@@ -1,4 +1,5 @@
 import { css } from 'lit';
+import { artBackdrop, softVeil } from './art-backdrop';
 import { squareArt } from './square-art';
 import dialogBackdrop from './dialog-backdrop';
 import { flatButton } from './flat-button';
@@ -55,11 +56,8 @@ export default css`
   /* the art covers the whole page, in its middle, as seen through frosted
      glass. The blur is on the art and not a backdrop-filter on .stage, which
      would keep the glass panels in there from seeing the art. */
+  ${artBackdrop}
   .backdrop {
-    position: absolute;
-    /* past the edges, where the blur would fade out */
-    inset: -45px;
-    filter: var(--panel-info-filter);
     album-art {
       display: block;
       width: 100%;
@@ -104,28 +102,9 @@ export default css`
     height: var(--np-height);
     position: relative;
   }
-  /* The app's own look, and a skin that asks for it: only the colours of the
-     art are left. In light a veil in the blurred layer, under the saturation,
-     lifts dark art without turning it grey. In dark the veil is nearly black, as
-     on the Cast screen (site-src/cast/receiver.css): a grey one dulls. */
   @container style(--soft-backdrop: 1) {
-    .backdrop {
-      --soft-blur: min(120px, 17vw);
-      inset: calc(-2 * var(--soft-blur));
-      filter: blur(var(--soft-blur)) saturate(var(--soft-saturation));
-      &::after {
-        content: '';
-        position: absolute;
-        inset: 0;
-        background: light-dark(rgb(255 255 255 / 64%), transparent);
-      }
-    }
     .stage {
-      background: linear-gradient(
-        to top,
-        light-dark(rgb(255 255 255 / 36%), rgb(0 0 6 / 60%)),
-        light-dark(rgb(255 255 255 / 28%), rgb(0 0 6 / 45%))
-      );
+      ${softVeil}
     }
     /* white art on a white page keeps its edge */
     .wrapper:not(.smallArt) .album-art > album-art {

@@ -46,6 +46,7 @@ import { sanitize } from './sanitize.js';
 import { createVolume } from './volume.js';
 import { windowApi } from './host-window.js';
 import { pluginWindow } from '../utils/plugin-window';
+import { showBackdrop } from './show-backdrop.js';
 import { showSeekBar } from './show-seek-bar.js';
 
 export { toPluginAlbum, toPluginArtist, toPluginTrack } from './convert.js';
@@ -120,6 +121,8 @@ export async function createHost(
       previous: () => playerService.previous(),
       next: () => playerService.next(),
       seek: seconds => playerService.setPosition(seconds),
+      showBackdrop: (element, { signal: own } = {}) =>
+        showBackdrop(element, own ? AbortSignal.any([signal, own]) : signal),
       showSeekBar: (element, { signal: own } = {}) =>
         showSeekBar(element, own ? AbortSignal.any([signal, own]) : signal),
       async playTracks(
