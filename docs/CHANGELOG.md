@@ -27,6 +27,7 @@ the last one of that day.
   (Preferences › Playback › _Continue with_), find album art, and show a panel on
   the page of an artist.
   See [Writing plugins](PLUGINS.md).
+- iTunes is a source of album art too, for albums the other sources have no cover of.
 - Icons in the menu of a track, also for what plugins add to it. A skin says whether
   menus have icons, as they do in its system (`--menu-icons`).
 - A skin can set how the header bar looks then (`--headerbar-inactive-…`), how

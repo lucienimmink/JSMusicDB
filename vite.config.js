@@ -420,7 +420,7 @@ export default defineConfig(({ mode }) => {
             },
             {
               urlPattern:
-                /https:\/\/webservice\.fanart\.tv\/.*$|https:\/\/ws\.audioscrobbler\.com\/2\.0\/.*$/i,
+                /https:\/\/webservice\.fanart\.tv\/.*$|https:\/\/itunes\.apple\.com\/.*$|https:\/\/ws\.audioscrobbler\.com\/2\.0\/.*$/i,
               handler: 'CacheFirst',
               options: {
                 cacheName: 'XHR',

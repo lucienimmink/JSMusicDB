@@ -14,6 +14,9 @@ vi.mock('./provider/album/coverartarchive', () => ({
 vi.mock('./provider/album/fanart', () => ({
   fetchArt: vi.fn().mockRejectedValue(new Error('none')),
 }));
+vi.mock('./provider/album/itunes', () => ({
+  fetchArt: vi.fn().mockRejectedValue(new Error('none')),
+}));
 vi.mock('./provider/metainfo', () => ({
   getMetaInfo: vi.fn().mockRejectedValue(new Error('none')),
   getMBID: vi.fn(),

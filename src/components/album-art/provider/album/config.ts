@@ -6,6 +6,7 @@ import {
   fetchReleaseGroupArt as coverartarchiveReleaseGroup,
 } from './coverartarchive';
 import { fetchArt as fanart } from './fanart';
+import { fetchArt as itunes } from './itunes';
 import type { ArtProvider } from '../populate';
 
 /** What album art is looked up by. */
@@ -37,8 +38,9 @@ const config: ArtProvider<AlbumArtId>[] = [
 ];
 
 /**
- * Asked at once when none of the above has art. They need the release group,
- * which takes a MusicBrainz call, and those are limited to one a second.
+ * Asked at once when none of the above has art, as they allow few calls. Cover
+ * Art Archive and fanart.tv need the release group, from MusicBrainz, which
+ * takes one call a second; iTunes takes about twenty a minute.
  */
 const fallbackConfig: ArtProvider<AlbumArtId>[] = [
   {
@@ -48,6 +50,9 @@ const fallbackConfig: ArtProvider<AlbumArtId>[] = [
   {
     provider: fanart,
     key: 'mbid',
+  },
+  {
+    provider: itunes,
   },
 ];
 
