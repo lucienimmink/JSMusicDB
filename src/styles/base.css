@@ -448,6 +448,12 @@
   /* where the track is, on Now playing and the player bar: a line, or a slider
      with its handle */
   --seek: line;
+  /* the times beside it on Now playing and in the window of a plugin: in a pill,
+     or plain */
+  --play-times: pill;
+  --play-time-bg: var(--background3);
+  --play-time-color: var(--text-color);
+  --play-time-radius: var(--radius-control);
   /* what plugins add to the player bar on wide screens: in its menu, or buttons */
   --player-plugins: menu;
   /* the size of that slider, for a system whose player has a finer one */

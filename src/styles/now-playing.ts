@@ -3,6 +3,7 @@ import { squareArt } from './square-art';
 import dialogBackdrop from './dialog-backdrop';
 import { flatButton } from './flat-button';
 import { focusRingInside } from './focus-ring';
+import { timePill } from './play-time';
 
 export default css`
   ${dialogBackdrop}
@@ -783,14 +784,13 @@ export default css`
     .error {
       height: 85px;
     }
-    .time-controls {
-      --time-padding-block: 2px;
-    }
-    .time {
-      background: var(--background3);
-      opacity: 1;
-      padding-inline: 8px;
-      border-radius: var(--radius-control);
+    @container style(--play-times: pill) {
+      .time-controls {
+        --time-padding-block: 2px;
+      }
+      .time {
+        ${timePill}
+      }
     }
     .album-art {
       position: relative;

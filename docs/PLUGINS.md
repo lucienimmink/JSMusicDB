@@ -173,7 +173,9 @@ State: `state`, `currentTrack()`, `currentTime()`, `target` and, since API 5.17,
 another track started it is still that of the last one: listen for `art-change`.
 `showSeekBar(element, { signal })` shows the app's own seek bar in an element, as
 the skin has it: it glides along, shows what has loaded and seeks by itself. It can
-be in a [floating window](#floating-window-hostfloatingwindow) too.
+be in a [floating window](#floating-window-hostfloatingwindow) too. There, give the
+times beside it the class `play-time`, and they look as the skin has them on Now
+playing.
 
 Since API 5.2, the music can play on a device on the network, such as a TV or
 a speaker, with **Play on**. `target` is that device, `{ id, name, type }`
@@ -1275,6 +1277,8 @@ Plugins follow the app's look with CSS, never with script:
 | `--seek` | The seek bar on Now playing, and since 5.15 on the player bar: a `line`, or a `slider` with the handle (5.9) |
 | `--seek-track`, `--seek-thumb-width`, `--seek-thumb-height` | With that `slider`: how thick its track is, and the size of its handle, if not those of other sliders (5.9) |
 | `--seek-buffered` | With that `slider`: the colour of what has loaded, which only shows for music that plays in this browser (5.15), or on a DAC player (5.15.1) |
+| `--play-times` | The times beside the seek bar, on Now playing on wide screens and in the window of a plugin: in a `pill`, or `plain` (5.17) |
+| `--play-time-bg`, `--play-time-color`, `--play-time-radius` | That pill: its background, its text and its corners (5.17) |
 | `--player-plugins` | What plugins add to the player bar on wide screens: in its `menu`, or as `buttons` on the bar, without a menu (5.17) |
 | `--playlist-handle` | A handle on Now playing on a phone, to pull the playlist up with in place of the art and the controls: `block` or `none` (5.9.2) |
 | `--player-button-radius` | Corners of the buttons in the player and on Now playing (5.9) |
