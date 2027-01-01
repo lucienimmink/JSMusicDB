@@ -42,8 +42,8 @@ importers:
         specifier: ^13.11.0
         version: 13.11.0
       openapi-typesafe-fetch:
-        specifier: 1.0.0-rc.18
-        version: 1.0.0-rc.18
+        specifier: 1.0.0-rc.19
+        version: 1.0.0-rc.19
     devDependencies:
       '@custom-elements-manifest/analyzer':
         specifier: ^0.11.0
@@ -2762,8 +2762,8 @@ packages:
     resolution: {integrity: sha512-5vvB5+W7ePv+p3uqxi+RcW1XAzLW0/hxt3/4X4Lc4qHudzOhmBiBwOY6DRob4WnanAEGvNcLjF+KNOufrUoEQw==}
     engines: {node: '>=12.20.0'}
 
-  openapi-typesafe-fetch@1.0.0-rc.18:
-    resolution: {integrity: sha512-qQHkIdJT19F5pihq1TFL/wTMs9Ac3e+A07YD2LQTassmPZgM7i9MSwAXzC+5F3JSkRf5WmlS3PQZUli2+JVXXQ==}
+  openapi-typesafe-fetch@1.0.0-rc.19:
+    resolution: {integrity: sha512-zo9AB7GGHl+85JQakL1qSZG+FIjqRhgOFhiXC6Ubi/n1TlyoDS6S6R0w23JowNWGHNLUHcGECAz38ML7QFfNlw==}
     engines: {node: '>=22'}
 
   openapi-typesafe@1.0.0-rc.19:
@@ -5935,7 +5935,7 @@ snapshots:
 
   obug@3.0.0: {}
 
-  openapi-typesafe-fetch@1.0.0-rc.18: {}
+  openapi-typesafe-fetch@1.0.0-rc.19: {}
 
   openapi-typesafe@1.0.0-rc.19(@typescript/typescript6@6.0.2)(@typescript/typescript6@6.0.2):
     dependencies:
