@@ -1,10 +1,11 @@
-import { css, html, LitElement, nothing } from 'lit';
+import { css, html, nothing } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { timesIcon } from '../icons/times';
 import '../loading-indicator/loading-indicator';
 import { ToastEvent, type ToastAction } from './toast-event';
 import { focusRing } from '../../styles/focus-ring';
 import { dialogChanges, topDialog } from '../../utils/open-layers';
+import { WindowElement } from '../../utils/window-element';
 
 /** How long a toast stays, as an AdwToast's default timeout. */
 export const TOAST_TIMEOUT = 5000;
@@ -16,10 +17,11 @@ export const TOAST_TIMEOUT = 5000;
  * until it is done; then, as any other, it goes after a few seconds or with
  * its close button. Its region is a live status, so screen readers read it.
  * While a modal dialog is open it is in there: outside it no button works, and
- * screen readers hear nothing.
+ * screen readers hear nothing. A floating window has one of its own, for the
+ * events of that window.
  */
 @customElement('app-toast')
-export class AppToast extends LitElement {
+export class AppToast extends WindowElement {
   @state()
   private toast:
     { title: string; busy: boolean; actions: ToastAction[] } | undefined;
@@ -150,9 +152,12 @@ export class AppToast extends LitElement {
     // in the top layer when it shows a toast: above a dialog that is open
     this.popover = 'manual';
     this.listeners = new AbortController();
-    window.addEventListener(ToastEvent.eventName, this._show, {
+    const view = this.ownerDocument.defaultView ?? window;
+    view.addEventListener(ToastEvent.eventName, this._show, {
       signal: this.listeners.signal,
     });
+    // those are dialogs of the app's own window
+    if (view !== window) return;
     dialogChanges.addEventListener('change', this._follow, {
       signal: this.listeners.signal,
     });
@@ -169,7 +174,7 @@ export class AppToast extends LitElement {
   /** Goes into the dialog on top, or back to its place without one. */
   private _follow = () => {
     // without a toast there is no need to go into a dialog
-    const dialog = this.toast && topDialog();
+    const dialog = this.toast && this.ownerDocument === document && topDialog();
     if (dialog) {
       if (this.parentNode === dialog) return;
       if (!this.place.isConnected) this.before(this.place);

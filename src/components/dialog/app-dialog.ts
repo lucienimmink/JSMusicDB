@@ -1,6 +1,7 @@
-import { html, LitElement } from 'lit';
+import { html } from 'lit';
 import { query } from 'lit/decorators.js';
 import { showModalDialog } from '../../utils/open-layers';
+import { WindowElement } from '../../utils/window-element';
 import { timesIcon } from '../icons/times';
 
 /** The id of the `<dialog>` an AppDialog renders, for its close button. */
@@ -12,7 +13,7 @@ export const DIALOG_ID = 'dialog';
  * the close button close it without a script of their own; Back closes it too
  * (utils/open-layers), after going back inside it (goBack).
  */
-export abstract class AppDialog extends LitElement {
+export abstract class AppDialog extends WindowElement {
   @query('dialog')
   protected dialog?: HTMLDialogElement;
 
@@ -20,6 +21,11 @@ export abstract class AppDialog extends LitElement {
   protected async showModal() {
     await this.updateComplete;
     if (!this.dialog || this.dialog.open) return;
+    // Back is for the app's own window
+    if (this.ownerDocument !== document) {
+      this.dialog.showModal();
+      return;
+    }
     showModalDialog(this.dialog, () => this.goBack());
   }
 

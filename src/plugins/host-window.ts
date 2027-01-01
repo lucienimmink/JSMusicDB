@@ -1,4 +1,5 @@
 import { css } from 'lit';
+import '../components/toast/app-toast';
 import { settingsService } from '../services/settings-service';
 import { telemetry } from '../services/telemetry';
 import buttons from '../styles/buttons';
@@ -110,7 +111,8 @@ export const windowApi = (
       container.className = 'plugin-content';
       if (lang) container.lang = lang;
       root.append(container);
-      page.body.append(host);
+      // what plugins that are used in it have to say
+      page.body.append(host, document.createElement('app-toast'));
       followLook(view, controller.signal, () => {});
       void followArtSize(page, controller.signal);
       try {

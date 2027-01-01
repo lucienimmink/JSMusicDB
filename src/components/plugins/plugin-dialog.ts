@@ -5,6 +5,7 @@ import boxedList from '../../styles/boxed-list';
 import buttons from '../../styles/buttons';
 import dialog from '../../styles/dialog';
 import smallMuted from '../../styles/small-muted';
+import { copySheet } from '../../utils/window-styles';
 import { AppDialog, DIALOG_ID, dialogHeader } from '../dialog/app-dialog';
 
 /**
@@ -53,7 +54,12 @@ export class PluginDialog extends AppDialog {
   adoptStyles(sheets: CSSStyleSheet[]) {
     const root = this.shadowRoot;
     if (!root || !sheets.length) return;
-    root.adoptedStyleSheets = [...root.adoptedStyleSheets, ...sheets];
+    const view = this.ownerDocument.defaultView;
+    const own =
+      view && view !== window
+        ? sheets.map(sheet => copySheet(sheet, view))
+        : sheets;
+    root.adoptedStyleSheets = [...root.adoptedStyleSheets, ...own];
   }
 
   async show() {

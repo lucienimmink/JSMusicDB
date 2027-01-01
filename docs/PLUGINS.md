@@ -386,7 +386,22 @@ host.nowPlayingOverlays.setHidden('lyrics', true); // and false
   `matchMedia` and `ResizeObserver`: those of the app slow down or stop while its own
   window is hidden.
 
-To show the overlays of other plugins yourself, since API 5.17:
+To show them somewhere else, such as in a floating window, since API 5.17:
+`host.nowPlayingMenu` is the app's own button or menu with what other plugins add to
+Now playing, overlays and actions.
+
+```js
+const menu = host.nowPlayingMenu.show(element, {
+  signal,
+  overlay: 'lyrics/lyrics', // what shows at first
+  onOverlay: key => {}, // the user chose this one, or undefined for none
+});
+// the right mouse button opens it too, in place of the browser's menu
+container.addEventListener('contextmenu', event => menu.open(event));
+```
+
+Small overlays (`onTop`) open at the button. Dialogs and messages of a plugin that is
+used there show in that window. A large overlay needs room of yours, so you show it:
 
 ```js
 host.nowPlayingOverlays.list(); // [{ key: 'lyrics/lyrics', title, icon }]
@@ -893,7 +908,8 @@ host.nowPlayingActions.setHidden('open', !host.floatingWindow.available);
 - A visualizer can show in it: see
   [`host.nowPlayingVisualizers.show`](#visualizers-hostnowplayingvisualizers). So can an
   overlay, such as the lyrics: see
-  [`host.nowPlayingOverlays.show`](#now-playing-overlays-hostnowplayingoverlays).
+  [`host.nowPlayingOverlays.show`](#now-playing-overlays-hostnowplayingoverlays), and
+  `host.nowPlayingMenu` there for all that plugins add to Now playing.
 
 The [Mini player](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/mini-player)
 is an example.

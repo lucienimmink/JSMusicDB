@@ -45,6 +45,7 @@ import * as lit from './lit-exports.js';
 import { sanitize } from './sanitize.js';
 import { createVolume } from './volume.js';
 import { windowApi } from './host-window.js';
+import { pluginWindow } from '../utils/plugin-window';
 import { showSeekBar } from './show-seek-bar.js';
 
 export { toPluginAlbum, toPluginArtist, toPluginTrack } from './convert.js';
@@ -222,7 +223,8 @@ export async function createHost(
       },
     },
     storage: storageApi(id),
-    notify: text => window.dispatchEvent(new ToastEvent(String(text))),
+    notify: text =>
+      pluginWindow(id).dispatchEvent(new ToastEvent(String(text))),
     styles: stylesApi(),
     lit,
     equalizer: await createEqualizer(id, manifest.permissions, signal),

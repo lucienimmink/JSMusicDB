@@ -10,6 +10,7 @@ import type {
   PluginPageActions,
   PluginTrack,
 } from './api.js';
+import { showMenu } from './show-menu.js';
 import { showOverlay } from './show-overlay.js';
 import { showVisualizer } from './show-visualizer.js';
 
@@ -95,6 +96,7 @@ export const contributionsApi = (
     | 'pages'
     | 'homePanels'
     | 'nowPlayingActions'
+    | 'nowPlayingMenu'
     | 'nowPlayingOverlays'
     | 'nowPlayingVisualizers'
     | 'skins'
@@ -154,6 +156,16 @@ export const contributionsApi = (
           hidden ? registry.hidden.add(action) : registry.hidden.delete(action),
         );
       },
+    },
+    nowPlayingMenu: {
+      show: (container, { signal: own, ...options } = {}) =>
+        showMenu(
+          service,
+          id,
+          container,
+          own ? AbortSignal.any([signal, own]) : signal,
+          options,
+        ),
     },
     nowPlayingOverlays: {
       define(overlay, render, { onTop } = {}) {

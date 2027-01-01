@@ -765,6 +765,34 @@ export interface PluginHost {
     setHidden(id: string, hidden: boolean): void;
   };
   /**
+   * What other plugins add to Now playing, for a plugin that shows the player
+   * somewhere else, such as in a floating window. Since API 5.17.
+   */
+  nowPlayingMenu: {
+    /**
+     * Shows it in `container`: a button for one thing, a menu for more, and
+     * nothing without any. Small overlays (`onTop`) open at the button, and the
+     * dialogs and messages of those plugins show in the window it is in. For
+     * the large overlays you need room: `onOverlay` tells which one the user
+     * chose, or `undefined` for none, to show with `nowPlayingOverlays.show()`.
+     * Without it they are left out. `overlay` is the one that shows at first.
+     */
+    show(
+      container: HTMLElement,
+      options?: {
+        signal?: AbortSignal;
+        overlay?: string;
+        onOverlay?: (key: string | undefined) => void;
+      },
+    ): {
+      /**
+       * For a `contextmenu` event: opens the menu at the pointer in place of the
+       * browser's own, which only Shift still gives.
+       */
+      open(event: MouseEvent): void;
+    };
+  };
+  /**
    * Overlays over the art on Now playing, such as lyrics. The app draws the
    * button that shows and hides each, on Now playing and on the player bar,
    * and remembers which one is open. It also draws the panel around it:

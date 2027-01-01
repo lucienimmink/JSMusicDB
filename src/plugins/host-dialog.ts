@@ -1,5 +1,6 @@
 import '../components/plugins/plugin-dialog';
 import { telemetry } from '../services/telemetry';
+import { pluginWindow } from '../utils/plugin-window';
 import type { PluginDialog, PluginHost, PluginManifest } from './api.js';
 
 /** A plugin's dialogs: one at a time, closed when the plugin stops or the
@@ -33,7 +34,9 @@ export const dialogApi = (
       element.addEventListener('close', close, own);
       signal.addEventListener('abort', close, own);
       globalThis.navigation?.addEventListener('navigatesuccess', close, own);
-      document.body.append(element);
+      const view = pluginWindow(manifest.id);
+      if (view !== window) view.addEventListener('pagehide', close, own);
+      view.document.body.append(element);
       void (async () => {
         await element.show();
         if (controller.signal.aborted) return;

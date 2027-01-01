@@ -1,5 +1,5 @@
-import { LitElement } from 'lit';
 import { query } from 'lit/decorators.js';
+import { WindowElement } from '../../utils/window-element';
 
 /**
  * A header bar menu button with a popover menu (GtkMenuButton with a
@@ -9,7 +9,7 @@ import { query } from 'lit/decorators.js';
  * right after it, a `[popover]` with role=menu, its @toggle bound to
  * _onToggle and its @keydown to _onKeydown.
  */
-export abstract class PopoverMenu extends LitElement {
+export abstract class PopoverMenu extends WindowElement {
   @query('[popover]')
   protected menu?: HTMLElement;
   @query('.menu-button')

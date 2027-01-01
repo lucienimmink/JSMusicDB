@@ -1,10 +1,11 @@
-import { css, html, LitElement, nothing } from 'lit';
+import { css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { PluginService } from '../../services/plugin-service';
 import { telemetry } from '../../services/telemetry';
 import boxedList from '../../styles/boxed-list';
 import buttons from '../../styles/buttons';
 import smallMuted from '../../styles/small-muted';
+import { WindowElement } from '../../utils/window-element';
 
 type Overlay = ReturnType<PluginService['nowPlayingOverlays']>[number]['item'];
 
@@ -16,7 +17,7 @@ type Overlay = ReturnType<PluginService['nowPlayingOverlays']>[number]['item'];
  * time it opens, and its signal aborts when it closes or the plugin stops.
  */
 @customElement('plugin-popover')
-export class PluginPopover extends LitElement {
+export class PluginPopover extends WindowElement {
   @property({ attribute: false })
   item?: Overlay;
   @state()

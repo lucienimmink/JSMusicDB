@@ -287,9 +287,9 @@ export class NowPlayingMenu extends PopoverMenu {
             this.player ? undefined : open,
           );
         })}
-        ${actions.map(({ entry, item: { title, icon, action } }) =>
-          this._item(renderPluginIcon(entry, icon), title, () =>
-            runPluginAction(title, action, this.playback.value),
+        ${actions.map(({ entry, item }) =>
+          this._item(renderPluginIcon(entry, item.icon), item.title, () =>
+            runPluginAction(entry, item, this.playback.value),
           ),
         )}
         ${

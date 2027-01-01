@@ -2,9 +2,9 @@
 import { Window as PageWindow } from 'happy-dom';
 import { css, html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { LitElement } from './plugin-element';
+import { WindowElement } from './window-element';
 
-class Demo extends LitElement {
+class Demo extends WindowElement {
   static styles = css`
     p {
       color: red;
@@ -22,7 +22,7 @@ const text = (element: Demo) =>
     .map(rule => rule.cssText)
     .join('');
 
-describe("a plugin's LitElement", () => {
+describe('an element for other windows', () => {
   it("has Lit's own stylesheets on the page", async () => {
     const element = new Demo();
     document.body.append(element);

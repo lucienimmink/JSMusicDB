@@ -36,7 +36,7 @@ export class PluginActions extends LitElement {
         class="btn plugin-action"
         aria-label=${item.title}
         title=${item.title}
-        @click=${() => runPluginAction(item.title, item.action, this.player.value)}
+        @click=${() => runPluginAction(entry, item, this.player.value)}
       >
         ${renderPluginIcon(entry, item.icon)}
       </button>`;
