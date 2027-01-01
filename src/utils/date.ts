@@ -1,34 +1,27 @@
 export const LOCALE = 'en-GB';
-const ONE_DAY = 1000 * 60 * 60 * 24;
 const RELATIVE_TIME_FORMATTER = new Intl.RelativeTimeFormat(LOCALE, {
   numeric: 'auto',
 });
 
-function daysBetween(date1: Date, date2: Date) {
-  const differenceMs = Math.abs(date1.getTime() - date2.getTime());
-  return Math.floor(differenceMs / ONE_DAY);
-}
+/**
+ * How many days ago it was on the calendar. Not in steps of 24 hours: a day on
+ * which the clock changes has 23 or 25.
+ */
+const daysAgo = (time: number, now = Date.now()) => {
+  const day = (at: number) =>
+    Temporal.Instant.fromEpochMilliseconds(at)
+      .toZonedDateTimeISO(Temporal.Now.timeZoneId())
+      .toPlainDate();
+  return day(now).since(day(time)).days;
+};
 
 export function getRelativeTime(
   time: number,
   options = { skipToday: false },
 ): string {
-  const currentDate = new Date();
-  const targetDate = new Date(time);
+  // the clock of the service that heard it can be ahead
+  const days = Math.max(daysAgo(time), 0);
+  if (days === 0 && options.skipToday) return '';
 
-  const currentDay = new Date(
-    currentDate.getFullYear(),
-    currentDate.getMonth(),
-    currentDate.getDate(),
-  );
-  const targetDay = new Date(
-    targetDate.getFullYear(),
-    targetDate.getMonth(),
-    targetDate.getDate(),
-  );
-
-  const daysDifference = daysBetween(currentDay, targetDay);
-  if (daysDifference === 0 && options.skipToday) return '';
-
-  return RELATIVE_TIME_FORMATTER.format(-daysDifference, 'day');
+  return RELATIVE_TIME_FORMATTER.format(-days, 'day');
 }
