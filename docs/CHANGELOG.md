@@ -26,10 +26,11 @@ the last one of that day.
   add items to the menu of a track, pick what follows when a playlist ends
   (Preferences › Playback › _Continue with_), find album art, and show a panel on
   the page of an artist. They can also open a small window that stays on top of other
-  apps, with the album art, the app's seek bar and the visualizer or lyrics of another plugin in it, as the new
+  apps. The new
   [Mini player](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/mini-player)
-  does.
-  See [Writing plugins](PLUGINS.md).
+  does so: with the album art, the app's seek bar, your visualizer or the lyrics, and
+  a menu with what your other plugins add to Now playing. A click on the art brings
+  JSMusicDB itself to the front. See [Writing plugins](PLUGINS.md).
 - Search marks what you searched for in the names it found.
 - Drag the bar on the lock screen of your phone, or in the media controls of your
   system, to move to another place in the track. That works too while you follow
