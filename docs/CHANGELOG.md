@@ -85,6 +85,9 @@ the last one of that day.
 - On the day after the clock went forward, Home had what you played the day before
   as _today_.
 - A tooltip goes when a menu opens.
+- The menu of the player on a phone stays on the screen when it is long, as with many
+  plugins or devices to play on: it opens above its button, and what does not fit
+  scrolls.
 - Once you close the player, large album art no longer says that a track is paused,
   also when it played on a DAC, TV or speaker.
 - In Browse, a filter on the artists could leave rows that belonged to another artist:

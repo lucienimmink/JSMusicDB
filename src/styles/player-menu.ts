@@ -17,6 +17,14 @@ export default [
     }
     [popover] {
       text-shadow: none;
+      /* On the side of the button with the most room, and never higher than
+         that: what does not fit scrolls. With plugins and devices to play on
+         it can be higher than a phone. */
+      position-try-order: most-height;
+      box-sizing: border-box;
+      max-height: calc(100% - 12px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
     }
   `,
 ];
