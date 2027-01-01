@@ -10,6 +10,7 @@ import type {
   PluginPageActions,
   PluginTrack,
 } from './api.js';
+import { showVisualizer } from './show-visualizer.js';
 
 type Registry = NonNullable<ReturnType<PluginService['registry']>>;
 
@@ -173,6 +174,12 @@ export const contributionsApi = (
         declared('nowPlayingVisualizers', visualizer);
         register(registry => registry.visualizers.set(visualizer, render));
       },
+      show: (container, { signal: own } = {}) =>
+        showVisualizer(
+          service,
+          container,
+          own ? AbortSignal.any([signal, own]) : signal,
+        ),
     },
     skins: {
       define(skin, look) {

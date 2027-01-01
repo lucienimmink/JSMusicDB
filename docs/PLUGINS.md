@@ -161,13 +161,16 @@ Events, with `host.player.on(…)`:
 | `playlist-loaded` | `{}`                                                               |
 | `scrobble`        | `{ track, loved, listenedAt }`                                     |
 | `target-change`   | `{ target }`: the music moved to a device, or back. Since API 5.2  |
+| `art-change`      | `{ art }`: the player shows other art, or none. Since API 5.17     |
 
 Commands: `play()`, `pause()`, `togglePlayPause()`, `previous()`, `next()`,
 `seek(seconds)`, `playTracks(ids, { start, name })`, `queueTracks(ids)`.
 Since API 5.17, `playTracks` also takes `continueWith`, the id of one of the
 plugin's own [queue providers](#what-follows-a-playlist-hostqueueproviders),
 which then picks what follows, whatever the user chose.
-State: `state`, `currentTrack()`, `currentTime()`, `target`.
+State: `state`, `currentTrack()`, `currentTime()`, `target` and, since API 5.17,
+`art`: the address of the art the player shows, small, or `undefined`. Just after
+another track started it is still that of the last one: listen for `art-change`.
 
 Since API 5.2, the music can play on a device on the network, such as a TV or
 a speaker, with **Play on**. `target` is that device, `{ id, name, type }`
@@ -452,6 +455,22 @@ several, as variants of its look.
   album art), and `--visualizer-bottom` the height of what is at the bottom.
 - Its shadow root has no `host.styles`. For styles that only your visualizer
   gets, use `container.attachShadow()`.
+- It may be drawn in a [floating window](#floating-window-hostfloatingwindow) too, where
+  `container` comes once `render` is done. Set its styles in `render`, and do not wait
+  there for something that only comes later.
+
+Since API 5.17 a plugin can show the visualizer the user chose, of whichever plugin,
+in a place of its own, such as a floating window:
+
+```js
+await host.nowPlayingVisualizers.show(element, { signal });
+```
+
+`element` needs a size, and stays empty when there is no visualizer. What shows
+follows the choice in Preferences until `signal` aborts or the plugin stops. Give
+`element` the properties `--visualizer-art` and `--visualizer-bottom`, for what lies
+over it. Show it only while it can be seen: for a DAC player the app downloads the
+music a second time for it. A visualizer cannot show another one.
 
 ### Skins: `host.skins`
 
@@ -811,6 +830,48 @@ dialog.signal; // aborts when it closes, however it closes
 `buttons`, `boxedList` and `smallMuted`. Text in it is kept to a readable
 width. The dialog closes when the app goes to another page or the plugin
 stops, and opening a second one closes the first.
+
+### Floating window: `host.floatingWindow`
+
+Since API 5.17. A window that stays on top of other apps, such as for a small
+player (Document Picture-in-Picture). It has the skin, theme and accent of the
+app, and follows them.
+
+```js
+host.nowPlayingActions.define('open', {
+  async run() {
+    const small = await host.floatingWindow.open({
+      title: 'JSMusicDB',
+      width: 340,
+      height: 400,
+      styles: [sheet], // CSSStyleSheets of your own, besides the app's
+      render(container, signal) {
+        host.lit.render(host.lit.html`<p>…</p>`, container);
+      },
+    });
+    small.close();
+    small.signal; // aborts when it closes, however it closes
+  },
+});
+host.nowPlayingActions.setHidden('open', !host.floatingWindow.available);
+```
+
+- Only Chrome, Edge and Firefox on a computer have it: hide your button where
+  `available` is `false`.
+- It opens only right after a click: call `open()` before you wait for anything
+  else. There is one at a time for the whole app, and it closes with the app and when
+  the plugin stops, not when the app goes to another page.
+- `container` fills the window and is in a shadow root there, with `host.styles`
+  `buttons`, `forms` and `smallMuted`, and `.controls`: a row of the player's round
+  buttons (`.btn`), of which `.play` is the one that stands out.
+- It is another document. Use `container.ownerDocument` and its `defaultView`, as
+  for `matchMedia`. Custom elements, `<album-art>` too, lose their styles in it: for
+  the art there is `host.player.art`.
+- A visualizer can show in it: see
+  [`host.nowPlayingVisualizers.show`](#visualizers-hostnowplayingvisualizers).
+
+The [Mini player](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/mini-player)
+is an example.
 
 ### Album art: `<album-art>`
 

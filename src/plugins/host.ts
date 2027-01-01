@@ -44,6 +44,7 @@ import {
 import * as lit from './lit-exports.js';
 import { sanitize } from './sanitize.js';
 import { createVolume } from './volume.js';
+import { windowApi } from './host-window.js';
 
 export { toPluginAlbum, toPluginArtist, toPluginTrack } from './convert.js';
 
@@ -106,6 +107,9 @@ export async function createHost(
       get target() {
         return toPluginTarget(targetsService.selected);
       },
+      get art() {
+        return playerService.active ? playerService.art : undefined;
+      },
       play: () =>
         playback.state() === 'paused' && playerService.togglePlayPause(),
       pause: () =>
@@ -154,6 +158,7 @@ export async function createHost(
     },
     ...contributions.api,
     dialog: dialogApi(manifest, signal),
+    floatingWindow: windowApi(manifest, signal),
     ...scrobbleServicesApi(),
     accounts: {
       get lastfm() {

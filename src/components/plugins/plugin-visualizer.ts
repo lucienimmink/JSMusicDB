@@ -1,22 +1,12 @@
 import { css, LitElement, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import type { VisualizerRenderer } from '../../plugins/api.js';
 import {
-  createVisualizerView,
-  type VisualizerView,
-} from '../../plugins/visualizer';
+  runVisualizer,
+  type RunningVisualizer,
+} from '../../plugins/show-visualizer';
 import { pluginContext } from '../../services/contexts';
 import { ServiceConsumer } from '../../services/service-consumer';
-import { telemetry } from '../../services/telemetry';
 import type { AudioTap } from '../../utils/audio-tap';
-
-interface Shown {
-  render: VisualizerRenderer;
-  source: AudioTap | undefined;
-  container: HTMLElement;
-  controller: AbortController;
-  view: VisualizerView;
-}
 
 /**
  * The chosen visualizer of the `nowPlayingVisualizers` extension point, behind
@@ -33,7 +23,7 @@ export class PluginVisualizerElement extends LitElement {
   @property({ attribute: false })
   source: AudioTap | undefined;
   @state()
-  private shown: Shown | undefined;
+  private shown: RunningVisualizer | undefined;
 
   static styles = css`
     :host {
@@ -95,28 +85,7 @@ export class PluginVisualizerElement extends LitElement {
     this.clear();
     if (!item?.render) return;
     const { key, render } = item;
-    const container = document.createElement('div');
-    container.className = 'plugin-visualizer';
-    container.ariaHidden = 'true';
-    const controller = new AbortController();
-    const { signal } = controller;
-    const failed = (error: unknown) => {
-      if (signal.aborted) return;
-      controller.abort();
-      container.replaceChildren();
-      console.error(`Visualizer ${key} failed:`, error);
-      telemetry.plugin(`Visualizer ${key} failed`, error);
-    };
-    const view = createVisualizerView(source, container, signal, failed);
-    this.shown = { render, source, container, controller, view };
-    void (async () => {
-      try {
-        const { signal, sampleRate, analyser, animate } = view;
-        await render(container, { signal, sampleRate, analyser, animate });
-      } catch (error) {
-        failed(error);
-      }
-    })();
+    this.shown = runVisualizer({ key, render }, source);
   }
 
   render() {

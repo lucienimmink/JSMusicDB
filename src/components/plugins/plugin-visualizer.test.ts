@@ -396,3 +396,63 @@ describe('choosing one in Preferences', () => {
     expect(text()).toContain('Needs a visualizer plugin');
   });
 });
+
+describe('host.nowPlayingVisualizers.show', () => {
+  /** A plugin that shows the chosen visualizer, and where it does. */
+  const shows =
+    (place: HTMLElement, own?: AbortSignal): Activate =>
+    async host => {
+      host.nowPlayingVisualizers.define('vis', () => {});
+      await host.nowPlayingVisualizers.show(place, { signal: own });
+    };
+
+  it('draws the chosen one of another plugin, until it aborts', async () => {
+    const { playerService } = await import('../../services/player-service');
+    const place = document.createElement('div');
+    document.body.append(place);
+    const own = new AbortController();
+    const got: PluginVisualizer[] = [];
+    const service = serviceWith({
+      waves: draws('Waves', got),
+      small: shows(place, own.signal),
+    });
+    await service.refresh();
+    await service.activateAll();
+    await tick();
+    await tick();
+    expect(place.textContent).toBe('Waves');
+    expect(playerService.visualizingApart).toBe(true);
+
+    own.abort();
+    expect(place.textContent).toBe('');
+    expect(got.at(-1)!.signal.aborted).toBe(true);
+    expect(playerService.visualizing).toBe(false);
+  });
+
+  it('goes with the plugin that shows it', async () => {
+    const place = document.createElement('div');
+    document.body.append(place);
+    const service = serviceWith({
+      waves: draws('Waves'),
+      small: shows(place),
+    });
+    await service.refresh();
+    await service.activateAll();
+    await tick();
+    await tick();
+    expect(place.textContent).toBe('Waves');
+    await service.deactivate('small');
+    expect(place.textContent).toBe('');
+  });
+
+  it('is refused inside a visualizer', async () => {
+    const outer = document.createElement('div');
+    outer.className = 'plugin-visualizer';
+    const inner = document.createElement('div');
+    outer.attachShadow({ mode: 'open' }).append(inner);
+    const { showVisualizer } = await import('../../plugins/show-visualizer');
+    await expect(
+      showVisualizer(serviceWith({}), inner, new AbortController().signal),
+    ).rejects.toThrow('cannot show another');
+  });
+});

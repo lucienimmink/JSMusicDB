@@ -15,6 +15,8 @@ type Source = AudioTap | undefined;
 export interface VisualizerView extends PluginVisualizer {
   /** The app's colours changed: take them over, and draw again. */
   restyle(): void;
+  /** It is in another place now, which may be another window. */
+  moved(): void;
 }
 
 /**
@@ -87,11 +89,18 @@ export const createVisualizerView = (
   let visible = false;
   let styled = false;
   let frame: number | undefined;
+  /** The window it shows in: the frames of one that is hidden stop. */
+  const home = () => {
+    const { ownerDocument } = element;
+    return (
+      (ownerDocument !== document && ownerDocument.defaultView) || globalThis
+    );
+  };
   let drawnAt = 0;
 
   const start = () => {
     if (animation && visible && !signal.aborted) {
-      frame ??= requestAnimationFrame(tick);
+      frame ??= home().requestAnimationFrame(tick);
     }
   };
   /** Draws a frame, and returns whether there is more to draw. */
@@ -128,16 +137,21 @@ export const createVisualizerView = (
 
   source?.media.addEventListener('play', start, { signal });
   // also reports the size there is now, which starts the drawing
-  const resizing = new ResizeObserver(() => {
-    visible = element.clientWidth > 0 && element.clientHeight > 0;
-    restyle();
-  });
-  resizing.observe(element);
+  let resizing: ResizeObserver | undefined;
+  const watchSize = () => {
+    resizing?.disconnect();
+    resizing = new (home().ResizeObserver)(() => {
+      visible = element.clientWidth > 0 && element.clientHeight > 0;
+      restyle();
+    });
+    resizing.observe(element);
+  };
+  watchSize();
   signal.addEventListener(
     'abort',
     () => {
-      resizing.disconnect();
-      if (frame !== undefined) cancelAnimationFrame(frame);
+      resizing?.disconnect();
+      if (frame !== undefined) home().cancelAnimationFrame(frame);
     },
     { once: true },
   );
@@ -151,5 +165,6 @@ export const createVisualizerView = (
       restyle();
     },
     restyle,
+    moved: watchSize,
   };
 };

@@ -1,0 +1,96 @@
+import { css } from 'lit';
+import { telemetry } from '../services/telemetry';
+import buttons from '../styles/buttons';
+import controls from '../styles/controls';
+import forms from '../styles/forms';
+import smallMuted from '../styles/small-muted';
+import { copySheet, followLook } from '../utils/window-styles';
+import type { PluginHost, PluginManifest, PluginWindow } from './api.js';
+
+/** The page of the window: no scrollbars, and all of it for the content. */
+const PAGE = `
+  html, body { overflow: hidden; height: 100%; }
+  #content { height: 100%; }
+`;
+const styles = [
+  buttons,
+  controls,
+  forms,
+  smallMuted,
+  css`
+    .plugin-content {
+      height: 100%;
+    }
+  `,
+];
+
+/**
+ * A plugin's window that floats over other apps (Document Picture-in-Picture).
+ * The browser has one at a time for the whole app, and closes it with the app.
+ */
+export const windowApi = (
+  manifest: PluginManifest,
+  signal: AbortSignal,
+): PluginHost['floatingWindow'] => {
+  let current: PluginWindow | undefined;
+  return {
+    get available() {
+      return !!window.documentPictureInPicture;
+    },
+    async open({ title, width, height, render, styles: own = [], lang }) {
+      const pictureInPicture = window.documentPictureInPicture;
+      if (!pictureInPicture) {
+        throw new Error('This browser has no floating windows');
+      }
+      current?.close();
+      // first of all: the browser only opens it right after a click
+      const view = (await pictureInPicture.requestWindow(
+        width && height ? { width, height } : {},
+      )) as Window & typeof globalThis;
+      const controller = new AbortController();
+      const close = () => {
+        if (controller.signal.aborted) return;
+        controller.abort();
+        if (current === handle) current = undefined;
+        view.close();
+      };
+      const handle: PluginWindow = { close, signal: controller.signal };
+      current = handle;
+      view.addEventListener('pagehide', close, { signal: controller.signal });
+      signal.addEventListener('abort', close, { signal: controller.signal });
+      if (signal.aborted) {
+        close();
+        return handle;
+      }
+
+      const { document: page } = view;
+      page.title = String(title);
+      const pageStyles = page.createElement('style');
+      pageStyles.textContent = PAGE;
+      page.head.append(pageStyles);
+      const host = page.createElement('div');
+      host.id = 'content';
+      const root = host.attachShadow({ mode: 'open' });
+      root.adoptedStyleSheets = [
+        ...styles.map(style => style.styleSheet!),
+        ...own,
+      ].map(sheet => copySheet(sheet, view));
+      const container = page.createElement('div');
+      container.className = 'plugin-content';
+      if (lang) container.lang = lang;
+      root.append(container);
+      page.body.append(host);
+      followLook(view, controller.signal, () => {});
+      try {
+        await render(container, controller.signal);
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          console.error(`${manifest.name}: the window failed`, error);
+          telemetry.plugin('Plugin window failed', error, manifest);
+          container.textContent = 'This could not be shown.';
+        }
+      }
+      return handle;
+    },
+  };
+};

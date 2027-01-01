@@ -479,6 +479,7 @@ export class FollowPlayer extends LitElement {
 
   private _setArt(event: CustomEvent<{ art: string }>) {
     this.art = event.detail.art;
+    this.playback.value?.setArt(this.art || undefined);
     if (this.useDynamicAccentColor) playingAccentArt(this.art || null);
     if (this.track && this.session)
       navigator.mediaSession.metadata = mediaMetadata(this.track, this.art);

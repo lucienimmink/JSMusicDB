@@ -25,7 +25,10 @@ the last one of that day.
 - Plugins can do more, so new things need a new version of the app less often:
   add items to the menu of a track, pick what follows when a playlist ends
   (Preferences › Playback › _Continue with_), find album art, and show a panel on
-  the page of an artist.
+  the page of an artist. They can also open a small window that stays on top of other
+  apps, with the album art and the visualizer of another plugin in it, as the new
+  [Mini player](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/mini-player)
+  does.
   See [Writing plugins](PLUGINS.md).
 - Search marks what you searched for in the names it found.
 - Drag the bar on the lock screen of your phone, or in the media controls of your

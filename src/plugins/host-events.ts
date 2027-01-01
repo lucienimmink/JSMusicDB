@@ -186,6 +186,11 @@ export const followPlayback = (signal: AbortSignal) => {
     options,
   );
   playerService.on(
+    'art-change',
+    ({ art }) => emit(playback, 'art-change', { art }),
+    options,
+  );
+  playerService.on(
     'playlist-loaded',
     () => emit(playback, 'playlist-loaded', {}),
     options,

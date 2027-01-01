@@ -114,6 +114,8 @@ export interface PlayerEvents {
    * (`undefined`). Since API 5.2.
    */
   'target-change': { target: PluginTarget | undefined };
+  /** The player shows other art (`player.art`). Since API 5.17. */
+  'art-change': { art: string | undefined };
 }
 
 /**
@@ -148,6 +150,12 @@ export interface PluginPlayer {
    * Since API 5.2.
    */
   readonly target: PluginTarget | undefined;
+  /**
+   * The address of the art the player shows, small, or `undefined` without any.
+   * With another track it is that of the last one until the app has found the
+   * art: `art-change` says so. Since API 5.17.
+   */
+  readonly art: string | undefined;
   play(): void;
   pause(): void;
   togglePlayPause(): void;
@@ -482,6 +490,33 @@ export interface PluginDialog {
   readonly signal: AbortSignal;
 }
 
+export interface PluginWindowOptions {
+  /** The title of the window. */
+  title: string;
+  /**
+   * How large it opens the first time, in CSS pixels, both or neither. The
+   * browser can keep to the size the user gave it.
+   */
+  width?: number;
+  height?: number;
+  /**
+   * Renders the content into `container`, which fills the window and is in a
+   * shadow root there. `signal` aborts when the window closes. It is another
+   * document: use `container.ownerDocument`, and no elements of the app.
+   */
+  render(container: HTMLElement, signal: AbortSignal): void | Promise<void>;
+  /** Stylesheets for the content, next to those of the app. */
+  styles?: CSSStyleSheet[];
+  /** The language of the content, such as `en`, for screen readers. */
+  lang?: string;
+}
+
+export interface PluginWindow {
+  close(): void;
+  /** Aborts when the window closes, however it closes. */
+  readonly signal: AbortSignal;
+}
+
 export type SettingValue = boolean | number | string;
 
 export interface PluginSettings {
@@ -752,6 +787,16 @@ export interface PluginHost {
   nowPlayingVisualizers: {
     /** `render` is called each time the visualizer shows. */
     define(id: string, render: VisualizerRenderer): void;
+    /**
+     * Shows the visualizer the user chose, of whichever plugin it is, in an
+     * element of yours with a size: in a floating window, for instance. It
+     * stays empty without one, and follows the choice until `signal` aborts or
+     * the plugin stops. Since API 5.17.
+     */
+    show(
+      container: HTMLElement,
+      options?: { signal?: AbortSignal },
+    ): Promise<void>;
   };
   /**
    * Entries in the sidebar of the playlists page, such as a way to make a
@@ -798,6 +843,16 @@ export interface PluginHost {
    * stops. One at a time: opening another closes the first.
    */
   dialog: { open(options: PluginDialogOptions): PluginDialog };
+  /**
+   * A window that floats over other apps, in the look of the app. Chrome, Edge
+   * and Firefox on a computer have it: `available` says so. It opens only right
+   * after a click, one at a time for the whole app, and closes with the app and
+   * when the plugin stops. Since API 5.17.
+   */
+  floatingWindow: {
+    readonly available: boolean;
+    open(options: PluginWindowOptions): Promise<PluginWindow>;
+  };
   /**
    * Last.fm reads with the app's API key, which plugins never see.
    * `available` is false in a build without a key; `get` then throws.

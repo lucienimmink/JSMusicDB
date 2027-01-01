@@ -5,6 +5,9 @@ export type DocumentStyleSlot = (typeof SLOT_ORDER)[number];
 
 const slots = new Map<DocumentStyleSlot, CSSStyleSheet>();
 
+/** Says `change` when the skin or the accent is another one. */
+export const documentStyleEvents = new EventTarget();
+
 export const setDocumentStyles = (
   slot: DocumentStyleSlot,
   styles: CSSStyleSheet | string | undefined,
@@ -28,4 +31,5 @@ export const setDocumentStyles = (
     return sheet ? [sheet] : [];
   });
   document.adoptedStyleSheets = [...foreign, ...ordered];
+  documentStyleEvents.dispatchEvent(new Event('change'));
 };

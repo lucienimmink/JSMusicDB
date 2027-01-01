@@ -37,6 +37,8 @@ export interface PlayerEvents {
   };
   /** A visualizer shows, or none does any more. */
   'visualizing-change': { visualizing: boolean };
+  /** The player has other art for the current track, or none. */
+  'art-change': { art: string | undefined };
   'playlist-loading': Record<string, never>;
   'playlist-loaded': Record<string, never>;
   /** Tracks were added to the current playlist, which plays on. */
@@ -64,6 +66,9 @@ export interface PlayerController {
   playlistExtended?(): Promise<void>;
 }
 
+/** The visualizer of Now playing. */
+const ON_PAGE = Symbol('now-playing');
+
 export class PlayerService extends TypedEventTarget<PlayerEvents> {
   private controller: PlayerController | undefined;
   /** A start or load asked for before the player was there, for it to do then. */
@@ -73,7 +78,9 @@ export class PlayerService extends TypedEventTarget<PlayerEvents> {
   private _hasError = false;
   private _currentTrack: PlayerTrack | undefined;
   private _audioSource: AudioTap | undefined;
-  private _visualizing = false;
+  /** Where visualizers show: on Now playing, or places of their own. */
+  private readonly visualizers = new Set<symbol>();
+  private _art: string | undefined;
 
   get active() {
     return this._active;
@@ -215,12 +222,26 @@ export class PlayerService extends TypedEventTarget<PlayerEvents> {
   }
   /** Whether a visualizer shows, which wants audio to listen to. */
   get visualizing() {
-    return this._visualizing;
+    return this.visualizers.size > 0;
   }
-  setVisualizing(visualizing: boolean) {
-    if (visualizing === this._visualizing) return;
-    this._visualizing = visualizing;
-    this.emit('visualizing-change', { visualizing });
+  /** Whether one shows apart from the page, also while that is hidden. */
+  get visualizingApart() {
+    return this.visualizers.size > (this.visualizers.has(ON_PAGE) ? 1 : 0);
+  }
+  setVisualizing(visualizing: boolean, place = ON_PAGE) {
+    if (visualizing === this.visualizers.has(place)) return;
+    if (visualizing) this.visualizers.add(place);
+    else this.visualizers.delete(place);
+    this.emit('visualizing-change', { visualizing: this.visualizing });
+  }
+  /** The address of the art the player shows, at its size there. */
+  get art() {
+    return this._art;
+  }
+  setArt(art: string | undefined) {
+    if (art === this._art) return;
+    this._art = art;
+    this.emit('art-change', { art });
   }
   setShuffled(isShuffled: boolean) {
     this._isShuffled = isShuffled;

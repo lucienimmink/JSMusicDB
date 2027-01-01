@@ -671,9 +671,10 @@ export class Album extends LitElement {
       const { remote } = this;
       return this.isConnected &&
         remote?.target.output &&
-        this.playback.value?.visualizing &&
-        SHOWS_VISUALIZER.matches &&
-        document.visibilityState === 'visible'
+        (this.playback.value?.visualizingApart ||
+          (this.playback.value?.visualizing &&
+            SHOWS_VISUALIZER.matches &&
+            document.visibilityState === 'visible'))
         ? remote
         : undefined;
     };
@@ -1750,6 +1751,7 @@ export class Album extends LitElement {
   }
   _setArt(e: CustomEvent<{ art: string }>) {
     this.art = e.detail.art;
+    this.playback.value?.setArt(this.art || undefined);
     if (this.useDynamicAccentColor) {
       this._setDynamicAccentColor();
     }
