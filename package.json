@@ -29,7 +29,7 @@
     "@typescript/native": "npm:typescript@^7.1.2",
     "dotenv": "^18.0.10",
     "eslint": "^10.17.0",
-    "eslint-config-prettier": "^10.2.0",
+    "eslint-config-prettier": "^10.3.0",
     "happy-dom": "^21.0.4",
     "husky": "^9.1.7",
     "lint-staged": "^17.7.1",
