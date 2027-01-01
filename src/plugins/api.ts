@@ -907,6 +907,12 @@ export interface PluginHost {
   floatingWindow: {
     readonly available: boolean;
     open(options: PluginWindowOptions): Promise<PluginWindow>;
+    /**
+     * Brings the app's own window to the front, also when it is minimized, and
+     * goes to `path` there. Only right after a click in the floating window,
+     * which stays open.
+     */
+    showApp(path?: string): void;
   };
   /**
    * Last.fm reads with the app's API key, which plugins never see.

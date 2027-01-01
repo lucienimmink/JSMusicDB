@@ -5,7 +5,9 @@ import type { PluginEntry, PluginService } from '../../services/plugin-service';
 import playerMenu from '../../styles/player-menu';
 import pluginIcon from '../../styles/plugin-icon';
 import { usePluginIn } from '../../utils/plugin-window';
+import { showApp } from '../../utils/show-app';
 import { checkIcon } from '../icons/check';
+import { externalLinkIcon } from '../icons/external-link';
 import { viewMoreIcon } from '../icons/view-more';
 import { isByPointer, openOnRelease } from '../main-menu/context-menu';
 import { PopoverMenu } from '../main-menu/popover-menu';
@@ -25,7 +27,8 @@ interface Item {
 /**
  * What plugins add to Now playing, for a plugin that shows the player
  * somewhere else (`host.nowPlayingMenu`): a button when it is one thing, and
- * else a menu. Small overlays (`onTop`) open at the button. A large one needs
+ * else a menu. In a window of its own the menu also leads back to the app; with
+ * one thing or none, that is there with the right mouse button. Small overlays (`onTop`) open at the button. A large one needs
  * room of that plugin, so this only tells which one was chosen.
  */
 @customElement('plugin-menu')
@@ -142,10 +145,11 @@ export class PluginMenu extends PopoverMenu {
         run: () => void runPluginAction(entry, item, this.player, this.view),
       })),
     ];
-    if (!items.length) return nothing;
+    const away = this.ownerDocument !== document;
+    if (!items.length && !away) return nothing;
     return html`<span class="at"></span>
-      ${items.length === 1 ? this._button(items[0]) : this._menuButton()}
-      ${this._menu(items)}
+      ${items.length > 1 ? this._menuButton() : items.map(item => this._button(item))}
+      ${this._menu(items, away)}
       ${overlays
         .filter(({ item }) => item.onTop)
         .map(
@@ -193,7 +197,7 @@ export class PluginMenu extends PopoverMenu {
     </button>`;
   }
 
-  private _menu(items: Item[]) {
+  private _menu(items: Item[], away: boolean) {
     return html`<div
       id="plugin-menu"
       popover
@@ -203,6 +207,22 @@ export class PluginMenu extends PopoverMenu {
       @toggle=${this._onToggle}
       @keydown=${this._onKeydown}
     >
+      ${
+        away
+          ? html`<button
+              role="menuitem"
+              tabindex="-1"
+              @click=${() => {
+                this._close();
+                showApp(this.player?.currentTrack ? '/playing' : undefined);
+              }}
+            >
+              <span class="icon" aria-hidden="true">${externalLinkIcon}</span>
+              <span>Open JSMusicDB</span>
+            </button>`
+          : nothing
+      }
+      ${away && items.length ? html`<div role="separator"></div>` : nothing}
       ${items.map(
         item =>
           html`<button

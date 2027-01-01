@@ -400,7 +400,8 @@ const menu = host.nowPlayingMenu.show(element, {
 container.addEventListener('contextmenu', event => menu.open(event));
 ```
 
-Small overlays (`onTop`) open at the button. Dialogs and messages of a plugin that is
+In a floating window its first item is _Open JSMusicDB_. Small overlays (`onTop`) open at
+the button. Dialogs and messages of a plugin that is
 used there show in that window. A large overlay needs room of yours, so you show it:
 
 ```js
@@ -896,6 +897,9 @@ host.nowPlayingActions.setHidden('open', !host.floatingWindow.available);
 - It opens only right after a click: call `open()` before you wait for anything
   else. There is one at a time for the whole app, and it closes with the app and when
   the plugin stops, not when the app goes to another page.
+- `host.floatingWindow.showApp('/playing')` brings the app's own window to the front, also
+  when it is minimized, and goes to that page. The browser allows it only right after a
+  click in the floating window, which stays open.
 - `container` fills the window and is in a shadow root there, with `host.styles`
   `buttons`, `forms` and `smallMuted`, and `.controls`: a row of the player's round
   buttons (`.btn`), of which `.play` is the one that stands out.

@@ -7,12 +7,17 @@ import controls from '../styles/controls';
 import forms from '../styles/forms';
 import smallMuted from '../styles/small-muted';
 import { getSettingByName } from '../utils/settings';
+import { showApp } from '../utils/show-app';
 import { copySheet, followLook } from '../utils/window-styles';
 import type { PluginHost, PluginManifest, PluginWindow } from './api.js';
 
-/** The page of the window: no scrollbars, and all of it for the content. */
+/**
+ * The page of the window: no scrollbars, and all of it for the content.
+ * Important, as the styles of the app's own page come after it, and that one
+ * always has a scrollbar.
+ */
 const PAGE = `
-  html, body { overflow: hidden; height: 100%; }
+  html, body { overflow: hidden !important; height: 100%; }
   #content { height: 100%; }
 `;
 const styles = [
@@ -54,6 +59,7 @@ export const windowApi = (
 ): PluginHost['floatingWindow'] => {
   let current: PluginWindow | undefined;
   return {
+    showApp,
     get available() {
       return !!window.documentPictureInPicture;
     },

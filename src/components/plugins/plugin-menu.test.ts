@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PluginService } from '../../services/plugin-service';
 import { pluginWindow, usePluginIn } from '../../utils/plugin-window';
+import { showApp } from '../../utils/show-app';
 import './plugin-menu';
 import type { PluginMenu } from './plugin-menu';
 
@@ -15,6 +16,8 @@ const overlay = (id: string, onTop = false) =>
   from(id, { key: `${id}/${id}`, title: id, onTop, render: vi.fn() });
 const action = (id: string, run = vi.fn()) =>
   from(id, { title: id, action: { run } });
+
+vi.mock('../../utils/show-app', () => ({ showApp: vi.fn() }));
 
 let menu: PluginMenu;
 const show = async (
@@ -92,6 +95,18 @@ describe('<plugin-menu>', () => {
     expect(pluginWindow('sleep')).toBe(view);
     (view as { closed: boolean }).closed = true;
     expect(pluginWindow('sleep')).toBe(window);
+  });
+
+  it('leads to the app from another window, without a button for it', async () => {
+    await show([], []);
+    expect(items()).toHaveLength(0);
+    vi.spyOn(menu, 'ownerDocument', 'get').mockReturnValue({} as Document);
+    menu.requestUpdate();
+    await menu.updateComplete;
+    expect(button()).toBeNull();
+    expect(items()[0].textContent!.trim()).toBe('Open JSMusicDB');
+    items()[0].click();
+    expect(showApp).toHaveBeenCalled();
   });
 
   it("opens in place of the browser's menu, but not with Shift", async () => {
