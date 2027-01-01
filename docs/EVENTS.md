@@ -32,6 +32,8 @@ lives now.
 | `TargetsService`    | The devices to play on, what they play, and the chosen one        |
 | `ReceiverService`   | This device as a place to play on, and to follow                  |
 | `FollowService`     | The devices that play music of their own, and the one followed    |
+| `UpdateService`     | Whether a new version of the app waits, and applying it           |
+| `UploadService`     | Uploads to the collection, and how far they are                   |
 
 The `<lit-player>` element owns the `<audio>` element. It attaches itself to
 `PlayerService` as the `PlayerController` while it is connected, so commands

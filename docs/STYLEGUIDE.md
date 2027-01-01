@@ -462,10 +462,11 @@ track", "Go to artist", "Properties".
   player bar, and on Now playing on every screen narrower than 768px. On a wider
   screen the bar has buttons for its own actions: its menu then has only Upload to
   collection and what plugins add, and is away without them. A skin can have
-  buttons there instead (`--player-plugins`). On a narrow one, beside
-  it stay only play/pause and the playlist's button, or on the bar the close
-  button. The menu has Previous and Next track; then Love or Unlove track,
-  Shuffle and Upload to collection; then what plugins add. Each item has the
+  buttons there instead (`--player-plugins`). On a narrow one only
+  play/pause stays beside it on the bar; on Now playing so do previous, next and the
+  playlist's button. The menu then has Previous and Next track, on the bar; Love or
+  Unlove track, Shuffle and Upload to collection; Play on and _Be the remote for_, when
+  there are devices; what plugins add; and on the bar, closing the player. Each item has the
   icon of the button it replaces before its label. What can be on has
   `role="menuitemcheckbox"` and a check mark at its end; a plugin's overlay
   has none on the bar, where it opens Now playing.
