@@ -16,7 +16,7 @@
     "idb-keyval": "^6.3.0",
     "lit": "^3.3.3",
     "music-metadata": "^13.11.0",
-    "openapi-typesafe-fetch": "1.0.0-rc.18"
+    "openapi-typesafe-fetch": "1.0.0-rc.19"
   },
   "description": "Web standards music database and player",
   "devDependencies": {
