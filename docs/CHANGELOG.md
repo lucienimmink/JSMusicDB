@@ -30,7 +30,9 @@ the last one of that day.
   [Mini player](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/mini-player)
   does so: with the album art, the app's seek bar, your visualizer or the lyrics, and
   a menu with what your other plugins add to Now playing. A click on the art brings
-  JSMusicDB itself to the front. See [Writing plugins](PLUGINS.md).
+  JSMusicDB itself to the front. It has the look of your skin: with one that has
+  frosted glass, it floats over the blurred album art. See
+  [Writing plugins](PLUGINS.md).
 - Search marks what you searched for in the names it found.
 - Drag the bar on the lock screen of your phone, or in the media controls of your
   system, to move to another place in the track. That works too while you follow
@@ -40,10 +42,14 @@ the last one of that day.
 - iTunes is a source of album art too, for albums the other sources have no cover of.
 - Icons in the menu of a track, also for what plugins add to it. A skin says whether
   menus have icons, as they do in its system (`--menu-icons`).
-- A skin can set how the header bar looks then (`--headerbar-inactive-…`), how
-  wide scrollbars are (`--scrollbar-width`), more of a tooltip (`--tooltip-…`),
+- A skin can set how the header bar looks while another window is in use
+  (`--headerbar-inactive-…`), how wide scrollbars are (`--scrollbar-width`), more of a
+  tooltip (`--tooltip-…`),
   whether the page stretches or bounces at its ends (`--overscroll`), and whether
   you can feel a switch on a phone (`--haptics`).
+- A skin can have the times beside the seek bar on Now playing as plain text, in
+  place of in a pill, or give that pill other colours and corners (`--play-times`,
+  `--play-time-…`). All skins of the plugins have plain text.
 
 ### Changed
 
