@@ -380,6 +380,22 @@ host.nowPlayingOverlays.setHidden('lyrics', true); // and false
 - To scroll in it, use `scrollTo()` on your own element. `scrollIntoView()`
   also moves the page around it.
 - Its shadow root has `host.styles` `buttons`, `boxedList` and `smallMuted`.
+- Since API 5.17 another plugin can show it in a
+  [floating window](#floating-window-hostfloatingwindow), which is another document.
+  Use `element.ownerDocument.defaultView` for `requestAnimationFrame`, `setTimeout`,
+  `matchMedia` and `ResizeObserver`: those of the app slow down or stop while its own
+  window is hidden.
+
+To show the overlays of other plugins yourself, since API 5.17:
+
+```js
+host.nowPlayingOverlays.list(); // [{ key: 'lyrics/lyrics', title, icon }]
+host.nowPlayingOverlays.on('change', redraw, { signal });
+host.nowPlayingOverlays.show('lyrics/lyrics', element, { signal });
+```
+
+`element` needs a height. The small ones (`onTop`) are not in the list, and what is
+open on Now playing stays as it is.
 
 ### Visualizers: `host.nowPlayingVisualizers`
 
@@ -871,10 +887,13 @@ host.nowPlayingActions.setHidden('open', !host.floatingWindow.available);
 - `--now-playing-art` is `small` there when the user has _Smaller album art_ on, and
   else `large`: `@container style(--now-playing-art: small)`.
 - It is another document. Use `container.ownerDocument` and its `defaultView`, as
-  for `matchMedia`. Custom elements, `<album-art>` too, lose their styles in it: for
-  the art there is `host.player.art`.
+  for `matchMedia`. Elements made with `host.lit.LitElement` keep their styles in it.
+  Other custom elements, `<album-art>` too, lose them: for the art there is
+  `host.player.art`.
 - A visualizer can show in it: see
-  [`host.nowPlayingVisualizers.show`](#visualizers-hostnowplayingvisualizers).
+  [`host.nowPlayingVisualizers.show`](#visualizers-hostnowplayingvisualizers). So can an
+  overlay, such as the lyrics: see
+  [`host.nowPlayingOverlays.show`](#now-playing-overlays-hostnowplayingoverlays).
 
 The [Mini player](https://github.com/lucienimmink/jsmusicdb-plugins/tree/main/plugins/mini-player)
 is an example.

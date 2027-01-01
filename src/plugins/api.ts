@@ -784,6 +784,27 @@ export interface PluginHost {
     ): void;
     /** Hides or shows the overlay with its buttons. */
     setHidden(id: string, hidden: boolean): void;
+    /**
+     * The overlays that can show now, of all plugins, without the small ones
+     * (`onTop`). `icon` is an address. Since API 5.17.
+     */
+    list(): { key: string; title: string; icon?: string }[];
+    /** Tells when `list()` may have changed. Since API 5.17. */
+    on(
+      type: 'change',
+      listener: () => void,
+      options?: { signal?: AbortSignal },
+    ): void;
+    /**
+     * Shows one of `list()` in an element of yours with a height: in a floating
+     * window, for instance. What shows on Now playing stays as it is. It goes
+     * away when `signal` aborts or the plugin stops. Since API 5.17.
+     */
+    show(
+      key: string,
+      container: HTMLElement,
+      options?: { signal?: AbortSignal },
+    ): void;
   };
   /**
    * Visualizers: what moves to the music behind the art on Now playing, on

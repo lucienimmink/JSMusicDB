@@ -10,6 +10,7 @@ import type {
   PluginPageActions,
   PluginTrack,
 } from './api.js';
+import { showOverlay } from './show-overlay.js';
 import { showVisualizer } from './show-visualizer.js';
 
 type Registry = NonNullable<ReturnType<PluginService['registry']>>;
@@ -168,6 +169,29 @@ export const contributionsApi = (
           hidden ? registry.hidden.add(key) : registry.hidden.delete(key),
         );
       },
+      list: () =>
+        service
+          .nowPlayingOverlays()
+          .filter(({ item }) => !item.onTop)
+          .map(({ entry, item }) => {
+            const icon = item.icon ?? entry.plugin.manifest.icon;
+            return {
+              key: item.key,
+              title: item.title,
+              ...(icon && { icon: new URL(icon, entry.base).href }),
+            };
+          }),
+      on: (type, listener, { signal: own } = {}) =>
+        void service.on(type, () => listener(), {
+          signal: own ? AbortSignal.any([signal, own]) : signal,
+        }),
+      show: (key, container, { signal: own } = {}) =>
+        showOverlay(
+          service,
+          key,
+          container,
+          own ? AbortSignal.any([signal, own]) : signal,
+        ),
     },
     nowPlayingVisualizers: {
       define(visualizer, render) {
