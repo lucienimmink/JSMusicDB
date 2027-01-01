@@ -28,6 +28,12 @@ export class UpdateService extends TypedEventTarget<UpdateEvents> {
     this.apply?.();
   }
 
+  /** Reloads into the new version now, or as soon as it is installed. */
+  applyWhenInstalled() {
+    if (this.available) return this.applyUpdate();
+    this.on('available-change', () => this.applyUpdate(), { once: true });
+  }
+
   /** Set once the service worker is registered; until then a check does nothing. */
   setChecker(check: (() => Promise<boolean | undefined>) | undefined) {
     this.checker = check;

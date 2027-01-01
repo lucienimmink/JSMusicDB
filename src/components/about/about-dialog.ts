@@ -1,4 +1,5 @@
 import { toAddress } from '../../utils/base-path';
+import { isDevVersion } from '../../utils/device';
 import { css, html, nothing } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
@@ -223,7 +224,8 @@ export class AboutDialog extends AppDialog {
   }
   /**
    * A tap on the version: the service worker looks for a new one now, and a
-   * toast says what it found, so the dialog keeps its size.
+   * toast says what it found, so the dialog keeps its size. A development
+   * version reloads into the new one right away, also while music plays.
    */
   private _checkForUpdate() {
     if (this.checking) return;
@@ -232,6 +234,10 @@ export class AboutDialog extends AppDialog {
       try {
         const found = await this.updates.value?.checkForUpdate();
         if (found === undefined) return "Couldn't check for a new version";
+        if (found && isDevVersion()) {
+          this.updates.value?.applyWhenInstalled();
+          return 'A new version is installing: the app reloads in a moment';
+        }
         return found
           ? 'A new version is installing: the app updates when it may'
           : 'This is the latest version';

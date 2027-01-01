@@ -64,6 +64,34 @@ describe('<about-dialog> Troubleshooting', () => {
     );
   });
 
+  it('reloads into what it found, in a development version', async () => {
+    const updates = new UpdateService();
+    updates.setChecker(async () => true);
+    const apply = vi.fn();
+    const { shadow, toast } = await troubleshooting(updates);
+    const tap = async () => {
+      shadow.querySelector<HTMLButtonElement>('.check')?.click();
+      return toast();
+    };
+    await tap();
+    updates.setAvailable(apply);
+    expect(apply).not.toHaveBeenCalled();
+    updates.setAvailable(undefined);
+
+    vi.stubEnv('PACKAGE_VERSION', '5.17.0-dev.c034b933');
+    expect(await tap()).toBe(
+      'A new version is installing: the app reloads in a moment',
+    );
+    expect(apply).not.toHaveBeenCalled();
+    updates.setAvailable(apply);
+    expect(apply).toHaveBeenCalledOnce();
+
+    // it was installed before the tap
+    await tap();
+    expect(apply).toHaveBeenCalledTimes(2);
+    vi.unstubAllEnvs();
+  });
+
   it('checks for a new version from the version on the About page too', async () => {
     const updates = new UpdateService();
     const check = vi.fn(async () => false);
