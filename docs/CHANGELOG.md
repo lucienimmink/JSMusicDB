@@ -53,6 +53,10 @@ the last one of that day.
 - To Now playing, the player's glass is the first thing to go. On the way back
   it is there before the art, the titles and the buttons land on it. A skin
   sets how long it takes with `--playing-player-motion`.
+- On wide screens the player bar has a menu (⋯) too, with everything plugins add to
+  Now playing, such as _Lyrics_, _Volume_ and _Mini player_. Before, some of it had a
+  button on the bar, and the rest was only on Now playing. A skin can have them all
+  as buttons on the bar instead (`--player-plugins`).
 - _What's new_ in About has the 25 newest versions, with a link to the older ones,
   so an update takes less to download.
 - The app at www.jsmusicdb.com no longer runs code that gets into its page from

@@ -15,11 +15,12 @@ export abstract class PopoverMenu extends LitElement {
   @query('.menu-button')
   protected button?: HTMLButtonElement;
 
+  /** The items that show: the width of the screen can hide some. */
   protected get _items() {
     return [
       ...(this.shadowRoot?.querySelectorAll<HTMLElement>('[role^=menuitem]') ??
         []),
-    ];
+    ].filter(item => item.checkVisibility?.() !== false);
   }
 
   /** Opened by pointer, the menu takes focus without marking an item. */

@@ -208,6 +208,29 @@ describe('<now-playing-menu>', () => {
     ]);
   });
 
+  it('tells on the player bar what has a button on wide screens', async () => {
+    const { menu, labels, item } = await mount({ player: true, devices: true });
+    menu.onClose = vi.fn();
+    await menu.updateComplete;
+    expect(
+      labels().filter(label => !item(label).closest('.has-button')),
+    ).toEqual(['Lyrics', 'Volume', 'Remember']);
+    expect(
+      menu.shadowRoot!.querySelector('.menu-button.has-button'),
+    ).toBeNull();
+  });
+
+  it('is away on a wide player bar without plugins', async () => {
+    const { menu, plugins } = await mount({ player: true });
+    plugins.nowPlayingOverlays = () => [];
+    plugins.nowPlayingActions = () => [];
+    menu.requestUpdate();
+    await menu.updateComplete;
+    expect(
+      menu.shadowRoot!.querySelector('.menu-button.has-button'),
+    ).not.toBeNull();
+  });
+
   it('does what the buttons do', async () => {
     const { menu, item, run, track } = await mount({ player: true });
     menu.onNext = vi.fn();

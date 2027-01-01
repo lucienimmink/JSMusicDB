@@ -345,11 +345,12 @@ host.nowPlayingOverlays.setHidden('lyrics', true); // and false
 ```
 
 - The app draws the button, with the `title` and `icon` from the manifest. On
-  Now playing it shows and hides the overlay. On the player bar, on wide
-  screens, it opens Now playing with the overlay.
-- On screens narrower than 768px the button is an item in a ⋯ menu, with its
-  `title` and `icon`, on Now playing and on the player bar. The buttons of
-  `nowPlayingActions` are in that menu too.
+  Now playing it shows and hides the overlay.
+- On the player bar it is an item in the ⋯ menu, with its `title` and `icon`,
+  that opens Now playing with the overlay. On screens narrower than 768px Now
+  playing has such a menu in place of the button. The buttons of
+  `nowPlayingActions` are in these menus too. On wide screens a skin can have
+  buttons on the player bar instead of that menu (`--player-plugins`).
 - `render` is called each time the overlay opens. `signal` aborts when it
   closes, when the user leaves Now playing and when the plugin stops. Do work
   such as a lookup only then, not while nobody sees it.
@@ -359,8 +360,8 @@ host.nowPlayingOverlays.setHidden('lyrics', true); // and false
   overlay instead of in place of it:
   `define('volume', render, { onTop: true })`. It is always as small as a
   message, one of them is open at a time, and Escape closes it first.
-  Its button on the player bar, or its item in the ⋯ menu there, opens it
-  in a popover on the spot instead of on Now playing. `render` is called for
+  Its item in the ⋯ menu of the player bar, or its button there, opens it in a popover on the spot
+  instead of on Now playing. `render` is called for
   that one too, with a `container` and a `signal` of its own.
 - `container` covers the art, not the controls, and scrolls when its content is
   higher. Swipes and clicks on it do not change the track or open the large art.
@@ -1230,6 +1231,7 @@ Plugins follow the app's look with CSS, never with script:
 | `--seek` | The seek bar on Now playing, and since 5.15 on the player bar: a `line`, or a `slider` with the handle (5.9) |
 | `--seek-track`, `--seek-thumb-width`, `--seek-thumb-height` | With that `slider`: how thick its track is, and the size of its handle, if not those of other sliders (5.9) |
 | `--seek-buffered` | With that `slider`: the colour of what has loaded, which only shows for music that plays in this browser (5.15), or on a DAC player (5.15.1) |
+| `--player-plugins` | What plugins add to the player bar on wide screens: in its `menu`, or as `buttons` on the bar, without a menu (5.17) |
 | `--playlist-handle` | A handle on Now playing on a phone, to pull the playlist up with in place of the art and the controls: `block` or `none` (5.9.2) |
 | `--player-button-radius` | Corners of the buttons in the player and on Now playing (5.9) |
 | `--play-button-bg`, `--play-button-hover-bg`, `--play-button-active-bg`, `--play-button-color`, `--play-button-radius`, `--play-button-shadow` | The play button there: its background, also under the pointer and pressed, its icon and its corners. Give it a line with an inset shadow (5.9) |

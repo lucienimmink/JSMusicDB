@@ -458,8 +458,11 @@ track", "Go to artist", "Properties".
   album and Queue album, then what plugins add; an artist only what plugins add.
   With nothing to show, it is the browser's own menu.
 
-- **The Now playing menu** (view-more-symbolic, "Now playing menu"), on Now
-  playing and on the player bar, on every screen narrower than 768px. Beside
+- **The Now playing menu** (view-more-symbolic, "Now playing menu"), on the
+  player bar, and on Now playing on every screen narrower than 768px. On a wider
+  screen the bar has buttons for its own actions: its menu then has only Upload to
+  collection and what plugins add, and is away without them. A skin can have
+  buttons there instead (`--player-plugins`). On a narrow one, beside
   it stay only play/pause and the playlist's button, or on the bar the close
   button. The menu has Previous and Next track; then Love or Unlove track,
   Shuffle and Upload to collection; then what plugins add. Each item has the

@@ -32,11 +32,14 @@ import type { Track } from '../musicdb';
 /**
  * The menu of what plays now (view-more-symbolic), on Now playing and on the
  * player bar: everything but play/pause and the buttons of the place itself.
- * The styles around it show it on narrow screens, in place of the buttons.
- * Now playing keeps its previous and next buttons there. With `player`, on
- * the player bar, the menu has previous and next, and closing the player;
- * there is no room for a plugin's overlay: its item opens Now playing with it,
- * and that of a small one (`onTop`) opens it in a popover at the button.
+ * On Now playing it shows on narrow screens, in place of the buttons, and the
+ * previous and next buttons stay. With `player`, on the player bar, it shows
+ * on every screen. On narrow ones it has previous and next, and closing the
+ * player. On wide ones those are buttons, as are loving, shuffle and Play on
+ * (`has-button`): the menu has what plugins add and uploading, and is away
+ * when there is neither. The bar has no room for a plugin's overlay: its item
+ * opens Now playing with it, and that of a small one (`onTop`) opens it in a
+ * popover at the button.
  * Play on is in it too, as a group, once the server has a device.
  */
 @customElement('now-playing-menu')
@@ -108,6 +111,19 @@ export class NowPlayingMenu extends PopoverMenu {
     pluginIcon,
     targetChoiceStyles,
     css`
+      .has-button[role='presentation'] {
+        display: contents;
+      }
+      /* the bar has buttons for these; without the host's own box, a menu
+         with nothing in it leaves no gap */
+      @media (min-width: 768px) {
+        :host([player]) {
+          display: contents;
+          .has-button {
+            display: none;
+          }
+        }
+      }
       /* above the button: below it are the views of a phone */
       plugin-popover[popover] {
         position-area: block-start span-inline-start;
@@ -171,6 +187,7 @@ export class NowPlayingMenu extends PopoverMenu {
     const plugins = this.plugins.value;
     const overlays = plugins?.nowPlayingOverlays() ?? [];
     const actions = plugins?.nowPlayingActions() ?? [];
+    const hasPlugins = overlays.length + actions.length > 0;
     const canUpload =
       uploadService.canUpload && uploadable(this.playlist).length > 0;
     const follow = this.follow.value;
@@ -186,7 +203,7 @@ export class NowPlayingMenu extends PopoverMenu {
       this._choose(() => playOn?.playOn(this.targets.value, follow, targetId));
     return html`
       <button
-        class="menu-button"
+        class="menu-button ${hasPlugins || canUpload ? '' : 'has-button'}"
         popovertarget="now-playing-menu"
         aria-haspopup="menu"
         aria-label="Now playing menu"
@@ -205,15 +222,17 @@ export class NowPlayingMenu extends PopoverMenu {
         @toggle=${this._onToggle}
         @keydown=${this._onKeydown}
       >
-        ${
-          this.player
-            ? html`${this._item(previousIcon, 'Previous track', this.onPrevious)}
-                ${this._item(nextIcon, 'Next track', this.onNext)}
-                <div role="separator"></div>`
-            : nothing
-        }
-        ${this._item(this.loved ? lovedHeartIcon : heartIcon, this.loved ? 'Unlove track' : 'Love track', this.onToggleLoved)}
-        ${this._item(randomIcon, 'Shuffle', this.onToggleShuffle, this.shuffled)}
+        <div class="has-button" role="presentation">
+          ${
+            this.player
+              ? html`${this._item(previousIcon, 'Previous track', this.onPrevious)}
+                  ${this._item(nextIcon, 'Next track', this.onNext)}
+                  <div role="separator"></div>`
+              : nothing
+          }
+          ${this._item(this.loved ? lovedHeartIcon : heartIcon, this.loved ? 'Unlove track' : 'Love track', this.onToggleLoved)}
+          ${this._item(randomIcon, 'Shuffle', this.onToggleShuffle, this.shuffled)}
+        </div>
         ${
           canUpload
             ? this._item(cloudUploadIcon, 'Upload to collection', () =>
@@ -221,33 +240,42 @@ export class NowPlayingMenu extends PopoverMenu {
               )
             : nothing
         }
+        <div class="has-button" role="presentation">
+          ${
+            places.length
+              ? html`<div role="separator"></div>
+                  <div role="group" aria-labelledby="play-on-heading">
+                    <div id="play-on-heading" class="section-label">
+                      Play on
+                    </div>
+                    ${places.map(place => playOn?.renderTargetChoice(place, choosePlace))}
+                  </div>`
+              : nothing
+          }
+          ${
+            playing.length
+              ? html`<div role="separator"></div>
+                  <div role="group" aria-labelledby="follow-heading">
+                    <div id="follow-heading" class="section-label">
+                      Be the remote for
+                    </div>
+                    ${playing.map(device =>
+                      playOn?.renderTargetChoice(device, targetId =>
+                        this._choose(
+                          () => targetId && follow?.follow(targetId),
+                        ),
+                      ),
+                    )}
+                  </div>`
+              : nothing
+          }
+        </div>
         ${
-          places.length
-            ? html`<div role="separator"></div>
-                <div role="group" aria-labelledby="play-on-heading">
-                  <div id="play-on-heading" class="section-label">Play on</div>
-                  ${places.map(place => playOn?.renderTargetChoice(place, choosePlace))}
-                </div>`
-            : nothing
-        }
-        ${
-          playing.length
-            ? html`<div role="separator"></div>
-                <div role="group" aria-labelledby="follow-heading">
-                  <div id="follow-heading" class="section-label">
-                    Be the remote for
-                  </div>
-                  ${playing.map(device =>
-                    playOn?.renderTargetChoice(device, targetId =>
-                      this._choose(() => targetId && follow?.follow(targetId)),
-                    ),
-                  )}
-                </div>`
-            : nothing
-        }
-        ${
-          overlays.length || actions.length
-            ? html`<div role="separator"></div>`
+          hasPlugins
+            ? html`<div
+                role="separator"
+                class=${canUpload ? nothing : 'has-button'}
+              ></div>`
             : nothing
         }
         ${overlays.map(({ entry, item: { key, title, icon, onTop } }) => {
@@ -266,8 +294,10 @@ export class NowPlayingMenu extends PopoverMenu {
         )}
         ${
           this.player && this.onClose
-            ? html`<div role="separator"></div>
-                ${this._item(timesIcon, this.closeLabel, this.onClose)}`
+            ? html`<div class="has-button" role="presentation">
+                <div role="separator"></div>
+                ${this._item(timesIcon, this.closeLabel, this.onClose)}
+              </div>`
             : nothing
         }
       </div>

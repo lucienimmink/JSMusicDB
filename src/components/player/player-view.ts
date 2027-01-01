@@ -12,6 +12,7 @@ import { hasCollectionAlbum, isLocalTrack } from '../musicdb/local';
 import { localArtUrl } from '../../utils/drop/art';
 import { renderDisc } from '../track/disc-view';
 import '../now-playing/now-playing-menu';
+import '../plugins/plugin-actions';
 import '../plugins/plugin-overlay-buttons';
 import { renderSeekBar } from './seek-bar';
 import type { TrackChange } from '../../utils/track-change';
@@ -114,6 +115,7 @@ const renderControls = (player: PlayerBarModel) => html`
     </button>
     <play-on-menu .track=${player.track}></play-on-menu>
     <plugin-overlay-buttons player></plugin-overlay-buttons>
+    <plugin-actions></plugin-actions>
     <now-playing-menu
       player
       .loved=${player.isLoved}

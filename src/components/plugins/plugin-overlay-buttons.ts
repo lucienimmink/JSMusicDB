@@ -9,7 +9,9 @@ import './plugin-popover';
  * The buttons of the `nowPlayingOverlays` extension point: one per overlay of
  * a running plugin. On Now playing they show and hide it. With `player`, on
  * the player bar, there is no room for an overlay: they open Now playing with
- * it, but a small one (`onTop`) opens in a popover at its button. They render
+ * it, but a small one (`onTop`) opens in a popover at its button. There they
+ * show only with a skin that wants them out of the menu, on wide screens
+ * (`--player-plugins`). They render
  * into the page around them, so they look like its own.
  */
 @customElement('plugin-overlay-buttons')

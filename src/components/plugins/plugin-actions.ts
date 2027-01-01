@@ -7,8 +7,9 @@ import { runPluginAction } from './run-action';
 
 /**
  * The `nowPlayingActions` extension point: a button per action of a running
- * plugin, next to Now playing's own. It renders into the page around it, so
- * the buttons look like the page's own.
+ * plugin, next to Now playing's own, and on the player bar with a skin that
+ * wants them there (`--player-plugins`). It renders into the page around it,
+ * so the buttons look like the page's own.
  */
 @customElement('plugin-actions')
 export class PluginActions extends LitElement {

@@ -218,8 +218,21 @@ export default css`
     }
     now-playing-menu {
       --menu-button-size: 40px;
-      @media (min-width: 768px) {
-        display: none;
+    }
+    /* what plugins add is in the menu, or a skin has it as buttons */
+    plugin-overlay-buttons,
+    plugin-actions {
+      display: none;
+    }
+    @media (min-width: 768px) {
+      @container style(--player-plugins: buttons) {
+        plugin-overlay-buttons,
+        plugin-actions {
+          display: contents;
+        }
+        now-playing-menu {
+          display: none;
+        }
       }
     }
   }
