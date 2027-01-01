@@ -259,7 +259,8 @@ from it:
   `<label>` around a switch, select or number field, the whole row is
   clickable.
 - `.entry-row`: a text field whose label moves up when it has focus or a
-  value.
+  value. For text that can be long, such as the patterns of the naming scheme,
+  `entryRow` has `wrap`: the field grows with it (`field-sizing`).
 - `.property`: a read-only value next to its title.
 
 A skin can lay these out as the forms of its system, differently on wide and
@@ -271,7 +272,7 @@ with `numberRow`, not from styles of its own.
 A row with more to tell than fits opens in place
 ([`expander.ts`](../src/styles/expander.ts), AdwExpanderRow): a `<details>`
 that starts closed, with a chevron at its end. The closed row says in
-[tags](#tags) what is inside. _Upload to collection_ shows its files so.
+[pills](#pills) what is inside. _Upload to collection_ shows its files so.
 
 Track lists use the same card from [`track-list.ts`](../src/styles/track-list.ts).
 
@@ -297,7 +298,7 @@ AdwActionRow, at least 3.5rem high, everything centred in its height:
   Lists of tracks from many albums have no number; the icon goes before the
   title.
 - **Title** over a dimmed subtitle: the track artist, then the album where
-  the list shows it, then any [tags](#tags), such as _Played 12 times_. Long
+  the list shows it, then any [pills](#pills), such as _Played 12 times_. Long
   titles wrap.
 - **Suffixes:** the duration, dimmed, with the time played (or the file type)
   below it; then the ⋯ menu button, flat and round, close to the row's end.
@@ -323,6 +324,12 @@ From [`buttons.ts`](../src/styles/buttons.ts):
 Buttons are bold, with `--radius-small` corners. Icon-only buttons are at
 least 36 × 36 pixels and have a `title` and an `aria-label`. The `title` is
 its tooltip.
+
+The capitals of a button's text are in its middle with every font
+(`text-box`). Set the room above and below it with `--btn-padding`, as its
+height follows from that. An icon next to the text has its middle there too, and
+a button with only an icon goes without. So do pills: at their size it made most fonts
+worse.
 
 Buttons in a row, such as Play, Queue and what plugins add on the album page,
 are 0.5rem apart with a flex `gap`, never with margins or the space between
@@ -473,6 +480,14 @@ that need a decision (use a dialog). A toast may offer a follow-up, such as
 _Details_, as `actions`: each is a flat button, using one closes the toast,
 and a toast with actions stays until it is closed.
 
+### Search matches
+
+What was searched for has a tint of the accent behind it in the results, with
+the CSS Custom Highlight API ([`search-matches.ts`](../src/utils/search-matches.ts)):
+at the start of words, or inside them where no word starts with it. A component
+whose text it marks needs the styles of
+[`search-match.ts`](../src/styles/search-match.ts).
+
 ### Tooltips
 
 [`app-tooltip.ts`](../src/components/tooltip/app-tooltip.ts): a GtkTooltip,
@@ -480,7 +495,8 @@ white on the dark of a toast, below what it is about or above it where that
 does not fit. Set a `title`, in the app or in a plugin, and it shows in place
 of the browser's: half a second after the pointer rests on it or the keyboard
 gets there, and sooner for the next one along. For something tall, such as
-the art on Now playing, it is at the pointer.
+the art on Now playing, it is at the pointer. It is a `popover="hint"`: it
+leaves an open menu open, and goes when one opens.
 
 ### Drop overlay
 
@@ -494,9 +510,9 @@ collection loaded, and no dialog open.
 A skin sets its line, corners and colour with `--drop-border`, `--drop-radius`
 and `--drop-tint`.
 
-### Tags
+### Pills
 
-[`tag.ts`](../src/styles/tag.ts): `.tag` is a small neutral pill on
+[`tag.ts`](../src/styles/tag.ts): a pill, `.tag` in the code, is small and neutral, on
 `--button-bg`, in bold 0.75rem text, with one short fact about an item. In a
 track row it comes last in the subtitle, after a space rather than a "•".
 Never use the accent for it; the accent marks what plays. Use it for:
@@ -510,7 +526,7 @@ Never use the accent for it; the accent marks what plays. Use it for:
 - **Uploads:** what happens to a file, on its closed row in _Upload to
   collection_: _2 details added_, _ReplayGain added_, _1 warning_.
 
-A tag is plain text, unless it offers a choice: then it is a button, as
+A pill is plain text, unless it offers a choice: then it is a button, as
 _Dropped file · in collection_ is, which opens a popover that compares the
 two copies.
 
@@ -614,6 +630,7 @@ What moves, and how:
 | Menus                       | Open at once                                                                                                                                   |
 | Expander rows               | Open to their height, while the chevron turns                                                                                                  |
 | Rows of Recently listened   | A new one opens to its height as it fades in, and closes as it leaves; the others move along                                                   |
+| The same, as the app starts | The placeholders clear up from the top down (`sibling-index()`), all within 0.2s                                                               |
 | Search bar, offline banner  | Slide down                                                                                                                                     |
 | The playlist on Now playing | The panel grows out of its button, and shrinks back into it; the sheet slides up, and follows the finger                                       |
 | A plugin on Now playing     | Its panel keeps its size while it loads, and changes only once there is an answer                                                              |
@@ -666,6 +683,9 @@ active`). Use system colours there (`SelectedItem`, `LinkText`) for what
   `--frosted-glass`, and a component follows without rules of its own.
 - **Contrast:** text meets WCAG AA in both themes. Don't put dimmed text on
   the accent colour.
+- **What plays:** [`announceTrack()`](../src/utils/announce-track.ts) tells a
+  screen reader which track starts, with `ariaNotify()`. What shows on the page
+  by itself, such as a toast, is a `role="status"`.
 - **Labels:** icon buttons and art that you can click have an accessible name
   that says what they do or show.
 

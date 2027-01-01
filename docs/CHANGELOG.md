@@ -27,6 +27,12 @@ the last one of that day.
   (Preferences › Playback › _Continue with_), find album art, and show a panel on
   the page of an artist.
   See [Writing plugins](PLUGINS.md).
+- Search marks what you searched for in the names it found.
+- Drag the bar on the lock screen of your phone, or in the media controls of your
+  system, to move to another place in the track. That works too while you follow
+  another device.
+- A screen reader says which track starts, while you use the app. It needs a browser
+  that can (`ariaNotify`), such as Chrome 141, Firefox 150 or Safari 27.
 - iTunes is a source of album art too, for albums the other sources have no cover of.
 - Icons in the menu of a track, also for what plugins add to it. A skin says whether
   menus have icons, as they do in its system (`--menu-icons`).
@@ -49,6 +55,11 @@ the last one of that day.
 - The app at www.jsmusicdb.com no longer runs code that gets into its page from
   elsewhere, such as an inline script (a Content Security Policy). Until now the
   browser only reported it. Plugins and your own server work as before.
+- A long pattern of the naming scheme, in Preferences › Library, goes on on the next
+  line, so that you see all of it.
+- The text of buttons is in the middle of them with any font, where it could be a
+  pixel too high.
+- As the app starts, the rows of Recently listened clear up from the top down.
 - _Prepare album art_ can't be used until 29 January 2027. Every JSMusicDB shares
   one Cloudinary account, and that is at its limit. Art you come across still
   shows, and the button comes back by itself.
@@ -71,6 +82,9 @@ the last one of that day.
 
 ### Fixed
 
+- On the day after the clock went forward, Home had what you played the day before
+  as _today_.
+- A tooltip goes when a menu opens.
 - Once you close the player, large album art no longer says that a track is paused,
   also when it played on a DAC, TV or speaker.
 - In Browse, a filter on the artists could leave rows that belonged to another artist:
