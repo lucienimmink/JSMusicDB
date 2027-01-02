@@ -1,6 +1,7 @@
-import { css, html, LitElement } from 'lit';
+import { css, html } from 'lit';
 import { customElement, query, state } from 'lit/decorators.js';
 import { styleMap } from 'lit/directives/style-map.js';
+import { WindowElement } from '../../utils/window-element';
 
 /** How long the pointer rests on something before its tooltip shows, in ms,
  *  unless a skin has another --tooltip-delay. */
@@ -13,12 +14,15 @@ const TALL = 96;
 /** The keys that move the focus from one control to another. */
 const FOCUS_KEYS = /^(Tab|Arrow\w+|Home|End)$/;
 
+/** Another window has an HTMLElement of its own: no instanceof. */
 const titleOf = (node: EventTarget | null) =>
-  node instanceof HTMLElement ? node.getAttribute('title') : null;
+  node && 'title' in node
+    ? (node as HTMLElement).getAttribute?.('title')
+    : null;
 
 /** The element with the focus, inside whatever shadow roots it is in. */
-const focused = () => {
-  let element = document.activeElement;
+const focused = (page: Document) => {
+  let element = page.activeElement;
   while (element?.shadowRoot?.activeElement) {
     element = element.shadowRoot.activeElement;
   }
@@ -37,9 +41,10 @@ const focused = () => {
  * when a menu opens.
  * The browser hides a hint for a menu, a click or Escape, but not for the
  * wheel, typing or a pointer that moves away: those are up to this element.
+ * A floating window has one of its own, for what is in that window.
  */
 @customElement('app-tooltip')
-export class AppTooltip extends LitElement {
+export class AppTooltip extends WindowElement {
   @state()
   private text = '';
   /** Where the pointer is, and where it was as the tooltip showed. */
@@ -59,7 +64,7 @@ export class AppTooltip extends LitElement {
   /** A title that changes, as Play does to Pause, or that goes away. */
   private readonly titles = new MutationObserver(() => {
     const title = titleOf(this.target ?? null);
-    if (title === null) this._leave();
+    if (title == null) this._leave();
     else if (title) {
       this.text = title;
       if (this.taken) this.target?.setAttribute('title', '');
@@ -130,15 +135,17 @@ export class AppTooltip extends LitElement {
     };
     // pointermove rather than pointerover: that one stays inside a shadow
     // root when the pointer goes from one of its elements to another
-    window.addEventListener('pointermove', this._onMove, options);
-    window.addEventListener('pointerdown', this._hide, options);
-    window.addEventListener('wheel', this._hide, options);
-    window.addEventListener('keydown', this._hide, options);
-    window.addEventListener('keyup', this._onKeyup, options);
-    window.addEventListener('blur', this._leave, {
+    const page = this.ownerDocument;
+    const view = page.defaultView ?? window;
+    view.addEventListener('pointermove', this._onMove, options);
+    view.addEventListener('pointerdown', this._hide, options);
+    view.addEventListener('wheel', this._hide, options);
+    view.addEventListener('keydown', this._hide, options);
+    view.addEventListener('keyup', this._onKeyup, options);
+    view.addEventListener('blur', this._leave, {
       signal: this.listeners.signal,
     });
-    document.documentElement.addEventListener('pointerleave', this._leave, {
+    page.documentElement.addEventListener('pointerleave', this._leave, {
       signal: this.listeners.signal,
     });
   }
@@ -152,7 +159,7 @@ export class AppTooltip extends LitElement {
     if (event.pointerType === 'touch') return;
     this.pointer = { x: event.clientX, y: event.clientY };
     const path = event.composedPath();
-    const target = path.find(node => titleOf(node) !== null) as
+    const target = path.find(node => titleOf(node) != null) as
       HTMLElement | undefined;
     if (target && target === this.target && this.taken) return;
     // the keyboard's tooltip stays while the pointer moves over nothing
@@ -162,8 +169,8 @@ export class AppTooltip extends LitElement {
   };
   private _onKeyup = (event: KeyboardEvent) => {
     if (!FOCUS_KEYS.test(event.key)) return;
-    const target = focused();
-    if (!(target instanceof HTMLElement) || target === this.target) return;
+    const target = focused(this.ownerDocument) as HTMLElement | null;
+    if (!target || target === this.target) return;
     if (!target.matches(':focus-visible')) return;
     this._leave();
     this._enter(target, false);

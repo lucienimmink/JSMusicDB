@@ -55,6 +55,18 @@ describe('host.floatingWindow', () => {
     );
   });
 
+  it('has the tooltip of the app', async () => {
+    const api = windowApi(manifest, plugin.signal);
+    await api.open({
+      title: 'Small',
+      render(container) {
+        container.innerHTML = '<button title="Play"></button>';
+      },
+    });
+    // it finds the title by itself, which needs a real browser
+    expect(windows[0].document.querySelector('app-tooltip')).toBeTruthy();
+  });
+
   it('renders in the window, in the look of the app', async () => {
     document.documentElement.dataset.theme = 'dark';
     setDocumentStyles('accent', ':root { --dynamic-accent: red; }');

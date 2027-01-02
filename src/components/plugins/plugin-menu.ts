@@ -77,6 +77,22 @@ export class PluginMenu extends PopoverMenu {
         position-area: block-end span-inline-end;
         margin: 0;
       }
+      /* Below or above where it opens, when all of it fits there. In a small
+         window it goes over that, with the whole window for it. */
+      #plugin-menu {
+        max-height: none;
+        position-try-order: normal;
+        position-try-fallbacks:
+          flip-inline,
+          flip-block,
+          flip-block flip-inline,
+          --over;
+      }
+      @position-try --over {
+        position-area: span-all;
+        max-height: calc(100% - 12px);
+        margin: 6px;
+      }
       plugin-popover[popover] {
         position-area: block-start span-inline-start;
         margin: 0 0 6px;
